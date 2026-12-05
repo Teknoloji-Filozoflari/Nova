@@ -3338,6 +3338,9 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     } else {
         actions.extend(key("⏎", "Kurulum yönergesi", pal.accent));
     }
+    if !installed && app.store_try_argv().is_some() {
+        actions.extend(key("d", "Dene", pal.success));
+    }
     if !links.is_empty() {
         actions.extend(key("w", "Kaynak ↗", pal.text));
     }
@@ -3845,6 +3848,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                 ("↑↓", "seç"),
                 ("Enter", "kur / seçenekler"),
                 ("1-9", "ekstra komut"),
+                ("d", "dene"),
                 ("w", "kaynak"),
                 ("x", "sil"),
                 ("u", "denetle"),

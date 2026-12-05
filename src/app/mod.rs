@@ -1293,7 +1293,7 @@ impl App {
             }
             KeyCode::Char('d') | KeyCode::Char('D') => {
                 if self.store_tab {
-                    self.status_message = "Silme/gizleme araç listesinde çalışır.".into();
+                    self.request_store_try();
                 } else {
                     self.request_delete_selected();
                 }
@@ -4635,6 +4635,60 @@ impl App {
         self.launch_tool_action_by_id(&catalog_id, index);
     }
 
+    /// Seçili Mağaza uygulaması için kurmadan çalıştırma argv'si (varsa).
+    pub fn store_try_argv(&self) -> Option<Vec<String>> {
+        let entry = self.selected_store_app()?;
+        crate::store::try_run::try_argv(entry, |prog| {
+            crate::detection::resolve(prog).0 == crate::detection::InstalledStatus::Installed
+        })
+    }
+
+    /// `d`: kurmadan dene onayını açar (komut onayda görünür).
+    fn request_store_try(&mut self) {
+        let Some(entry) = self.selected_store_app().cloned() else {
+            return;
+        };
+        let Some(argv) = self.store_try_argv() else {
+            self.status_message = format!(
+                "'{}' kurmadan denenemiyor (yalnızca npm ve pipx/uv araçlarında, npx/uvx/pipx kuruluysa).",
+                entry.name
+            );
+            return;
+        };
+        let cmd = crate::store::format_install_command(&argv);
+        self.modal = modal::Modal::Confirm {
+            question: format!(
+                "'{}' kurmadan denensin mi?\nKomut: {cmd}\nGeçici bir ortamda yeni sekmede açılır; kalıcı kurulum yapılmaz.\nEnter onaylar, Esc vazgeçer.",
+                entry.name
+            ),
+            action: modal::ConfirmAction::TryStoreApp {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+                argv,
+            },
+        };
+    }
+
+    /// Onaylanan deneme komutunu yeni terminal sekmesinde başlatır.
+    fn launch_store_try(&mut self, id: &str, name: &str, argv: Vec<String>) {
+        let Some((program, args)) = argv.split_first() else {
+            return;
+        };
+        let mut entry = crate::catalog::CatalogEntry::new(
+            format!("try-{id}"),
+            format!("{name} (deneme)"),
+            "Kurmadan deneme",
+            "Mağaza",
+            program.clone(),
+            args.to_vec(),
+            crate::catalog::LaunchMode::Terminal,
+            crate::catalog::WorkingDirectory::Home,
+            false,
+        );
+        entry.launch_kind = crate::config::LaunchKind::CustomCommand;
+        self.launch_catalog_entry(entry);
+    }
+
     /// `x`: seçili Mağaza uygulaması kuruluysa kaldırma onayını açar.
     fn request_store_uninstall(&mut self) {
         let Some(entry) = self.selected_store_app().cloned() else {
@@ -6267,6 +6321,9 @@ impl App {
             modal::ConfirmAction::UpdateStoreApp { id, name, version } => {
                 self.status_message = format!("'{}' {} sürümüne güncelleniyor...", name, version);
                 self.start_store_update(&id);
+            }
+            modal::ConfirmAction::TryStoreApp { id, name, argv } => {
+                self.launch_store_try(&id, &name, argv);
             }
             modal::ConfirmAction::UninstallStoreApp { id, name } => {
                 self.status_message = format!("'{name}' kaldırılıyor...");
