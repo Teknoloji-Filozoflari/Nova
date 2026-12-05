@@ -212,8 +212,10 @@ fn typing_in_search_updates_results_and_esc_clears() {
 }
 
 #[test]
-fn esc_outside_search_quits() {
+fn esc_outside_search_asks_before_quitting() {
     let mut app = app_with_sample();
+    app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
+    assert!(app.running, "ilk Esc yalnızca çıkış ipucu göstermeli");
     app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
     assert!(!app.running);
 }
@@ -399,11 +401,13 @@ fn question_mark_toggles_help_and_esc_closes_help_first() {
 }
 
 #[test]
-fn help_esc_then_esc_quits() {
+fn help_esc_then_two_esc_quits() {
     let mut app = app_with_sample();
     app.handle_key(key(crossterm::event::KeyCode::Char('?')))
         .unwrap();
     app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
+    app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
+    assert!(app.running);
     app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
     assert!(!app.running);
 }
