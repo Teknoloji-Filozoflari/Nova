@@ -42,6 +42,8 @@ fn main() {
     capture_syntax_detail(&out);
     capture_quick_reference(&out);
     capture_quick_reference_card(&out);
+    capture_onboarding(&out);
+    capture_command_card(&out);
 
     eprintln!("frames → {}", out.display());
 }
@@ -509,6 +511,21 @@ fn capture_quick_reference_card(out: &Path) {
         46,
         out.join("commands-quick-reference-card.json"),
     );
+}
+
+/// İlk açılış: “Terminale ne kadar alışkınsın?” seviye sorusu.
+fn capture_onboarding(out: &Path) {
+    let mut app = base_app();
+    app.open_onboarding_if_needed();
+    dump(&mut app, 160, 40, out.join("16-onboarding.json"));
+}
+
+/// Kısa komut kartı: örnek çıktılar + bu bilgisayara göre kurulum satırı.
+fn capture_command_card(out: &Path) {
+    let mut app = base_app();
+    app.open_command_card("awk");
+    app.status_message = "awk · örnekler kolaydan ileriye, her örneğin altında örnek çıktı.".into();
+    dump(&mut app, 160, 44, out.join("17-command-card.json"));
 }
 
 fn dump(app: &mut App, width: u16, height: u16, path: PathBuf) {

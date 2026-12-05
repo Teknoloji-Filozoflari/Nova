@@ -184,6 +184,22 @@ Onay pencerelerinde `Enter` onaylar, `Esc` vazgeçer.
   <img alt="Nova Kurulu AI aksiyon modalı" src="docs/screenshots/ai-actions.png" width="820">
 </p>
 
+İlk açılışta Nova bir kez “Terminale ne kadar alışkınsın?” diye sorar ve
+seçime göre Başlangıç rotasını ya da orta / ileri seviye komutları açar.
+
+<p align="center">
+  <img alt="Nova ilk açılış seviye sorusu" src="docs/screenshots/onboarding.png" width="820">
+</p>
+
+Komut kartı kısadır: örnekler kolaydan ileriye sıralanır, her örneğin altında
+örnek çıktı görünür; bu bilgisayarda kurulu değilse dağıtıma uygun kurulum
+satırı gösterilir. `e` tüm ayrıntıyı açar; kurulu bir araçla eşleşen kartta
+`K` aracın Araçlarım kartına (ve geri) geçer.
+
+<p align="center">
+  <img alt="Nova komut kartı: örnekler ve örnek çıktılar" src="docs/screenshots/command-card.png" width="820">
+</p>
+
 <p align="center">
   <img alt="Nova Komut Rehberi Başlangıç" src="docs/screenshots/commands-start.png" width="820">
 </p>

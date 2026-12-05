@@ -27,11 +27,13 @@ python3 docs/screenshots/render_frames.py docs/screenshots/frames docs/screensho
 | `store.png` | Mağaza · Dosya ve Arama |
 | `settings.png` | Ayarlar (Nova güncelle / katalog / banka / tema / dil) |
 | `ai-actions.png` | Kurulu AI · Enter aksiyon modalı |
-| `commands-start.png` | Komut Rehberi · Başlangıç (Mod+Liste+Detay) |
+| `commands-start.png` | Komut Rehberi · Başlangıç (rota satırı + Konular + Konu Rehberi) |
 | `commands-task-detail.png` | Komut Rehberi · görev drill + yan detay (Grup+Liste+Detay) |
 | `commands-security-checklist.png` | Komut Rehberi · Sunucu güvenlik kontrolü |
 | `commands-quick-reference.png` | Komut Rehberi · Hızlı referans (geniş tablo + filtre satırı) |
 | `commands-quick-reference-card.png` | Komut Rehberi · Hızlı referans + komut kartı (alt şerit) |
+| `onboarding.png` | İlk açılış · “Terminale ne kadar alışkınsın?” seviye sorusu |
+| `command-card.png` | Komut Rehberi · kısa komut kartı (awk: örnekler + örnek çıktılar) |
 
 Komut Rehberi kareleri **en fazla 3 içerik paneli** kuralına uyar (#62): eski
 Mod+Grup+Liste+Detay (4 sütun) düzeni yakalanmaz. Commit sonrası breadcrumb
