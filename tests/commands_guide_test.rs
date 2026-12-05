@@ -65,7 +65,9 @@ fn commands_tab_opens_on_start_not_alpha_categories() {
         "görev modu yok:\n{text}"
     );
     assert!(
-        text.contains("Sistemde bulunanlar") || text.contains("On this system"),
+        text.contains("Bu bilgisayarda")
+            || text.contains("Sistemde bulunanlar")
+            || text.contains("On this system"),
         "PATH modu yok:\n{text}"
     );
     // Mağaza panelleri Komut Rehberi'nde açılmaz.
@@ -265,24 +267,21 @@ fn tab_order_is_guide_then_store_then_settings() {
 fn guide_keeps_max_three_content_panels_with_breadcrumb_esc() {
     let mut app = app();
     app.select_commands_tab();
-    // Başlangıç: içerik hemen (liste odaklı), commit yok.
+    // Başlangıç: içerik hemen (liste odaklı), commit yok. Geniş ekranda
+    // gezinme sütunu yok — rotalar başlık altındaki satırda.
     assert_eq!(app.commands_mode, CommandsBrowseMode::Start);
-    assert!(app.commands_mode_panel_visible());
+    app.terminal_size = Some((200, 42));
+    app.narrow_mode = false;
+    assert!(!app.commands_mode_panel_visible());
     assert!(!app.commands_guide_committed);
-    assert_eq!(app.pane_secondary_cols(), 1);
 
     app.set_commands_mode(CommandsBrowseMode::ByTask);
     assert!(app.commands_mode.needs_group_column());
-    assert!(app.commands_mode_panel_visible());
-    assert_eq!(app.pane_secondary_cols(), 2);
-    // Yan detay Mod+Grup iken kapalı (max 3).
-    app.terminal_size = Some((200, 42));
-    app.narrow_mode = false;
-    assert!(!app.commands_detail_side_active());
+    // Grup + liste + yan detay = en fazla 3 içerik paneli.
+    assert!(app.commands_detail_side_active());
 
     app.commit_commands_guide();
     assert!(!app.commands_mode_panel_visible());
-    assert_eq!(app.pane_secondary_cols(), 1);
     let crumb = app.commands_breadcrumb();
     assert!(
         crumb.contains("Göreve")
@@ -300,13 +299,12 @@ fn guide_keeps_max_three_content_panels_with_breadcrumb_esc() {
     ))
     .unwrap();
     assert!(!app.commands_guide_committed);
-    assert!(app.commands_mode_panel_visible());
+    assert_eq!(app.focus, nova::app::PanelFocus::CommandsSource);
     assert!(app.running);
 
     // PATH ayrı kalır.
     app.set_commands_mode(CommandsBrowseMode::SystemPath);
     assert_eq!(app.commands_source(), nova::commands::CommandsSource::Local);
-    assert!(app.commands_mode_panel_visible());
 }
 
 #[test]
@@ -1996,6 +1994,8 @@ fn command_card_orders_examples_syntax_options_and_tip() {
     let mut app = app();
     app.select_commands_tab();
     app.commands_filters.clear();
+    // `e` ile açılan tam kart.
+    app.commands_card_expanded = true;
     let text = command_card_text(&app, "ls", 90);
 
     let syntax = text.find("SÖZDİZİMİ").expect("SÖZDİZİMİ başlığı");
@@ -2463,4 +2463,97 @@ fn search_puts_exact_command_name_first() {
         Some("tar"),
         "tam eşleşen komut ilk sırada olmalı"
     );
+}
+
+#[test]
+fn short_command_card_shows_output_install_line_and_more_hint() {
+    let mut app = app();
+    app.select_commands_tab();
+    app.commands_filters.clear();
+    app.host_distro = Some("arch".into());
+    let text = command_card_text(&app, "ls", 90);
+    assert!(
+        text.contains("ÖRNEK ÇIKTI"),
+        "örnek çıktı etiketi yok:\n{text}"
+    );
+    assert!(
+        text.contains("drwxr-xr-x"),
+        "ls -lah örnek çıktısı yok:\n{text}"
+    );
+    assert!(
+        text.contains("EN ÇOK KULLANILAN SEÇENEKLER"),
+        "kısa kart seçenekleri yok:\n{text}"
+    );
+    assert!(
+        !text.contains("SÖZDİZİMİ"),
+        "kısa kartta sözdizimi olmamalı:\n{text}"
+    );
+    assert!(text.contains(" e "), "`e` ipucu yok:\n{text}");
+
+    // Sessiz komut: çıktı notu.
+    let mkdir = command_card_text(&app, "mkdir", 90);
+    assert!(mkdir.contains("başarılıysa sessiz kalır"), "{mkdir}");
+
+    // `e`: tam kart.
+    app.handle_key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Char('e'),
+        crossterm::event::KeyModifiers::NONE,
+    ))
+    .unwrap();
+    assert!(app.commands_card_expanded);
+    let full = command_card_text(&app, "ls", 90);
+    assert!(full.contains("SÖZDİZİMİ"), "{full}");
+}
+
+#[test]
+fn command_card_install_line_follows_host_distro() {
+    let mut app = app();
+    app.select_commands_tab();
+    app.commands_filters.clear();
+    let cmd = app
+        .commands_bank
+        .commands
+        .iter()
+        .find(|c| c.name == "strace")
+        .expect("strace")
+        .clone();
+    app.host_distro = Some("ubuntu".into());
+    assert_eq!(
+        app.command_install_line(&cmd).as_deref(),
+        Some("sudo apt install strace")
+    );
+    app.host_distro = Some("nixos".into());
+    assert_eq!(
+        app.command_install_line(&cmd).as_deref(),
+        Some("nix-shell -p strace")
+    );
+    app.host_distro = None;
+    assert_eq!(app.command_install_line(&cmd), None);
+}
+
+#[test]
+fn route_row_replaces_category_and_navigation_columns() {
+    let mut app = app();
+    app.select_commands_tab();
+    app.terminal_size = Some((150, 42));
+    let text = all_text(&render(&app, 150, 42));
+    let row = text.lines().nth(1).unwrap_or_default();
+    assert!(row.contains("1 Başlangıç"), "rota satırı:\n{text}");
+    assert!(row.contains("7 Hızlı referans"), "rota satırı:\n{text}");
+    assert!(
+        !text.contains("Kategoriler"),
+        "sol kategori sütunu kalkmalı:\n{text}"
+    );
+    assert!(
+        !text.contains("Gezinme"),
+        "gezinme sütunu kalkmalı:\n{text}"
+    );
+
+    // Rakam tuşu rotayı değiştirir.
+    app.handle_key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Char('4'),
+        crossterm::event::KeyModifiers::NONE,
+    ))
+    .unwrap();
+    assert_eq!(app.commands_mode, CommandsBrowseMode::AllCommands);
 }

@@ -17,6 +17,7 @@
 pub mod bank;
 pub mod checklist;
 pub mod filters;
+pub mod install_line;
 pub mod loader;
 pub mod local;
 pub mod remote;

@@ -580,6 +580,7 @@ fn ai_tool_actions_open_in_magaza_style_modal() {
         secondary_cols: 1,
         commands_quick: false,
         commands_quick_card: false,
+        commands_grouped: false,
     });
     assert!(areas.tool_detail_side);
     assert_eq!(areas.actions_height, 0);
