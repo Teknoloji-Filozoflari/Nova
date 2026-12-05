@@ -50,6 +50,7 @@ pub mod signature;
 pub mod stars;
 pub mod sync;
 pub mod trust;
+pub mod try_run;
 
 pub use platform::CpuArch;
 

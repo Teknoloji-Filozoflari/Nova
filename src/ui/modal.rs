@@ -971,6 +971,7 @@ fn draw_confirm(f: &mut Frame, screen: Rect, question: &str, action: &ConfirmAct
         ConfirmAction::InstallStoreApp { .. }
             | ConfirmAction::UpdateStoreApp { .. }
             | ConfirmAction::UninstallStoreApp { .. }
+            | ConfirmAction::TryStoreApp { .. }
     );
     if store_ops && question.contains('\n') {
         draw_store_confirm(f, screen, question, action);
@@ -1013,6 +1014,7 @@ fn draw_store_confirm(f: &mut Frame, screen: Rect, question: &str, action: &Conf
         ConfirmAction::InstallStoreApp { .. } => ("Kurulum onayı", modal_accent()),
         ConfirmAction::UpdateStoreApp { .. } => ("Güncelleme onayı", Color::Yellow),
         ConfirmAction::UninstallStoreApp { .. } => ("Kaldırma onayı", Color::Red),
+        ConfirmAction::TryStoreApp { .. } => ("Kurmadan dene", Color::Green),
         _ => ("Onay gerekli", modal_accent()),
     };
 

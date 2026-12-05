@@ -275,3 +275,34 @@ fn store_card_details_toggle_with_i() {
         "ayrıntılar açılınca teknik satırlar görünmeli"
     );
 }
+
+#[test]
+fn store_d_opens_try_confirmation_or_explains() {
+    use nova::app::modal::{ConfirmAction, Modal};
+    let mut app = app();
+    select_store_app(&mut app, "amp");
+    app.handle_key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Char('d'),
+        crossterm::event::KeyModifiers::empty(),
+    ))
+    .unwrap();
+    match (&app.modal, app.store_try_argv()) {
+        (
+            Modal::Confirm {
+                action: ConfirmAction::TryStoreApp { argv, .. },
+                question,
+            },
+            Some(expected),
+        ) => {
+            assert_eq!(argv, &expected);
+            assert!(
+                question.contains("@sourcegraph/amp"),
+                "onay paketi göstermeli"
+            );
+        }
+        (Modal::None, None) => {
+            assert!(app.status_message.contains("kurmadan denenemiyor"));
+        }
+        other => panic!("beklenmeyen durum: {other:?}"),
+    }
+}

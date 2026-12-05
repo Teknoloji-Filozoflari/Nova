@@ -43,6 +43,12 @@ pub enum ConfirmAction {
     },
     /// Kurulu mağaza uygulamasını kaldır (arşiv dizini veya PM uninstall).
     UninstallStoreApp { id: String, name: String },
+    /// Mağaza uygulamasını kurmadan, geçici ortamda bir kez çalıştır.
+    TryStoreApp {
+        id: String,
+        name: String,
+        argv: Vec<String>,
+    },
 }
 
 /// Açık olan modal.
