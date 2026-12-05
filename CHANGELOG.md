@@ -5,6 +5,39 @@ All notable changes to Nova are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — 2026-12-05
+
+### Added
+
+- First-launch question "Terminale ne kadar alışkınsın?": opens the Commands
+  Start route, or All commands filtered to intermediate / advanced. Asked once
+  (`onboarding_done` in `state.toml`); `Esc` skips it.
+- Commands: route row (`1`-`7`) under the search bar replaces the category and
+  navigation columns on wide screens; list rows show a risk dot and summary.
+- Short command card by default (`e` toggles the full card): examples sorted
+  easy → advanced, each with a sample output (`output` / `output_note` from
+  Nova-Commands), the most used options and a tip.
+- Install line for this computer: detects the distro from `/etc/os-release`
+  (pacman, apt, dnf, zypper, apk, xbps, emerge, nix, brew on macOS) and shows
+  only the matching command when the tool is missing.
+- `K` jumps from an installed tool's card to its command card and back.
+- Store: new store card and tab bar, "try without installing" (`d`), license
+  shown next to the source links; `Esc` goes back.
+- Extra per-tool actions are no longer limited to AI tools (lazygit, gh,
+  atuin, duf).
+- Store catalog: 768 apps in 21 categories (new: Bulut ve Altyapı, Kabuk ve
+  İstem, Paket ve Sürüm).
+- Command bank (333 commands): second examples for 55 everyday commands,
+  advanced examples for awk, sed, xargs, find, ssh, systemctl and journalctl,
+  sample outputs, nix package refs.
+
+### Changed
+
+- README screenshots regenerated from the current UI; new first-launch and
+  command card scenes.
+- Wrapped example commands no longer repeat the `$` prompt on continuation
+  lines.
+
 ## [0.2.0] — 2026-11-22
 
 ### Added
@@ -45,5 +78,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.3.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.1.0
