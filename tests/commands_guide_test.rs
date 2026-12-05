@@ -2616,3 +2616,43 @@ fn onboarding_asks_level_once_and_opens_matching_route() {
     assert!(!app.commands_tab);
     assert!(app.state.file.onboarding_done);
 }
+
+#[test]
+fn tool_card_and_command_card_link_both_ways() {
+    use crossterm::event::KeyCode;
+    let cache_dir = std::env::temp_dir().join("nova-test-commands");
+    std::env::set_var("NOVA_COMMANDS_DIR", &cache_dir);
+    let mut entries = nova::catalog::loader::builtin_catalog().expect("gömülü katalog");
+    for e in &mut entries {
+        e.status = nova::detection::InstalledStatus::Installed;
+    }
+    let mut app = App::new(Catalog::from_entries(entries).expect("katalog"));
+    // Komut Rehberi'nde kartı olan ilk kurulu aracı bul.
+    let (tool_id, cmd_id) = app
+        .catalog
+        .entries()
+        .iter()
+        .find_map(|e| {
+            app.bank_command_for_tool(e)
+                .map(|c| (e.id.clone(), c.id.clone()))
+        })
+        .expect("en az bir aracın komut kartı olmalı");
+    assert!(app.open_tool_in_launcher(&tool_id));
+    let text = all_text(&render(&app, 150, 42));
+    assert!(text.contains("Komut kartı:"), "{text}");
+
+    // Araç → komut kartı.
+    press(&mut app, KeyCode::Char('K'));
+    assert!(app.commands_tab);
+    assert_eq!(
+        app.selected_bank_command().map(|c| c.id.clone()),
+        Some(cmd_id)
+    );
+    let text = all_text(&render(&app, 150, 42));
+    assert!(text.contains("Araçlarımda:"), "{text}");
+
+    // Komut kartı → araç.
+    press(&mut app, KeyCode::Char('K'));
+    assert!(!app.commands_tab);
+    assert_eq!(app.selected_tool().map(|e| e.id.clone()), Some(tool_id));
+}

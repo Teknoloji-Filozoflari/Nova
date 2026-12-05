@@ -3026,6 +3026,22 @@ fn tool_detail_info_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         ),
     ]));
 
+    // 2b) Komut Rehberi'nde kartı varsa: K ile o karta geçilir.
+    if let Some(cmd) = app.bank_command_for_tool(entry) {
+        let head = format!("{}: ", lang.t(Msg::ToolCommandCard));
+        let hint = format!(" · {}", lang.t(Msg::ToolCommandCardHint));
+        lines.push(Line::from(vec![
+            Span::styled(head, Style::default().fg(Color::DarkGray)),
+            Span::styled(
+                cmd.name.clone(),
+                Style::default()
+                    .fg(Color::Magenta)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(hint, Style::default().fg(Color::DarkGray)),
+        ]));
+    }
+
     // 3) Bağlantılar (özel alan veya güvenilir Mağaza; uydurma yok)
     if !links.is_empty() {
         lines.push(Line::from(""));

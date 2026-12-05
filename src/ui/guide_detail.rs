@@ -1530,6 +1530,22 @@ pub fn command_detail_lines(
     }
     if !card_strip {
         push_install_status(&mut lines, app, cmd, wrap_w, pal);
+        if let Some(tool) = app.launcher_tool_for_command(cmd) {
+            lines.push(Line::from(vec![
+                Span::styled(
+                    format!("  {}: ", lang.t(Msg::CommandsInMyTools)),
+                    Style::default().fg(pal.muted),
+                ),
+                Span::styled(
+                    tool.name.clone(),
+                    Style::default().fg(pal.accent).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!(" · {}", lang.t(Msg::CommandsInMyToolsHint)),
+                    Style::default().fg(pal.muted),
+                ),
+            ]));
+        }
     }
     // Kısa kart (varsayılan): örnekler + en çok kullanılan seçenekler + ipucu.
     let short_card = !card_strip && !app.commands_card_expanded;
