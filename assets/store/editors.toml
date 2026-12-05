@@ -43,6 +43,23 @@ Resmî: https://www.dettus.net/dhex/
 """
 
 [[apps]]
+id = "dte"
+name = "dte"
+category = "Editörler"
+description = "Küçük ve kolay yapılandırılan terminal editörü."
+source = "https://craigbarnes.gitlab.io/dte/"
+license = "GPL-2.0-only"
+executable = "dte"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "dte"]
+install_notes = """
+apt: sudo apt install dte
+Resmî: https://craigbarnes.gitlab.io/dte/
+
+"""
+
+[[apps]]
 id = "durdraw"
 name = "durdraw"
 category = "Editörler"
@@ -95,6 +112,24 @@ apt: sudo apt install emacs
 brew: brew install emacs
 pacman: sudo pacman -S emacs
 Resmî: https://www.gnu.org/software/emacs/download.html
+
+"""
+
+[[apps]]
+id = "fresh-editor"
+name = "Fresh"
+category = "Editörler"
+description = "Fare destekli, kolay öğrenilen modern terminal editörü."
+source = "https://github.com/sinelaw/fresh"
+license = "GPL-2.0-only"
+executable = "fresh"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "@fresh-editor/fresh-editor"]
+install_notes = """
+cargo: cargo install fresh-editor
+npm: npm install -g @fresh-editor/fresh-editor
+Resmî: https://github.com/sinelaw/fresh
 
 """
 
@@ -170,6 +205,23 @@ Resmî: https://hte.sourceforge.net/
 """
 
 [[apps]]
+id = "jed"
+name = "JED"
+category = "Editörler"
+description = "Emacs ve WordStar kısayollu programcı editörü."
+source = "https://www.jedsoft.org/jed/"
+license = "GPL-2.0-or-later"
+executable = "jed"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "jed"]
+install_notes = """
+apt: sudo apt install jed
+Resmî: https://www.jedsoft.org/jed/
+
+"""
+
+[[apps]]
 id = "joe"
 name = "joe"
 category = "Editörler"
@@ -203,6 +255,23 @@ apt: sudo apt install kakoune
 brew: brew install kakoune
 pacman: sudo pacman -S kakoune
 Resmî: https://kakoune.org/
+
+"""
+
+[[apps]]
+id = "kibi"
+name = "kibi"
+category = "Editörler"
+description = "1024 satırdan kısa, minimal Rust metin editörü."
+source = "https://github.com/ilai-deutel/kibi"
+license = "Apache-2.0 OR MIT"
+executable = "kibi"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "kibi"]
+install_notes = """
+cargo: cargo install kibi
+Resmî: https://github.com/ilai-deutel/kibi
 
 """
 
@@ -407,5 +476,24 @@ install_notes = """
 pacman: sudo pacman -S vis
 apt: sudo apt install vis
 Resmî: https://github.com/martanne/vis
+
+"""
+
+[[apps]]
+id = "zile"
+name = "Zile"
+category = "Editörler"
+description = "Hafif Emacs klonu."
+source = "https://www.gnu.org/software/zile/"
+license = "GPL-3.0-or-later"
+executable = "zile"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "zile"]
+install_notes = """
+pacman: sudo pacman -S zile
+apt: sudo apt install zile
+brew: brew install zile
+Resmî: https://www.gnu.org/software/zile/
 
 """

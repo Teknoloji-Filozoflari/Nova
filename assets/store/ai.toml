@@ -145,6 +145,23 @@ Resmî: https://docs.continue.dev/
 """
 
 [[apps]]
+id = "copilot-cli"
+name = "GitHub Copilot CLI"
+category = "AI"
+description = "GitHub Copilot'un terminal kodlama ajanı."
+source = "https://github.com/github/copilot-cli"
+license = "LicenseRef-Proprietary"
+executable = "copilot"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "@github/copilot"]
+install_notes = """
+npm: npm install -g @github/copilot
+Resmî: https://github.com/github/copilot-cli
+
+"""
+
+[[apps]]
 id = "crush"
 name = "Crush"
 category = "AI"
@@ -159,6 +176,23 @@ install_notes = """
 brew: brew install charmbracelet/tap/crush
 go: go install github.com/charmbracelet/crush@latest
 Resmî: https://github.com/charmbracelet/crush
+
+"""
+
+[[apps]]
+id = "elia"
+name = "Elia"
+category = "AI"
+description = "Klavye odaklı terminal LLM sohbet uygulaması."
+source = "https://github.com/darrenburns/elia"
+license = "Apache-2.0"
+executable = "elia"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "elia-chat"]
+install_notes = """
+pipx: pipx install elia-chat
+Resmî: https://github.com/darrenburns/elia
 
 """
 
@@ -207,6 +241,40 @@ executable = "goose"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = "Resmî kurulum: https://block.github.io/goose/docs/getting-started/installation/"
+
+[[apps]]
+id = "gptme"
+name = "gptme"
+category = "AI"
+description = "Terminalde kod çalıştırabilen kişisel AI asistanı."
+source = "https://github.com/gptme/gptme"
+license = "MIT"
+executable = "gptme"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "gptme"]
+install_notes = """
+pipx: pipx install gptme
+Resmî: https://github.com/gptme/gptme
+
+"""
+
+[[apps]]
+id = "llama-cpp"
+name = "llama.cpp"
+category = "AI"
+description = "Yerel LLM modellerini CPU/GPU üzerinde çalıştırır (llama-cli)."
+source = "https://github.com/ggml-org/llama.cpp"
+license = "MIT"
+executable = "llama-cli"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "llama.cpp"]
+install_notes = """
+brew: brew install llama.cpp
+Resmî: https://github.com/ggml-org/llama.cpp
+
+"""
 
 [[apps]]
 id = "llm"
@@ -343,6 +411,41 @@ Resmî: https://github.com/All-Hands-AI/OpenHands
 """
 
 [[apps]]
+id = "oterm"
+name = "oterm"
+category = "AI"
+description = "Ollama modelleriyle sohbet için terminal arayüzü."
+source = "https://github.com/ggozad/oterm"
+license = "MIT"
+executable = "oterm"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "oterm"]
+install_notes = """
+brew: brew install oterm
+pipx: pipx install oterm
+Resmî: https://github.com/ggozad/oterm
+
+"""
+
+[[apps]]
+id = "piper-tts"
+name = "Piper"
+category = "AI"
+description = "Hızlı, yerel metinden sese dönüştürücü."
+source = "https://github.com/OHF-Voice/piper1-gpl"
+license = "GPL-3.0-only"
+executable = "piper"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "piper-tts"]
+install_notes = """
+pipx: pipx install piper-tts
+Resmî: https://github.com/OHF-Voice/piper1-gpl
+
+"""
+
+[[apps]]
 id = "plandex"
 name = "Plandex"
 category = "AI"
@@ -372,6 +475,24 @@ install_command = ["npm", "install", "-g", "@qwen-code/qwen-code"]
 install_notes = """
 npm: npm install -g @qwen-code/qwen-code
 Resmî: https://github.com/QwenLM/qwen-code
+
+"""
+
+[[apps]]
+id = "ramalama"
+name = "RamaLama"
+category = "AI"
+description = "Yerel AI modellerini konteyner içinde çalıştırır."
+source = "https://github.com/containers/ramalama"
+license = "MIT"
+executable = "ramalama"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "ramalama"]
+install_notes = """
+brew: brew install ramalama
+pipx: pipx install ramalama
+Resmî: https://github.com/containers/ramalama
 
 """
 
@@ -448,3 +569,19 @@ Resmî: https://github.com/vinhnx/vtcode
 
 [apps.release]
 repo = "vinhnx/vtcode"
+
+[[apps]]
+id = "whisper-cpp"
+name = "whisper.cpp"
+category = "AI"
+description = "Sesi yerelde yazıya döken konuşma tanıma aracı."
+source = "https://github.com/ggml-org/whisper.cpp"
+license = "MIT"
+executable = "whisper-cli"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kaynaktan derleme: https://github.com/ggml-org/whisper.cpp#quick-start
+Resmî: https://github.com/ggml-org/whisper.cpp
+
+"""

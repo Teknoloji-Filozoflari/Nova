@@ -41,6 +41,25 @@ brew: brew install asciinema
 """
 
 [[apps]]
+id = "bc"
+name = "bc"
+category = "Günlük"
+description = "Keyfi hassasiyette hesap makinesi dili."
+source = "https://www.gnu.org/software/bc/"
+license = "GPL-3.0-or-later"
+executable = "bc"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bc"]
+install_notes = """
+pacman: sudo pacman -S bc
+apt: sudo apt install bc
+brew: brew install bc
+Resmî: https://www.gnu.org/software/bc/
+
+"""
+
+[[apps]]
 id = "bluetui"
 name = "bluetui"
 category = "Günlük"
@@ -71,6 +90,25 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bluetuith"]
 install_notes = """
 pacman: sudo pacman -S bluetuith
 Resmî: https://github.com/darkhz/bluetuith
+
+"""
+
+[[apps]]
+id = "borgmatic"
+name = "borgmatic"
+category = "Günlük"
+description = "Borg yedeklemelerini yapılandırma dosyasıyla otomatikleştirir."
+source = "https://torsion.org/borgmatic/"
+license = "GPL-3.0-only"
+executable = "borgmatic"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "borgmatic"]
+install_notes = """
+pacman: sudo pacman -S borgmatic
+apt: sudo apt install borgmatic
+pipx: pipx install borgmatic
+Resmî: https://torsion.org/borgmatic/
 
 """
 
@@ -196,6 +234,21 @@ install_notes = """
 pacman: sudo pacman -S erdtree
 cargo: cargo install erdtree
 Resmî: https://github.com/solidiquis/erdtree
+
+"""
+
+[[apps]]
+id = "espanso"
+name = "espanso"
+category = "Günlük"
+description = "Kısaltmaları yazarken otomatik metne genişletir."
+source = "https://espanso.org/"
+license = "GPL-3.0-only"
+executable = "espanso"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Resmî: https://espanso.org/install/linux/
 
 """
 
@@ -343,6 +396,23 @@ Resmî: https://jrnl.sh/
 """
 
 [[apps]]
+id = "kopia"
+name = "Kopia"
+category = "Günlük"
+description = "Hızlı, şifreli ve tekilleştirmeli yedekleme."
+source = "https://kopia.io/"
+license = "Apache-2.0"
+executable = "kopia"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kopia"]
+install_notes = """
+brew: brew install kopia
+Resmî depo: https://kopia.io/docs/installation/
+
+"""
+
+[[apps]]
 id = "ledger"
 name = "ledger"
 category = "Günlük"
@@ -376,6 +446,25 @@ pacman: sudo pacman -S lnav
 apt: sudo apt install lnav
 brew: brew install lnav
 Resmî: https://lnav.org/
+
+"""
+
+[[apps]]
+id = "mdcat"
+name = "mdcat"
+category = "Günlük"
+description = "Markdown dosyalarını terminalde biçimli gösterir."
+source = "https://github.com/swsnr/mdcat"
+license = "MPL-2.0"
+executable = "mdcat"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "mdcat"]
+install_notes = """
+pacman: sudo pacman -S mdcat
+brew: brew install mdcat
+cargo: cargo install mdcat
+Resmî: https://github.com/swsnr/mdcat
 
 """
 
@@ -561,6 +650,25 @@ brew: brew install progress
 """
 
 [[apps]]
+id = "pueue"
+name = "pueue"
+category = "Günlük"
+description = "Uzun komutları kuyruğa alıp arka planda yönetir."
+source = "https://github.com/Nukesor/pueue"
+license = "MIT"
+executable = "pueue"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "pueue"]
+install_notes = """
+pacman: sudo pacman -S pueue
+brew: brew install pueue
+cargo: cargo install pueue
+Resmî: https://github.com/Nukesor/pueue
+
+"""
+
+[[apps]]
 id = "pv"
 name = "pv"
 category = "Günlük"
@@ -575,6 +683,24 @@ install_notes = """
 pacman: sudo pacman -S pv
 apt: sudo apt install pv
 brew: brew install pv
+
+"""
+
+[[apps]]
+id = "qalc"
+name = "Qalculate! (qalc)"
+category = "Günlük"
+description = "Birim ve para birimi dönüşümlü güçlü hesap makinesi."
+source = "https://qalculate.github.io/"
+license = "GPL-2.0-or-later"
+executable = "qalc"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "libqalculate"]
+install_notes = """
+pacman: sudo pacman -S libqalculate
+apt: sudo apt install qalc
+Resmî: https://qalculate.github.io/
 
 """
 
@@ -648,6 +774,24 @@ apt: sudo apt install rsync
 brew: brew install rsync
 pacman: sudo pacman -S rsync
 Resmî: https://rsync.samba.org/
+
+"""
+
+[[apps]]
+id = "rustic"
+name = "rustic"
+category = "Günlük"
+description = "restic uyumlu, Rust ile yazılmış yedekleme aracı."
+source = "https://rustic.cli.rs/"
+license = "Apache-2.0 OR MIT"
+executable = "rustic"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "rustic"]
+install_notes = """
+brew: brew install rustic
+cargo: cargo install rustic-rs
+Resmî: https://rustic.cli.rs/
 
 """
 
@@ -759,6 +903,22 @@ pacman: sudo pacman -S task
 apt: sudo apt install taskwarrior
 brew: brew install task
 Resmî: https://taskwarrior.org/
+
+"""
+
+[[apps]]
+id = "taskell"
+name = "taskell"
+category = "Günlük"
+description = "Terminal içinde Kanban panosu."
+source = "https://github.com/smallhadroncollider/taskell"
+license = "BSD-3-Clause"
+executable = "taskell"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır paketler: https://github.com/smallhadroncollider/taskell/releases
+Resmî: https://github.com/smallhadroncollider/taskell
 
 """
 
@@ -891,6 +1051,23 @@ pacman: sudo pacman -S tree
 """
 
 [[apps]]
+id = "tty-share"
+name = "tty-share"
+category = "Günlük"
+description = "Terminal oturumunu tarayıcı üzerinden paylaşır."
+source = "https://tty-share.com/"
+license = "MIT"
+executable = "tty-share"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "tty-share"]
+install_notes = """
+brew: brew install tty-share
+Resmî: https://tty-share.com/
+
+"""
+
+[[apps]]
 id = "ttygif"
 name = "ttygif"
 category = "Günlük"
@@ -904,6 +1081,42 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ttygif"]
 install_notes = """
 pacman: sudo pacman -S ttygif
 brew: brew install ttygif
+
+"""
+
+[[apps]]
+id = "tz"
+name = "tz"
+category = "Günlük"
+description = "Birden çok saat dilimini yan yana gösterir."
+source = "https://github.com/oz/tz"
+license = "GPL-3.0-only"
+executable = "tz"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "tz"]
+install_notes = """
+brew: brew install tz
+Resmî: https://github.com/oz/tz
+
+"""
+
+[[apps]]
+id = "units"
+name = "GNU units"
+category = "Günlük"
+description = "Birimler arasında dönüşüm yapar."
+source = "https://www.gnu.org/software/units/"
+license = "GPL-3.0-or-later"
+executable = "units"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "units"]
+install_notes = """
+pacman: sudo pacman -S units
+apt: sudo apt install units
+brew: brew install gnu-units
+Resmî: https://www.gnu.org/software/units/
 
 """
 
@@ -978,6 +1191,24 @@ install_notes = """
 pipx: pipx install watson-time-tracker
 pacman: AUR watson
 Resmî: https://github.com/TailorDev/Watson
+
+"""
+
+[[apps]]
+id = "wego"
+name = "wego"
+category = "Günlük"
+description = "Terminalde grafikli hava durumu."
+source = "https://github.com/schachmat/wego"
+license = "ISC"
+executable = "wego"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "wego"]
+install_notes = """
+apt: sudo apt install wego
+brew: brew install wego
+Resmî: https://github.com/schachmat/wego
 
 """
 

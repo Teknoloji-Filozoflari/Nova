@@ -95,7 +95,8 @@ fn selecting_a_store_category_changes_the_app_list() {
         .expect("kategori var");
     app.store_category_index = target;
 
-    let lines = render(&app, 150, 42);
+    // Kategori büyüdükçe liste kayar; tüm satırların görünmesi için uzun ekran.
+    let lines = render(&app, 150, 120);
     let text = all_text(&lines);
     assert!(text.contains("ripgrep"), "ripgrep listede değil");
     assert!(text.contains("fzf"), "fzf listede değil");

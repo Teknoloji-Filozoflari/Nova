@@ -7,6 +7,21 @@
 # İsteğe bağlı: artifacts, release, repository_url, signature.
 
 [[apps]]
+id = "apptainer"
+name = "Apptainer"
+category = "Konteyner"
+description = "HPC için tek dosyalık konteynerler (Singularity devamı)."
+source = "https://apptainer.org/"
+license = "BSD-3-Clause"
+executable = "apptainer"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Resmî: https://apptainer.org/docs/admin/main/installation.html
+
+"""
+
+[[apps]]
 id = "buildah"
 name = "buildah"
 category = "Konteyner"
@@ -41,6 +56,41 @@ Resmî: https://github.com/iximiuz/cdebug
 """
 
 [[apps]]
+id = "crane"
+name = "crane"
+category = "Konteyner"
+description = "Konteyner imajlarını kayıt defterinde inceler ve kopyalar."
+source = "https://github.com/google/go-containerregistry"
+license = "Apache-2.0"
+executable = "crane"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "crane"]
+install_notes = """
+brew: brew install crane
+Resmî: https://github.com/google/go-containerregistry
+
+"""
+
+[[apps]]
+id = "crictl"
+name = "crictl"
+category = "Konteyner"
+description = "Kubernetes CRI çalışma zamanları için hata ayıklama CLI'ı."
+source = "https://github.com/kubernetes-sigs/cri-tools"
+license = "Apache-2.0"
+executable = "crictl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "crictl"]
+install_notes = """
+pacman: sudo pacman -S crictl
+brew: brew install cri-tools
+Resmî: https://github.com/kubernetes-sigs/cri-tools
+
+"""
+
+[[apps]]
 id = "ctop"
 name = "ctop"
 category = "Konteyner"
@@ -54,6 +104,22 @@ install_command = ["brew", "install", "ctop"]
 install_notes = """
 brew: brew install ctop
 Resmî: https://github.com/bcicen/ctop#installation
+
+"""
+
+[[apps]]
+id = "devpod"
+name = "DevPod"
+category = "Konteyner"
+description = "Herhangi bir altyapıda devcontainer geliştirme ortamları."
+source = "https://devpod.sh/"
+license = "MPL-2.0"
+executable = "devpod"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/loft-sh/devpod/releases
+Resmî: https://devpod.sh/
 
 """
 
@@ -128,6 +194,22 @@ install_notes = """
 pacman: sudo pacman -S docker
 apt: sudo apt install docker.io
 Resmî: https://docs.docker.com/engine/install/
+
+"""
+
+[[apps]]
+id = "dockle"
+name = "Dockle"
+category = "Konteyner"
+description = "Konteyner imajlarını güvenlik en iyi uygulamalarına göre denetler."
+source = "https://github.com/goodwithtech/dockle"
+license = "Apache-2.0"
+executable = "dockle"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır paketler (.deb/.rpm): https://github.com/goodwithtech/dockle/releases
+Resmî: https://github.com/goodwithtech/dockle
 
 """
 
@@ -277,6 +359,41 @@ Resmî: https://github.com/helmfile/helmfile
 """
 
 [[apps]]
+id = "incus"
+name = "Incus"
+category = "Konteyner"
+description = "Sistem konteynerleri ve sanal makineler yöneticisi (LXD devamı)."
+source = "https://linuxcontainers.org/incus/"
+license = "Apache-2.0"
+executable = "incus"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "incus"]
+install_notes = """
+pacman: sudo pacman -S incus
+apt: sudo apt install incus
+Resmî: https://linuxcontainers.org/incus/
+
+"""
+
+[[apps]]
+id = "k3d"
+name = "k3d"
+category = "Konteyner"
+description = "Docker içinde hafif k3s Kubernetes kümeleri kurar."
+source = "https://k3d.io/"
+license = "MIT"
+executable = "k3d"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "k3d"]
+install_notes = """
+brew: brew install k3d
+Resmî: https://k3d.io/
+
+"""
+
+[[apps]]
 id = "k9s"
 name = "k9s"
 category = "Konteyner"
@@ -330,6 +447,23 @@ Resmî: https://kind.sigs.k8s.io/
 """
 
 [[apps]]
+id = "kompose"
+name = "Kompose"
+category = "Konteyner"
+description = "docker-compose dosyalarını Kubernetes kaynaklarına çevirir."
+source = "https://kompose.io/"
+license = "Apache-2.0"
+executable = "kompose"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kompose"]
+install_notes = """
+brew: brew install kompose
+Resmî: https://kompose.io/
+
+"""
+
+[[apps]]
 id = "ktop"
 name = "ktop"
 category = "Konteyner"
@@ -342,6 +476,40 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 go: go install github.com/vladimirvivien/ktop@latest
 Resmî: https://github.com/vladimirvivien/ktop
+
+"""
+
+[[apps]]
+id = "kubecolor"
+name = "kubecolor"
+category = "Konteyner"
+description = "kubectl çıktısını renklendirir."
+source = "https://github.com/kubecolor/kubecolor"
+license = "MIT"
+executable = "kubecolor"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kubecolor"]
+install_notes = """
+brew: brew install kubecolor
+Resmî: https://github.com/kubecolor/kubecolor
+
+"""
+
+[[apps]]
+id = "kubeconform"
+name = "kubeconform"
+category = "Konteyner"
+description = "Kubernetes YAML dosyalarını şemaya göre doğrular."
+source = "https://github.com/yannh/kubeconform"
+license = "Apache-2.0"
+executable = "kubeconform"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kubeconform"]
+install_notes = """
+brew: brew install kubeconform
+Resmî: https://github.com/yannh/kubeconform
 
 """
 
@@ -399,6 +567,23 @@ Resmî: https://github.com/ahmetb/kubectx
 """
 
 [[apps]]
+id = "kubeshark"
+name = "Kubeshark"
+category = "Konteyner"
+description = "Kubernetes ağ trafiğini canlı izler (Wireshark benzeri)."
+source = "https://kubeshark.co/"
+license = "Apache-2.0"
+executable = "kubeshark"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kubeshark"]
+install_notes = """
+brew: brew install kubeshark
+Resmî: https://kubeshark.co/
+
+"""
+
+[[apps]]
 id = "kubetui"
 name = "kubetui"
 category = "Konteyner"
@@ -412,6 +597,24 @@ install_command = ["cargo", "install", "kubetui"]
 install_notes = """
 cargo: cargo install kubetui
 Resmî: https://github.com/sarub0b0/kubetui
+
+"""
+
+[[apps]]
+id = "kubie"
+name = "kubie"
+category = "Konteyner"
+description = "Kubernetes bağlam ve namespace'leri arasında güvenli geçiş."
+source = "https://github.com/sbstp/kubie"
+license = "Zlib"
+executable = "kubie"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kubie"]
+install_notes = """
+brew: brew install kubie
+cargo: cargo install kubie
+Resmî: https://github.com/sbstp/kubie
 
 """
 
@@ -575,6 +778,23 @@ Resmî: https://podman.io/
 """
 
 [[apps]]
+id = "popeye"
+name = "Popeye"
+category = "Konteyner"
+description = "Kubernetes kümesindeki yanlış yapılandırmaları raporlar."
+source = "https://popeyecli.io/"
+license = "Apache-2.0"
+executable = "popeye"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "popeye"]
+install_notes = """
+brew: brew install popeye
+Resmî: https://popeyecli.io/
+
+"""
+
+[[apps]]
 id = "regctl"
 name = "regctl"
 category = "Konteyner"
@@ -604,6 +824,23 @@ install_command = ["pipx", "install", "sen"]
 install_notes = """
 pipx: pipx install sen
 Resmî: https://github.com/TomasTomecek/sen
+
+"""
+
+[[apps]]
+id = "skaffold"
+name = "Skaffold"
+category = "Konteyner"
+description = "Kubernetes uygulamalarını derle-yayınla döngüsünde otomatikleştirir."
+source = "https://skaffold.dev/"
+license = "Apache-2.0"
+executable = "skaffold"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "skaffold"]
+install_notes = """
+brew: brew install skaffold
+Resmî: https://skaffold.dev/
 
 """
 
@@ -640,6 +877,23 @@ install_notes = """
 pacman: sudo pacman -S stern
 brew: brew install stern
 Resmî: https://github.com/stern/stern
+
+"""
+
+[[apps]]
+id = "tilt"
+name = "Tilt"
+category = "Konteyner"
+description = "Kubernetes için anlık yenilemeli geliştirme ortamı."
+source = "https://tilt.dev/"
+license = "Apache-2.0"
+executable = "tilt"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "tilt"]
+install_notes = """
+brew: brew install tilt
+Resmî: https://tilt.dev/
 
 """
 

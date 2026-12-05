@@ -26,6 +26,42 @@ Resmî: https://aerc-mail.org/
 """
 
 [[apps]]
+id = "alpine"
+name = "Alpine"
+category = "Mesajlaşma"
+description = "Kolay kullanımlı klasik terminal e-posta istemcisi."
+source = "https://alpineapp.email/"
+license = "Apache-2.0"
+executable = "alpine"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "alpine"]
+install_notes = """
+apt: sudo apt install alpine
+brew: brew install alpine
+Resmî: https://alpineapp.email/
+
+"""
+
+[[apps]]
+id = "catgirl"
+name = "catgirl"
+category = "Mesajlaşma"
+description = "Sade ve hızlı TLS IRC istemcisi."
+source = "https://git.causal.agency/catgirl/about/"
+license = "GPL-3.0-or-later"
+executable = "catgirl"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "catgirl"]
+install_notes = """
+apt: sudo apt install catgirl
+brew: brew install catgirl
+Resmî: https://git.causal.agency/catgirl/about/
+
+"""
+
+[[apps]]
 id = "discordo"
 name = "discordo"
 category = "Mesajlaşma"
@@ -43,6 +79,22 @@ Resmî: https://github.com/ayn2op/discordo
 """
 
 [[apps]]
+id = "endcord"
+name = "endcord"
+category = "Mesajlaşma"
+description = "Discord için hafif terminal istemcisi."
+source = "https://github.com/sparklost/endcord"
+license = "GPL-3.0-only"
+executable = "endcord"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/sparklost/endcord/releases
+Resmî: https://github.com/sparklost/endcord
+
+"""
+
+[[apps]]
 id = "gomuks"
 name = "gomuks"
 category = "Mesajlaşma"
@@ -55,6 +107,23 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 go: go install maunium.net/go/gomuks@latest
 Resmî: https://github.com/tulir/gomuks
+
+"""
+
+[[apps]]
+id = "gurk"
+name = "gurk"
+category = "Mesajlaşma"
+description = "Signal için terminal sohbet istemcisi."
+source = "https://github.com/boxdot/gurk-rs"
+license = "AGPL-3.0-only"
+executable = "gurk"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "gurk"]
+install_notes = """
+cargo: cargo install gurk
+Resmî: https://github.com/boxdot/gurk-rs
 
 """
 
@@ -134,6 +203,40 @@ Resmî: https://isync.sourceforge.io/
 """
 
 [[apps]]
+id = "mblaze"
+name = "mblaze"
+category = "Mesajlaşma"
+description = "Maildir e-postaları için Unix tarzı araç seti."
+source = "https://github.com/leahneukirchen/mblaze"
+license = "CC0-1.0"
+executable = "mlist"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "mblaze"]
+install_notes = """
+apt: sudo apt install mblaze
+Resmî: https://github.com/leahneukirchen/mblaze
+
+"""
+
+[[apps]]
+id = "meli"
+name = "meli"
+category = "Mesajlaşma"
+description = "Hızlı, yapılandırılabilir terminal e-posta istemcisi."
+source = "https://meli-email.org/"
+license = "GPL-3.0-or-later"
+executable = "meli"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "meli"]
+install_notes = """
+cargo: cargo install meli
+Resmî: https://meli-email.org/
+
+"""
+
+[[apps]]
 id = "mutt"
 name = "mutt"
 category = "Mesajlaşma"
@@ -147,6 +250,22 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mutt"]
 install_notes = """
 pacman: sudo pacman -S mutt
 Resmî: https://www.mutt.org/
+
+"""
+
+[[apps]]
+id = "nchat"
+name = "nchat"
+category = "Mesajlaşma"
+description = "Telegram ve WhatsApp için terminal sohbet istemcisi."
+source = "https://github.com/d99kris/nchat"
+license = "MIT"
+executable = "nchat"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kurulum kılavuzu: https://github.com/d99kris/nchat#installation
+Resmî: https://github.com/d99kris/nchat
 
 """
 

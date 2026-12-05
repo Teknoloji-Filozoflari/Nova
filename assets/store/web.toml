@@ -7,6 +7,24 @@
 # İsteğe bağlı: artifacts, release, repository_url, signature.
 
 [[apps]]
+id = "amfora"
+name = "Amfora"
+category = "Web"
+description = "Gemini protokolü için terminal tarayıcısı."
+source = "https://github.com/makew0rld/amfora"
+license = "GPL-3.0-only"
+executable = "amfora"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "amfora"]
+install_notes = """
+apt: sudo apt install amfora
+brew: brew install amfora
+Resmî: https://github.com/makew0rld/amfora
+
+"""
+
+[[apps]]
 id = "browsh"
 name = "browsh"
 category = "Web"
@@ -59,6 +77,40 @@ Resmî: https://github.com/CrociDB/bulletty
 """
 
 [[apps]]
+id = "carbonyl"
+name = "Carbonyl"
+category = "Web"
+description = "Terminalde çalışan Chromium tabanlı tarayıcı."
+source = "https://github.com/fathyb/carbonyl"
+license = "BSD-3-Clause"
+executable = "carbonyl"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "carbonyl"]
+install_notes = """
+npm: npm install -g carbonyl
+Resmî: https://github.com/fathyb/carbonyl
+
+"""
+
+[[apps]]
+id = "castero"
+name = "castero"
+category = "Web"
+description = "Terminal podcast istemcisi."
+source = "https://github.com/xgi/castero"
+license = "MIT"
+executable = "castero"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "castero"]
+install_notes = """
+pipx: pipx install castero
+Resmî: https://github.com/xgi/castero
+
+"""
+
+[[apps]]
 id = "chafa"
 name = "chafa"
 category = "Web"
@@ -91,6 +143,23 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "chawan"]
 install_notes = """
 pacman: sudo pacman -S chawan
 Resmî: https://git.sr.ht/~bptato/chawan
+
+"""
+
+[[apps]]
+id = "circumflex"
+name = "circumflex"
+category = "Web"
+description = "Hacker News'i terminalde okur (clx)."
+source = "https://github.com/bensadeh/circumflex"
+license = "AGPL-3.0-only"
+executable = "clx"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "circumflex"]
+install_notes = """
+brew: brew install circumflex
+Resmî: https://github.com/bensadeh/circumflex
 
 """
 
@@ -132,6 +201,42 @@ apt: sudo apt install elinks
 """
 
 [[apps]]
+id = "hackernews-tui"
+name = "hackernews-TUI"
+category = "Web"
+description = "Hacker News için hızlı, klavyeyle gezilen TUI."
+source = "https://github.com/aome510/hackernews-TUI"
+license = "MIT"
+executable = "hackernews_tui"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "hackernews_tui"]
+install_notes = """
+cargo: cargo install hackernews_tui
+Resmî: https://github.com/aome510/hackernews-TUI
+
+"""
+
+[[apps]]
+id = "httrack"
+name = "HTTrack"
+category = "Web"
+description = "Web sitelerini çevrimdışı okumak için indirir."
+source = "https://www.httrack.com/"
+license = "GPL-3.0-or-later"
+executable = "httrack"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "httrack"]
+install_notes = """
+pacman: sudo pacman -S httrack
+apt: sudo apt install httrack
+brew: brew install httrack
+Resmî: https://www.httrack.com/
+
+"""
+
+[[apps]]
 id = "links"
 name = "links"
 category = "Web"
@@ -169,6 +274,25 @@ Resmî: https://lynx.invisible-island.net/
 """
 
 [[apps]]
+id = "monolith"
+name = "monolith"
+category = "Web"
+description = "Web sayfasını tek bir HTML dosyası olarak kaydeder."
+source = "https://github.com/Y2Z/monolith"
+license = "CC0-1.0"
+executable = "monolith"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "monolith"]
+install_notes = """
+pacman: sudo pacman -S monolith
+brew: brew install monolith
+cargo: cargo install monolith
+Resmî: https://github.com/Y2Z/monolith
+
+"""
+
+[[apps]]
 id = "newsboat"
 name = "newsboat"
 category = "Web"
@@ -184,6 +308,57 @@ apt: sudo apt install newsboat
 brew: brew install newsboat
 pacman: sudo pacman -S newsboat
 Resmî: https://newsboat.org/
+
+"""
+
+[[apps]]
+id = "nom"
+name = "nom"
+category = "Web"
+description = "Sade RSS akış okuyucu TUI."
+source = "https://github.com/guyfedwards/nom"
+license = "GPL-3.0-only"
+executable = "nom"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/guyfedwards/nom/releases
+Resmî: https://github.com/guyfedwards/nom
+
+"""
+
+[[apps]]
+id = "offpunk"
+name = "Offpunk"
+category = "Web"
+description = "Çevrimdışı öncelikli web, Gemini ve Gopher tarayıcısı."
+source = "https://offpunk.net/"
+license = "AGPL-3.0-or-later"
+executable = "offpunk"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "offpunk"]
+install_notes = """
+apt: sudo apt install offpunk
+pipx: pipx install offpunk
+Resmî: https://offpunk.net/
+
+"""
+
+[[apps]]
+id = "s-search"
+name = "s"
+category = "Web"
+description = "Terminalden 100'den fazla sitede arama başlatır."
+source = "https://github.com/zquestz/s"
+license = "MIT"
+executable = "s"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "s-search"]
+install_notes = """
+brew: brew install s-search
+Resmî: https://github.com/zquestz/s
 
 """
 
