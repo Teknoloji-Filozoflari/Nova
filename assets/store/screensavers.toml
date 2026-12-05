@@ -97,6 +97,42 @@ Resmî: https://github.com/abishekvashok/cmatrix
 """
 
 [[apps]]
+id = "genact"
+name = "genact"
+category = "Ekran Koruyucular"
+description = "Meşgul görünmek için sahte derleme ve indirme çıktısı üretir."
+source = "https://github.com/svenstaro/genact"
+license = "MIT"
+executable = "genact"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "genact"]
+install_notes = """
+pacman: sudo pacman -S genact
+brew: brew install genact
+cargo: cargo install genact
+Resmî: https://github.com/svenstaro/genact
+
+"""
+
+[[apps]]
+id = "hollywood"
+name = "hollywood"
+category = "Ekran Koruyucular"
+description = "Terminali film sahnesindeki 'hacker' ekranına çevirir."
+source = "https://github.com/dustinkirkland/hollywood"
+license = "Apache-2.0"
+executable = "hollywood"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "hollywood"]
+install_notes = """
+apt: sudo apt install hollywood
+Resmî: https://github.com/dustinkirkland/hollywood
+
+"""
+
+[[apps]]
 id = "lavat"
 name = "lavat"
 category = "Ekran Koruyucular"
@@ -109,6 +145,23 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 Resmî: https://github.com/AngelJumbo/lavat
 make && sudo make install
+
+"""
+
+[[apps]]
+id = "mapscii"
+name = "MapSCII"
+category = "Ekran Koruyucular"
+description = "Terminalde gezilebilir ASCII dünya haritası."
+source = "https://github.com/rastapasta/mapscii"
+license = "MIT"
+executable = "mapscii"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "mapscii"]
+install_notes = """
+npm: npm install -g mapscii
+Resmî: https://github.com/rastapasta/mapscii
 
 """
 
@@ -200,6 +253,22 @@ go: go install github.com/jmhobbs/terminal-parrot@latest
 """
 
 [[apps]]
+id = "tmatrix"
+name = "tmatrix"
+category = "Ekran Koruyucular"
+description = "Matrix filmindeki kod yağmurunu taklit eder."
+source = "https://github.com/M4444/TMatrix"
+license = "GPL-3.0-only"
+executable = "tmatrix"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kaynak: https://github.com/M4444/TMatrix#installation
+Resmî: https://github.com/M4444/TMatrix
+
+"""
+
+[[apps]]
 id = "tty-clock"
 name = "tty-clock"
 category = "Ekran Koruyucular"
@@ -229,5 +298,21 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 pip: pip install unimatrix (veya betiği PATH'e kopyalayın)
 Resmî: https://github.com/will8211/unimatrix
+
+"""
+
+[[apps]]
+id = "weatherspect"
+name = "weatherspect"
+category = "Ekran Koruyucular"
+description = "Hava durumunu canlı ASCII sahnesiyle gösterir."
+source = "https://github.com/AnotherFoxGuy/weatherspect"
+license = "GPL-2.0-only"
+executable = "weatherspect"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kaynak: https://github.com/AnotherFoxGuy/weatherspect
+Resmî: https://github.com/AnotherFoxGuy/weatherspect
 
 """

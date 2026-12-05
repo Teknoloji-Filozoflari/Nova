@@ -41,6 +41,39 @@ apt: sudo apt install alsa-utils
 """
 
 [[apps]]
+id = "amdgpu-top"
+name = "amdgpu_top"
+category = "Sistem"
+description = "AMD GPU kullanımını ve süreçlerini gösterir."
+source = "https://github.com/Umio-Yasuno/amdgpu_top"
+license = "MIT"
+executable = "amdgpu_top"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "amdgpu_top"]
+install_notes = """
+pacman: sudo pacman -S amdgpu_top
+cargo: cargo install amdgpu_top
+Resmî: https://github.com/Umio-Yasuno/amdgpu_top
+
+"""
+
+[[apps]]
+id = "auto-cpufreq"
+name = "auto-cpufreq"
+category = "Sistem"
+description = "CPU hızını ve gücünü otomatik ayarlar."
+source = "https://github.com/AdnanHodzic/auto-cpufreq"
+license = "LGPL-3.0-only"
+executable = "auto-cpufreq"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Resmî kurulum: https://github.com/AdnanHodzic/auto-cpufreq#installing-auto-cpufreq
+
+"""
+
+[[apps]]
 id = "bottom"
 name = "bottom"
 category = "Sistem"
@@ -55,6 +88,22 @@ install_notes = """
 cargo: cargo install bottom
 brew: brew install bottom
 Resmî: https://github.com/ClementTsang/bottom#installation
+
+"""
+
+[[apps]]
+id = "bpftop"
+name = "bpftop"
+category = "Sistem"
+description = "Çalışan eBPF programlarının performansını izler."
+source = "https://github.com/Netflix/bpftop"
+license = "Apache-2.0"
+executable = "bpftop"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/Netflix/bpftop/releases
+Resmî: https://github.com/Netflix/bpftop
 
 """
 
@@ -112,6 +161,43 @@ Resmî: https://github.com/ifd3f/caligula
 """
 
 [[apps]]
+id = "cpufetch"
+name = "cpufetch"
+category = "Sistem"
+description = "İşlemci bilgisini logolu, güzel bir çıktıyla gösterir."
+source = "https://github.com/Dr-Noob/cpufetch"
+license = "GPL-2.0-only"
+executable = "cpufetch"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cpufetch"]
+install_notes = """
+pacman: sudo pacman -S cpufetch
+apt: sudo apt install cpufetch
+brew: brew install cpufetch
+Resmî: https://github.com/Dr-Noob/cpufetch
+
+"""
+
+[[apps]]
+id = "dmidecode"
+name = "dmidecode"
+category = "Sistem"
+description = "BIOS/anakart bilgilerini (DMI) okur."
+source = "https://www.nongnu.org/dmidecode/"
+license = "GPL-2.0-or-later"
+executable = "dmidecode"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "dmidecode"]
+install_notes = """
+pacman: sudo pacman -S dmidecode
+apt: sudo apt install dmidecode
+Resmî: https://www.nongnu.org/dmidecode/
+
+"""
+
+[[apps]]
 id = "duf"
 name = "duf"
 category = "Sistem"
@@ -165,6 +251,25 @@ Resmî: https://github.com/fastfetch-cli/fastfetch#installation
 """
 
 [[apps]]
+id = "fio"
+name = "fio"
+category = "Sistem"
+description = "Disk giriş/çıkış performansını ölçer."
+source = "https://github.com/axboe/fio"
+license = "GPL-2.0-only"
+executable = "fio"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "fio"]
+install_notes = """
+pacman: sudo pacman -S fio
+apt: sudo apt install fio
+brew: brew install fio
+Resmî: https://github.com/axboe/fio
+
+"""
+
+[[apps]]
 id = "glances"
 name = "Glances"
 category = "Sistem"
@@ -205,6 +310,62 @@ Resmî: https://htop.dev/
 """
 
 [[apps]]
+id = "hwinfo"
+name = "hwinfo"
+category = "Sistem"
+description = "Donanım bilgisini ayrıntılı olarak sorgular."
+source = "https://github.com/openSUSE/hwinfo"
+license = "GPL-2.0-only"
+executable = "hwinfo"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "hwinfo"]
+install_notes = """
+pacman: sudo pacman -S hwinfo
+apt: sudo apt install hwinfo
+Resmî: https://github.com/openSUSE/hwinfo
+
+"""
+
+[[apps]]
+id = "hyfetch"
+name = "hyfetch"
+category = "Sistem"
+description = "Renk temalı sistem bilgisi aracı (neofetch çatalı)."
+source = "https://github.com/hykilpikonna/hyfetch"
+license = "MIT"
+executable = "hyfetch"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "hyfetch"]
+install_notes = """
+pacman: sudo pacman -S hyfetch
+apt: sudo apt install hyfetch
+brew: brew install hyfetch
+pipx: pipx install hyfetch
+Resmî: https://github.com/hykilpikonna/hyfetch
+
+"""
+
+[[apps]]
+id = "intel-gpu-tools"
+name = "intel_gpu_top"
+category = "Sistem"
+description = "Intel GPU kullanımını anlık gösterir."
+source = "https://gitlab.freedesktop.org/drm/igt-gpu-tools"
+license = "MIT"
+executable = "intel_gpu_top"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "igt-gpu-tools"]
+install_notes = """
+pacman: sudo pacman -S igt-gpu-tools
+apt: sudo apt install intel-gpu-tools
+Resmî: https://gitlab.freedesktop.org/drm/igt-gpu-tools
+
+"""
+
+[[apps]]
 id = "inxi"
 name = "inxi"
 category = "Sistem"
@@ -219,6 +380,23 @@ install_notes = """
 pacman: sudo pacman -S inxi
 apt: sudo apt install inxi
 Resmî: https://smxi.org/docs/inxi.htm
+
+"""
+
+[[apps]]
+id = "isd"
+name = "isd"
+category = "Sistem"
+description = "systemd birimlerini yönetmek için etkileşimli TUI."
+source = "https://github.com/isd-project/isd"
+license = "GPL-3.0-only"
+executable = "isd"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "isd-tui"]
+install_notes = """
+pipx: pipx install isd-tui
+Resmî: https://github.com/isd-project/isd
 
 """
 
@@ -271,6 +449,43 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lm_sensors"]
 install_notes = """
 pacman: sudo pacman -S lm_sensors
 apt: sudo apt install lm-sensors
+
+"""
+
+[[apps]]
+id = "lshw"
+name = "lshw"
+category = "Sistem"
+description = "Donanım bileşenlerinin ayrıntılı listesini verir."
+source = "https://ezix.org/project/wiki/HardwareLiSter"
+license = "GPL-2.0-only"
+executable = "lshw"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "lshw"]
+install_notes = """
+pacman: sudo pacman -S lshw
+apt: sudo apt install lshw
+Resmî: https://ezix.org/project/wiki/HardwareLiSter
+
+"""
+
+[[apps]]
+id = "lsof"
+name = "lsof"
+category = "Sistem"
+description = "Hangi sürecin hangi dosya ve portu açtığını listeler."
+source = "https://github.com/lsof-org/lsof"
+license = "lsof"
+executable = "lsof"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "lsof"]
+install_notes = """
+pacman: sudo pacman -S lsof
+apt: sudo apt install lsof
+brew: brew install lsof
+Resmî: https://github.com/lsof-org/lsof
 
 """
 
@@ -365,6 +580,41 @@ Resmî: https://nmon.sourceforge.io/
 """
 
 [[apps]]
+id = "nvitop"
+name = "nvitop"
+category = "Sistem"
+description = "NVIDIA GPU süreçleri için etkileşimli izleyici."
+source = "https://github.com/XuehaiPan/nvitop"
+license = "Apache-2.0"
+executable = "nvitop"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "nvitop"]
+install_notes = """
+pipx: pipx install nvitop
+Resmî: https://github.com/XuehaiPan/nvitop
+
+"""
+
+[[apps]]
+id = "nvme-cli"
+name = "nvme-cli"
+category = "Sistem"
+description = "NVMe diskleri yönetir ve sağlık bilgisini gösterir."
+source = "https://github.com/linux-nvme/nvme-cli"
+license = "GPL-2.0-only"
+executable = "nvme"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "nvme-cli"]
+install_notes = """
+pacman: sudo pacman -S nvme-cli
+apt: sudo apt install nvme-cli
+Resmî: https://github.com/linux-nvme/nvme-cli
+
+"""
+
+[[apps]]
 id = "nvtop"
 name = "nvtop"
 category = "Sistem"
@@ -396,6 +646,22 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 Resmî: https://github.com/ssleert/paleofetch
 make && sudo make install
+
+"""
+
+[[apps]]
+id = "pfetch"
+name = "pfetch"
+category = "Sistem"
+description = "Çok küçük ve hızlı sistem bilgisi betiği."
+source = "https://github.com/dylanaraps/pfetch"
+license = "MIT"
+executable = "pfetch"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kaynak: https://github.com/Un1q32/pfetch
+Resmî: https://github.com/dylanaraps/pfetch
 
 """
 
@@ -470,6 +736,44 @@ apt: sudo apt install screenfetch
 """
 
 [[apps]]
+id = "smartmontools"
+name = "smartmontools"
+category = "Sistem"
+description = "Disklerin S.M.A.R.T. sağlık bilgisini okur (smartctl)."
+source = "https://www.smartmontools.org/"
+license = "GPL-2.0-or-later"
+executable = "smartctl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "smartmontools"]
+install_notes = """
+pacman: sudo pacman -S smartmontools
+apt: sudo apt install smartmontools
+brew: brew install smartmontools
+Resmî: https://www.smartmontools.org/
+
+"""
+
+[[apps]]
+id = "stress-ng"
+name = "stress-ng"
+category = "Sistem"
+description = "CPU, bellek ve diskte yük testi yapar."
+source = "https://github.com/ColinIanKing/stress-ng"
+license = "GPL-2.0-or-later"
+executable = "stress-ng"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "stress-ng"]
+install_notes = """
+pacman: sudo pacman -S stress-ng
+apt: sudo apt install stress-ng
+brew: brew install stress-ng
+Resmî: https://github.com/ColinIanKing/stress-ng
+
+"""
+
+[[apps]]
 id = "sysdig"
 name = "sysdig"
 category = "Sistem"
@@ -522,6 +826,24 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
 curl: curl -fsSL https://github.com/joehillen/sysz/releases/latest/download/sysz -o ~/.local/bin/sysz && chmod +x ~/.local/bin/sysz
 Resmî: https://github.com/joehillen/sysz
+
+"""
+
+[[apps]]
+id = "tlp"
+name = "TLP"
+category = "Sistem"
+description = "Dizüstü bilgisayarlarda pil ömrünü uzatan güç yönetimi."
+source = "https://linrunner.de/tlp/"
+license = "GPL-2.0-or-later"
+executable = "tlp"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "tlp"]
+install_notes = """
+pacman: sudo pacman -S tlp
+apt: sudo apt install tlp
+Resmî: https://linrunner.de/tlp/
 
 """
 

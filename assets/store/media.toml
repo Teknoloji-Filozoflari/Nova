@@ -7,6 +7,26 @@
 # İsteğe bağlı: artifacts, release, repository_url, signature.
 
 [[apps]]
+id = "beets"
+name = "beets"
+category = "Medya"
+description = "Müzik arşivini etiketler, düzenler ve yönetir."
+source = "https://beets.io/"
+license = "MIT"
+executable = "beet"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "beets"]
+install_notes = """
+pacman: sudo pacman -S beets
+apt: sudo apt install beets
+brew: brew install beets
+pipx: pipx install beets
+Resmî: https://beets.io/
+
+"""
+
+[[apps]]
 id = "catimg"
 name = "catimg"
 category = "Medya"
@@ -101,6 +121,63 @@ Resmî: https://github.com/charmbracelet/freeze
 repo = "charmbracelet/freeze"
 
 [[apps]]
+id = "gallery-dl"
+name = "gallery-dl"
+category = "Medya"
+description = "Görsel galerilerini ve koleksiyonları indirir."
+source = "https://github.com/mikf/gallery-dl"
+license = "GPL-2.0-only"
+executable = "gallery-dl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "gallery-dl"]
+install_notes = """
+pacman: sudo pacman -S gallery-dl
+apt: sudo apt install gallery-dl
+brew: brew install gallery-dl
+pipx: pipx install gallery-dl
+Resmî: https://github.com/mikf/gallery-dl
+
+"""
+
+[[apps]]
+id = "gifsicle"
+name = "gifsicle"
+category = "Medya"
+description = "GIF animasyonlarını düzenler ve küçültür."
+source = "https://www.lcdf.org/gifsicle/"
+license = "GPL-2.0-only"
+executable = "gifsicle"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "gifsicle"]
+install_notes = """
+pacman: sudo pacman -S gifsicle
+apt: sudo apt install gifsicle
+brew: brew install gifsicle
+Resmî: https://www.lcdf.org/gifsicle/
+
+"""
+
+[[apps]]
+id = "handbrake-cli"
+name = "HandBrakeCLI"
+category = "Medya"
+description = "Video dosyalarını farklı biçimlere dönüştürür."
+source = "https://handbrake.fr/"
+license = "GPL-2.0-only"
+executable = "HandBrakeCLI"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "handbrake-cli"]
+install_notes = """
+pacman: sudo pacman -S handbrake-cli
+apt: sudo apt install handbrake-cli
+Resmî: https://handbrake.fr/
+
+"""
+
+[[apps]]
 id = "jp2a"
 name = "jp2a"
 category = "Medya"
@@ -114,6 +191,42 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "jp2a"]
 install_notes = """
 pacman: sudo pacman -S jp2a
 Resmî: https://github.com/cslarsen/jp2a
+
+"""
+
+[[apps]]
+id = "jpegoptim"
+name = "jpegoptim"
+category = "Medya"
+description = "JPEG dosyalarını optimize eder."
+source = "https://github.com/tjko/jpegoptim"
+license = "GPL-3.0-or-later"
+executable = "jpegoptim"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "jpegoptim"]
+install_notes = """
+pacman: sudo pacman -S jpegoptim
+apt: sudo apt install jpegoptim
+brew: brew install jpegoptim
+Resmî: https://github.com/tjko/jpegoptim
+
+"""
+
+[[apps]]
+id = "moc"
+name = "MOC"
+category = "Medya"
+description = "Konsol ses çalar (mocp)."
+source = "https://moc.daper.net/"
+license = "GPL-2.0-or-later"
+executable = "mocp"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "moc"]
+install_notes = """
+apt: sudo apt install moc
+Resmî: https://moc.daper.net/
 
 """
 
@@ -135,6 +248,25 @@ Resmî: https://www.musicpd.org/clients/mpc/
 """
 
 [[apps]]
+id = "mpd"
+name = "MPD"
+category = "Medya"
+description = "Arka planda çalışan müzik çalar sunucusu."
+source = "https://www.musicpd.org/"
+license = "GPL-2.0-or-later"
+executable = "mpd"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "mpd"]
+install_notes = """
+pacman: sudo pacman -S mpd
+apt: sudo apt install mpd
+brew: brew install mpd
+Resmî: https://www.musicpd.org/
+
+"""
+
+[[apps]]
 id = "mpv"
 name = "mpv"
 category = "Medya"
@@ -150,6 +282,23 @@ apt: sudo apt install mpv
 brew: brew install mpv
 pacman: sudo pacman -S mpv
 Resmî: https://mpv.io/installation/
+
+"""
+
+[[apps]]
+id = "musikcube"
+name = "musikcube"
+category = "Medya"
+description = "Terminal müzik çalar ve akış sunucusu."
+source = "https://musikcube.com/"
+license = "BSD-3-Clause"
+executable = "musikcube"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "musikcube"]
+install_notes = """
+brew: brew install musikcube
+Resmî: https://musikcube.com/
 
 """
 
@@ -190,6 +339,25 @@ Resmî: https://github.com/hrkfdn/ncspot#installation
 """
 
 [[apps]]
+id = "oxipng"
+name = "oxipng"
+category = "Medya"
+description = "PNG dosyalarını kayıpsız küçültür."
+source = "https://github.com/shssoichiro/oxipng"
+license = "MIT"
+executable = "oxipng"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "oxipng"]
+install_notes = """
+pacman: sudo pacman -S oxipng
+brew: brew install oxipng
+cargo: cargo install oxipng
+Resmî: https://github.com/shssoichiro/oxipng
+
+"""
+
+[[apps]]
 id = "playerctl"
 name = "playerctl"
 category = "Medya"
@@ -203,6 +371,81 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "playerctl"]
 install_notes = """
 pacman: sudo pacman -S playerctl
 Resmî: https://github.com/altdesktop/playerctl
+
+"""
+
+[[apps]]
+id = "pngquant"
+name = "pngquant"
+category = "Medya"
+description = "PNG dosyalarını kayıplı ama göze fark ettirmeden küçültür."
+source = "https://pngquant.org/"
+license = "GPL-3.0-or-later"
+executable = "pngquant"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "pngquant"]
+install_notes = """
+pacman: sudo pacman -S pngquant
+apt: sudo apt install pngquant
+brew: brew install pngquant
+Resmî: https://pngquant.org/
+
+"""
+
+[[apps]]
+id = "spotdl"
+name = "spotDL"
+category = "Medya"
+description = "Spotify listelerindeki şarkıları eşleşen kaynaklardan indirir."
+source = "https://github.com/spotDL/spotify-downloader"
+license = "MIT"
+executable = "spotdl"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "spotdl"]
+install_notes = """
+pipx: pipx install spotdl
+Resmî: https://github.com/spotDL/spotify-downloader
+
+"""
+
+[[apps]]
+id = "spotify-player"
+name = "spotify-player"
+category = "Medya"
+description = "Özellikli Spotify terminal oynatıcısı (spotify-tui'nin yerine)."
+source = "https://github.com/aome510/spotify-player"
+license = "MIT"
+executable = "spotify_player"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "spotify-player"]
+install_notes = """
+pacman: sudo pacman -S spotify-player
+brew: brew install spotify_player
+cargo: cargo install spotify_player
+Resmî: https://github.com/aome510/spotify-player
+
+"""
+
+[[apps]]
+id = "streamlink"
+name = "Streamlink"
+category = "Medya"
+description = "Canlı yayınları medya oynatıcıda açar."
+source = "https://streamlink.github.io/"
+license = "BSD-2-Clause"
+executable = "streamlink"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "streamlink"]
+install_notes = """
+pacman: sudo pacman -S streamlink
+apt: sudo apt install streamlink
+brew: brew install streamlink
+pipx: pipx install streamlink
+Resmî: https://streamlink.github.io/
 
 """
 
@@ -243,6 +486,23 @@ Resmî: https://github.com/hzeller/timg
 
 [apps.release]
 repo = "hzeller/timg"
+
+[[apps]]
+id = "ueberzugpp"
+name = "Ueberzug++"
+category = "Medya"
+description = "Terminalde resim göstermek için yardımcı (dosya yöneticileri için)."
+source = "https://github.com/jstkdng/ueberzugpp"
+license = "GPL-3.0-only"
+executable = "ueberzugpp"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ueberzugpp"]
+install_notes = """
+pacman: sudo pacman -S ueberzugpp
+Resmî: https://github.com/jstkdng/ueberzugpp
+
+"""
 
 [[apps]]
 id = "viu"

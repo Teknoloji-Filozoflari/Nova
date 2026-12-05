@@ -79,6 +79,22 @@ Resmî: https://fph.altervista.org/prog/bastet.html
 """
 
 [[apps]]
+id = "brogue-ce"
+name = "Brogue CE"
+category = "Oyunlar"
+description = "Zarif tasarımlı roguelike zindan oyunu."
+source = "https://github.com/tmewett/BrogueCE"
+license = "AGPL-3.0-only"
+executable = "brogue"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/tmewett/BrogueCE/releases
+Resmî: https://github.com/tmewett/BrogueCE
+
+"""
+
+[[apps]]
 id = "bsdgames"
 name = "bsdgames"
 category = "Oyunlar"
@@ -93,6 +109,24 @@ install_notes = """
 pacman: sudo pacman -S bsd-games
 apt: sudo apt install bsdgames
 Resmî: bsd-games paketi
+
+"""
+
+[[apps]]
+id = "cataclysm-dda"
+name = "Cataclysm: DDA"
+category = "Oyunlar"
+description = "Kıyamet sonrası hayatta kalma roguelike oyunu."
+source = "https://cataclysmdda.org/"
+license = "CC-BY-SA-3.0"
+executable = "cataclysm"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cataclysm-dda"]
+install_notes = """
+pacman: sudo pacman -S cataclysm-dda
+apt: sudo apt install cataclysm-dda-curses
+Resmî: https://cataclysmdda.org/
 
 """
 
@@ -164,6 +198,43 @@ install_notes = """
 pacman: sudo pacman -S fortune-mod
 apt: sudo apt install fortune-mod
 Resmî: fortune-mod paketi
+
+"""
+
+[[apps]]
+id = "frotz"
+name = "Frotz"
+category = "Oyunlar"
+description = "Zork gibi klasik metin macera oyunlarını oynatır."
+source = "https://gitlab.com/DavidGriffith/frotz"
+license = "GPL-2.0-or-later"
+executable = "frotz"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "frotz"]
+install_notes = """
+apt: sudo apt install frotz
+brew: brew install frotz
+Resmî: https://gitlab.com/DavidGriffith/frotz
+
+"""
+
+[[apps]]
+id = "gnuchess"
+name = "GNU Chess"
+category = "Oyunlar"
+description = "Terminalde oynanabilen satranç programı."
+source = "https://www.gnu.org/software/chess/"
+license = "GPL-3.0-or-later"
+executable = "gnuchess"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "gnuchess"]
+install_notes = """
+pacman: sudo pacman -S gnuchess
+apt: sudo apt install gnuchess
+brew: brew install gnu-chess
+Resmî: https://www.gnu.org/software/chess/
 
 """
 
@@ -325,6 +396,22 @@ apt: sudo apt install pacman4console
 """
 
 [[apps]]
+id = "pokete"
+name = "Pokete"
+category = "Oyunlar"
+description = "Terminalde yaratık toplama macera oyunu."
+source = "https://github.com/lxgr-linux/pokete"
+license = "GPL-3.0-only"
+executable = "pokete"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kaynak: https://github.com/lxgr-linux/pokete#installation
+Resmî: https://github.com/lxgr-linux/pokete
+
+"""
+
+[[apps]]
 id = "robotfindskitten"
 name = "robotfindskitten"
 category = "Oyunlar"
@@ -360,6 +447,42 @@ brew: brew install sl
 """
 
 [[apps]]
+id = "stockfish"
+name = "Stockfish"
+category = "Oyunlar"
+description = "Güçlü açık kaynak satranç motoru."
+source = "https://stockfishchess.org/"
+license = "GPL-3.0-only"
+executable = "stockfish"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "stockfish"]
+install_notes = """
+pacman: sudo pacman -S stockfish
+apt: sudo apt install stockfish
+brew: brew install stockfish
+Resmî: https://stockfishchess.org/
+
+"""
+
+[[apps]]
+id = "toipe"
+name = "toipe"
+category = "Oyunlar"
+description = "Sade terminal yazma hızı ve doğruluk testi."
+source = "https://github.com/Samyak2/toipe"
+license = "MIT"
+executable = "toipe"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "toipe"]
+install_notes = """
+cargo: cargo install toipe
+Resmî: https://github.com/Samyak2/toipe
+
+"""
+
+[[apps]]
 id = "tty-solitaire"
 name = "ttysolitaire"
 category = "Oyunlar"
@@ -377,6 +500,23 @@ brew: brew install tty-solitaire
 """
 
 [[apps]]
+id = "ttyper"
+name = "ttyper"
+category = "Oyunlar"
+description = "Terminal tabanlı yazma hızı testi."
+source = "https://github.com/max-niederman/ttyper"
+license = "MIT"
+executable = "ttyper"
+install_method = "cargo"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["cargo", "install", "ttyper"]
+install_notes = """
+cargo: cargo install ttyper
+Resmî: https://github.com/max-niederman/ttyper
+
+"""
+
+[[apps]]
 id = "typespeed"
 name = "typespeed"
 category = "Oyunlar"
@@ -390,5 +530,22 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "typespeed"]
 install_notes = """
 pacman: sudo pacman -S typespeed
 apt: sudo apt install typespeed
+
+"""
+
+[[apps]]
+id = "vitetris"
+name = "vitetris"
+category = "Oyunlar"
+description = "Klasik terminal Tetris klonu."
+source = "https://www.victornils.net/tetris/"
+license = "BSD-2-Clause"
+executable = "vitetris"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "vitetris"]
+install_notes = """
+apt: sudo apt install vitetris
+Resmî: https://www.victornils.net/tetris/
 
 """

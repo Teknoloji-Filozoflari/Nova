@@ -140,6 +140,64 @@ brew: brew install git-cliff
 """
 
 [[apps]]
+id = "git-crypt"
+name = "git-crypt"
+category = "Git"
+description = "Depodaki seçili dosyaları şeffaf biçimde şifreler."
+source = "https://www.agwa.name/projects/git-crypt/"
+license = "GPL-3.0-or-later"
+executable = "git-crypt"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "git-crypt"]
+install_notes = """
+pacman: sudo pacman -S git-crypt
+apt: sudo apt install git-crypt
+brew: brew install git-crypt
+Resmî: https://www.agwa.name/projects/git-crypt/
+
+"""
+
+[[apps]]
+id = "git-extras"
+name = "git-extras"
+category = "Git"
+description = "git için 60'tan fazla yardımcı alt komut."
+source = "https://github.com/tj/git-extras"
+license = "MIT"
+executable = "git-extras"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "git-extras"]
+install_notes = """
+pacman: sudo pacman -S git-extras
+apt: sudo apt install git-extras
+brew: brew install git-extras
+Resmî: https://github.com/tj/git-extras
+
+"""
+
+[[apps]]
+id = "git-filter-repo"
+name = "git-filter-repo"
+category = "Git"
+description = "Git geçmişini hızlı ve güvenle yeniden yazar."
+source = "https://github.com/newren/git-filter-repo"
+license = "MIT"
+executable = "git-filter-repo"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "git-filter-repo"]
+install_notes = """
+pacman: sudo pacman -S git-filter-repo
+apt: sudo apt install git-filter-repo
+brew: brew install git-filter-repo
+pipx: pipx install git-filter-repo
+Resmî: https://github.com/newren/git-filter-repo
+
+"""
+
+[[apps]]
 id = "git-lfs"
 name = "git-lfs"
 category = "Git"
@@ -154,6 +212,24 @@ install_notes = """
 pacman: sudo pacman -S git-lfs
 apt: sudo apt install git-lfs
 brew: brew install git-lfs
+
+"""
+
+[[apps]]
+id = "git-quick-stats"
+name = "git-quick-stats"
+category = "Git"
+description = "Depo için hızlı katkı ve commit istatistikleri."
+source = "https://github.com/arzzen/git-quick-stats"
+license = "MIT"
+executable = "git-quick-stats"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "git-quick-stats"]
+install_notes = """
+apt: sudo apt install git-quick-stats
+brew: brew install git-quick-stats
+Resmî: https://github.com/arzzen/git-quick-stats
 
 """
 
@@ -199,6 +275,23 @@ Resmî: https://github.com/Byron/gitoxide
 
 [apps.release]
 repo = "Byron/gitoxide"
+
+[[apps]]
+id = "gitsign"
+name = "gitsign"
+category = "Git"
+description = "Commit'leri Sigstore ile anahtarsız imzalar."
+source = "https://github.com/sigstore/gitsign"
+license = "Apache-2.0"
+executable = "gitsign"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "gitsign"]
+install_notes = """
+brew: brew install gitsign
+Resmî: https://github.com/sigstore/gitsign
+
+"""
 
 [[apps]]
 id = "gitu"
@@ -306,6 +399,25 @@ repo = "jesseduffield/lazygit"
 tag_prefix = "v"
 asset_pattern = "lazygit_{version}_linux_x86_64.tar.gz"
 checksum_asset_pattern = "checksums.txt"
+
+[[apps]]
+id = "mergiraf"
+name = "Mergiraf"
+category = "Git"
+description = "Söz dizimini anlayarak git çakışmalarını çözer."
+source = "https://mergiraf.org/"
+license = "GPL-3.0-only"
+executable = "mergiraf"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "mergiraf"]
+install_notes = """
+pacman: sudo pacman -S mergiraf
+brew: brew install mergiraf
+cargo: cargo install mergiraf
+Resmî: https://mergiraf.org/
+
+"""
 
 [[apps]]
 id = "onefetch"

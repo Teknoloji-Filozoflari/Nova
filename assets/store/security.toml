@@ -44,6 +44,81 @@ Resmî: https://binsider.dev/
 """
 
 [[apps]]
+id = "binwalk"
+name = "binwalk"
+category = "Güvenlik"
+description = "Firmware ve ikili dosyalarda gömülü verileri bulur."
+source = "https://github.com/ReFirmLabs/binwalk"
+license = "MIT"
+executable = "binwalk"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "binwalk"]
+install_notes = """
+pacman: sudo pacman -S binwalk
+apt: sudo apt install binwalk
+brew: brew install binwalk
+Resmî: https://github.com/ReFirmLabs/binwalk
+
+"""
+
+[[apps]]
+id = "bitwarden-cli"
+name = "Bitwarden CLI"
+category = "Güvenlik"
+description = "Bitwarden parola kasasına terminalden erişim."
+source = "https://bitwarden.com/help/cli/"
+license = "GPL-3.0-only"
+executable = "bw"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bitwarden-cli"]
+install_notes = """
+pacman: sudo pacman -S bitwarden-cli
+brew: brew install bitwarden-cli
+npm: npm install -g @bitwarden/cli
+Resmî: https://bitwarden.com/help/cli/
+
+"""
+
+[[apps]]
+id = "checkov"
+name = "Checkov"
+category = "Güvenlik"
+description = "Terraform, Kubernetes ve Dockerfile güvenlik taraması."
+source = "https://www.checkov.io/"
+license = "Apache-2.0"
+executable = "checkov"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "checkov"]
+install_notes = """
+brew: brew install checkov
+pipx: pipx install checkov
+Resmî: https://www.checkov.io/
+
+"""
+
+[[apps]]
+id = "clamav"
+name = "ClamAV"
+category = "Güvenlik"
+description = "Açık kaynak virüs tarayıcı."
+source = "https://www.clamav.net/"
+license = "GPL-2.0-only"
+executable = "clamscan"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "clamav"]
+install_notes = """
+pacman: sudo pacman -S clamav
+apt: sudo apt install clamav
+brew: brew install clamav
+Resmî: https://www.clamav.net/
+
+"""
+
+[[apps]]
 id = "cosign"
 name = "cosign"
 category = "Güvenlik"
@@ -80,6 +155,60 @@ Resmî: https://github.com/replydev/cotp
 """
 
 [[apps]]
+id = "fail2ban"
+name = "Fail2ban"
+category = "Güvenlik"
+description = "Kaba kuvvet denemelerini günlüklerden tespit edip engeller."
+source = "https://github.com/fail2ban/fail2ban"
+license = "GPL-2.0-only"
+executable = "fail2ban-client"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "fail2ban"]
+install_notes = """
+pacman: sudo pacman -S fail2ban
+apt: sudo apt install fail2ban
+Resmî: https://github.com/fail2ban/fail2ban
+
+"""
+
+[[apps]]
+id = "feroxbuster"
+name = "feroxbuster"
+category = "Güvenlik"
+description = "Rust ile yazılmış hızlı içerik keşif aracı."
+source = "https://github.com/epi052/feroxbuster"
+license = "MIT"
+executable = "feroxbuster"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "feroxbuster"]
+install_notes = """
+brew: brew install feroxbuster
+cargo: cargo install feroxbuster
+Resmî: https://github.com/epi052/feroxbuster
+
+"""
+
+[[apps]]
+id = "ffuf"
+name = "ffuf"
+category = "Güvenlik"
+description = "Hızlı web fuzzer; dizin ve parametre keşfi."
+source = "https://github.com/ffuf/ffuf"
+license = "MIT"
+executable = "ffuf"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "ffuf"]
+install_notes = """
+apt: sudo apt install ffuf
+brew: brew install ffuf
+Resmî: https://github.com/ffuf/ffuf
+
+"""
+
+[[apps]]
 id = "gitleaks"
 name = "gitleaks"
 category = "Güvenlik"
@@ -94,6 +223,24 @@ install_notes = """
 pacman: sudo pacman -S gitleaks
 brew: brew install gitleaks
 Resmî: https://github.com/gitleaks/gitleaks
+
+"""
+
+[[apps]]
+id = "gobuster"
+name = "Gobuster"
+category = "Güvenlik"
+description = "Web dizinleri, DNS alt alan adları ve vhost keşfi."
+source = "https://github.com/OJ/gobuster"
+license = "Apache-2.0"
+executable = "gobuster"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "gobuster"]
+install_notes = """
+apt: sudo apt install gobuster
+brew: brew install gobuster
+Resmî: https://github.com/OJ/gobuster
 
 """
 
@@ -173,6 +320,23 @@ Resmî: https://hashcat.net/hashcat/
 """
 
 [[apps]]
+id = "httpx-pd"
+name = "httpx (ProjectDiscovery)"
+category = "Güvenlik"
+description = "Çok sayıda web sunucusunu hızlıca yoklar."
+source = "https://github.com/projectdiscovery/httpx"
+license = "MIT"
+executable = "httpx"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "httpx"]
+install_notes = """
+brew: brew install httpx
+Resmî: https://github.com/projectdiscovery/httpx
+
+"""
+
+[[apps]]
 id = "hydra"
 name = "hydra"
 category = "Güvenlik"
@@ -204,6 +368,43 @@ install_notes = """
 pacman: sudo pacman -S john
 apt: sudo apt install john
 Resmî: https://www.openwall.com/john/
+
+"""
+
+[[apps]]
+id = "keepassxc-cli"
+name = "KeePassXC CLI"
+category = "Güvenlik"
+description = "KeePass veritabanlarını terminalden yönetir."
+source = "https://keepassxc.org/"
+license = "GPL-3.0-only"
+executable = "keepassxc-cli"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "keepassxc"]
+install_notes = """
+pacman: sudo pacman -S keepassxc
+apt: sudo apt install keepassxc
+Resmî: https://keepassxc.org/
+
+"""
+
+[[apps]]
+id = "lynis"
+name = "Lynis"
+category = "Güvenlik"
+description = "Linux sistem güvenliğini denetler ve öneriler verir."
+source = "https://cisofy.com/lynis/"
+license = "GPL-3.0-only"
+executable = "lynis"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "lynis"]
+install_notes = """
+pacman: sudo pacman -S lynis
+apt: sudo apt install lynis
+brew: brew install lynis
+Resmî: https://cisofy.com/lynis/
 
 """
 
@@ -341,6 +542,25 @@ Resmî: https://timvisee.com/projects/prs/
 repo = "timvisee/prs"
 
 [[apps]]
+id = "radare2"
+name = "radare2"
+category = "Güvenlik"
+description = "Tersine mühendislik ve ikili analiz çatısı."
+source = "https://www.radare.org/"
+license = "LGPL-3.0-only"
+executable = "r2"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "radare2"]
+install_notes = """
+pacman: sudo pacman -S radare2
+apt: sudo apt install radare2
+brew: brew install radare2
+Resmî: https://www.radare.org/
+
+"""
+
+[[apps]]
 id = "rbw"
 name = "rbw"
 category = "Güvenlik"
@@ -360,6 +580,23 @@ Resmî: https://github.com/doy/rbw
 
 [apps.release]
 repo = "doy/rbw"
+
+[[apps]]
+id = "rkhunter"
+name = "rkhunter"
+category = "Güvenlik"
+description = "Rootkit ve şüpheli değişiklik tarayıcı."
+source = "https://rkhunter.sourceforge.net/"
+license = "GPL-2.0-or-later"
+executable = "rkhunter"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "rkhunter"]
+install_notes = """
+apt: sudo apt install rkhunter
+Resmî: https://rkhunter.sourceforge.net/
+
+"""
 
 [[apps]]
 id = "semgrep"
@@ -417,6 +654,43 @@ Resmî: https://sqlmap.org/
 """
 
 [[apps]]
+id = "ssh-audit"
+name = "ssh-audit"
+category = "Güvenlik"
+description = "SSH sunucu ve istemci yapılandırmasını denetler."
+source = "https://github.com/jtesta/ssh-audit"
+license = "MIT"
+executable = "ssh-audit"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ssh-audit"]
+install_notes = """
+pacman: sudo pacman -S ssh-audit
+apt: sudo apt install ssh-audit
+brew: brew install ssh-audit
+pipx: pipx install ssh-audit
+Resmî: https://github.com/jtesta/ssh-audit
+
+"""
+
+[[apps]]
+id = "subfinder"
+name = "subfinder"
+category = "Güvenlik"
+description = "Pasif kaynaklardan alt alan adlarını bulur."
+source = "https://github.com/projectdiscovery/subfinder"
+license = "MIT"
+executable = "subfinder"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "subfinder"]
+install_notes = """
+brew: brew install subfinder
+Resmî: https://github.com/projectdiscovery/subfinder
+
+"""
+
+[[apps]]
 id = "syft"
 name = "syft"
 category = "Güvenlik"
@@ -435,6 +709,25 @@ Resmî: https://github.com/anchore/syft
 """
 
 [[apps]]
+id = "testssl"
+name = "testssl.sh"
+category = "Güvenlik"
+description = "Sunucunun TLS/SSL yapılandırmasını test eder."
+source = "https://testssl.sh/"
+license = "GPL-2.0-only"
+executable = "testssl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "testssl.sh"]
+install_notes = """
+pacman: sudo pacman -S testssl.sh
+apt: sudo apt install testssl.sh
+brew: brew install testssl
+Resmî: https://testssl.sh/
+
+"""
+
+[[apps]]
 id = "trivy"
 name = "Trivy"
 category = "Güvenlik"
@@ -448,6 +741,23 @@ install_command = ["brew", "install", "trivy"]
 install_notes = """
 brew: brew install trivy
 Resmî: https://trivy.dev/latest/getting-started/installation/
+
+"""
+
+[[apps]]
+id = "trufflehog"
+name = "TruffleHog"
+category = "Güvenlik"
+description = "Depolarda ve dosyalarda sızmış gizli anahtarları bulur."
+source = "https://github.com/trufflesecurity/trufflehog"
+license = "AGPL-3.0-only"
+executable = "trufflehog"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "trufflehog"]
+install_notes = """
+brew: brew install trufflehog
+Resmî: https://github.com/trufflesecurity/trufflehog
 
 """
 
@@ -483,5 +793,25 @@ install_notes = """
 pacman: sudo pacman -S wireshark-cli
 apt: sudo apt install tshark
 Resmî: https://www.wireshark.org/
+
+"""
+
+[[apps]]
+id = "ykman"
+name = "YubiKey Manager"
+category = "Güvenlik"
+description = "YubiKey cihazlarını yapılandırır."
+source = "https://github.com/Yubico/yubikey-manager"
+license = "BSD-2-Clause"
+executable = "ykman"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "yubikey-manager"]
+install_notes = """
+pacman: sudo pacman -S yubikey-manager
+apt: sudo apt install yubikey-manager
+brew: brew install ykman
+pipx: pipx install yubikey-manager
+Resmî: https://github.com/Yubico/yubikey-manager
 
 """

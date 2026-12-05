@@ -46,6 +46,25 @@ Resmî: https://aria2.github.io/
 """
 
 [[apps]]
+id = "arp-scan"
+name = "arp-scan"
+category = "Ağ"
+description = "Yerel ağdaki cihazları ARP ile bulur."
+source = "https://github.com/royhills/arp-scan"
+license = "GPL-3.0-or-later"
+executable = "arp-scan"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "arp-scan"]
+install_notes = """
+pacman: sudo pacman -S arp-scan
+apt: sudo apt install arp-scan
+brew: brew install arp-scan
+Resmî: https://github.com/royhills/arp-scan
+
+"""
+
+[[apps]]
 id = "bandwhich"
 name = "bandwhich"
 category = "Ağ"
@@ -198,6 +217,43 @@ Resmî: https://github.com/orf/gping#installation
 """
 
 [[apps]]
+id = "httpstat"
+name = "httpstat"
+category = "Ağ"
+description = "curl isteğinin aşamalarını zamanlarıyla gösterir."
+source = "https://github.com/reorx/httpstat"
+license = "MIT"
+executable = "httpstat"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "httpstat"]
+install_notes = """
+brew: brew install httpstat
+pipx: pipx install httpstat
+Resmî: https://github.com/reorx/httpstat
+
+"""
+
+[[apps]]
+id = "ipcalc"
+name = "ipcalc"
+category = "Ağ"
+description = "IP adresi ve alt ağ hesaplayıcı."
+source = "https://jodies.de/ipcalc"
+license = "GPL-2.0-or-later"
+executable = "ipcalc"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ipcalc"]
+install_notes = """
+pacman: sudo pacman -S ipcalc
+apt: sudo apt install ipcalc
+brew: brew install ipcalc
+Resmî: https://jodies.de/ipcalc
+
+"""
+
+[[apps]]
 id = "iperf3"
 name = "iperf3"
 category = "Ağ"
@@ -212,6 +268,44 @@ install_notes = """
 pacman: sudo pacman -S iperf3
 apt: sudo apt install iperf3
 brew: brew install iperf3
+
+"""
+
+[[apps]]
+id = "iproute2"
+name = "iproute2 (ip, ss)"
+category = "Ağ"
+description = "Arayüz, yönlendirme ve soket bilgilerini gösterir."
+source = "https://wiki.linuxfoundation.org/networking/iproute2"
+license = "GPL-2.0-or-later"
+executable = "ip"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "iproute2"]
+install_notes = """
+pacman: sudo pacman -S iproute2
+apt: sudo apt install iproute2
+Resmî: https://wiki.linuxfoundation.org/networking/iproute2
+
+"""
+
+[[apps]]
+id = "magic-wormhole"
+name = "Magic Wormhole"
+category = "Ağ"
+description = "Kısa bir kodla iki bilgisayar arasında güvenli dosya aktarır."
+source = "https://magic-wormhole.readthedocs.io/"
+license = "MIT"
+executable = "wormhole"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "magic-wormhole"]
+install_notes = """
+pacman: sudo pacman -S magic-wormhole
+apt: sudo apt install magic-wormhole
+brew: brew install magic-wormhole
+pipx: pipx install magic-wormhole
+Resmî: https://magic-wormhole.readthedocs.io/
 
 """
 
@@ -269,6 +363,44 @@ apt: sudo apt install netcat-openbsd
 """
 
 [[apps]]
+id = "ngrep"
+name = "ngrep"
+category = "Ağ"
+description = "Ağ paketlerinde grep benzeri arama."
+source = "https://github.com/jpr5/ngrep"
+license = "BSD-3-Clause"
+executable = "ngrep"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ngrep"]
+install_notes = """
+pacman: sudo pacman -S ngrep
+apt: sudo apt install ngrep
+brew: brew install ngrep
+Resmî: https://github.com/jpr5/ngrep
+
+"""
+
+[[apps]]
+id = "nload"
+name = "nload"
+category = "Ağ"
+description = "Ağ trafiğini anlık grafikle gösterir."
+source = "https://github.com/rolandriegel/nload"
+license = "GPL-2.0-or-later"
+executable = "nload"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "nload"]
+install_notes = """
+pacman: sudo pacman -S nload
+apt: sudo apt install nload
+brew: brew install nload
+Resmî: https://github.com/rolandriegel/nload
+
+"""
+
+[[apps]]
 id = "nmap-ncat"
 name = "ncat"
 category = "Ağ"
@@ -305,6 +437,24 @@ Resmî: https://nmap.org/download.html
 """
 
 [[apps]]
+id = "nmcli"
+name = "nmcli (NetworkManager)"
+category = "Ağ"
+description = "Wi-Fi ve ağ bağlantılarını terminalden yönetir; nmtui içerir."
+source = "https://networkmanager.dev/"
+license = "GPL-2.0-or-later"
+executable = "nmcli"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "networkmanager"]
+install_notes = """
+pacman: sudo pacman -S networkmanager
+apt: sudo apt install network-manager
+Resmî: https://networkmanager.dev/
+
+"""
+
+[[apps]]
 id = "oha"
 name = "oha"
 category = "Ağ"
@@ -337,6 +487,23 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "oryx"]
 install_notes = """
 pacman: sudo pacman -S oryx
 Resmî: https://github.com/pythops/oryx
+
+"""
+
+[[apps]]
+id = "q-dns"
+name = "q"
+category = "Ağ"
+description = "DoH, DoT ve DoQ destekli DNS sorgu aracı."
+source = "https://github.com/natesales/q"
+license = "GPL-3.0-only"
+executable = "q"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "q"]
+install_notes = """
+brew: brew install q
+Resmî: https://github.com/natesales/q
 
 """
 
@@ -409,6 +576,43 @@ install_notes = """
 pacman: sudo pacman -S speedtest-cli
 pipx: pipx install speedtest-cli
 apt: sudo apt install speedtest-cli
+
+"""
+
+[[apps]]
+id = "step-cli"
+name = "step"
+category = "Ağ"
+description = "Sertifika ve PKI işlemleri için smallstep CLI."
+source = "https://smallstep.com/cli/"
+license = "Apache-2.0"
+executable = "step"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "step-cli"]
+install_notes = """
+pacman: sudo pacman -S step-cli
+brew: brew install step
+Resmî: https://smallstep.com/cli/
+
+"""
+
+[[apps]]
+id = "syncthing"
+name = "Syncthing"
+category = "Ağ"
+description = "Cihazlar arasında sürekli dosya eşitleme."
+source = "https://syncthing.net/"
+license = "MPL-2.0"
+executable = "syncthing"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "syncthing"]
+install_notes = """
+pacman: sudo pacman -S syncthing
+apt: sudo apt install syncthing
+brew: brew install syncthing
+Resmî: https://syncthing.net/
 
 """
 
@@ -508,6 +712,24 @@ Resmî: https://github.com/Owloops/updo
 
 [apps.release]
 repo = "Owloops/updo"
+
+[[apps]]
+id = "wavemon"
+name = "wavemon"
+category = "Ağ"
+description = "Kablosuz ağ sinyal ve istatistik izleyici."
+source = "https://github.com/uoaerg/wavemon"
+license = "GPL-3.0-or-later"
+executable = "wavemon"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "wavemon"]
+install_notes = """
+pacman: sudo pacman -S wavemon
+apt: sudo apt install wavemon
+Resmî: https://github.com/uoaerg/wavemon
+
+"""
 
 [[apps]]
 id = "wget"

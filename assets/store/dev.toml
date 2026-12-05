@@ -81,6 +81,44 @@ Resmî: https://github.com/Julien-cpsn/ATAC#installation
 """
 
 [[apps]]
+id = "bacon"
+name = "bacon"
+category = "Geliştirme"
+description = "Rust projelerini arka planda derleyip hataları canlı gösterir."
+source = "https://dystroy.org/bacon/"
+license = "AGPL-3.0-only"
+executable = "bacon"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bacon"]
+install_notes = """
+pacman: sudo pacman -S bacon
+brew: brew install bacon
+cargo: cargo install bacon
+Resmî: https://dystroy.org/bacon/
+
+"""
+
+[[apps]]
+id = "bash-language-server"
+name = "Bash Language Server"
+category = "Geliştirme"
+description = "Bash betikleri için editör dil sunucusu (LSP)."
+source = "https://github.com/bash-lsp/bash-language-server"
+license = "MIT"
+executable = "bash-language-server"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bash-language-server"]
+install_notes = """
+pacman: sudo pacman -S bash-language-server
+brew: brew install bash-language-server
+npm: npm install -g bash-language-server
+Resmî: https://github.com/bash-lsp/bash-language-server
+
+"""
+
+[[apps]]
 id = "bazel"
 name = "bazel"
 category = "Geliştirme"
@@ -116,6 +154,24 @@ Resmî: https://github.com/gabriel439/bench
 """
 
 [[apps]]
+id = "biome"
+name = "Biome"
+category = "Geliştirme"
+description = "JavaScript/TypeScript için hızlı biçimlendirici ve linter."
+source = "https://biomejs.dev/"
+license = "MIT OR Apache-2.0"
+executable = "biome"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "biome"]
+install_notes = """
+brew: brew install biome
+npm: npm install -g @biomejs/biome
+Resmî: https://biomejs.dev/
+
+"""
+
+[[apps]]
 id = "black"
 name = "black"
 category = "Geliştirme"
@@ -130,6 +186,99 @@ install_notes = """
 pacman: sudo pacman -S python-black
 pipx: pipx install black
 Resmî: https://github.com/psf/black
+
+"""
+
+[[apps]]
+id = "bpftrace"
+name = "bpftrace"
+category = "Geliştirme"
+description = "eBPF ile çekirdek ve uygulama izleme dili."
+source = "https://bpftrace.org/"
+license = "Apache-2.0"
+executable = "bpftrace"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bpftrace"]
+install_notes = """
+pacman: sudo pacman -S bpftrace
+apt: sudo apt install bpftrace
+Resmî: https://bpftrace.org/
+
+"""
+
+[[apps]]
+id = "cargo-audit"
+name = "cargo-audit"
+category = "Geliştirme"
+description = "Rust bağımlılıklarındaki güvenlik açıklarını denetler."
+source = "https://rustsec.org/"
+license = "Apache-2.0 OR MIT"
+executable = "cargo-audit"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cargo-audit"]
+install_notes = """
+pacman: sudo pacman -S cargo-audit
+brew: brew install cargo-audit
+cargo: cargo install cargo-audit
+Resmî: https://rustsec.org/
+
+"""
+
+[[apps]]
+id = "cargo-edit"
+name = "cargo-edit"
+category = "Geliştirme"
+description = "Cargo.toml bağımlılıklarını komutla ekler ve yükseltir."
+source = "https://github.com/killercup/cargo-edit"
+license = "Apache-2.0 OR MIT"
+executable = "cargo-upgrade"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cargo-edit"]
+install_notes = """
+pacman: sudo pacman -S cargo-edit
+brew: brew install cargo-edit
+cargo: cargo install cargo-edit
+Resmî: https://github.com/killercup/cargo-edit
+
+"""
+
+[[apps]]
+id = "cargo-nextest"
+name = "cargo-nextest"
+category = "Geliştirme"
+description = "Rust testlerini daha hızlı ve okunaklı çalıştırır."
+source = "https://nexte.st/"
+license = "Apache-2.0 OR MIT"
+executable = "cargo-nextest"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cargo-nextest"]
+install_notes = """
+pacman: sudo pacman -S cargo-nextest
+brew: brew install cargo-nextest
+cargo: cargo install cargo-nextest
+Resmî: https://nexte.st/
+
+"""
+
+[[apps]]
+id = "cargo-watch"
+name = "cargo-watch"
+category = "Geliştirme"
+description = "Dosya değişince cargo komutlarını yeniden çalıştırır."
+source = "https://github.com/watchexec/cargo-watch"
+license = "CC0-1.0"
+executable = "cargo-watch"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cargo-watch"]
+install_notes = """
+pacman: sudo pacman -S cargo-watch
+cargo: cargo install cargo-watch
+Resmî: https://github.com/watchexec/cargo-watch
 
 """
 
@@ -165,6 +314,25 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cgdb"]
 install_notes = """
 pacman: sudo pacman -S cgdb
 Resmî: https://github.com/cgdb/cgdb
+
+"""
+
+[[apps]]
+id = "clang-format"
+name = "clang-format"
+category = "Geliştirme"
+description = "C/C++/Java/JS kodunu biçimlendirir."
+source = "https://clang.llvm.org/docs/ClangFormat.html"
+license = "Apache-2.0"
+executable = "clang-format"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "clang"]
+install_notes = """
+pacman: sudo pacman -S clang
+apt: sudo apt install clang-format
+brew: brew install clang-format
+Resmî: https://clang.llvm.org/docs/ClangFormat.html
 
 """
 
@@ -223,6 +391,26 @@ brew: brew install cmake
 """
 
 [[apps]]
+id = "codespell"
+name = "codespell"
+category = "Geliştirme"
+description = "Kod ve belgelerdeki yaygın yazım hatalarını düzeltir."
+source = "https://github.com/codespell-project/codespell"
+license = "GPL-2.0-only"
+executable = "codespell"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "codespell"]
+install_notes = """
+pacman: sudo pacman -S codespell
+apt: sudo apt install codespell
+brew: brew install codespell
+pipx: pipx install codespell
+Resmî: https://github.com/codespell-project/codespell
+
+"""
+
+[[apps]]
 id = "cscope"
 name = "cscope"
 category = "Geliştirme"
@@ -236,6 +424,25 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cscope"]
 install_notes = """
 pacman: sudo pacman -S cscope
 Resmî: https://cscope.sourceforge.net/
+
+"""
+
+[[apps]]
+id = "delve"
+name = "Delve"
+category = "Geliştirme"
+description = "Go programları için hata ayıklayıcı (dlv)."
+source = "https://github.com/go-delve/delve"
+license = "MIT"
+executable = "dlv"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "delve"]
+install_notes = """
+pacman: sudo pacman -S delve
+apt: sudo apt install delve
+brew: brew install delve
+Resmî: https://github.com/go-delve/delve
 
 """
 
@@ -273,6 +480,24 @@ apt: sudo apt install direnv
 brew: brew install direnv
 pacman: sudo pacman -S direnv
 Resmî: https://direnv.net/docs/installation.html
+
+"""
+
+[[apps]]
+id = "dprint"
+name = "dprint"
+category = "Geliştirme"
+description = "Birçok dil için eklentili kod biçimlendirici."
+source = "https://dprint.dev/"
+license = "MIT"
+executable = "dprint"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "dprint"]
+install_notes = """
+brew: brew install dprint
+cargo: cargo install dprint
+Resmî: https://dprint.dev/
 
 """
 
@@ -381,6 +606,24 @@ brew: brew install gdb
 """
 
 [[apps]]
+id = "golangci-lint"
+name = "golangci-lint"
+category = "Geliştirme"
+description = "Go için hızlı, çok kurallı lint çalıştırıcısı."
+source = "https://golangci-lint.run/"
+license = "GPL-3.0-only"
+executable = "golangci-lint"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "golangci-lint"]
+install_notes = """
+pacman: sudo pacman -S golangci-lint
+brew: brew install golangci-lint
+Resmî: https://golangci-lint.run/
+
+"""
+
+[[apps]]
 id = "gopls"
 name = "gopls"
 category = "Geliştirme"
@@ -394,6 +637,23 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gopls"]
 install_notes = """
 pacman: sudo pacman -S gopls
 go: go install golang.org/x/tools/gopls@latest
+
+"""
+
+[[apps]]
+id = "grpcurl"
+name = "grpcurl"
+category = "Geliştirme"
+description = "gRPC sunucularıyla curl benzeri konuşma aracı."
+source = "https://github.com/fullstorydev/grpcurl"
+license = "MIT"
+executable = "grpcurl"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "grpcurl"]
+install_notes = """
+brew: brew install grpcurl
+Resmî: https://github.com/fullstorydev/grpcurl
 
 """
 
@@ -415,6 +675,26 @@ Resmî: https://github.com/KDE/heaptrack
 """
 
 [[apps]]
+id = "hexyl"
+name = "hexyl"
+category = "Geliştirme"
+description = "Renkli hex görüntüleyici."
+source = "https://github.com/sharkdp/hexyl"
+license = "Apache-2.0 OR MIT"
+executable = "hexyl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "hexyl"]
+install_notes = """
+pacman: sudo pacman -S hexyl
+apt: sudo apt install hexyl
+brew: brew install hexyl
+cargo: cargo install hexyl
+Resmî: https://github.com/sharkdp/hexyl
+
+"""
+
+[[apps]]
 id = "httpie"
 name = "HTTPie"
 category = "Geliştirme"
@@ -431,6 +711,25 @@ pipx: pipx install httpie
 apt: sudo apt install httpie
 pacman: sudo pacman -S httpie
 Resmî: https://httpie.io/docs/cli/installation
+
+"""
+
+[[apps]]
+id = "hurl"
+name = "Hurl"
+category = "Geliştirme"
+description = "Düz metin dosyalarıyla HTTP istekleri çalıştırır ve test eder."
+source = "https://hurl.dev/"
+license = "Apache-2.0"
+executable = "hurl"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "hurl"]
+install_notes = """
+pacman: sudo pacman -S hurl
+brew: brew install hurl
+cargo: cargo install hurl
+Resmî: https://hurl.dev/
 
 """
 
@@ -562,6 +861,59 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ltrace"]
 install_notes = """
 pacman: sudo pacman -S ltrace
 apt: sudo apt install ltrace
+
+"""
+
+[[apps]]
+id = "lua-language-server"
+name = "Lua Language Server"
+category = "Geliştirme"
+description = "Lua için editör dil sunucusu (LSP)."
+source = "https://luals.github.io/"
+license = "MIT"
+executable = "lua-language-server"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "lua-language-server"]
+install_notes = """
+pacman: sudo pacman -S lua-language-server
+brew: brew install lua-language-server
+Resmî: https://luals.github.io/
+
+"""
+
+[[apps]]
+id = "markdownlint-cli2"
+name = "markdownlint-cli2"
+category = "Geliştirme"
+description = "Markdown dosyalarını kurallara göre denetler."
+source = "https://github.com/DavidAnson/markdownlint-cli2"
+license = "MIT"
+executable = "markdownlint-cli2"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "markdownlint-cli2"]
+install_notes = """
+brew: brew install markdownlint-cli2
+npm: npm install -g markdownlint-cli2
+Resmî: https://github.com/DavidAnson/markdownlint-cli2
+
+"""
+
+[[apps]]
+id = "marksman"
+name = "Marksman"
+category = "Geliştirme"
+description = "Markdown için editör dil sunucusu (LSP)."
+source = "https://github.com/artempyanykh/marksman"
+license = "MIT"
+executable = "marksman"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "marksman"]
+install_notes = """
+brew: brew install marksman
+Resmî: https://github.com/artempyanykh/marksman
 
 """
 
@@ -1061,6 +1413,44 @@ apt: sudo apt install strace
 """
 
 [[apps]]
+id = "stylua"
+name = "StyLua"
+category = "Geliştirme"
+description = "Lua kodunu biçimlendirir."
+source = "https://github.com/JohnnyMorganz/StyLua"
+license = "MPL-2.0"
+executable = "stylua"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "stylua"]
+install_notes = """
+pacman: sudo pacman -S stylua
+brew: brew install stylua
+cargo: cargo install stylua
+Resmî: https://github.com/JohnnyMorganz/StyLua
+
+"""
+
+[[apps]]
+id = "taplo"
+name = "Taplo"
+category = "Geliştirme"
+description = "TOML dosyalarını biçimlendirir ve doğrular."
+source = "https://taplo.tamasfe.dev/"
+license = "MIT"
+executable = "taplo"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "taplo-cli"]
+install_notes = """
+pacman: sudo pacman -S taplo-cli
+brew: brew install taplo
+cargo: cargo install taplo-cli
+Resmî: https://taplo.tamasfe.dev/
+
+"""
+
+[[apps]]
 id = "tftui"
 name = "tftui"
 category = "Geliştirme"
@@ -1119,6 +1509,25 @@ Resmî: https://www.typescriptlang.org/
 """
 
 [[apps]]
+id = "typos"
+name = "typos"
+category = "Geliştirme"
+description = "Kaynak koddaki yazım hatalarını hızlıca bulur."
+source = "https://github.com/crate-ci/typos"
+license = "Apache-2.0 OR MIT"
+executable = "typos"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "typos"]
+install_notes = """
+pacman: sudo pacman -S typos
+brew: brew install typos-cli
+cargo: cargo install typos-cli
+Resmî: https://github.com/crate-ci/typos
+
+"""
+
+[[apps]]
 id = "uv"
 name = "uv"
 category = "Geliştirme"
@@ -1134,6 +1543,23 @@ curl: curl -LsSf https://astral.sh/uv/install.sh | sh
 brew: brew install uv
 pip: pip install uv
 Resmî: https://docs.astral.sh/uv/getting-started/installation/
+
+"""
+
+[[apps]]
+id = "vale"
+name = "Vale"
+category = "Geliştirme"
+description = "Yazı stil rehberine göre metin denetleyicisi."
+source = "https://vale.sh/"
+license = "MIT"
+executable = "vale"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "vale"]
+install_notes = """
+brew: brew install vale
+Resmî: https://vale.sh/
 
 """
 
@@ -1173,6 +1599,24 @@ Resmî: https://github.com/watchexec/watchexec#install
 """
 
 [[apps]]
+id = "websocat"
+name = "websocat"
+category = "Geliştirme"
+description = "WebSocket bağlantıları için netcat benzeri araç."
+source = "https://github.com/vi/websocat"
+license = "MIT"
+executable = "websocat"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "websocat"]
+install_notes = """
+brew: brew install websocat
+cargo: cargo install websocat
+Resmî: https://github.com/vi/websocat
+
+"""
+
+[[apps]]
 id = "xh"
 name = "xh"
 category = "Geliştirme"
@@ -1187,6 +1631,26 @@ install_notes = """
 cargo: cargo install xh
 brew: brew install xh
 Resmî: https://github.com/ducaale/xh#installation
+
+"""
+
+[[apps]]
+id = "yamllint"
+name = "yamllint"
+category = "Geliştirme"
+description = "YAML dosyalarındaki söz dizimi ve stil hatalarını bulur."
+source = "https://github.com/adrienverge/yamllint"
+license = "GPL-3.0-only"
+executable = "yamllint"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "yamllint"]
+install_notes = """
+pacman: sudo pacman -S yamllint
+apt: sudo apt install yamllint
+brew: brew install yamllint
+pipx: pipx install yamllint
+Resmî: https://github.com/adrienverge/yamllint
 
 """
 

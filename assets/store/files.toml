@@ -7,6 +7,25 @@
 # İsteğe bağlı: artifacts, release, repository_url, signature.
 
 [[apps]]
+id = "atool"
+name = "atool"
+category = "Dosya ve Arama"
+description = "Her türlü arşivi tek komutla açar ve oluşturur."
+source = "https://www.nongnu.org/atool/"
+license = "GPL-3.0-or-later"
+executable = "atool"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "atool"]
+install_notes = """
+pacman: sudo pacman -S atool
+apt: sudo apt install atool
+brew: brew install atool
+Resmî: https://www.nongnu.org/atool/
+
+"""
+
+[[apps]]
 id = "bat"
 name = "bat"
 category = "Dosya ve Arama"
@@ -80,6 +99,24 @@ Resmî: https://github.com/bootandy/dust#installation
 """
 
 [[apps]]
+id = "dysk"
+name = "dysk"
+category = "Dosya ve Arama"
+description = "Bağlı diskleri ve doluluklarını tabloda gösterir."
+source = "https://dystroy.org/dysk/"
+license = "MIT"
+executable = "dysk"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "dysk"]
+install_notes = """
+brew: brew install dysk
+cargo: cargo install dysk
+Resmî: https://dystroy.org/dysk/
+
+"""
+
+[[apps]]
 id = "eza"
 name = "eza"
 category = "Dosya ve Arama"
@@ -109,6 +146,23 @@ asset_pattern = "eza_aarch64-unknown-linux-gnu.tar.gz"
 repo = "eza-community/eza"
 tag_prefix = "v"
 asset_pattern = "eza_x86_64-unknown-linux-musl.tar.gz"
+
+[[apps]]
+id = "f2"
+name = "F2"
+category = "Dosya ve Arama"
+description = "Toplu dosya yeniden adlandırma, önizlemeli ve geri alınabilir."
+source = "https://f2.freshman.tech/"
+license = "MIT"
+executable = "f2"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "f2"]
+install_notes = """
+brew: brew install f2
+Resmî: https://f2.freshman.tech/
+
+"""
 
 [[apps]]
 id = "far2l"
@@ -200,6 +254,24 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fff"]
 install_notes = """
 pacman: sudo pacman -S fff
 Resmî: https://github.com/dylanaraps/fff
+
+"""
+
+[[apps]]
+id = "fselect"
+name = "fselect"
+category = "Dosya ve Arama"
+description = "Dosyaları SQL benzeri sorgularla bulur."
+source = "https://github.com/jhspetersson/fselect"
+license = "Apache-2.0 OR MIT"
+executable = "fselect"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "fselect"]
+install_notes = """
+brew: brew install fselect
+cargo: cargo install fselect
+Resmî: https://github.com/jhspetersson/fselect
 
 """
 
@@ -436,6 +508,24 @@ Resmî: https://github.com/lsd-rs/lsd
 """
 
 [[apps]]
+id = "lsix"
+name = "lsix"
+category = "Dosya ve Arama"
+description = "Resimleri terminalde küçük resim olarak listeler."
+source = "https://github.com/hackerb9/lsix"
+license = "GPL-3.0-only"
+executable = "lsix"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "lsix"]
+install_notes = """
+apt: sudo apt install lsix
+brew: brew install lsix
+Resmî: https://github.com/hackerb9/lsix
+
+"""
+
+[[apps]]
 id = "mc"
 name = "Midnight Commander"
 category = "Dosya ve Arama"
@@ -451,6 +541,22 @@ apt: sudo apt install mc
 brew: brew install midnight-commander
 pacman: sudo pacman -S mc
 Resmî: https://midnight-commander.org/
+
+"""
+
+[[apps]]
+id = "mmv"
+name = "mmv"
+category = "Dosya ve Arama"
+description = "Dosyaları editörde düzenleyerek toplu yeniden adlandırır."
+source = "https://github.com/itchyny/mmv"
+license = "MIT"
+executable = "mmv"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/itchyny/mmv/releases
+Resmî: https://github.com/itchyny/mmv
 
 """
 
@@ -508,6 +614,25 @@ pacman: sudo pacman -S ouch
 cargo: cargo install ouch
 brew: brew install ouch
 Resmî: https://github.com/ouch-org/ouch
+
+"""
+
+[[apps]]
+id = "p7zip"
+name = "7-Zip"
+category = "Dosya ve Arama"
+description = "7z ve birçok arşiv biçimini sıkıştırır ve açar."
+source = "https://www.7-zip.org/"
+license = "LGPL-2.1-or-later"
+executable = "7z"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "7zip"]
+install_notes = """
+pacman: sudo pacman -S 7zip
+apt: sudo apt install 7zip
+brew: brew install sevenzip
+Resmî: https://www.7-zip.org/
 
 """
 
@@ -744,6 +869,45 @@ Resmî: https://github.com/veeso/termscp
 """
 
 [[apps]]
+id = "trash-cli"
+name = "trash-cli"
+category = "Dosya ve Arama"
+description = "Dosyaları silmek yerine çöp kutusuna taşır."
+source = "https://github.com/andreafrancia/trash-cli"
+license = "GPL-2.0-or-later"
+executable = "trash-put"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "trash-cli"]
+install_notes = """
+pacman: sudo pacman -S trash-cli
+apt: sudo apt install trash-cli
+brew: brew install trash-cli
+pipx: pipx install trash-cli
+Resmî: https://github.com/andreafrancia/trash-cli
+
+"""
+
+[[apps]]
+id = "ugrep"
+name = "ugrep"
+category = "Dosya ve Arama"
+description = "grep uyumlu, TUI arama ekranı da olan hızlı arama aracı."
+source = "https://ugrep.com/"
+license = "BSD-3-Clause"
+executable = "ug"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ugrep"]
+install_notes = """
+pacman: sudo pacman -S ugrep
+apt: sudo apt install ugrep
+brew: brew install ugrep
+Resmî: https://ugrep.com/
+
+"""
+
+[[apps]]
 id = "vifm"
 name = "Vifm"
 category = "Dosya ve Arama"
@@ -795,5 +959,24 @@ install_notes = """
 cargo: cargo install --locked yazi-fm yazi-cli
 brew: brew install yazi
 Resmî: https://yazi-rs.github.io/docs/installation
+
+"""
+
+[[apps]]
+id = "zip"
+name = "zip"
+category = "Dosya ve Arama"
+description = "ZIP arşivleri oluşturur."
+source = "https://infozip.sourceforge.net/Zip.html"
+license = "Info-ZIP"
+executable = "zip"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "zip"]
+install_notes = """
+pacman: sudo pacman -S zip
+apt: sudo apt install zip
+brew: brew install zip
+Resmî: https://infozip.sourceforge.net/Zip.html
 
 """
