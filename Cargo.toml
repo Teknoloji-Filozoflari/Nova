@@ -1,6 +1,6 @@
 [package]
 name = "nova"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 description = "A TUI launcher for terminal applications (Linux-first; Windows/macOS packages available)"
 authors = ["Nova Contributors"]
