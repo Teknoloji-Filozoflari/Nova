@@ -888,22 +888,17 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
     )));
     let mut badge_row = Vec::new();
     if let Some(ref diff) = concept.difficulty {
-        badge_row.push(pal.pill(diff, pal.accent));
-        badge_row.push(Span::raw(" "));
+        let english = lang_id.to_ascii_lowercase().starts_with("en");
+        let (label, color) = match diff.as_str() {
+            "beginner" => (if english { "beginner" } else { "Başlangıç" }, pal.success),
+            "intermediate" => (if english { "intermediate" } else { "Orta" }, pal.warn),
+            "advanced" => (if english { "advanced" } else { "İleri" }, pal.error),
+            other => (other, pal.accent),
+        };
+        badge_row.push(pal.pill(label, color));
     }
-    let ver = concept.verification.status.as_str();
-    badge_row.push(pal.pill(ver, pal.muted));
-    lines.push(Line::from(badge_row));
-    if concept.verification.status == VerificationStatus::Draft {
-        push_callout(
-            &mut lines,
-            CalloutKind::Draft,
-            "draft",
-            lang.t(Msg::CommandsDraftWarn),
-            wrap_w,
-            warn,
-            muted,
-        );
+    if !badge_row.is_empty() {
+        lines.push(Line::from(badge_row));
     }
 
     // Intro — additive intro yoksa summary (kısa); body ayrı öğrenme bölümü
@@ -1306,40 +1301,79 @@ pub fn command_detail_lines(
     }
     title_spans.push(Span::raw(" "));
     title_spans.push(pal.pill(cmd.risk.label(lang_id), pal.risk_color(cmd.risk)));
-    let ver_label = match cmd.verification.status {
-        VerificationStatus::Verified => {
-            if lang_id.to_ascii_lowercase().starts_with("en") {
-                "verified"
+    // Doğrulama durumu yalnızca doğrulanmış komutlarda rozet olur; taslak
+    // bilgisi kartın sonunda tek soluk satırdır (yeni başlayanı korkutmaz).
+    let english = lang_id.to_ascii_lowercase().starts_with("en");
+    if cmd.verification.status == VerificationStatus::Verified {
+        title_spans.push(Span::raw(" "));
+        title_spans.push(pal.pill(
+            if english {
+                "✓ verified"
             } else {
-                "doğrulandı"
-            }
-        }
-        VerificationStatus::Reviewed => {
-            if lang_id.to_ascii_lowercase().starts_with("en") {
-                "reviewed"
-            } else {
-                "incelendi"
-            }
-        }
-        VerificationStatus::Draft => "draft",
-    };
-    title_spans.push(Span::raw(" "));
-    title_spans.push(pal.pill(ver_label, pal.muted));
+                "✓ doğrulandı"
+            },
+            pal.success,
+        ));
+    }
     lines.push(Line::from(title_spans));
     let summary = cmd.summary.pick(lang_id);
     if !summary.is_empty() {
         push_wrapped(&mut lines, summary, wrap_w, text);
     }
-    if cmd.verification.status == VerificationStatus::Draft {
-        push_callout(
-            &mut lines,
-            CalloutKind::Draft,
-            "draft",
-            lang.t(Msg::CommandsDraftWarn),
-            wrap_w,
-            warn,
-            muted,
-        );
+    // ÖRNEKLER önce: yeni başlayan komutun ne yaptığını örnekten görür.
+    let mut ex_lines: Vec<Line<'static>> = Vec::new();
+    // ÖRNEKLER — kartlar (kolay → ileri); tasarım-1 kart düzeni.
+    let filtered_examples = select_command_examples(&cmd.examples, &app.commands_filters);
+    if !filtered_examples.is_empty() {
+        push_heading(&mut ex_lines, lang.t(Msg::CommandsExamples), pal);
+        let mut examples: Vec<CommandExample> = filtered_examples.into_iter().cloned().collect();
+        sort_examples_by_difficulty(&mut examples);
+        let example_cap = if card_strip { 2 } else { 6 };
+        for (i, ex) in examples.iter().take(example_cap).enumerate() {
+            if i > 0 {
+                ex_lines.push(Line::from(""));
+            }
+            let title = ex.title.pick(lang_id).to_string();
+            let mut badges: Vec<Span<'static>> = Vec::new();
+            let diff = ex.difficulty.unwrap_or(LearningLevel::Unspecified);
+            if diff.is_specified() {
+                badges.push(pal.pill(diff.label(lang_id), pal.level_color(diff)));
+            }
+            let elev = if ex.requires_elevated || ex.privilege.as_deref() == Some("elevated") {
+                "sudo"
+            } else {
+                ex.risk.label(lang_id)
+            };
+            badges.push(pal.pill(elev, pal.risk_color(ex.risk)));
+            push_example_card(
+                &mut ex_lines,
+                &title,
+                &badges,
+                &ex.command,
+                ex.explanation.pick(lang_id),
+                wrap_w,
+                pal,
+            );
+            for w in &ex.warnings {
+                let wt = w.pick(lang_id);
+                if !wt.is_empty() {
+                    push_callout(
+                        &mut ex_lines,
+                        CalloutKind::Warn,
+                        "!",
+                        wt,
+                        wrap_w,
+                        warn,
+                        muted,
+                    );
+                }
+            }
+        }
+    }
+
+    // Hızlı referans şeridi kısa: orada sözdizimi önde kalır.
+    if !card_strip {
+        lines.append(&mut ex_lines);
     }
 
     // SÖZDİZİMİ — kartın ikinci bloğu (tasarım-1).
@@ -1395,46 +1429,7 @@ pub fn command_detail_lines(
         }
     }
 
-    // ÖRNEKLER — kartlar (kolay → ileri); tasarım-1 kart düzeni.
-    let filtered_examples = select_command_examples(&cmd.examples, &app.commands_filters);
-    if !filtered_examples.is_empty() {
-        push_heading(&mut lines, lang.t(Msg::CommandsExamples), pal);
-        let mut examples: Vec<CommandExample> = filtered_examples.into_iter().cloned().collect();
-        sort_examples_by_difficulty(&mut examples);
-        let example_cap = if card_strip { 2 } else { 6 };
-        for (i, ex) in examples.iter().take(example_cap).enumerate() {
-            if i > 0 {
-                lines.push(Line::from(""));
-            }
-            let title = ex.title.pick(lang_id).to_string();
-            let mut badges: Vec<Span<'static>> = Vec::new();
-            let diff = ex.difficulty.unwrap_or(LearningLevel::Unspecified);
-            if diff.is_specified() {
-                badges.push(pal.pill(diff.label(lang_id), pal.level_color(diff)));
-            }
-            let elev = if ex.requires_elevated || ex.privilege.as_deref() == Some("elevated") {
-                "sudo"
-            } else {
-                ex.risk.label(lang_id)
-            };
-            badges.push(pal.pill(elev, pal.risk_color(ex.risk)));
-            push_example_card(
-                &mut lines,
-                &title,
-                &badges,
-                &ex.command,
-                ex.explanation.pick(lang_id),
-                wrap_w,
-                pal,
-            );
-            for w in &ex.warnings {
-                let wt = w.pick(lang_id);
-                if !wt.is_empty() {
-                    push_callout(&mut lines, CalloutKind::Warn, "!", wt, wrap_w, warn, muted);
-                }
-            }
-        }
-    }
+    lines.append(&mut ex_lines);
 
     // İPUCU — gerçek veri (`when_to_use`); yoksa beklenen etik.
     let tip_body = {
