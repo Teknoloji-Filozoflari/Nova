@@ -168,7 +168,20 @@ pub fn load_builtin_store() -> Result<Store, Box<dyn std::error::Error>> {
             toml::from_str(text).map_err(|e| format!("'{name}' geçerli TOML değil: {e}"))?;
         apps.extend(store_file.apps);
     }
-    Store::from_entries(apps).map_err(|e| e.into())
+    Ok(Store::from_entries(apps)?.with_profiles(builtin_profiles()))
+}
+
+/// Gömülü hazır araç profilleri (`assets/store/profiles.toml`).
+const BUILTIN_PROFILES: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/assets/store/profiles.toml"
+));
+
+/// Gömülü profilleri okur; dosya bozuksa boş liste döner.
+pub fn builtin_profiles() -> Vec<crate::store::StoreProfile> {
+    toml::from_str::<StoreFile>(BUILTIN_PROFILES)
+        .map(|f| f.profiles)
+        .unwrap_or_default()
 }
 
 /// Uygulama açılışı için mağaza kataloğu.
@@ -183,6 +196,23 @@ pub fn load_store() -> Store {
 #[cfg(test)]
 mod tests {
     use super::{load_builtin_store, BUILTIN_STORE_SOURCES, STORE_CATEGORIES};
+
+    #[test]
+    fn builtin_profiles_point_at_real_apps() {
+        let store = load_builtin_store().expect("mağaza kataloğu yüklenmeli");
+        let raw = super::builtin_profiles();
+        assert!(raw.len() >= 5, "gömülü profiller okunmalı");
+        assert_eq!(store.profiles().len(), raw.len(), "hiçbir profil düşmemeli");
+        for p in &raw {
+            for id in &p.apps {
+                assert!(
+                    store.get_by_id(id).is_some(),
+                    "{}: '{id}' katalogda yok",
+                    p.id
+                );
+            }
+        }
+    }
 
     #[test]
     fn builtin_store_loads_with_entries() {

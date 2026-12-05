@@ -356,6 +356,8 @@ mod tests {
             release: None,
             repository_url: None,
             signature: None,
+            stars: None,
+            installs: None,
         }
     }
 

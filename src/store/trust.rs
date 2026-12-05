@@ -279,6 +279,8 @@ mod tests {
                 identity: None,
                 issuer: None,
             }),
+            stars: None,
+            installs: None,
         }
     }
 

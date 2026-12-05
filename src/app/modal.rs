@@ -43,6 +43,13 @@ pub enum ConfirmAction {
     },
     /// Kurulu mağaza uygulamasını kaldır (arşiv dizini veya PM uninstall).
     UninstallStoreApp { id: String, name: String },
+    /// Bir araç takımındaki eksik araçları sırayla kur.
+    InstallStoreProfile {
+        /// Takımın görünen adı.
+        name: String,
+        /// Sırayla kurulacak mağaza kimlikleri.
+        apps: Vec<String>,
+    },
     /// Mağaza uygulamasını kurmadan, geçici ortamda bir kez çalıştır.
     TryStoreApp {
         id: String,
@@ -187,6 +194,11 @@ pub enum Modal {
         /// Görünen ad.
         name: String,
         /// Seçili aksiyon satırı.
+        index: usize,
+    },
+    /// Hazır araç takımları (mağaza profilleri): seç → eksikleri tek onayla kur.
+    StoreProfiles {
+        /// Seçili satır.
         index: usize,
     },
     /// Güncelleme merkezi: kurulu uygulamaların bekleyen güncellemeleri.
