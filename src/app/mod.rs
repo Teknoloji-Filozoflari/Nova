@@ -160,6 +160,8 @@ pub struct App {
     pub running: bool,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
+    /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
+    pub store_details_expanded: bool,
     /// Araç kataloğu.
     pub catalog: Catalog,
     /// Şu anda odaklı panel.
@@ -426,6 +428,7 @@ impl App {
         let mut app = Self {
             running: true,
             esc_quit_armed: false,
+            store_details_expanded: false,
             catalog,
             focus: PanelFocus::Category,
             category_index: 0,
@@ -1076,6 +1079,20 @@ impl App {
                     self.esc_quit_armed = true;
                     self.status_message = "Çıkmak için tekrar Esc'ye veya q'ya bas.".into();
                 }
+            }
+            KeyCode::Char('i') | KeyCode::Char('I') if self.store_tab => {
+                self.store_details_expanded = !self.store_details_expanded;
+            }
+            KeyCode::Char('x') | KeyCode::Char('X') if self.store_tab => {
+                self.request_store_uninstall();
+            }
+            KeyCode::Char('w') | KeyCode::Char('W') if self.store_tab => {
+                self.store_detail_link_index = 0;
+                self.open_selected_store_detail_link();
+            }
+            KeyCode::Char(c @ '1'..='9') if self.store_tab => {
+                let index = (c as usize) - ('1' as usize);
+                self.launch_store_extra_action(index);
             }
             KeyCode::Char(' ') if self.commands_tab => {
                 if self.commands_mode == CommandsBrowseMode::ServerSecurity {
@@ -4564,6 +4581,61 @@ impl App {
     }
 
     /// Kurulu mağaza uygulamasını kaldırır (arşiv dizini veya PM uninstall).
+    /// Seçili Mağaza uygulamasının ekstra komutları (ör. `--resume`).
+    ///
+    /// Eylemler gömülü katalogdan gelir: aynı programı çalıştıran ve eylem
+    /// listesi dolu olan ilk katalog girişi. Dönüş: (katalog kimliği, eylemler).
+    pub fn store_extra_actions(&self) -> Option<(String, Vec<crate::config::ToolAction>)> {
+        let entry = self.selected_store_app()?;
+        let exe = entry.executable.trim();
+        if exe.is_empty() {
+            return None;
+        }
+        self.catalog
+            .entries()
+            .iter()
+            .find(|c| c.executable == exe && !c.actions.is_empty())
+            .map(|c| (c.id.clone(), c.actions.clone()))
+    }
+
+    /// Mağaza kartındaki `1`–`9` ekstra komutunu başlatır (yalnızca kuruluysa).
+    fn launch_store_extra_action(&mut self, index: usize) {
+        let Some(entry) = self.selected_store_app().cloned() else {
+            return;
+        };
+        let Some((catalog_id, actions)) = self.store_extra_actions() else {
+            self.status_message = format!("'{}' için ekstra komut yok.", entry.name);
+            return;
+        };
+        if index >= actions.len() {
+            self.status_message = format!("Bu araçta {} ekstra komut var.", actions.len());
+            return;
+        }
+        if self.store_status(&entry.id) != crate::detection::InstalledStatus::Installed {
+            self.status_message = format!("Önce '{}' kurulmalı (Enter).", entry.name);
+            return;
+        }
+        self.launch_tool_action_by_id(&catalog_id, index);
+    }
+
+    /// `x`: seçili Mağaza uygulaması kuruluysa kaldırma onayını açar.
+    fn request_store_uninstall(&mut self) {
+        let Some(entry) = self.selected_store_app().cloned() else {
+            return;
+        };
+        if self.store_status(&entry.id) != crate::detection::InstalledStatus::Installed {
+            self.status_message = format!("'{}' kurulu değil; silinecek bir şey yok.", entry.name);
+            return;
+        }
+        self.modal = modal::Modal::Confirm {
+            question: self.uninstall_question(&entry.id, &entry.name),
+            action: modal::ConfirmAction::UninstallStoreApp {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+            },
+        };
+    }
+
     /// Kaldırma onayı metni: kullanıcı neyin çalışacağını onaydan önce görür.
     ///
     /// Paket yöneticisi yolunda tam komut, arşiv yolunda silinecek dizin
