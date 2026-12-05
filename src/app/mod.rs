@@ -28,6 +28,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub mod form;
+pub mod hub;
 pub mod modal;
 pub mod state;
 
@@ -314,6 +315,10 @@ pub struct App {
     pub store_pm_updates: BTreeMap<String, PmUpdatePlan>,
     /// Denetlenemeyen uygulamalar ve hataları.
     pub store_check_errors: BTreeMap<String, String>,
+    /// En az bir güncelleme denetimi tamamlandı mı (güncelleme merkezi).
+    pub update_check_ran: bool,
+    /// Favoriler ve geçmiş panelinde seçili satır.
+    pub quick_access_index: usize,
     /// Canlı sürüm çözümleyicisi (testlerde sahte olanı verilebilir).
     pub store_release_provider: Arc<dyn ReleaseProvider + Send + Sync>,
     /// Canlı sürüm önbelleğinin dosya yolu.
@@ -502,6 +507,8 @@ impl App {
             store_updates: BTreeMap::new(),
             store_pm_updates: BTreeMap::new(),
             store_check_errors: BTreeMap::new(),
+            update_check_ran: false,
+            quick_access_index: 0,
             store_release_provider: Arc::new(crate::store::github::GitHubReleaseProvider::new()),
             store_cache_path: None,
             store_outdated_override: None,
@@ -1253,7 +1260,10 @@ impl App {
                 }
             },
             KeyCode::Char('r') | KeyCode::Char('R') => {
-                self.modal = modal::Modal::History;
+                self.open_quick_access();
+            }
+            KeyCode::Char('v') | KeyCode::Char('V') => {
+                self.open_update_center();
             }
             KeyCode::Char('p') | KeyCode::Char('P') => {
                 self.modal = modal::Modal::ProjectPicker {
@@ -5415,6 +5425,7 @@ impl App {
                 self.store_updates = updates;
                 self.store_pm_updates = outcome.pm_updates;
                 self.store_check_errors = errors;
+                self.update_check_ran = true;
                 let mut status = match (newer, pm_count) {
                     (0, 0) if self.store_check_errors.is_empty() => {
                         "Mağaza uygulamalarının tümü güncel.".into()
@@ -5817,6 +5828,17 @@ impl App {
             },
             modal::Modal::History => match code {
                 KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.quick_access_index = self.quick_access_index.saturating_sub(1);
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    let max = self.quick_access_items().len().saturating_sub(1);
+                    self.quick_access_index = (self.quick_access_index + 1).min(max);
+                }
+                KeyCode::Enter => {
+                    self.activate_quick_access();
+                    return Ok(Some(std::mem::replace(&mut self.modal, modal::Modal::None)));
+                }
                 KeyCode::Char('x') | KeyCode::Char('X') => take(modal::Modal::Confirm {
                     question: "Tüm başlatma geçmişi silinsin mi?".into(),
                     action: modal::ConfirmAction::ClearRecents,
@@ -6162,6 +6184,25 @@ impl App {
                     let i = *index;
                     self.finish_onboarding(Some(i));
                     return Ok(None);
+                }
+                _ => {}
+            },
+            modal::Modal::Updates { index } => match code {
+                KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => {
+                    let max = self.update_center_items().len().saturating_sub(1);
+                    *index = (*index + 1).min(max);
+                }
+                KeyCode::Char('u') | KeyCode::Char('U') => {
+                    self.check_store_updates();
+                }
+                KeyCode::Enter => {
+                    let i = *index;
+                    if !self.update_center_items().is_empty() {
+                        self.confirm_update_center_item(i);
+                        return Ok(Some(std::mem::replace(&mut self.modal, modal::Modal::None)));
+                    }
                 }
                 _ => {}
             },
@@ -8435,6 +8476,105 @@ mod tests {
             app.status_message
         );
         let _ = std::fs::remove_file(&cache_path);
+    }
+
+    #[test]
+    fn update_center_lists_pending_updates_and_confirms_with_command() {
+        let mut app = sample_app();
+        quiet_pm_probe(&mut app);
+        app.update_check_ran = true;
+        app.store_status
+            .insert("htop".into(), crate::detection::InstalledStatus::Installed);
+        app.store_pm_updates.insert(
+            "htop".into(),
+            host::PmUpdatePlan {
+                method: crate::store::InstallMethod::Apt,
+                argv: vec![
+                    "sudo".into(),
+                    "apt".into(),
+                    "install".into(),
+                    "--only-upgrade".into(),
+                    "-y".into(),
+                    "htop".into(),
+                ],
+                hint: "htop".into(),
+            },
+        );
+        let items = app.update_center_items();
+        assert_eq!(items.len(), 1);
+        assert!(items[0].via_pm && items[0].command.contains("--only-upgrade"));
+
+        app.handle_key(key(crossterm::event::KeyCode::Char('v')))
+            .unwrap();
+        assert!(matches!(app.modal, modal::Modal::Updates { index: 0 }));
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        match &app.modal {
+            modal::Modal::Confirm { question, action } => {
+                assert!(
+                    question.contains("apt install --only-upgrade"),
+                    "{question}"
+                );
+                assert!(matches!(
+                    action,
+                    modal::ConfirmAction::UpdateStoreApp { id, .. } if id == "htop"
+                ));
+            }
+            other => panic!("onay modalı beklenirdi: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn quick_access_lists_favorites_commands_and_recents() {
+        use crate::app::hub::QuickItem;
+        let mut app = sample_app();
+        for e in app.catalog.entries_mut() {
+            e.status = crate::detection::InstalledStatus::Installed;
+        }
+        let ids: Vec<String> = app.catalog.entries().iter().map(|e| e.id.clone()).collect();
+        let (fav, recent) = (ids[0].clone(), ids[1].clone());
+        for e in app.catalog.entries_mut() {
+            e.favorite = e.id == fav;
+        }
+        app.state.file.command_favorites.insert("tar".into());
+        app.state.file.recents.insert(
+            0,
+            crate::config::state::RecentEntry {
+                id: recent.clone(),
+                name: recent.clone(),
+                at: now_secs(),
+                status: crate::config::state::AttemptStatus::RequestSent,
+            },
+        );
+        let items = app.quick_access_items();
+        assert!(matches!(&items[0], QuickItem::FavoriteTool { id, .. } if *id == fav));
+        assert!(items
+            .iter()
+            .any(|i| matches!(i, QuickItem::FavoriteCommand { id, .. } if id == "tar")));
+        assert!(items
+            .iter()
+            .any(|i| matches!(i, QuickItem::Recent { id, .. } if *id == recent)));
+
+        // Komut favorisine Enter → komut kartı.
+        app.handle_key(key(crossterm::event::KeyCode::Char('r')))
+            .unwrap();
+        assert_eq!(app.modal, modal::Modal::History);
+        let cmd_pos = app
+            .quick_access_items()
+            .iter()
+            .position(|i| matches!(i, QuickItem::FavoriteCommand { .. }))
+            .unwrap();
+        for _ in 0..cmd_pos {
+            app.handle_key(key(crossterm::event::KeyCode::Down))
+                .unwrap();
+        }
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        assert!(app.commands_tab);
+        assert_eq!(
+            app.selected_bank_command().map(|c| c.id.as_str()),
+            Some("tar")
+        );
     }
 
     #[test]

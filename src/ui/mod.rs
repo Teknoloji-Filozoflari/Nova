@@ -3913,6 +3913,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
             ("F", lang.t(Msg::HelpFavorite)),
             ("N", lang.t(Msg::HelpNewTool)),
             ("R", lang.t(Msg::HelpRecents)),
+            ("V", lang.t(Msg::HelpUpdates)),
             ("P", lang.t(Msg::HelpProject)),
             ("M", lang.t(Msg::Store)),
             ("?", lang.t(Msg::HelpHelp)),
@@ -4036,6 +4037,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
             ("N", lang.t(Msg::HelpNewTool)),
             ("D", lang.t(Msg::HelpDeleteTool)),
             ("R", lang.t(Msg::HelpRecents)),
+            ("V", lang.t(Msg::HelpUpdates)),
             ("P", lang.t(Msg::HelpProjects)),
             ("S", lang.t(Msg::HelpSettings)),
         ]),
@@ -4097,7 +4099,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
 /// kısmın en az kritik tuşlar olmasını sağlar.
 fn help_full_lines_narrow(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
     let lang = app.ui_lang();
-    let entries: [(&'static str, &'static str); 17] = [
+    let entries: [(&'static str, &'static str); 18] = [
         ("↑↓", lang.t(Msg::HelpNavigate)),
         ("←→", lang.t(Msg::HelpPanel)),
         ("/", lang.t(Msg::HelpSearch)),
@@ -4107,6 +4109,7 @@ fn help_full_lines_narrow(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
         ("P", lang.t(Msg::HelpProject)),
         ("S", lang.t(Msg::HelpSettings)),
         ("R", lang.t(Msg::HelpRecents)),
+        ("V", lang.t(Msg::HelpUpdates)),
         ("N", lang.t(Msg::HelpNewTool)),
         ("D", lang.t(Msg::HelpDeleteTool)),
         ("M", lang.t(Msg::Store)),
