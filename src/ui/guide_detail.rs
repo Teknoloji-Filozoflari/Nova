@@ -877,13 +877,19 @@ pub fn push_example_card(
     } else {
         format!("$ {}", command.trim())
     };
-    for part in wrap_text(&display, body_w) {
+    for (i, part) in wrap_text(&display, body_w).into_iter().enumerate() {
         let mut spans = vec![Span::styled("│ ", border.patch(panel))];
-        spans.extend(
-            highlight_prompt_line(&part, pal)
-                .into_iter()
-                .map(|s| Span::styled(s.content, s.style.patch(panel))),
-        );
+        if i == 0 {
+            spans.extend(
+                highlight_prompt_line(&part, pal)
+                    .into_iter()
+                    .map(|s| Span::styled(s.content, s.style.patch(panel))),
+            );
+        } else {
+            // Sarılmış devam satırı: ikinci `$` yok, istem genişliği kadar girinti.
+            spans.push(Span::styled("  ", panel));
+            spans.extend(highlight_shell_styled(&part, pal, panel));
+        }
         lines.push(Line::from(spans));
     }
     push_example_output_box(lines, output, body_w, pal);

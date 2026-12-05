@@ -97,6 +97,8 @@ def main() -> int:
         "topic-guide-table-rows.json": "topic-guide-table-rows.png",
         "commands-quick-reference.json": "commands-quick-reference.png",
         "commands-quick-reference-card.json": "commands-quick-reference-card.png",
+        "16-onboarding.json": "onboarding.png",
+        "17-command-card.json": "command-card.png",
     }
     required = {
         k: v
