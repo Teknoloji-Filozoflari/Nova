@@ -10,11 +10,14 @@ okuyup birleştirir.
 | `git.toml` | Git |
 | `files.toml` | Dosya ve Arama |
 | `dev.toml` | Geliştirme |
+| `packages.toml` | Paket ve Sürüm |
 | `editors.toml` | Editörler |
+| `shells.toml` | Kabuk ve İstem |
 | `system.toml` | Sistem |
 | `panels.toml` | Paneller |
 | `network.toml` | Ağ |
 | `container.toml` | Konteyner |
+| `cloud.toml` | Bulut ve Altyapı |
 | `database.toml` | Veritabanı |
 | `security.toml` | Güvenlik |
 | `media.toml` | Medya |

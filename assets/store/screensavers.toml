@@ -25,6 +25,24 @@ Resmî: https://github.com/peterbrittain/asciimatics
 """
 
 [[apps]]
+id = "asciiquarium"
+name = "asciiquarium"
+category = "Ekran Koruyucular"
+description = "ASCII akvaryum ekran koruyucusu."
+source = "https://robobunny.com/projects/asciiquarium/html/"
+license = "GPL-2.0"
+executable = "asciiquarium"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "asciiquarium"]
+install_notes = """
+brew: brew install asciiquarium
+pacman: sudo pacman -S asciiquarium
+Resmî: https://robobunny.com/projects/asciiquarium/html/
+
+"""
+
+[[apps]]
 id = "astroterm"
 name = "astroterm"
 category = "Ekran Koruyucular"
@@ -42,18 +60,39 @@ Resmî: https://github.com/da-luce/astroterm
 """
 
 [[apps]]
-id = "bonsai-sh"
-name = "bonsai.sh"
+id = "cbonsai"
+name = "cbonsai"
 category = "Ekran Koruyucular"
-description = "Kabuk ile bonsai ağacı."
+description = "Terminalde büyüyen bonsai ağacı."
 source = "https://gitlab.com/jallbrit/cbonsai"
 license = "GPL-3.0"
-executable = "bonsai"
-install_method = "manual"
+executable = "cbonsai"
+install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cbonsai"]
 install_notes = """
-cbonsai tercih edilir: pacman -S cbonsai
+pacman: sudo pacman -S cbonsai
+brew: brew install cbonsai
 Resmî: https://gitlab.com/jallbrit/cbonsai
+
+"""
+
+[[apps]]
+id = "cmatrix"
+name = "cmatrix"
+category = "Ekran Koruyucular"
+description = "Matrix yağmuru ekran efekti."
+source = "https://github.com/abishekvashok/cmatrix"
+license = "GPL-3.0"
+executable = "cmatrix"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "cmatrix"]
+install_notes = """
+apt: sudo apt install cmatrix
+brew: brew install cmatrix
+pacman: sudo pacman -S cmatrix
+Resmî: https://github.com/abishekvashok/cmatrix
 
 """
 

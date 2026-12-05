@@ -1,0 +1,562 @@
+# Nova mağaza kataloğu — Bulut ve Altyapı
+#
+# Kategori: "Bulut ve Altyapı"
+# `assets/store/` altında; loader tüm kategori dosyalarını birleştirir.
+# Kullanıcı düzenlemez. Kaynak: Nova-Store sync (`tools/sync_store_catalog.sh`).
+# download_archive için https + SHA-256 zorunlu.
+# İsteğe bağlı: artifacts, release, repository_url, signature.
+
+[[apps]]
+id = "ansible-lint"
+name = "ansible-lint"
+category = "Bulut ve Altyapı"
+description = "Ansible playbook'larını kontrol edip hataları gösterir."
+source = "https://github.com/ansible/ansible-lint"
+license = "GPL-3.0-only"
+executable = "ansible-lint"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ansible-lint"]
+install_notes = """
+pacman: sudo pacman -S ansible-lint
+apt: sudo apt install ansible-lint
+pipx: pipx install ansible-lint
+Resmî: https://github.com/ansible/ansible-lint
+
+"""
+
+[[apps]]
+id = "ansible"
+name = "Ansible"
+category = "Bulut ve Altyapı"
+description = "SSH üzerinden çok sayıda sunucuyu otomatik yapılandırır."
+source = "https://www.ansible.com/"
+license = "GPL-3.0-or-later"
+executable = "ansible"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "ansible"]
+install_notes = """
+pacman: sudo pacman -S ansible
+apt: sudo apt install ansible
+brew: brew install ansible
+Resmî: https://www.ansible.com/
+
+"""
+
+[[apps]]
+id = "argocd"
+name = "Argo CD CLI"
+category = "Bulut ve Altyapı"
+description = "Kubernetes için GitOps yayınlarını yönetir."
+source = "https://argo-cd.readthedocs.io/"
+license = "Apache-2.0"
+executable = "argocd"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "argocd"]
+install_notes = """
+pacman: sudo pacman -S argocd
+brew: brew install argocd
+Resmî: https://argo-cd.readthedocs.io/
+
+"""
+
+[[apps]]
+id = "aws-cli"
+name = "AWS CLI"
+category = "Bulut ve Altyapı"
+description = "Amazon Web Services hizmetlerini terminalden yönetir."
+source = "https://aws.amazon.com/cli/"
+license = "Apache-2.0"
+executable = "aws"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "aws-cli-v2"]
+install_notes = """
+pacman: sudo pacman -S aws-cli-v2
+brew: brew install awscli
+Resmî: https://aws.amazon.com/cli/
+
+"""
+
+[[apps]]
+id = "aws-vault"
+name = "aws-vault"
+category = "Bulut ve Altyapı"
+description = "AWS kimlik bilgilerini işletim sistemi anahtarlığında saklar."
+source = "https://github.com/99designs/aws-vault"
+license = "MIT"
+executable = "aws-vault"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "aws-vault"]
+install_notes = """
+brew: brew install aws-vault
+Resmî: https://github.com/99designs/aws-vault
+
+"""
+
+[[apps]]
+id = "azure-cli"
+name = "Azure CLI"
+category = "Bulut ve Altyapı"
+description = "Microsoft Azure kaynaklarını terminalden yönetir."
+source = "https://learn.microsoft.com/cli/azure/"
+license = "MIT"
+executable = "az"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "azure-cli"]
+install_notes = """
+pacman: sudo pacman -S azure-cli
+Resmî: https://learn.microsoft.com/cli/azure/
+
+"""
+
+[[apps]]
+id = "cloudflared"
+name = "cloudflared"
+category = "Bulut ve Altyapı"
+description = "Cloudflare Tunnel ile yerel servisi internete güvenle açar."
+source = "https://github.com/cloudflare/cloudflared"
+license = "Apache-2.0"
+executable = "cloudflared"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "cloudflared"]
+install_notes = """
+pacman: sudo pacman -S cloudflared
+brew: brew install cloudflared
+Resmî: https://github.com/cloudflare/cloudflared
+
+"""
+
+[[apps]]
+id = "doctl"
+name = "doctl"
+category = "Bulut ve Altyapı"
+description = "DigitalOcean sunucu ve servislerini yöneten resmî CLI."
+source = "https://github.com/digitalocean/doctl"
+license = "Apache-2.0"
+executable = "doctl"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "doctl"]
+install_notes = """
+brew: brew install doctl
+Resmî: https://github.com/digitalocean/doctl
+
+"""
+
+[[apps]]
+id = "eksctl"
+name = "eksctl"
+category = "Bulut ve Altyapı"
+description = "Amazon EKS Kubernetes kümelerini tek komutla kurar."
+source = "https://eksctl.io/"
+license = "Apache-2.0"
+executable = "eksctl"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "eksctl"]
+install_notes = """
+brew: brew install eksctl
+Resmî: https://eksctl.io/
+
+"""
+
+[[apps]]
+id = "flux"
+name = "Flux CLI"
+category = "Bulut ve Altyapı"
+description = "Kubernetes kümelerini Git deposundan eşitler (GitOps)."
+source = "https://fluxcd.io/"
+license = "Apache-2.0"
+executable = "flux"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "flux"]
+install_notes = """
+brew: brew install flux
+Resmî: https://fluxcd.io/
+
+"""
+
+[[apps]]
+id = "flyctl"
+name = "flyctl"
+category = "Bulut ve Altyapı"
+description = "Fly.io üzerinde uygulama yayınlama ve yönetme aracı."
+source = "https://fly.io/docs/flyctl/"
+license = "Apache-2.0"
+executable = "fly"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "flyctl"]
+install_notes = """
+brew: brew install flyctl
+Resmî: https://fly.io/docs/flyctl/
+
+"""
+
+[[apps]]
+id = "gcloud"
+name = "Google Cloud CLI"
+category = "Bulut ve Altyapı"
+description = "Google Cloud kaynaklarını terminalden yönetir."
+source = "https://cloud.google.com/sdk/docs/install"
+license = "Apache-2.0"
+executable = "gcloud"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Resmî depo: https://cloud.google.com/sdk/docs/install#linux
+
+"""
+
+[[apps]]
+id = "hcloud"
+name = "hcloud"
+category = "Bulut ve Altyapı"
+description = "Hetzner Cloud sunucularını terminalden yönetir."
+source = "https://github.com/hetznercloud/cli"
+license = "MIT"
+executable = "hcloud"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "hcloud"]
+install_notes = """
+brew: brew install hcloud
+Resmî: https://github.com/hetznercloud/cli
+
+"""
+
+[[apps]]
+id = "infracost"
+name = "Infracost"
+category = "Bulut ve Altyapı"
+description = "Terraform değişikliklerinin bulut maliyetini önceden hesaplar."
+source = "https://www.infracost.io/"
+license = "Apache-2.0"
+executable = "infracost"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "infracost"]
+install_notes = """
+brew: brew install infracost
+Resmî: https://www.infracost.io/
+
+"""
+
+[[apps]]
+id = "k6"
+name = "k6"
+category = "Bulut ve Altyapı"
+description = "JavaScript ile yazılan yük ve performans testleri çalıştırır."
+source = "https://k6.io/"
+license = "AGPL-3.0-only"
+executable = "k6"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "k6"]
+install_notes = """
+pacman: sudo pacman -S k6
+brew: brew install k6
+Resmî: https://k6.io/
+
+"""
+
+[[apps]]
+id = "kubeseal"
+name = "kubeseal"
+category = "Bulut ve Altyapı"
+description = "Kubernetes gizli bilgilerini Git'e güvenle koyulacak şekilde şifreler."
+source = "https://github.com/bitnami-labs/sealed-secrets"
+license = "Apache-2.0"
+executable = "kubeseal"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "kubeseal"]
+install_notes = """
+brew: brew install kubeseal
+Resmî: https://github.com/bitnami-labs/sealed-secrets
+
+"""
+
+[[apps]]
+id = "linode-cli"
+name = "Linode CLI"
+category = "Bulut ve Altyapı"
+description = "Akamai / Linode bulut kaynaklarını yöneten resmî CLI."
+source = "https://github.com/linode/linode-cli"
+license = "BSD-3-Clause"
+executable = "linode-cli"
+install_method = "pipx"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["pipx", "install", "linode-cli"]
+install_notes = """
+pipx: pipx install linode-cli
+Resmî: https://github.com/linode/linode-cli
+
+"""
+
+[[apps]]
+id = "localstack"
+name = "LocalStack"
+category = "Bulut ve Altyapı"
+description = "AWS servislerini yerelde taklit ederek test etmeyi sağlar."
+source = "https://localstack.cloud/"
+license = "Apache-2.0"
+executable = "localstack"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "localstack"]
+install_notes = """
+brew: brew install localstack
+pipx: pipx install localstack
+Resmî: https://localstack.cloud/
+
+"""
+
+[[apps]]
+id = "netlify-cli"
+name = "Netlify CLI"
+category = "Bulut ve Altyapı"
+description = "Netlify sitelerini terminalden oluşturur ve yayınlar."
+source = "https://docs.netlify.com/cli/get-started/"
+license = "MIT"
+executable = "netlify"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "netlify-cli"]
+install_notes = """
+npm: npm install -g netlify-cli
+Resmî: https://docs.netlify.com/cli/get-started/
+
+"""
+
+[[apps]]
+id = "opentofu"
+name = "OpenTofu"
+category = "Bulut ve Altyapı"
+description = "Terraform'un açık kaynak devamı; altyapıyı kodla yönetir."
+source = "https://opentofu.org/"
+license = "MPL-2.0"
+executable = "tofu"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "opentofu"]
+install_notes = """
+pacman: sudo pacman -S opentofu
+brew: brew install opentofu
+Resmî: https://opentofu.org/
+
+"""
+
+[[apps]]
+id = "packer"
+name = "Packer"
+category = "Bulut ve Altyapı"
+description = "Aynı yapılandırmadan sanal makine ve bulut imajları üretir."
+source = "https://www.packer.io/"
+license = "BUSL-1.1"
+executable = "packer"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "packer"]
+install_notes = """
+pacman: sudo pacman -S packer
+Resmî: https://www.packer.io/
+
+"""
+
+[[apps]]
+id = "pulumi"
+name = "Pulumi"
+category = "Bulut ve Altyapı"
+description = "Altyapıyı gerçek programlama dilleriyle tanımlar."
+source = "https://www.pulumi.com/"
+license = "Apache-2.0"
+executable = "pulumi"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "pulumi"]
+install_notes = """
+pacman: sudo pacman -S pulumi
+brew: brew install pulumi
+Resmî: https://www.pulumi.com/
+
+"""
+
+[[apps]]
+id = "s3cmd"
+name = "s3cmd"
+category = "Bulut ve Altyapı"
+description = "S3 uyumlu depolamaya dosya yükler, indirir, eşitler."
+source = "https://s3tools.org/s3cmd"
+license = "GPL-2.0-or-later"
+executable = "s3cmd"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "s3cmd"]
+install_notes = """
+pacman: sudo pacman -S s3cmd
+apt: sudo apt install s3cmd
+brew: brew install s3cmd
+Resmî: https://s3tools.org/s3cmd
+
+"""
+
+[[apps]]
+id = "terraform-docs"
+name = "terraform-docs"
+category = "Bulut ve Altyapı"
+description = "Terraform modüllerinden otomatik belge üretir."
+source = "https://terraform-docs.io/"
+license = "MIT"
+executable = "terraform-docs"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "terraform-docs"]
+install_notes = """
+brew: brew install terraform-docs
+Resmî: https://terraform-docs.io/
+
+"""
+
+[[apps]]
+id = "terraform"
+name = "Terraform"
+category = "Bulut ve Altyapı"
+description = "Altyapıyı kodla tanımlayıp kurar (IaC)."
+source = "https://www.terraform.io/"
+license = "BUSL-1.1"
+executable = "terraform"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "terraform"]
+install_notes = """
+pacman: sudo pacman -S terraform
+Resmî: https://www.terraform.io/
+
+"""
+
+[[apps]]
+id = "terragrunt"
+name = "Terragrunt"
+category = "Bulut ve Altyapı"
+description = "Terraform/OpenTofu yapılandırmalarını tekrar etmeden düzenler."
+source = "https://terragrunt.gruntwork.io/"
+license = "MIT"
+executable = "terragrunt"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "terragrunt"]
+install_notes = """
+pacman: sudo pacman -S terragrunt
+brew: brew install terragrunt
+Resmî: https://terragrunt.gruntwork.io/
+
+"""
+
+[[apps]]
+id = "tflint"
+name = "TFLint"
+category = "Bulut ve Altyapı"
+description = "Terraform dosyalarındaki hataları ve kötü kullanımları bulur."
+source = "https://github.com/terraform-linters/tflint"
+license = "MPL-2.0"
+executable = "tflint"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Hazır ikili: https://github.com/terraform-linters/tflint/releases
+Resmî: https://github.com/terraform-linters/tflint
+
+"""
+
+[[apps]]
+id = "vagrant"
+name = "Vagrant"
+category = "Bulut ve Altyapı"
+description = "Geliştirme için tekrarlanabilir sanal makineler kurar."
+source = "https://www.vagrantup.com/"
+license = "BUSL-1.1"
+executable = "vagrant"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "vagrant"]
+install_notes = """
+pacman: sudo pacman -S vagrant
+Resmî: https://www.vagrantup.com/
+
+"""
+
+[[apps]]
+id = "vegeta"
+name = "Vegeta"
+category = "Bulut ve Altyapı"
+description = "Sabit hızda HTTP yük testi yapar."
+source = "https://github.com/tsenart/vegeta"
+license = "MIT"
+executable = "vegeta"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "vegeta"]
+install_notes = """
+brew: brew install vegeta
+Resmî: https://github.com/tsenart/vegeta
+
+"""
+
+[[apps]]
+id = "velero"
+name = "Velero"
+category = "Bulut ve Altyapı"
+description = "Kubernetes kümelerini yedekler ve geri yükler."
+source = "https://velero.io/"
+license = "Apache-2.0"
+executable = "velero"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "velero"]
+install_notes = """
+brew: brew install velero
+Resmî: https://velero.io/
+
+"""
+
+[[apps]]
+id = "vercel"
+name = "Vercel CLI"
+category = "Bulut ve Altyapı"
+description = "Web projelerini Vercel'e terminalden yayınlar."
+source = "https://vercel.com/docs/cli"
+license = "Apache-2.0"
+executable = "vercel"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "vercel"]
+install_notes = """
+npm: npm install -g vercel
+Resmî: https://vercel.com/docs/cli
+
+"""
+
+[[apps]]
+id = "wrangler"
+name = "Wrangler"
+category = "Bulut ve Altyapı"
+description = "Cloudflare Workers projelerini geliştirme ve yayınlama aracı."
+source = "https://developers.cloudflare.com/workers/wrangler/"
+license = "MIT OR Apache-2.0"
+executable = "wrangler"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "wrangler"]
+install_notes = """
+npm: npm install -g wrangler
+Resmî: https://developers.cloudflare.com/workers/wrangler/
+
+"""

@@ -225,13 +225,12 @@ description = "Rust ile yazılmış hızlı Git terminal arayüzü."
 source = "https://github.com/extrawurst/gitui"
 license = "MIT"
 executable = "gitui"
-install_method = "apt"
+install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "gitui"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "gitui"]
 install_notes = """
 cargo: cargo install gitui
 brew: brew install gitui
-apt: sudo apt install gitui
 pacman: sudo pacman -S gitui
 Resmî: https://github.com/extrawurst/gitui#installation
 

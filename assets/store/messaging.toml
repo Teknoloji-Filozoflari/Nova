@@ -271,22 +271,6 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = "Resmî kurulum: https://github.com/AsamK/signal-cli#installation"
 
 [[apps]]
-id = "slack-term"
-name = "slack-term"
-category = "Mesajlaşma"
-description = "Slack terminal istemcisi."
-source = "https://github.com/erroneousboat/slack-term"
-license = "MIT"
-executable = "slack-term"
-install_method = "manual"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_notes = """
-go: go install github.com/erroneousboat/slack-term@latest
-Resmî: https://github.com/erroneousboat/slack-term
-
-"""
-
-[[apps]]
 id = "tiny"
 name = "tiny"
 category = "Mesajlaşma"

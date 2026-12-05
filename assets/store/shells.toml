@@ -1,0 +1,300 @@
+# Nova mağaza kataloğu — Kabuk ve İstem
+#
+# Kategori: "Kabuk ve İstem"
+# `assets/store/` altında; loader tüm kategori dosyalarını birleştirir.
+# Kullanıcı düzenlemez. Kaynak: Nova-Store sync (`tools/sync_store_catalog.sh`).
+# download_archive için https + SHA-256 zorunlu.
+# İsteğe bağlı: artifacts, release, repository_url, signature.
+
+[[apps]]
+id = "bash"
+name = "Bash"
+category = "Kabuk ve İstem"
+description = "Çoğu Linux dağıtımında varsayılan kabuk."
+source = "https://www.gnu.org/software/bash/"
+license = "GPL-3.0-or-later"
+executable = "bash"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "bash"]
+install_notes = """
+pacman: sudo pacman -S bash
+apt: sudo apt install bash
+brew: brew install bash
+Resmî: https://www.gnu.org/software/bash/
+
+"""
+
+[[apps]]
+id = "carapace"
+name = "carapace"
+category = "Kabuk ve İstem"
+description = "Yüzlerce komut için kabuklar arası otomatik tamamlama."
+source = "https://carapace.sh/"
+license = "MIT"
+executable = "carapace"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "carapace"]
+install_notes = """
+brew: brew install carapace
+Resmî: https://carapace.sh/
+
+"""
+
+[[apps]]
+id = "dash"
+name = "dash"
+category = "Kabuk ve İstem"
+description = "Hızlı ve küçük POSIX kabuğu; betik çalıştırmak için ideal."
+source = "https://git.kernel.org/pub/scm/utils/dash/dash.git/"
+license = "BSD-3-Clause"
+executable = "dash"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "dash"]
+install_notes = """
+pacman: sudo pacman -S dash
+apt: sudo apt install dash
+Resmî: https://git.kernel.org/pub/scm/utils/dash/dash.git/
+
+"""
+
+[[apps]]
+id = "elvish"
+name = "Elvish"
+category = "Kabuk ve İstem"
+description = "Yapısal veri boruları olan ifade gücü yüksek kabuk."
+source = "https://elv.sh/"
+license = "BSD-2-Clause"
+executable = "elvish"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "elvish"]
+install_notes = """
+pacman: sudo pacman -S elvish
+apt: sudo apt install elvish
+brew: brew install elvish
+Resmî: https://elv.sh/
+
+"""
+
+[[apps]]
+id = "fish"
+name = "fish"
+category = "Kabuk ve İstem"
+description = "Kutudan çıktığı gibi öneri ve renk sunan kullanıcı dostu kabuk."
+source = "https://fishshell.com/"
+license = "GPL-2.0-only"
+executable = "fish"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "fish"]
+install_notes = """
+pacman: sudo pacman -S fish
+apt: sudo apt install fish
+brew: brew install fish
+Resmî: https://fishshell.com/
+
+"""
+
+[[apps]]
+id = "hstr"
+name = "HSTR"
+category = "Kabuk ve İstem"
+description = "Kabuk geçmişinde kolay arama ve tekrar çalıştırma."
+source = "https://github.com/dvorka/hstr"
+license = "Apache-2.0"
+executable = "hstr"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "hstr"]
+install_notes = """
+apt: sudo apt install hstr
+brew: brew install hstr
+Resmî: https://github.com/dvorka/hstr
+
+"""
+
+[[apps]]
+id = "nushell"
+name = "Nushell"
+category = "Kabuk ve İstem"
+description = "Çıktıları tablo olarak işleyen modern kabuk."
+source = "https://www.nushell.sh/"
+license = "MIT"
+executable = "nu"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "nushell"]
+install_notes = """
+pacman: sudo pacman -S nushell
+brew: brew install nushell
+cargo: cargo install nu
+Resmî: https://www.nushell.sh/
+
+"""
+
+[[apps]]
+id = "oh-my-posh"
+name = "Oh My Posh"
+category = "Kabuk ve İstem"
+description = "Her kabuk için temalı, bilgi dolu istem (prompt)."
+source = "https://ohmyposh.dev/"
+license = "MIT"
+executable = "oh-my-posh"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "oh-my-posh"]
+install_notes = """
+brew: brew install oh-my-posh
+Resmî kurulum: https://ohmyposh.dev/docs/installation/linux
+
+"""
+
+[[apps]]
+id = "oils"
+name = "Oils (OSH/YSH)"
+category = "Kabuk ve İstem"
+description = "Bash uyumlu OSH ve yeni YSH dilini sunan kabuk."
+source = "https://oils.pub/"
+license = "Apache-2.0"
+executable = "osh"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "oils-for-unix"]
+install_notes = """
+brew: brew install oils-for-unix
+Kaynak: https://oils.pub/release/latest/
+Resmî: https://oils.pub/
+
+"""
+
+[[apps]]
+id = "sesh"
+name = "sesh"
+category = "Kabuk ve İstem"
+description = "tmux oturumları arasında akıllıca geçiş yapar."
+source = "https://github.com/joshmedeski/sesh"
+license = "MIT"
+executable = "sesh"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "sesh"]
+install_notes = """
+brew: brew install sesh
+Resmî: https://github.com/joshmedeski/sesh
+
+"""
+
+[[apps]]
+id = "tcsh"
+name = "tcsh"
+category = "Kabuk ve İstem"
+description = "C kabuğunun geliştirilmiş sürümü."
+source = "https://www.tcsh.org/"
+license = "BSD-3-Clause"
+executable = "tcsh"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "tcsh"]
+install_notes = """
+pacman: sudo pacman -S tcsh
+apt: sudo apt install tcsh
+brew: brew install tcsh
+Resmî: https://www.tcsh.org/
+
+"""
+
+[[apps]]
+id = "tmuxinator"
+name = "tmuxinator"
+category = "Kabuk ve İstem"
+description = "Hazır tmux oturum düzenlerini tek komutla açar."
+source = "https://github.com/tmuxinator/tmuxinator"
+license = "MIT"
+executable = "tmuxinator"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "tmuxinator"]
+install_notes = """
+apt: sudo apt install tmuxinator
+brew: brew install tmuxinator
+Resmî: https://github.com/tmuxinator/tmuxinator
+
+"""
+
+[[apps]]
+id = "tmuxp"
+name = "tmuxp"
+category = "Kabuk ve İstem"
+description = "tmux oturumlarını YAML/JSON dosyalarından kurar."
+source = "https://tmuxp.git-pull.com/"
+license = "MIT"
+executable = "tmuxp"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "tmuxp"]
+install_notes = """
+pacman: sudo pacman -S tmuxp
+apt: sudo apt install tmuxp
+pipx: pipx install tmuxp
+Resmî: https://tmuxp.git-pull.com/
+
+"""
+
+[[apps]]
+id = "xonsh"
+name = "xonsh"
+category = "Kabuk ve İstem"
+description = "Python ile kabuk komutlarını birleştiren kabuk."
+source = "https://xon.sh/"
+license = "BSD-2-Clause"
+executable = "xonsh"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "xonsh"]
+install_notes = """
+pacman: sudo pacman -S xonsh
+apt: sudo apt install xonsh
+pipx: pipx install xonsh
+Resmî: https://xon.sh/
+
+"""
+
+[[apps]]
+id = "yash"
+name = "yash"
+category = "Kabuk ve İstem"
+description = "POSIX'e sıkı uyan, satır düzenlemeli kabuk."
+source = "https://magicant.github.io/yash/"
+license = "GPL-2.0-only"
+executable = "yash"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "yash"]
+install_notes = """
+apt: sudo apt install yash
+brew: brew install yash
+Resmî: https://magicant.github.io/yash/
+
+"""
+
+[[apps]]
+id = "zsh"
+name = "Zsh"
+category = "Kabuk ve İstem"
+description = "Gelişmiş tamamlama ve eklentileriyle güçlü etkileşimli kabuk."
+source = "https://www.zsh.org/"
+license = "MIT"
+executable = "zsh"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "zsh"]
+install_notes = """
+pacman: sudo pacman -S zsh
+apt: sudo apt install zsh
+brew: brew install zsh
+Resmî: https://www.zsh.org/
+
+"""

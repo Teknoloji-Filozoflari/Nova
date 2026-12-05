@@ -73,12 +73,12 @@ fn action(id: &str, label: &str, args: &[&str]) -> ToolAction {
 pub fn catalog_category_for_store(store_category: &str) -> &'static str {
     match store_category {
         "AI" => "AI ve Kodlama",
-        "Git" | "Geliştirme" | "Editörler" => "Git ve Geliştirici Araçları",
+        "Git" | "Geliştirme" | "Editörler" | "Paket ve Sürüm" => "Git ve Geliştirici Araçları",
         "Dosya ve Arama" => "Dosya Yönetimi ve Arama",
         "Sistem" | "Paneller" | "Güvenlik" | "Verimlilik" => "Sistem ve Kaynak Kullanımı",
         "Ağ" | "Web" => "Ağ ve Bağlantı",
-        "Konteyner" | "Veritabanı" => "Docker ve Sunucu",
-        "Günlük" => "Günlük Terminal Yardımcıları",
+        "Konteyner" | "Veritabanı" | "Bulut ve Altyapı" => "Docker ve Sunucu",
+        "Günlük" | "Kabuk ve İstem" => "Günlük Terminal Yardımcıları",
         "Medya" | "Mesajlaşma" | "Oyunlar" | "Ekran Koruyucular" => "Özel Araçlar",
         _ => "Özel Araçlar",
     }

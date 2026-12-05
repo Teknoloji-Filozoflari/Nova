@@ -137,7 +137,7 @@ const CATALOG_FULL: [L7; 8] = [
 ];
 
 /// Mağaza kategori etiketleri — sırası [`STORE_CATEGORIES`] ile aynı.
-const STORE_LABELS: [L7; 18] = [
+const STORE_LABELS: [L7; 21] = [
     ["AI", "AI", "ИИ", "AI", "AI", "AI", "AI"],
     ["Git", "Git", "Git", "Git", "Git", "Git", "Git"],
     [
@@ -159,6 +159,15 @@ const STORE_LABELS: [L7; 18] = [
         "Ösüş",
     ],
     [
+        "Paket ve Sürüm",
+        "Packages & Versions",
+        "Пакеты и версии",
+        "Paket və versiya",
+        "Paket va versiya",
+        "Пакет және нұсқа",
+        "Paket we wersiýa",
+    ],
+    [
         "Editörler",
         "Editors",
         "Редакторы",
@@ -166,6 +175,15 @@ const STORE_LABELS: [L7; 18] = [
         "Muharrirlar",
         "Өңдегіштер",
         "Redaktorlar",
+    ],
+    [
+        "Kabuk ve İstem",
+        "Shells & Prompts",
+        "Оболочки и промпты",
+        "Shell və prompt",
+        "Shell va prompt",
+        "Shell және prompt",
+        "Shell we prompt",
     ],
     [
         "Sistem",
@@ -194,6 +212,15 @@ const STORE_LABELS: [L7; 18] = [
         "Konteyner",
         "Контейнер",
         "Konteýner",
+    ],
+    [
+        "Bulut ve Altyapı",
+        "Cloud & Infra",
+        "Облако и инфраструктура",
+        "Bulud və infrastruktur",
+        "Bulut va infratuzilma",
+        "Бұлт және инфрақұрылым",
+        "Bulut we infrastruktura",
     ],
     [
         "Veritabanı",
