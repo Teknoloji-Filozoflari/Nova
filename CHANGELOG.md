@@ -7,8 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-05
+
 ### Added
 
+- Update center (`v`): installed store apps with a newer release or a
+  package-manager update in one list, with the exact command; `Enter`
+  updates after confirmation, `U` checks again.
+- Favorites and history (`R`): favorite tools, favorite commands and recently
+  launched tools in one selectable list; `Enter` launches the tool or opens
+  the command card.
+- Store: Nix support. `nix profile install|upgrade|remove nixpkgs#ATTR` plans
+  from verified catalog lines (667 apps), and "try without installing" via
+  `nix shell` and other `install_notes` lines.
+- Store: popularity (GitHub stars, Homebrew installs), "Benzer" similar tools,
+  `y` sort by popularity, `t` ready-made tool bundles installed in one step.
 - Commands: intent search. Sentences such as "dosya nasıl sıkıştırılır" or
   "how to compress a folder" are scored against each command's intent phrases,
   name, tags and summary (Turkish suffix-aware stems, a small synonym table);
@@ -96,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.3.1]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.1.0
