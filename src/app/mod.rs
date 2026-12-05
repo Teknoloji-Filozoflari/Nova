@@ -162,6 +162,12 @@ pub struct App {
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
     pub store_details_expanded: bool,
+    /// Komut kartında tüm bölümler (`e`) açık mı? Kapalıyken kart kısadır.
+    pub commands_card_expanded: bool,
+    /// Bu bilgisayarın dağıtımı (`arch`, `ubuntu`, `nixos`, `macos`…); bilinmiyorsa `None`.
+    pub host_distro: Option<String>,
+    /// Komut adı → PATH'te var mı? (kart çiziminde tekrar tekrar aranmasın).
+    pub command_on_path_cache: std::cell::RefCell<std::collections::HashMap<String, bool>>,
     /// Araç kataloğu.
     pub catalog: Catalog,
     /// Şu anda odaklı panel.
@@ -429,6 +435,9 @@ impl App {
             running: true,
             esc_quit_armed: false,
             store_details_expanded: false,
+            commands_card_expanded: false,
+            host_distro: commands::install_line::detect_host_distro(),
+            command_on_path_cache: Default::default(),
             catalog,
             focus: PanelFocus::Category,
             category_index: 0,
@@ -613,6 +622,7 @@ impl App {
             secondary_cols: self.pane_secondary_cols(),
             commands_quick: self.commands_tab && self.commands_mode.is_quick_reference(),
             commands_quick_card: self.commands_quick_card,
+            commands_grouped: self.commands_mode.needs_group_column(),
         });
 
         match mouse.kind {
@@ -652,6 +662,14 @@ impl App {
             if let Some(action_index) = crate::ui::action_index_at_y(self, y, panel) {
                 self.tool_action_index = action_index;
                 self.focus = PanelFocus::ToolActions;
+            }
+            return;
+        }
+
+        // Komut Rehberi rota satırı (başlığın altındaki satır).
+        if self.commands_tab && areas.wide && y + 1 == areas.content_top {
+            if let Some(index) = crate::ui::commands_route_at_x(self, x) {
+                self.select_commands_route(index);
             }
             return;
         }
@@ -715,37 +733,18 @@ impl App {
 
         let panel_top = areas.content_top;
         let panel_h = areas.content_height;
-        // Geniş: sekmeler | [mod] | (grup) | liste [| yan detay] — en fazla 3 içerik paneli.
+        // Geniş: [grup] | liste [| yan detay] — rotalar üst satırda.
         if areas.wide {
-            let mode_visible = self.commands_mode_panel_visible();
             let grouped = self.commands_mode.needs_group_column();
-            let mut cursor = areas.category_end_x;
+            let mut cursor = 0u16;
             let list_end = if areas.commands_detail_side {
                 areas.commands_list_end_x
             } else {
                 u16::MAX
             };
 
-            if mode_visible {
-                let source_end = cursor.saturating_add(areas.secondary_width);
-                if x < source_end {
-                    if let Some(row) = list_index_at_y(
-                        y,
-                        panel_top,
-                        panel_h,
-                        self.commands_mode.index(),
-                        CommandsBrowseMode::ALL.len(),
-                    ) {
-                        self.set_commands_mode(CommandsBrowseMode::from_index(row));
-                        self.focus = PanelFocus::CommandsSource;
-                    }
-                    return;
-                }
-                cursor = source_end;
-            }
-
-            if grouped {
-                let group_end = cursor.saturating_add(areas.secondary_width);
+            if grouped && areas.commands_group_w > 0 {
+                let group_end = cursor.saturating_add(areas.commands_group_w);
                 if x < group_end {
                     let n = self.commands_group_len();
                     if let Some(row) =
@@ -1090,6 +1089,11 @@ impl App {
                 self.store_detail_link_index = 0;
                 self.open_selected_store_detail_link();
             }
+            KeyCode::Char(c @ '1'..='7') if self.commands_tab => {
+                // Rota satırı: 1 Başlangıç … 7 Hızlı referans.
+                let index = (c as usize) - ('1' as usize);
+                self.select_commands_route(index);
+            }
             KeyCode::Char(c @ '1'..='9') if self.store_tab => {
                 let index = (c as usize) - ('1' as usize);
                 self.launch_store_extra_action(index);
@@ -1112,6 +1116,11 @@ impl App {
             }
             KeyCode::PageDown if self.commands_tab && self.focus == PanelFocus::CommandsDetail => {
                 self.commands_detail_scroll = self.commands_detail_scroll.saturating_add(3);
+            }
+            KeyCode::Char('e') | KeyCode::Char('E') if self.commands_tab => {
+                // Kısa kart ↔ tüm bölümler (sözdizimi, seçenekler, platform…).
+                self.commands_card_expanded = !self.commands_card_expanded;
+                self.commands_detail_scroll = 0;
             }
             KeyCode::Char('o') | KeyCode::Char('O') if self.commands_tab => {
                 self.cycle_commands_os_filter();
@@ -1883,9 +1892,48 @@ impl App {
         }
     }
 
+    /// Rota satırından bir rota seçer ve odağı içeriğe taşır.
+    pub fn select_commands_route(&mut self, index: usize) {
+        if index >= CommandsBrowseMode::ALL.len() {
+            return;
+        }
+        self.set_commands_mode(CommandsBrowseMode::from_index(index));
+        self.commands_guide_committed = false;
+        self.focus = if self.commands_mode.needs_group_column() {
+            PanelFocus::CommandsCategory
+        } else {
+            PanelFocus::CommandsList
+        };
+    }
+
+    /// Komut PATH'te var mı? Sonuç önbelleğe alınır (çizim her karede sorar).
+    pub fn command_on_path(&self, name: &str) -> bool {
+        let name = name.trim();
+        if name.is_empty() || name.contains(['/', '\\', ' ']) {
+            return false;
+        }
+        if let Some(v) = self.command_on_path_cache.borrow().get(name) {
+            return *v;
+        }
+        let found = which::which(name).is_ok();
+        self.command_on_path_cache
+            .borrow_mut()
+            .insert(name.to_string(), found);
+        found
+    }
+
+    /// Bu bilgisayarın dağıtımına uyan kurulum komutu (yoksa `None`).
+    pub fn command_install_line(&self, cmd: &crate::commands::CommandEntry) -> Option<String> {
+        let distro = self.host_distro.as_deref()?;
+        commands::install_line::install_line_for(cmd, distro)
+    }
+
     /// Gezinme (mod) sütunu çizilsin mi? Commit sonrası breadcrumb'a alınır.
+    ///
+    /// Geniş ekranda gezinme sütunu yoktur: rotalar başlık altındaki satırdadır.
     pub fn commands_mode_panel_visible(&self) -> bool {
-        !self.commands_mode.needs_group_column() || !self.commands_guide_committed
+        self.narrow_mode
+            && (!self.commands_mode.needs_group_column() || !self.commands_guide_committed)
     }
 
     /// Gruplu modda liste/detaya inince mod panelini breadcrumb'a alır (max 3 panel).
@@ -2867,17 +2915,16 @@ impl App {
         let Some((w, _)) = self.terminal_size else {
             return false;
         };
-        if self.commands_mode.needs_group_column() && self.commands_mode_panel_visible() {
-            return false;
-        }
         let panes = self.pane_widths();
         self.commands_tab
             && w >= crate::ui::WIDE_MIN_WIDTH
-            && w >= crate::ui::detail_side_min_width(
-                panes.tabs,
-                panes.secondary,
-                self.pane_secondary_cols(),
+            && crate::ui::commands_wide_cols(
+                w,
+                &panes,
+                self.commands_mode.needs_group_column(),
+                self.commands_mode.is_quick_reference(),
             )
+            .detail_side
     }
 
     /// Etkin odak zinciri (görsel sıra: soldan sağa, sonra yukarıdan aşağı).
@@ -2888,10 +2935,9 @@ impl App {
         let detail_vis = self.detail_panel_visible();
         if self.commands_tab {
             let mut v = Vec::with_capacity(6);
-            if !self.narrow_mode {
-                v.push(PanelFocus::Category);
-            }
-            if self.commands_mode_panel_visible() {
+            // Geniş: rota satırı (CommandsSource) her zaman ilk durak; sol
+            // kategori sütunu Komutlar ekranında yok.
+            if !self.narrow_mode || self.commands_mode_panel_visible() {
                 v.push(PanelFocus::CommandsSource);
             }
             if self.commands_mode.needs_group_column() {
@@ -7001,6 +7047,7 @@ mod tests {
             secondary_cols: app.pane_secondary_cols(),
             commands_quick: true,
             commands_quick_card: app.commands_quick_card,
+            commands_grouped: app.commands_mode.needs_group_column(),
         })
     }
 

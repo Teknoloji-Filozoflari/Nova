@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-search-index",
-  "entry_count": 400,
+  "entry_count": 414,
   "entries": [
     {
       "type": "command",
@@ -845,6 +845,44 @@
     },
     {
       "type": "command",
+      "id": "chroot",
+      "name": "chroot",
+      "category": "system",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "root",
+        "rescue",
+        "system"
+      ],
+      "summary": {
+        "tr": "Kök dizini değiştirerek komut çalıştırır.",
+        "en": "Runs a command with a different root directory."
+      },
+      "intent": {
+        "tr": [
+          "chroot",
+          "sistemi kurtar",
+          "live usb onarım"
+        ],
+        "en": [
+          "chroot",
+          "rescue a system",
+          "repair from live usb"
+        ]
+      },
+      "concepts": [
+        "linux-directory-structure",
+        "permissions"
+      ]
+    },
+    {
+      "type": "command",
       "id": "cmake",
       "name": "cmake",
       "category": "development",
@@ -1071,6 +1109,44 @@
       "concepts": [
         "containers",
         "kubernetes"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "crontab",
+      "name": "crontab",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "verification": "draft",
+      "tags": [
+        "cron",
+        "schedule",
+        "automation"
+      ],
+      "summary": {
+        "tr": "Zamanlanmış görevleri yönetir.",
+        "en": "Manages scheduled jobs."
+      },
+      "intent": {
+        "tr": [
+          "zamanlanmış görev",
+          "cron",
+          "her gün çalıştır"
+        ],
+        "en": [
+          "scheduled job",
+          "cron",
+          "run every day"
+        ]
+      },
+      "concepts": [
+        "systemd"
       ]
     },
     {
@@ -2758,6 +2834,43 @@
     },
     {
       "type": "command",
+      "id": "gdb",
+      "name": "gdb",
+      "category": "development",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "debug",
+        "c",
+        "backtrace"
+      ],
+      "summary": {
+        "tr": "GNU hata ayıklayıcı.",
+        "en": "The GNU debugger."
+      },
+      "intent": {
+        "tr": [
+          "gdb debug",
+          "program neden çöktü",
+          "backtrace al"
+        ],
+        "en": [
+          "gdb debug",
+          "why did my program crash",
+          "get a backtrace"
+        ]
+      },
+      "concepts": [
+        "debugging"
+      ]
+    },
+    {
+      "type": "command",
       "id": "gem",
       "name": "gem",
       "category": "development",
@@ -3376,6 +3489,40 @@
       "concepts": [
         "permissions",
         "dns"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "getfacl",
+      "name": "getfacl",
+      "category": "users",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "acl",
+        "permissions"
+      ],
+      "summary": {
+        "tr": "Dosyanın ACL izinlerini gösterir.",
+        "en": "Shows a file's ACL permissions."
+      },
+      "intent": {
+        "tr": [
+          "acl göster",
+          "getfacl"
+        ],
+        "en": [
+          "show acl",
+          "getfacl"
+        ]
+      },
+      "concepts": [
+        "permissions"
       ]
     },
     {
@@ -4216,6 +4363,44 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "ionice",
+      "name": "ionice",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "io",
+        "priority",
+        "disk"
+      ],
+      "summary": {
+        "tr": "Sürecin disk önceliğini ayarlar.",
+        "en": "Sets a process's disk I/O priority."
+      },
+      "intent": {
+        "tr": [
+          "disk önceliği",
+          "yedek yavaşlatıyor",
+          "ionice"
+        ],
+        "en": [
+          "disk priority",
+          "backup slows system",
+          "ionice"
+        ]
+      },
+      "concepts": [
+        "processes",
+        "storage"
       ]
     },
     {
@@ -5214,6 +5399,41 @@
       },
       "concepts": [
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "ltrace",
+      "name": "ltrace",
+      "category": "development",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "debug",
+        "trace",
+        "library"
+      ],
+      "summary": {
+        "tr": "Kütüphane çağrılarını izler.",
+        "en": "Traces library calls."
+      },
+      "intent": {
+        "tr": [
+          "kütüphane çağrısı izle",
+          "ltrace"
+        ],
+        "en": [
+          "trace library calls",
+          "ltrace"
+        ]
+      },
+      "concepts": [
+        "debugging"
       ]
     },
     {
@@ -6577,6 +6797,44 @@
     },
     {
       "type": "command",
+      "id": "nsenter",
+      "name": "nsenter",
+      "category": "containers",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "namespace",
+        "container",
+        "debug"
+      ],
+      "summary": {
+        "tr": "Bir sürecin namespace'ine girer.",
+        "en": "Enters another process's namespaces."
+      },
+      "intent": {
+        "tr": [
+          "konteynere gir",
+          "nsenter",
+          "konteyner ağı"
+        ],
+        "en": [
+          "enter a container",
+          "nsenter",
+          "container network"
+        ]
+      },
+      "concepts": [
+        "containers",
+        "debugging"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nvim",
       "name": "nvim",
       "category": "development",
@@ -6775,6 +7033,44 @@
     },
     {
       "type": "command",
+      "id": "parallel",
+      "name": "parallel",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "verification": "draft",
+      "tags": [
+        "parallel",
+        "batch",
+        "xargs"
+      ],
+      "summary": {
+        "tr": "Komutları paralel çalıştırır.",
+        "en": "Runs commands in parallel."
+      },
+      "intent": {
+        "tr": [
+          "paralel çalıştır",
+          "çok çekirdek",
+          "toplu işlem"
+        ],
+        "en": [
+          "run in parallel",
+          "use all cores",
+          "batch processing"
+        ]
+      },
+      "concepts": [
+        "shell-pipes-redirection"
+      ]
+    },
+    {
+      "type": "command",
       "id": "parted",
       "name": "parted",
       "category": "disks",
@@ -6919,6 +7215,44 @@
       "concepts": [
         "files",
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "perf",
+      "name": "perf",
+      "category": "development",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "performance",
+        "profiling",
+        "cpu"
+      ],
+      "summary": {
+        "tr": "Linux performans profilleyicisi.",
+        "en": "Linux performance profiler."
+      },
+      "intent": {
+        "tr": [
+          "performans ölç",
+          "cpu profil",
+          "perf"
+        ],
+        "en": [
+          "measure performance",
+          "cpu profiling",
+          "perf"
+        ]
+      },
+      "concepts": [
+        "debugging",
+        "processes"
       ]
     },
     {
@@ -8962,6 +9296,42 @@
     },
     {
       "type": "command",
+      "id": "setfacl",
+      "name": "setfacl",
+      "category": "users",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "acl",
+        "permissions"
+      ],
+      "summary": {
+        "tr": "Dosyaya ayrıntılı (ACL) izin verir.",
+        "en": "Sets fine-grained (ACL) file permissions."
+      },
+      "intent": {
+        "tr": [
+          "acl izin",
+          "tek kullanıcıya izin ver",
+          "setfacl"
+        ],
+        "en": [
+          "acl permission",
+          "grant one user access",
+          "setfacl"
+        ]
+      },
+      "concepts": [
+        "permissions"
+      ]
+    },
+    {
+      "type": "command",
       "id": "sfc",
       "name": "sfc",
       "category": "system",
@@ -9066,6 +9436,44 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "socat",
+      "name": "socat",
+      "category": "network",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network",
+        "socket",
+        "forward"
+      ],
+      "summary": {
+        "tr": "İki veri akışını birbirine bağlar.",
+        "en": "Relays data between two streams."
+      },
+      "intent": {
+        "tr": [
+          "port yönlendir",
+          "soket test",
+          "socat"
+        ],
+        "en": [
+          "forward a port",
+          "test a socket",
+          "socat"
+        ]
+      },
+      "concepts": [
+        "networking"
       ]
     },
     {
@@ -9891,6 +10299,43 @@
     },
     {
       "type": "command",
+      "id": "systemd-run",
+      "name": "systemd-run",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "systemd",
+        "service",
+        "limits"
+      ],
+      "summary": {
+        "tr": "Komutu geçici systemd birimi olarak çalıştırır.",
+        "en": "Runs a command as a transient systemd unit."
+      },
+      "intent": {
+        "tr": [
+          "arka planda çalıştır",
+          "bellek sınırı",
+          "systemd-run"
+        ],
+        "en": [
+          "run in background",
+          "memory limit",
+          "systemd-run"
+        ]
+      },
+      "concepts": [
+        "systemd"
+      ]
+    },
+    {
+      "type": "command",
       "id": "tail",
       "name": "tail",
       "category": "text",
@@ -9994,6 +10439,43 @@
         "files",
         "archives-compression",
         "backup"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "taskset",
+      "name": "taskset",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "cpu",
+        "affinity",
+        "performance"
+      ],
+      "summary": {
+        "tr": "Süreci belirli CPU çekirdeklerine bağlar.",
+        "en": "Pins a process to specific CPU cores."
+      },
+      "intent": {
+        "tr": [
+          "çekirdeğe bağla",
+          "cpu affinity",
+          "taskset"
+        ],
+        "en": [
+          "pin to core",
+          "cpu affinity",
+          "taskset"
+        ]
+      },
+      "concepts": [
+        "processes"
       ]
     },
     {
@@ -10638,6 +11120,44 @@
       "concepts": [
         "files",
         "shell-pipes-redirection"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "unshare",
+      "name": "unshare",
+      "category": "containers",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "namespace",
+        "container",
+        "isolation"
+      ],
+      "summary": {
+        "tr": "Yeni namespace'te komut çalıştırır.",
+        "en": "Runs a command in new namespaces."
+      },
+      "intent": {
+        "tr": [
+          "namespace",
+          "izole kabuk",
+          "konteyner nasıl çalışır"
+        ],
+        "en": [
+          "namespace",
+          "isolated shell",
+          "how containers work"
+        ]
+      },
+      "concepts": [
+        "containers",
+        "processes"
       ]
     },
     {
@@ -15550,9 +16070,9 @@
       ]
     }
   ],
-  "content_sha256": "aad2fb79aad8f4954e25a5538811163c4efc18d5551eabdcddc4f233f938da2f",
-  "generated_at": "2026-11-22T10:11:09Z",
-  "command_count": 319,
+  "content_sha256": "c85d15d71748d9c7adb893a42bdbc97bda986b0fb5f6d5554aa689941219fdea",
+  "generated_at": "2026-12-05T10:43:23Z",
+  "command_count": 333,
   "concept_count": 31,
   "task_count": 36,
   "profile_count": 14

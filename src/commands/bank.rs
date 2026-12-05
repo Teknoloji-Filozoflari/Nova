@@ -286,6 +286,12 @@ pub struct CommandExample {
     /// Yaygın hatalar / uyarılar (öğretici).
     #[serde(default)]
     pub warnings: Vec<LocalizedString>,
+    /// Örnek çıktı (tipik; canlı yakalanmadı). Yoksa kutu çizilmez.
+    #[serde(default)]
+    pub output: Option<String>,
+    /// Çıktı notu (ör. “başarılıysa sessiz kalır”).
+    #[serde(default)]
+    pub output_note: Option<LocalizedString>,
 }
 
 /// Örnekleri yalnız açık `difficulty` ile sırala; risk asla anahtar değildir.

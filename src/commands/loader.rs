@@ -250,13 +250,13 @@ mod tests {
             bank.command_count.unwrap_or(bank.commands.len()),
             bank.commands.len()
         );
-        // Canlı banka schema v2 + beklenen digest (Nova-Commands #43 Software @ aad2fb79…).
+        // Canlı banka schema v2 + beklenen digest (Nova-Commands #46 örnek çıktılar @ c85d15d7…).
         assert_eq!(bank.schema_version, 2);
         assert_eq!(
             man.content_sha256,
-            "aad2fb79aad8f4954e25a5538811163c4efc18d5551eabdcddc4f233f938da2f"
+            "c85d15d71748d9c7adb893a42bdbc97bda986b0fb5f6d5554aa689941219fdea"
         );
-        assert_eq!(bank.command_count, Some(319));
+        assert_eq!(bank.command_count, Some(333));
         assert_eq!(bank.concept_count, Some(31));
         assert!(
             bank.concepts.iter().any(|c| !c.learning_path.is_empty()

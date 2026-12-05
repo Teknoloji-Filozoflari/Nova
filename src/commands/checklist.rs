@@ -106,6 +106,8 @@ impl ChecklistExampleView {
             platforms: impl_.platforms.clone(),
             difficulty: None,
             warnings: Vec::new(),
+            output: None,
+            output_note: None,
         };
         if example.shell.is_none() {
             example.shell = impl_.shells.first().cloned();

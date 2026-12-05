@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-bank",
-  "generated_at": "2026-11-22T10:11:09Z",
-  "content_sha256": "aad2fb79aad8f4954e25a5538811163c4efc18d5551eabdcddc4f233f938da2f",
-  "command_count": 319,
+  "generated_at": "2026-12-05T10:43:23Z",
+  "content_sha256": "c85d15d71748d9c7adb893a42bdbc97bda986b0fb5f6d5554aa689941219fdea",
+  "command_count": 333,
   "concept_count": 31,
   "task_count": 36,
   "profile_count": 14,
@@ -117,6 +117,13 @@
           "package": "ansible",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "ansible",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -541,6 +548,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gawk",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -948,6 +962,7 @@
             "en": "Version"
           },
           "command": "bash --version",
+          "output": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
           "explanation": {
             "tr": "Kurulu bash sürümü.",
             "en": "Installed bash version."
@@ -961,6 +976,7 @@
             "en": "Command string"
           },
           "command": "bash -c 'umask -S'",
+          "output": "u=rwx,g=rx,o=rx",
           "explanation": {
             "tr": "Geçici bash’te umask sembolik yazdırır.",
             "en": "Prints symbolic umask in a one-shot bash."
@@ -1513,6 +1529,13 @@
           "package": "borgbackup",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "borgbackup",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -2143,6 +2166,13 @@
           "distributions": [
             "arch"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "caddy",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -2384,6 +2414,7 @@
             "en": "Show file"
           },
           "command": "cat /etc/os-release",
+          "output": "NAME=\"Arch Linux\"\nPRETTY_NAME=\"Arch Linux\"\nID=arch\nBUILD_ID=rolling\nHOME_URL=\"https://archlinux.org/\"",
           "explanation": {
             "tr": "os-release içeriğini basar.",
             "en": "Prints os-release."
@@ -2485,6 +2516,10 @@
             "en": "Go home"
           },
           "command": "cd",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Ev klasörüne geçer; pwd ile kontrol et.",
+            "en": "No output: it stays silent on success. Moves to your home folder; check with pwd."
+          },
           "explanation": {
             "tr": "Ev dizinine gider.",
             "en": "Changes to home."
@@ -2498,6 +2533,10 @@
             "en": "Parent"
           },
           "command": "cd ..",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Bir üst klasöre geçer.",
+            "en": "No output: it stays silent on success. Moves up one folder."
+          },
           "explanation": {
             "tr": "Bir üst dizine çıkar.",
             "en": "Goes up one level."
@@ -3116,6 +3155,131 @@
     },
     {
       "schema_version": 2,
+      "id": "chroot",
+      "name": "chroot",
+      "kind": "executable",
+      "category": "system",
+      "summary": {
+        "tr": "Kök dizini değiştirerek komut çalıştırır.",
+        "en": "Runs a command with a different root directory."
+      },
+      "description": {
+        "tr": "Bir dizini / gibi göstererek içinde kabuk açar. Bozuk sistemi live USB'den onarmak (ör. önyükleyiciyi yeniden kurmak) için kullanılır.",
+        "en": "Runs a shell that sees a directory as /. Used to repair a broken system from a live USB, e.g. reinstalling the bootloader."
+      },
+      "tags": [
+        "root",
+        "rescue",
+        "system"
+      ],
+      "risk": "dangerous",
+      "learning_level": "advanced",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "coreutils",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "coreutils",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "coreutils",
+          "distributions": [
+            "fedora"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S coreutils\nDebian/Ubuntu: apt install coreutils\nFedora: dnf install coreutils\nArch kurtarmada arch-chroot daha pratiktir (/proc, /sys, /dev'i kendisi bağlar).",
+        "en": "Arch: pacman -S coreutils\nDebian/Ubuntu: apt install coreutils\nFedora: dnf install coreutils\nFor Arch rescue, arch-chroot is handier (it mounts /proc, /sys and /dev itself)."
+      },
+      "flags": [
+        {
+          "flag": "--userspec",
+          "takes_value": true,
+          "value_name": "USER:GROUP",
+          "meaning": {
+            "tr": "Komutu bu kullanıcı:grup ile çalıştır.",
+            "en": "Run the command as USER:GROUP."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Kurtarma kabuğu",
+            "en": "Rescue shell"
+          },
+          "command": "sudo chroot /mnt /bin/bash",
+          "explanation": {
+            "tr": "/mnt'ye bağlanmış sistemin içinde kabuk açar; exit ile çıkılır.",
+            "en": "Opens a shell inside the system mounted at /mnt; leave with exit."
+          },
+          "risk": "dangerous"
+        },
+        {
+          "title": {
+            "tr": "Tek komut",
+            "en": "Single command"
+          },
+          "command": "sudo chroot /mnt cat /etc/os-release",
+          "explanation": {
+            "tr": "Bağlı sistemin hangi dağıtım olduğunu gösterir.",
+            "en": "Shows which distribution the mounted system is."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "mount",
+        "sudo",
+        "findmnt"
+      ],
+      "intent": {
+        "tr": [
+          "chroot",
+          "sistemi kurtar",
+          "live usb onarım"
+        ],
+        "en": [
+          "chroot",
+          "rescue a system",
+          "repair from live usb"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 chroot"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "linux-directory-structure",
+          "permissions"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "cmake",
       "name": "cmake",
       "kind": "executable",
@@ -3172,6 +3336,13 @@
           "package": "cmake",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "cmake",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -3365,6 +3536,7 @@
             "en": "Version"
           },
           "command": "code --version",
+          "output": "1.96.0\n138f619c86f1199955d53b4166bef66ef252935c\nx64",
           "explanation": {
             "tr": "VS Code sürüm bilgisini yazar.",
             "en": "Prints VS Code version info."
@@ -3919,6 +4091,10 @@
             "en": "Copy a file"
           },
           "command": "cp notes.txt notes.bak",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. notes.bak oluşur.",
+            "en": "No output: it stays silent on success. notes.bak is created."
+          },
           "explanation": {
             "tr": "notes.txt dosyasını notes.bak olarak kopyalar.",
             "en": "Copies notes.txt to notes.bak."
@@ -3931,6 +4107,10 @@
             "en": "Copy directory"
           },
           "command": "cp -a project project-backup",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. project-backup/ klasörü oluşur.",
+            "en": "No output: it stays silent on success. A project-backup/ folder is created."
+          },
           "explanation": {
             "tr": "Özellikleri koruyarak dizini kopyalar.",
             "en": "Copies a directory preserving attributes."
@@ -4059,6 +4239,169 @@
     },
     {
       "schema_version": 2,
+      "id": "crontab",
+      "name": "crontab",
+      "kind": "executable",
+      "category": "system",
+      "summary": {
+        "tr": "Zamanlanmış görevleri yönetir.",
+        "en": "Manages scheduled jobs."
+      },
+      "description": {
+        "tr": "Komutları belirli zamanlarda (her gün 03:00, her 5 dakikada bir…) otomatik çalıştırmak için kullanıcının cron tablosunu düzenler.",
+        "en": "Edits your cron table to run commands automatically at set times (every day at 03:00, every 5 minutes…)."
+      },
+      "tags": [
+        "cron",
+        "schedule",
+        "automation"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "operating_systems": [
+        "linux",
+        "macos"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "cronie",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "cron",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "cronie",
+          "distributions": [
+            "fedora"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S cronie\nDebian/Ubuntu: apt install cron\nFedora: dnf install cronie\nArch ve Fedora'da servisi aç: systemctl enable --now cronie",
+        "en": "Arch: pacman -S cronie\nDebian/Ubuntu: apt install cron\nFedora: dnf install cronie\nOn Arch and Fedora enable the service: systemctl enable --now cronie"
+      },
+      "flags": [
+        {
+          "flag": "-l",
+          "meaning": {
+            "tr": "Mevcut tabloyu listele.",
+            "en": "List the current table."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-e",
+          "meaning": {
+            "tr": "Tabloyu editörde düzenle.",
+            "en": "Edit the table in your editor."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-r",
+          "meaning": {
+            "tr": "Tüm tabloyu sil.",
+            "en": "Remove the whole table."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-u",
+          "takes_value": true,
+          "value_name": "USER",
+          "meaning": {
+            "tr": "Başka kullanıcının tablosu (root gerekir).",
+            "en": "Another user's table (needs root)."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Görevleri listele",
+            "en": "List jobs"
+          },
+          "command": "crontab -l",
+          "explanation": {
+            "tr": "Zamanlanmış görevlerini gösterir.",
+            "en": "Shows your scheduled jobs."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Görev ekle",
+            "en": "Add a job"
+          },
+          "command": "crontab -e",
+          "explanation": {
+            "tr": "Editör açılır; ör. `0 3 * * * ~/yedek.sh` satırı her gece 03:00'te çalışır.",
+            "en": "Opens an editor; e.g. the line `0 3 * * * ~/yedek.sh` runs every night at 03:00."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Tabloyu yedekle",
+            "en": "Back up the table"
+          },
+          "command": "crontab -l > cron-yedek.txt",
+          "explanation": {
+            "tr": "-r ile silmeden önce yedek almak iyi bir alışkanlıktır.",
+            "en": "A good habit before ever using -r."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "systemctl",
+        "systemd-run",
+        "journalctl"
+      ],
+      "intent": {
+        "tr": [
+          "zamanlanmış görev",
+          "cron",
+          "her gün çalıştır"
+        ],
+        "en": [
+          "scheduled job",
+          "cron",
+          "run every day"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 crontab",
+          "man 5 crontab"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "systemd"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "curl",
       "name": "curl",
       "kind": "executable",
@@ -4114,6 +4457,13 @@
           "package": "curl",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "curl",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -4178,6 +4528,7 @@
             "en": "Headers"
           },
           "command": "curl -I https://example.com/",
+          "output": "HTTP/2 200\ncontent-type: text/html\ncontent-length: 1256\ndate: Sat, 05 Dec 2026 10:41:55 GMT",
           "explanation": {
             "tr": "Yanıt başlıklarını basar.",
             "en": "Prints response headers."
@@ -4333,6 +4684,7 @@
             "en": "First CSV column"
           },
           "command": "cut -d ',' -f 1 data.csv",
+          "output": "ad\nAyşe\nMehmet\nZeynep",
           "explanation": {
             "tr": "Virgülle ayrılmış ilk alanı alır.",
             "en": "Takes the first comma-separated field."
@@ -4605,6 +4957,7 @@
             "en": "ISO-like"
           },
           "command": "date -Iseconds",
+          "output": "2026-12-05T13:41:55+03:00",
           "explanation": {
             "tr": "ISO-8601 saniyeli çıktı (GNU).",
             "en": "ISO-8601 output with seconds (GNU)."
@@ -4937,6 +5290,13 @@
         {
           "manager": "winget",
           "package": "DenoLand.Deno"
+        },
+        {
+          "manager": "nix",
+          "package": "deno",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -5129,6 +5489,7 @@
             "en": "Summary"
           },
           "command": "df -h",
+          "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p2  468G  121G  324G  28% /\ntmpfs           7.8G  1.2M  7.8G   1% /tmp\n/dev/nvme0n1p1  511M   92M  420M  18% /boot",
           "explanation": {
             "tr": "Disk doluluğu.",
             "en": "Disk usage summary."
@@ -6571,6 +6932,13 @@
         {
           "manager": "winget",
           "package": "DigitalOcean.Doctl"
+        },
+        {
+          "manager": "nix",
+          "package": "doctl",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -7256,6 +7624,7 @@
             "en": "Dir total"
           },
           "command": "du -sh ~/Downloads",
+          "output": "3.4G\t/home/ayse/Downloads",
           "explanation": {
             "tr": "Downloads boyutunu özetler.",
             "en": "Summarizes Downloads size."
@@ -7373,6 +7742,7 @@
             "en": "Print"
           },
           "command": "echo \"hello\"",
+          "output": "hello",
           "explanation": {
             "tr": "hello yazar.",
             "en": "Prints hello."
@@ -7493,6 +7863,13 @@
         {
           "manager": "homebrew",
           "package": "emacs"
+        },
+        {
+          "manager": "nix",
+          "package": "emacs",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -8242,6 +8619,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "ethtool",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -8300,6 +8684,10 @@
             "en": "Extend PATH"
           },
           "command": "export PATH=\"$HOME/.local/bin:$PATH\"",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Yalnızca bu terminal oturumunda geçerlidir.",
+            "en": "No output: it stays silent on success. Applies to this terminal session only."
+          },
           "explanation": {
             "tr": "Kullanıcı bin yolunu PATH başına ekler.",
             "en": "Prepends user bin to PATH."
@@ -8542,6 +8930,13 @@
         {
           "manager": "winget",
           "package": "Gyan.FFmpeg"
+        },
+        {
+          "manager": "nix",
+          "package": "ffmpeg",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -8692,6 +9087,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "file",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -8740,6 +9142,7 @@
             "en": "Type"
           },
           "command": "file /bin/ls",
+          "output": "/bin/ls: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped",
           "explanation": {
             "tr": "ELF/executable vb. yazar.",
             "en": "Prints ELF/executable etc."
@@ -8766,6 +9169,7 @@
             "en": "Brief"
           },
           "command": "file -b script.sh",
+          "output": "Bourne-Again shell script, ASCII text executable",
           "explanation": {
             "tr": "Yalnız tür satırı.",
             "en": "Type line only."
@@ -9712,6 +10116,13 @@
             "tr": "AUR olabilir.",
             "en": "May be AUR."
           }
+        },
+        {
+          "manager": "nix",
+          "package": "flyctl",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -9873,6 +10284,7 @@
             "en": "Memory"
           },
           "command": "free -h",
+          "output": "               total        used        free      shared  buff/cache   available\nMem:            15Gi       4.1Gi       8.3Gi       312Mi       3.2Gi        11Gi\nSwap:          4.0Gi          0B       4.0Gi",
           "explanation": {
             "tr": "RAM/swap özeti.",
             "en": "RAM/swap summary."
@@ -10436,6 +10848,176 @@
         ]
       },
       "learning_level": "unspecified"
+    },
+    {
+      "schema_version": 2,
+      "id": "gdb",
+      "name": "gdb",
+      "kind": "executable",
+      "category": "development",
+      "summary": {
+        "tr": "GNU hata ayıklayıcı.",
+        "en": "The GNU debugger."
+      },
+      "description": {
+        "tr": "Bir programı adım adım çalıştırır, kesme noktası koyar, çöken programın nerede çöktüğünü (backtrace) gösterir.",
+        "en": "Runs a program step by step, sets breakpoints and shows where a crashing program died (backtrace)."
+      },
+      "tags": [
+        "debug",
+        "c",
+        "backtrace"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "gdb",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "gdb",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "gdb",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "gdb",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S gdb\nDebian/Ubuntu: apt install gdb\nFedora: dnf install gdb",
+        "en": "Arch: pacman -S gdb\nDebian/Ubuntu: apt install gdb\nFedora: dnf install gdb"
+      },
+      "flags": [
+        {
+          "flag": "--args",
+          "meaning": {
+            "tr": "Programdan sonraki argümanları programa ilet.",
+            "en": "Pass the arguments after the program to it."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "takes_value": true,
+          "value_name": "PID",
+          "meaning": {
+            "tr": "Çalışan PID'ye bağlan.",
+            "en": "Attach to a running PID."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-ex",
+          "takes_value": true,
+          "value_name": "CMD",
+          "meaning": {
+            "tr": "Başlarken bu gdb komutunu çalıştır.",
+            "en": "Run this gdb command at startup."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--batch",
+          "meaning": {
+            "tr": "Komutları çalıştır ve çık.",
+            "en": "Run the commands and exit."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Argümanlı programı aç",
+            "en": "Debug a program with arguments"
+          },
+          "command": "gdb --args ./app --port 8080",
+          "explanation": {
+            "tr": "gdb içinde `run` yazınca program bu argümanlarla başlar.",
+            "en": "Typing `run` inside gdb starts the program with these arguments."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Çökme yerini göster",
+            "en": "Show where it crashed"
+          },
+          "command": "gdb -batch -ex run -ex bt --args ./app",
+          "explanation": {
+            "tr": "Programı çalıştırır, çökerse çağrı yığınını (bt) yazar ve çıkar.",
+            "en": "Runs the program and prints the call stack (bt) if it crashes, then exits."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Çalışan sürece bağlan",
+            "en": "Attach to a running process"
+          },
+          "command": "sudo gdb -p 1234",
+          "explanation": {
+            "tr": "PID 1234'ü durdurup incelemeye alır; çıkınca `detach` ile bırak.",
+            "en": "Pauses PID 1234 for inspection; release it with `detach` before quitting."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "strace",
+        "gcc",
+        "make"
+      ],
+      "intent": {
+        "tr": [
+          "gdb debug",
+          "program neden çöktü",
+          "backtrace al"
+        ],
+        "en": [
+          "gdb debug",
+          "why did my program crash",
+          "get a backtrace"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 gdb",
+          "https://sourceware.org/gdb/current/onlinedocs/gdb/"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "debugging"
+        ]
+      }
     },
     {
       "schema_version": 2,
@@ -12215,6 +12797,140 @@
     },
     {
       "schema_version": 2,
+      "id": "getfacl",
+      "name": "getfacl",
+      "kind": "executable",
+      "category": "users",
+      "summary": {
+        "tr": "Dosyanın ACL izinlerini gösterir.",
+        "en": "Shows a file's ACL permissions."
+      },
+      "description": {
+        "tr": "ls -l'de + işareti görünen dosyaların ek izinlerini okunur biçimde listeler. Çıktısı setfacl ile geri yüklenebilir.",
+        "en": "Lists the extra permissions of files that show + in ls -l. Its output can be restored with setfacl."
+      },
+      "tags": [
+        "acl",
+        "permissions"
+      ],
+      "risk": "safe",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "acl",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "acl",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "acl",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "acl",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S acl\nDebian/Ubuntu: apt install acl\nFedora: dnf install acl",
+        "en": "Arch: pacman -S acl\nDebian/Ubuntu: apt install acl\nFedora: dnf install acl"
+      },
+      "flags": [
+        {
+          "flag": "-R",
+          "meaning": {
+            "tr": "Alt dizinleri de listele.",
+            "en": "List recursively."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "meaning": {
+            "tr": "Baştaki / işaretini silme.",
+            "en": "Don't strip the leading /."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "İzinleri gör",
+            "en": "Show permissions"
+          },
+          "command": "getfacl rapor.txt",
+          "explanation": {
+            "tr": "Sahip, grup ve ek kullanıcı/grup izinlerini listeler.",
+            "en": "Lists owner, group and extra user/group permissions."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yedekle ve geri yükle",
+            "en": "Back up and restore"
+          },
+          "command": "getfacl -R proje > izinler.acl && setfacl --restore=izinler.acl",
+          "explanation": {
+            "tr": "İzinleri dosyaya yazar; sonra aynı izinleri geri uygular.",
+            "en": "Saves permissions to a file, then applies them back."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "setfacl",
+        "ls",
+        "stat"
+      ],
+      "intent": {
+        "tr": [
+          "acl göster",
+          "getfacl"
+        ],
+        "en": [
+          "show acl",
+          "getfacl"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 getfacl"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "permissions"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "gh",
       "name": "gh",
       "kind": "remote_cli",
@@ -12326,6 +13042,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gh",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -12402,6 +13125,13 @@
           "package": "git",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "git",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -12679,6 +13409,13 @@
         {
           "manager": "winget",
           "package": "GoLang.Go"
+        },
+        {
+          "manager": "nix",
+          "package": "go",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -13019,6 +13756,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gnupg",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -13356,6 +14100,7 @@
             "en": "Search in file"
           },
           "command": "grep -n TODO main.rs",
+          "output": "12:    // TODO: hata mesajını Türkçeleştir\n48:    // TODO: testi ekle",
           "explanation": {
             "tr": "TODO geçen satırları numarayla gösterir.",
             "en": "Shows TODO lines with numbers."
@@ -13369,6 +14114,7 @@
             "en": "Search tree"
           },
           "command": "grep -rn \"TODO\" src/",
+          "output": "src/main.rs:12:    // TODO: hata mesajını Türkçeleştir\nsrc/ui.rs:207:        // TODO: renkleri temadan al",
           "explanation": {
             "tr": "src altında özyinelemeli arar.",
             "en": "Recursively searches under src/."
@@ -13498,6 +14244,7 @@
             "en": "My groups"
           },
           "command": "groups",
+          "output": "ayse wheel docker",
           "explanation": {
             "tr": "Mevcut kullanıcının grupları.",
             "en": "Current user's groups."
@@ -13804,6 +14551,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gzip",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "flags": [
@@ -13836,6 +14590,10 @@
             "en": "Compress"
           },
           "command": "gzip -k big.log",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. big.log.gz oluşur, -k sayesinde big.log da kalır.",
+            "en": "No output: it stays silent on success. big.log.gz is created; -k keeps big.log too."
+          },
           "explanation": {
             "tr": "big.log.gz üretir, kaynağı tutar.",
             "en": "Makes big.log.gz and keeps source."
@@ -14046,6 +14804,13 @@
         {
           "manager": "homebrew",
           "package": "helix"
+        },
+        {
+          "manager": "nix",
+          "package": "helix",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -14532,6 +15297,7 @@
             "en": "Show name"
           },
           "command": "hostname",
+          "output": "nova-box",
           "explanation": {
             "tr": "Geçerli hostname.",
             "en": "Current hostname."
@@ -14739,6 +15505,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "htop",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -14938,6 +15711,7 @@
             "en": "My ids"
           },
           "command": "id",
+          "output": "uid=1000(ayse) gid=1000(ayse) groups=1000(ayse),998(wheel)",
           "explanation": {
             "tr": "UID/GID ve gruplar.",
             "en": "UID/GID and groups."
@@ -15202,6 +15976,144 @@
     },
     {
       "schema_version": 2,
+      "id": "ionice",
+      "name": "ionice",
+      "kind": "executable",
+      "category": "processes",
+      "summary": {
+        "tr": "Sürecin disk önceliğini ayarlar.",
+        "en": "Sets a process's disk I/O priority."
+      },
+      "description": {
+        "tr": "nice CPU içinse ionice disk içindir: yedekleme gibi ağır işlerin diski kilitlemesini önler.",
+        "en": "nice is for CPU, ionice is for disk: keeps heavy jobs like backups from hogging the disk."
+      },
+      "tags": [
+        "io",
+        "priority",
+        "disk"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "util-linux",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "util-linux",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nÇoğu dağıtımda util-linux ile hazır gelir.",
+        "en": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nShips with util-linux on most distributions."
+      },
+      "flags": [
+        {
+          "flag": "-c",
+          "takes_value": true,
+          "value_name": "CLASS",
+          "meaning": {
+            "tr": "Sınıf: 1 gerçek zamanlı, 2 normal, 3 boşta.",
+            "en": "Class: 1 realtime, 2 best-effort, 3 idle."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-n",
+          "takes_value": true,
+          "value_name": "LEVEL",
+          "meaning": {
+            "tr": "Sınıf içi öncelik 0 (yüksek) - 7 (düşük).",
+            "en": "Priority within class, 0 (high) to 7 (low)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "takes_value": true,
+          "value_name": "PID",
+          "meaning": {
+            "tr": "Çalışan PID üzerinde işlem yap.",
+            "en": "Operate on running PIDs."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Boşta çalıştır",
+            "en": "Run when idle"
+          },
+          "command": "ionice -c3 rsync -a ~/ /yedek/",
+          "explanation": {
+            "tr": "rsync diski yalnızca başka kimse kullanmazken kullanır.",
+            "en": "rsync only uses the disk when nothing else needs it."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Önceliği gör",
+            "en": "Show priority"
+          },
+          "command": "ionice -p 1234",
+          "explanation": {
+            "tr": "PID 1234'ün disk önceliğini yazar.",
+            "en": "Prints the I/O priority of PID 1234."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "nice",
+        "iotop",
+        "renice"
+      ],
+      "intent": {
+        "tr": [
+          "disk önceliği",
+          "yedek yavaşlatıyor",
+          "ionice"
+        ],
+        "en": [
+          "disk priority",
+          "backup slows system",
+          "ionice"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 ionice"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "processes",
+          "storage"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "iostat",
       "name": "iostat",
       "kind": "executable",
@@ -15255,6 +16167,13 @@
           "package": "sysstat",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "sysstat",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -15399,6 +16318,13 @@
           "package": "iotop",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "iotop",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -16739,6 +17665,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "jq",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -17305,6 +18238,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "kubectl",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -17624,6 +18564,13 @@
           "package": "less",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "less",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -18297,6 +19244,7 @@
             "en": "Detailed list"
           },
           "command": "ls -lah",
+          "output": "total 24K\ndrwxr-xr-x  4 ayse ayse 4.0K Dec  5 10:12 .\ndrwxr-xr-x 18 ayse ayse 4.0K Dec  4 21:40 ..\n-rw-r--r--  1 ayse ayse  220 Dec  1 09:03 .bashrc\ndrwxr-xr-x  2 ayse ayse 4.0K Dec  5 10:12 notes\n-rw-r--r--  1 ayse ayse 1.2K Dec  5 09:58 README.md",
           "explanation": {
             "tr": "Gizli dosyalar, insan okunur boyutlar, uzun biçim.",
             "en": "Hidden files, human sizes, long format."
@@ -18310,6 +19258,7 @@
             "en": "One directory"
           },
           "command": "ls /var/log",
+          "output": "Xorg.0.log  btmp  journal  lastlog  pacman.log  wtmp",
           "explanation": {
             "tr": "Belirtilen yolun içeriğini listeler.",
             "en": "Lists the given path."
@@ -18695,6 +19644,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "lsof",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -18848,6 +19804,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "pciutils",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -18969,6 +19932,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "usbutils",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -19015,6 +19985,163 @@
           "terminal-basics"
         ],
         "favorite_eligible": true
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "ltrace",
+      "name": "ltrace",
+      "kind": "executable",
+      "category": "development",
+      "summary": {
+        "tr": "Kütüphane çağrılarını izler.",
+        "en": "Traces library calls."
+      },
+      "description": {
+        "tr": "strace'in kardeşi: sistem çağrıları yerine programın libc gibi paylaşımlı kütüphanelere yaptığı çağrıları (malloc, strlen…) gösterir.",
+        "en": "strace's sibling: instead of syscalls it shows the calls a program makes into shared libraries such as libc (malloc, strlen…)."
+      },
+      "tags": [
+        "debug",
+        "trace",
+        "library"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "ltrace",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "ltrace",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "ltrace",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "ltrace",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S ltrace\nDebian/Ubuntu: apt install ltrace\nFedora: dnf install ltrace",
+        "en": "Arch: pacman -S ltrace\nDebian/Ubuntu: apt install ltrace\nFedora: dnf install ltrace"
+      },
+      "flags": [
+        {
+          "flag": "-c",
+          "meaning": {
+            "tr": "Çağrıları say ve özet tablo ver.",
+            "en": "Count calls and print a summary table."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "takes_value": true,
+          "value_name": "PID",
+          "meaning": {
+            "tr": "Çalışan PID'ye bağlan.",
+            "en": "Attach to a running PID."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-e",
+          "takes_value": true,
+          "value_name": "FILTER",
+          "meaning": {
+            "tr": "Hangi çağrıların izleneceğini seç.",
+            "en": "Choose which calls to trace."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-o",
+          "takes_value": true,
+          "value_name": "FILE",
+          "meaning": {
+            "tr": "Çıktıyı dosyaya yaz.",
+            "en": "Write output to a file."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Kütüphane çağrılarını izle",
+            "en": "Trace library calls"
+          },
+          "command": "ltrace ls /tmp",
+          "explanation": {
+            "tr": "ls'in yaptığı her kütüphane çağrısını argümanlarıyla gösterir.",
+            "en": "Shows every library call ls makes, with its arguments."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Özet çıkar",
+            "en": "Summarize"
+          },
+          "command": "ltrace -c ls /tmp",
+          "explanation": {
+            "tr": "Hangi fonksiyonun kaç kez çağrıldığını ve süresini tablo olarak verir.",
+            "en": "Prints a table of how often each function was called and how long it took."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "strace",
+        "gdb",
+        "lsof"
+      ],
+      "intent": {
+        "tr": [
+          "kütüphane çağrısı izle",
+          "ltrace"
+        ],
+        "en": [
+          "trace library calls",
+          "ltrace"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 ltrace"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "debugging"
+        ]
       }
     },
     {
@@ -19074,6 +20201,13 @@
           "package": "make",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "gnumake",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -19392,6 +20526,10 @@
             "en": "One directory"
           },
           "command": "mkdir projects",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. projects/ klasörü oluşur.",
+            "en": "No output: it stays silent on success. A projects/ folder is created."
+          },
           "explanation": {
             "tr": "projects dizinini oluşturur.",
             "en": "Creates projects/."
@@ -19404,6 +20542,10 @@
             "en": "Nested path"
           },
           "command": "mkdir -p ~/src/nova/notes",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Eksik ara klasörler de oluşur.",
+            "en": "No output: it stays silent on success. Missing parent folders are created too."
+          },
           "explanation": {
             "tr": "Eksik üst dizinlerle birlikte yolu oluşturur.",
             "en": "Creates the full path including parents."
@@ -20723,6 +21865,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "mtr",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -20846,6 +21995,10 @@
             "en": "Rename"
           },
           "command": "mv old.txt new.txt",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Dosyanın adı new.txt olur.",
+            "en": "No output: it stays silent on success. The file is now named new.txt."
+          },
           "explanation": {
             "tr": "old.txt adını new.txt yapar.",
             "en": "Renames old.txt to new.txt."
@@ -20858,6 +22011,10 @@
             "en": "Move into directory"
           },
           "command": "mv report.pdf ~/Documents/",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Dosya Documents klasörüne taşınır.",
+            "en": "No output: it stays silent on success. The file moves to Documents."
+          },
           "explanation": {
             "tr": "Dosyayı Documents altına taşır.",
             "en": "Moves the file into Documents."
@@ -22050,6 +23207,13 @@
           "distributions": [
             "void"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "nftables",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -22469,6 +23633,13 @@
           "package": "nginx",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "nginx",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -23453,6 +24624,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "nmap",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -23734,6 +24912,13 @@
         {
           "manager": "winget",
           "package": "OpenJS.NodeJS.LTS"
+        },
+        {
+          "manager": "nix",
+          "package": "nodejs",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -23748,6 +24933,7 @@
             "en": "Version"
           },
           "command": "node -v",
+          "output": "v22.11.0",
           "explanation": {
             "tr": "Kurulu Node sürümünü yazar.",
             "en": "Prints the installed Node version."
@@ -23761,6 +24947,7 @@
             "en": "Evaluate one-liner"
           },
           "command": "node -e \"console.log(2+2)\"",
+          "output": "4",
           "explanation": {
             "tr": "Kısa JS ifadesini çalıştırır.",
             "en": "Runs a short JS expression."
@@ -23963,6 +25150,7 @@
             "en": "Version"
           },
           "command": "npm -v",
+          "output": "10.9.0",
           "explanation": {
             "tr": "npm CLI sürümünü yazar.",
             "en": "Prints the npm CLI version."
@@ -24284,6 +25472,148 @@
     },
     {
       "schema_version": 2,
+      "id": "nsenter",
+      "name": "nsenter",
+      "kind": "executable",
+      "category": "containers",
+      "summary": {
+        "tr": "Bir sürecin namespace'ine girer.",
+        "en": "Enters another process's namespaces."
+      },
+      "description": {
+        "tr": "Çalışan bir konteynerin ya da sürecin ağ, mount veya PID ortamına girip komut çalıştırır. Konteyner içinde araç yokken hata ayıklamak için.",
+        "en": "Runs a command inside the network, mount or PID view of a running container or process. Handy for debugging when the container has no tools."
+      },
+      "tags": [
+        "namespace",
+        "container",
+        "debug"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "util-linux",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "util-linux",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nÇoğu dağıtımda util-linux ile hazır gelir.",
+        "en": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nShips with util-linux on most distributions."
+      },
+      "flags": [
+        {
+          "flag": "-t",
+          "takes_value": true,
+          "value_name": "PID",
+          "meaning": {
+            "tr": "Namespace'leri alınacak süreç.",
+            "en": "Process to take namespaces from."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-n",
+          "meaning": {
+            "tr": "Ağ namespace'ine gir.",
+            "en": "Enter the network namespace."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-m",
+          "meaning": {
+            "tr": "Mount namespace'ine gir.",
+            "en": "Enter the mount namespace."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-a",
+          "meaning": {
+            "tr": "Tüm namespace'lere gir.",
+            "en": "Enter all namespaces."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Konteynerin ağına bak",
+            "en": "Inspect a container's network"
+          },
+          "command": "sudo nsenter -t 1234 -n ip addr",
+          "explanation": {
+            "tr": "PID 1234'ün gördüğü ağ arayüzlerini, hostun araçlarıyla gösterir.",
+            "en": "Shows the interfaces PID 1234 sees, using the host's tools."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Tamamen içeri gir",
+            "en": "Enter fully"
+          },
+          "command": "sudo nsenter -t 1234 -a bash",
+          "explanation": {
+            "tr": "Sürecin tüm namespace'lerinde kabuk açar.",
+            "en": "Opens a shell in all of the process's namespaces."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "unshare",
+        "docker",
+        "ip"
+      ],
+      "intent": {
+        "tr": [
+          "konteynere gir",
+          "nsenter",
+          "konteyner ağı"
+        ],
+        "en": [
+          "enter a container",
+          "nsenter",
+          "container network"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 nsenter"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "containers",
+          "debugging"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "nvim",
       "name": "nvim",
       "kind": "executable",
@@ -24351,6 +25681,13 @@
         {
           "manager": "winget",
           "package": "Neovim.Neovim"
+        },
+        {
+          "manager": "nix",
+          "package": "neovim",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -24496,6 +25833,13 @@
           "package": "openssl",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "openssl",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -25201,6 +26545,176 @@
     },
     {
       "schema_version": 2,
+      "id": "parallel",
+      "name": "parallel",
+      "kind": "executable",
+      "category": "shell",
+      "summary": {
+        "tr": "Komutları paralel çalıştırır.",
+        "en": "Runs commands in parallel."
+      },
+      "description": {
+        "tr": "GNU parallel, bir listedeki her öğe için komutu aynı anda birden çok çekirdekte çalıştırır. xargs'ın daha güçlü hâli.",
+        "en": "GNU parallel runs a command for each item of a list on several cores at once. A more powerful xargs."
+      },
+      "tags": [
+        "parallel",
+        "batch",
+        "xargs"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "operating_systems": [
+        "linux",
+        "macos"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "parallel",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "parallel",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "parallel",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "parallel",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S parallel\nDebian/Ubuntu: apt install parallel\nFedora: dnf install parallel",
+        "en": "Arch: pacman -S parallel\nDebian/Ubuntu: apt install parallel\nFedora: dnf install parallel"
+      },
+      "flags": [
+        {
+          "flag": "-j",
+          "takes_value": true,
+          "value_name": "N",
+          "meaning": {
+            "tr": "Aynı anda kaç iş çalışsın.",
+            "en": "How many jobs run at once."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--dry-run",
+          "meaning": {
+            "tr": "Çalıştırmadan, çalışacak komutları yaz.",
+            "en": "Print the commands without running them."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--bar",
+          "meaning": {
+            "tr": "İlerleme çubuğu göster.",
+            "en": "Show a progress bar."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-k",
+          "meaning": {
+            "tr": "Çıktıyı girdi sırasıyla tut.",
+            "en": "Keep output in input order."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Önce kuru çalıştır",
+            "en": "Dry run first"
+          },
+          "command": "parallel --dry-run gzip ::: *.log",
+          "explanation": {
+            "tr": "Her .log için çalışacak gzip komutunu yazar, hiçbir şeyi değiştirmez.",
+            "en": "Prints the gzip command for each .log without changing anything."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "4 işle sıkıştır",
+            "en": "Compress with 4 jobs"
+          },
+          "command": "parallel -j4 --bar gzip ::: *.log",
+          "explanation": {
+            "tr": "Dosyaları 4'er 4'er sıkıştırır ve ilerlemeyi gösterir.",
+            "en": "Compresses files four at a time and shows progress."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Listeden oku",
+            "en": "Read from a list"
+          },
+          "command": "cat urls.txt | parallel -j8 curl -sO {}",
+          "explanation": {
+            "tr": "Her satırdaki adresi {} yerine koyar ve 8 indirmeyi aynı anda yapar.",
+            "en": "Puts each line in place of {} and runs 8 downloads at once."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "xargs",
+        "find",
+        "gzip"
+      ],
+      "intent": {
+        "tr": [
+          "paralel çalıştır",
+          "çok çekirdek",
+          "toplu işlem"
+        ],
+        "en": [
+          "run in parallel",
+          "use all cores",
+          "batch processing"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 parallel",
+          "https://www.gnu.org/software/parallel/parallel_tutorial.html"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "shell-pipes-redirection"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "parted",
       "name": "parted",
       "kind": "executable",
@@ -25799,6 +27313,162 @@
     },
     {
       "schema_version": 2,
+      "id": "perf",
+      "name": "perf",
+      "kind": "executable",
+      "category": "development",
+      "summary": {
+        "tr": "Linux performans profilleyicisi.",
+        "en": "Linux performance profiler."
+      },
+      "description": {
+        "tr": "CPU'nun zamanını nerede harcadığını ölçer: sayaçları (stat) okur, örnek toplar (record) ve en sıcak fonksiyonları canlı (top) gösterir.",
+        "en": "Measures where CPU time goes: reads counters (stat), samples (record) and shows the hottest functions live (top)."
+      },
+      "tags": [
+        "performance",
+        "profiling",
+        "cpu"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "perf",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "linux-perf",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "perf",
+          "distributions": [
+            "fedora"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S perf\nDebian/Ubuntu: apt install linux-perf\nFedora: dnf install perf\nUbuntu: çekirdeğe uygun linux-tools paketi gerekir.\nBazı olaylar için kernel.perf_event_paranoid ayarı veya sudo gerekir.",
+        "en": "Arch: pacman -S perf\nDebian/Ubuntu: apt install linux-perf\nFedora: dnf install perf\nUbuntu: needs the linux-tools package matching your kernel.\nSome events need kernel.perf_event_paranoid or sudo."
+      },
+      "flags": [
+        {
+          "flag": "-g",
+          "meaning": {
+            "tr": "record ile çağrı grafiği (call graph) topla.",
+            "en": "With record, collect call graphs."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "takes_value": true,
+          "value_name": "PID",
+          "meaning": {
+            "tr": "Çalışan PID'yi profille.",
+            "en": "Profile a running PID."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-o",
+          "takes_value": true,
+          "value_name": "FILE",
+          "meaning": {
+            "tr": "record çıktı dosyası (varsayılan perf.data).",
+            "en": "record output file (default perf.data)."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Sayaçları ölç",
+            "en": "Count events"
+          },
+          "command": "perf stat ls -R /usr > /dev/null",
+          "explanation": {
+            "tr": "Komut bitince döngü, talimat, önbellek kaçırma gibi sayaçları özetler.",
+            "en": "When the command ends, summarizes cycles, instructions, cache misses and more."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Profil kaydet ve oku",
+            "en": "Record and read a profile"
+          },
+          "command": "perf record -g ./app && perf report",
+          "explanation": {
+            "tr": "Örnekleri perf.data'ya yazar, report en çok zaman harcayan fonksiyonları listeler.",
+            "en": "Writes samples to perf.data; report lists the functions that took the most time."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Canlı sıcak noktalar",
+            "en": "Live hot spots"
+          },
+          "command": "sudo perf top",
+          "explanation": {
+            "tr": "Tüm sistemde o an en çok CPU yiyen fonksiyonları canlı gösterir.",
+            "en": "Shows the functions using the most CPU system-wide, live."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "top",
+        "htop",
+        "strace"
+      ],
+      "intent": {
+        "tr": [
+          "performans ölç",
+          "cpu profil",
+          "perf"
+        ],
+        "en": [
+          "measure performance",
+          "cpu profiling",
+          "perf"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 perf",
+          "https://perf.wiki.kernel.org/"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "debugging",
+          "processes"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "pfctl",
       "name": "pfctl",
       "kind": "administrative_tool",
@@ -26004,6 +27674,7 @@
             "en": "nginx PIDs"
           },
           "command": "pgrep -a nginx",
+          "output": "811 nginx: master process /usr/bin/nginx\n812 nginx: worker process",
           "explanation": {
             "tr": "nginx süreçlerini listeler.",
             "en": "Lists nginx processes."
@@ -26281,6 +27952,7 @@
             "en": "Four packets"
           },
           "command": "ping -c 4 1.1.1.1",
+          "output": "PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.\n64 bytes from 1.1.1.1: icmp_seq=1 ttl=58 time=12.4 ms\n64 bytes from 1.1.1.1: icmp_seq=2 ttl=58 time=11.9 ms\n64 bytes from 1.1.1.1: icmp_seq=3 ttl=58 time=12.1 ms\n64 bytes from 1.1.1.1: icmp_seq=4 ttl=58 time=12.0 ms\n\n--- 1.1.1.1 ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss, time 3004ms",
           "explanation": {
             "tr": "Cloudflare DNS’e 4 ping.",
             "en": "Four pings to Cloudflare DNS."
@@ -26402,6 +28074,7 @@
             "en": "Version"
           },
           "command": "pip --version",
+          "output": "pip 24.3.1 from /usr/lib/python3.12/site-packages/pip (python 3.12)",
           "explanation": {
             "tr": "pip sürümü.",
             "en": "pip version."
@@ -27766,6 +29439,13 @@
           "distributions": [
             "alpine"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "podman",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -28288,6 +29968,7 @@
             "en": "Version"
           },
           "command": "prettier -v",
+          "output": "3.4.2",
           "explanation": {
             "tr": "Prettier sürümü.",
             "en": "Prettier version."
@@ -28529,6 +30210,7 @@
             "en": "Filter by name"
           },
           "command": "ps aux | grep nginx",
+          "output": "ayse      2214  0.0  0.0   6468  2240 pts/0    S+   10:44   0:00 grep nginx\nroot       811  0.0  0.1  11020  3012 ?        Ss   09:20   0:00 nginx: master process",
           "explanation": {
             "tr": "nginx geçen satırları gösterir (grep de eşleşebilir).",
             "en": "Shows lines containing nginx (may match grep itself)."
@@ -28974,6 +30656,7 @@
             "en": "Where am I?"
           },
           "command": "pwd",
+          "output": "/home/ayse/projeler",
           "explanation": {
             "tr": "Bulunduğunuz dizini yazdırır.",
             "en": "Prints your current directory."
@@ -29091,6 +30774,13 @@
           "package": "python3",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "python3",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -29851,6 +31541,13 @@
           "package": "rclone",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "rclone",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -30673,6 +32370,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "restic",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -30749,6 +32453,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "ripgrep",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -30811,6 +32522,7 @@
             "en": "Search pattern"
           },
           "command": "rg TODO src/",
+          "output": "src/main.rs\n12:    // TODO: hata mesajını Türkçeleştir\n\nsrc/ui.rs\n207:        // TODO: renkleri temadan al",
           "explanation": {
             "tr": "src altında TODO ara.",
             "en": "Search TODO under src/."
@@ -30990,6 +32702,10 @@
             "en": "Remove file"
           },
           "command": "rm unused.log",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Dosya çöp kutusuna gitmez, doğrudan silinir.",
+            "en": "No output: it stays silent on success. The file skips the trash and is gone."
+          },
           "explanation": {
             "tr": "Tek bir dosyayı siler.",
             "en": "Removes a single file."
@@ -31652,6 +33368,13 @@
           "package": "rsync",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "rsync",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -32741,6 +34464,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gnused",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "flags": [
@@ -33038,6 +34768,182 @@
       "nova": {
         "concepts": [
           "systemd"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "setfacl",
+      "name": "setfacl",
+      "kind": "executable",
+      "category": "users",
+      "summary": {
+        "tr": "Dosyaya ayrıntılı (ACL) izin verir.",
+        "en": "Sets fine-grained (ACL) file permissions."
+      },
+      "description": {
+        "tr": "chmod'un sahip/grup/diğer modeli yetmediğinde belirli bir kullanıcıya veya gruba ayrıca izin tanımlar.",
+        "en": "When chmod's owner/group/other model is not enough, grants permissions to a specific user or group."
+      },
+      "tags": [
+        "acl",
+        "permissions"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "acl",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "acl",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "acl",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "acl",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S acl\nDebian/Ubuntu: apt install acl\nFedora: dnf install acl",
+        "en": "Arch: pacman -S acl\nDebian/Ubuntu: apt install acl\nFedora: dnf install acl"
+      },
+      "flags": [
+        {
+          "flag": "-m",
+          "takes_value": true,
+          "value_name": "ACL",
+          "meaning": {
+            "tr": "ACL kuralı ekle veya değiştir.",
+            "en": "Add or modify an ACL entry."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-x",
+          "takes_value": true,
+          "value_name": "ACL",
+          "meaning": {
+            "tr": "ACL kuralını kaldır.",
+            "en": "Remove an ACL entry."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-b",
+          "meaning": {
+            "tr": "Tüm ek ACL kurallarını kaldır.",
+            "en": "Remove all extended ACL entries."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-R",
+          "meaning": {
+            "tr": "Alt dizinlere de uygula.",
+            "en": "Apply recursively."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-d",
+          "meaning": {
+            "tr": "Varsayılan ACL (yeni dosyalara miras).",
+            "en": "Default ACL (inherited by new files)."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Bir kullanıcıya okuma izni",
+            "en": "Give one user read access"
+          },
+          "command": "setfacl -m u:ayse:r rapor.txt",
+          "explanation": {
+            "tr": "Sahipliği değiştirmeden ayse'ye okuma izni verir.",
+            "en": "Gives ayse read access without changing ownership."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Dizine ve yeni dosyalara",
+            "en": "Directory and new files"
+          },
+          "command": "setfacl -R -m d:g:ekip:rwX proje/",
+          "explanation": {
+            "tr": "ekip grubuna proje altında okuma/yazma verir; yeni dosyalar da bunu miras alır.",
+            "en": "Gives group ekip read/write under proje; new files inherit it."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Kuralı geri al",
+            "en": "Undo an entry"
+          },
+          "command": "setfacl -x u:ayse rapor.txt",
+          "explanation": {
+            "tr": "ayse için eklenen kuralı siler.",
+            "en": "Removes the entry added for ayse."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "getfacl",
+        "chmod",
+        "chown"
+      ],
+      "intent": {
+        "tr": [
+          "acl izin",
+          "tek kullanıcıya izin ver",
+          "setfacl"
+        ],
+        "en": [
+          "acl permission",
+          "grant one user access",
+          "setfacl"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 setfacl"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "permissions"
         ]
       }
     },
@@ -33452,6 +35358,166 @@
     },
     {
       "schema_version": 2,
+      "id": "socat",
+      "name": "socat",
+      "kind": "executable",
+      "category": "network",
+      "summary": {
+        "tr": "İki veri akışını birbirine bağlar.",
+        "en": "Relays data between two streams."
+      },
+      "description": {
+        "tr": "nc'nin gelişmiş hâli: TCP, UDP, Unix soket, dosya veya terminal gibi iki uç arasında veri aktarır. Port yönlendirme ve soket testi için.",
+        "en": "An advanced nc: relays data between two endpoints such as TCP, UDP, Unix sockets, files or terminals. Useful for port forwarding and socket testing."
+      },
+      "tags": [
+        "network",
+        "socket",
+        "forward"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "operating_systems": [
+        "linux",
+        "macos"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "socat",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "socat",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "socat",
+          "distributions": [
+            "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "socat",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S socat\nDebian/Ubuntu: apt install socat\nFedora: dnf install socat",
+        "en": "Arch: pacman -S socat\nDebian/Ubuntu: apt install socat\nFedora: dnf install socat"
+      },
+      "flags": [
+        {
+          "flag": "-v",
+          "meaning": {
+            "tr": "Ayrıntılı çıktı.",
+            "en": "Verbose output."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-d",
+          "meaning": {
+            "tr": "Hata ayıklama mesajları (tekrarla artar).",
+            "en": "Debug messages (repeat for more)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-u",
+          "meaning": {
+            "tr": "Tek yönlü: yalnızca soldan sağa aktar.",
+            "en": "Unidirectional: only left to right."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Port yönlendir",
+            "en": "Forward a port"
+          },
+          "command": "socat TCP-LISTEN:8080,fork,reuseaddr TCP:localhost:80",
+          "explanation": {
+            "tr": "8080'e gelen her bağlantıyı yerel 80 portuna aktarır.",
+            "en": "Forwards every connection on 8080 to local port 80."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Unix sokete bağlan",
+            "en": "Talk to a Unix socket"
+          },
+          "command": "socat - UNIX-CONNECT:/run/app.sock",
+          "explanation": {
+            "tr": "Terminalden yazdıklarını sokete gönderir, cevabı gösterir.",
+            "en": "Sends what you type to the socket and shows the reply."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Sunucuya bağlan",
+            "en": "Connect to a server"
+          },
+          "command": "socat - TCP:example.com:80",
+          "explanation": {
+            "tr": "Ham TCP bağlantısı açar; HTTP isteğini elle yazabilirsin.",
+            "en": "Opens a raw TCP connection; you can type an HTTP request by hand."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "nc",
+        "ss",
+        "ssh"
+      ],
+      "intent": {
+        "tr": [
+          "port yönlendir",
+          "soket test",
+          "socat"
+        ],
+        "en": [
+          "forward a port",
+          "test a socket",
+          "socat"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 socat",
+          "http://www.dest-unreach.org/socat/doc/socat.html"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "networking"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "softwareupdate",
       "name": "softwareupdate",
       "kind": "administrative_tool",
@@ -33648,6 +35714,7 @@
             "en": "Numeric sort"
           },
           "command": "sort -n numbers.txt",
+          "output": "2\n9\n10\n42\n100",
           "explanation": {
             "tr": "Sayı değerine göre sıralar.",
             "en": "Sorts by numeric value."
@@ -33744,6 +35811,13 @@
           "package": "sqlite",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "sqlite",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -34982,6 +37056,7 @@
             "en": "File info"
           },
           "command": "stat /etc/passwd",
+          "output": "  File: /etc/passwd\n  Size: 2792      \tBlocks: 8          IO Block: 4096   regular file\nAccess: (0644/-rw-r--r--)  Uid: (    0/    root)   Gid: (    0/    root)\nModify: 2026-11-20 10:56:47.000000000 +0300",
           "explanation": {
             "tr": "passwd dosyasının meta verisini gösterir.",
             "en": "Shows metadata for /etc/passwd."
@@ -35163,6 +37238,13 @@
           "package": "strace",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "strace",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -36563,6 +38645,178 @@
     },
     {
       "schema_version": 2,
+      "id": "systemd-run",
+      "name": "systemd-run",
+      "kind": "executable",
+      "category": "system",
+      "summary": {
+        "tr": "Komutu geçici systemd birimi olarak çalıştırır.",
+        "en": "Runs a command as a transient systemd unit."
+      },
+      "description": {
+        "tr": "Bir komutu servis gibi arka planda, kaynak sınırlarıyla veya ileri bir zamanda çalıştırır; günlükleri journalctl'de toplanır.",
+        "en": "Runs a command like a service in the background, with resource limits or later in time; its logs land in journalctl."
+      },
+      "tags": [
+        "systemd",
+        "service",
+        "limits"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "systemd",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "systemd",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "systemd",
+          "distributions": [
+            "fedora"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S systemd\nDebian/Ubuntu: apt install systemd\nFedora: dnf install systemd\nsystemd kullanan dağıtımlarda hazır gelir.",
+        "en": "Arch: pacman -S systemd\nDebian/Ubuntu: apt install systemd\nFedora: dnf install systemd\nShips with systemd-based distributions."
+      },
+      "flags": [
+        {
+          "flag": "--user",
+          "meaning": {
+            "tr": "Kullanıcı yöneticisinde çalıştır (sudo gerekmez).",
+            "en": "Run in the user manager (no sudo)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--scope",
+          "meaning": {
+            "tr": "Servis yerine scope olarak, ön planda çalıştır.",
+            "en": "Run as a scope in the foreground instead of a service."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "takes_value": true,
+          "value_name": "NAME=VALUE",
+          "meaning": {
+            "tr": "Birim özelliği ayarla (ör. MemoryMax=1G).",
+            "en": "Set a unit property (e.g. MemoryMax=1G)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--unit",
+          "takes_value": true,
+          "value_name": "NAME",
+          "meaning": {
+            "tr": "Birime isim ver.",
+            "en": "Name the unit."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--on-active",
+          "takes_value": true,
+          "value_name": "SECONDS",
+          "meaning": {
+            "tr": "Bu kadar saniye sonra başlat.",
+            "en": "Start after this many seconds."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Bellek sınırıyla çalıştır",
+            "en": "Run with a memory cap"
+          },
+          "command": "systemd-run --user --scope -p MemoryMax=1G ./app",
+          "explanation": {
+            "tr": "app 1 GB'tan fazla bellek kullanamaz.",
+            "en": "app can't use more than 1 GB of memory."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Arka planda iş",
+            "en": "Background job"
+          },
+          "command": "systemd-run --user --unit=yedek rsync -a ~/belgeler /yedek/",
+          "explanation": {
+            "tr": "Terminali kapatsan da sürer; günlük için: journalctl --user -u yedek",
+            "en": "Keeps running after you close the terminal; logs: journalctl --user -u yedek"
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Gecikmeli çalıştır",
+            "en": "Run later"
+          },
+          "command": "systemd-run --user --on-active=600 notify-send Mola",
+          "explanation": {
+            "tr": "10 dakika sonra bir kere çalışır.",
+            "en": "Runs once after 10 minutes."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "systemctl",
+        "journalctl",
+        "crontab"
+      ],
+      "intent": {
+        "tr": [
+          "arka planda çalıştır",
+          "bellek sınırı",
+          "systemd-run"
+        ],
+        "en": [
+          "run in background",
+          "memory limit",
+          "systemd-run"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 systemd-run"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "systemd"
+        ]
+      }
+    },
+    {
+      "schema_version": 2,
       "id": "tail",
       "name": "tail",
       "kind": "executable",
@@ -36834,6 +39088,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "gnutar",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "flags": [
@@ -36901,6 +39162,10 @@
             "en": "Extract gzip"
           },
           "command": "tar -xzf project.tar.gz",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. project/ klasörü oluşur.",
+            "en": "No output: it stays silent on success. A project/ folder appears."
+          },
           "explanation": {
             "tr": "tar.gz arşivini çıkarır.",
             "en": "Extracts a tar.gz archive."
@@ -36913,6 +39178,10 @@
             "en": "Create"
           },
           "command": "tar -czf backup.tar.gz notes/",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. backup.tar.gz oluşur. Dosya adlarını görmek için -v ekle.",
+            "en": "No output: it stays silent on success. backup.tar.gz is created. Add -v to list the files."
+          },
           "explanation": {
             "tr": "notes/ dizininden sıkıştırılmış arşiv.",
             "en": "Creates compressed archive from notes/."
@@ -36972,6 +39241,129 @@
         "archives-compression",
         "backup"
       ]
+    },
+    {
+      "schema_version": 2,
+      "id": "taskset",
+      "name": "taskset",
+      "kind": "executable",
+      "category": "processes",
+      "summary": {
+        "tr": "Süreci belirli CPU çekirdeklerine bağlar.",
+        "en": "Pins a process to specific CPU cores."
+      },
+      "description": {
+        "tr": "Bir komutun ya da çalışan sürecin hangi çekirdeklerde çalışabileceğini (CPU affinity) gösterir veya ayarlar.",
+        "en": "Shows or sets which cores a command or running process may run on (CPU affinity)."
+      },
+      "tags": [
+        "cpu",
+        "affinity",
+        "performance"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "util-linux",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "util-linux",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nÇoğu dağıtımda util-linux ile hazır gelir.",
+        "en": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nShips with util-linux on most distributions."
+      },
+      "flags": [
+        {
+          "flag": "-c",
+          "meaning": {
+            "tr": "Çekirdekleri liste olarak ver (ör. 0,2-3).",
+            "en": "Give cores as a list (e.g. 0,2-3)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "meaning": {
+            "tr": "Çalışan PID üzerinde işlem yap.",
+            "en": "Operate on a running PID."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "İki çekirdekte çalıştır",
+            "en": "Run on two cores"
+          },
+          "command": "taskset -c 0,1 ./app",
+          "explanation": {
+            "tr": "app yalnızca 0 ve 1 numaralı çekirdekleri kullanır.",
+            "en": "app only uses cores 0 and 1."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Mevcut ayarı gör",
+            "en": "Show current affinity"
+          },
+          "command": "taskset -cp 1234",
+          "explanation": {
+            "tr": "PID 1234'ün izinli çekirdeklerini gösterir.",
+            "en": "Shows the allowed cores of PID 1234."
+          },
+          "risk": "safe"
+        }
+      ],
+      "related": [
+        "nice",
+        "renice",
+        "lscpu"
+      ],
+      "intent": {
+        "tr": [
+          "çekirdeğe bağla",
+          "cpu affinity",
+          "taskset"
+        ],
+        "en": [
+          "pin to core",
+          "cpu affinity",
+          "taskset"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 taskset"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "processes"
+        ]
+      }
     },
     {
       "schema_version": 2,
@@ -37108,6 +39500,13 @@
           "package": "tcpdump",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "tcpdump",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -37741,6 +40140,13 @@
         {
           "manager": "homebrew",
           "package": "tmux"
+        },
+        {
+          "manager": "nix",
+          "package": "tmux",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -37914,6 +40320,13 @@
             "tr": "Paket adı opentofu olabilir.",
             "en": "Package name may be opentofu."
           }
+        },
+        {
+          "manager": "nix",
+          "package": "opentofu",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -38218,6 +40631,10 @@
             "en": "Empty file"
           },
           "command": "touch README.md",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Dosya yoksa boş olarak oluşur.",
+            "en": "No output: it stays silent on success. An empty file is created if missing."
+          },
           "explanation": {
             "tr": "Yoksa boş README.md oluşturur.",
             "en": "Creates empty README.md if missing."
@@ -38312,6 +40729,13 @@
           "package": "traceroute",
           "distributions": [
             "fedora"
+          ]
+        },
+        {
+          "manager": "nix",
+          "package": "traceroute",
+          "distributions": [
+            "nixos"
           ]
         }
       ],
@@ -38460,6 +40884,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "tree",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -38493,6 +40924,7 @@
             "en": "Depth 2"
           },
           "command": "tree -L 2",
+          "output": ".\n├── README.md\n├── notes\n│   ├── fikirler.md\n│   └── todo.md\n└── src\n    └── main.rs\n\n3 directories, 4 files",
           "explanation": {
             "tr": "İki seviye ağaç.",
             "en": "Two-level tree."
@@ -39214,6 +41646,7 @@
             "en": "All"
           },
           "command": "uname -a",
+          "output": "Linux nova-box 6.12.4-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux",
           "explanation": {
             "tr": "Özet sistem kimliği.",
             "en": "Summary system identity."
@@ -39332,6 +41765,7 @@
             "en": "Unique lines"
           },
           "command": "sort names.txt | uniq",
+          "output": "Ayşe\nMehmet\nZeynep",
           "explanation": {
             "tr": "Sıralayıp yinelenenleri atar.",
             "en": "Sorts then drops adjacent duplicates."
@@ -39366,6 +41800,154 @@
           "shell-pipes-redirection"
         ],
         "favorite_eligible": true
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "unshare",
+      "name": "unshare",
+      "kind": "executable",
+      "category": "containers",
+      "summary": {
+        "tr": "Yeni namespace'te komut çalıştırır.",
+        "en": "Runs a command in new namespaces."
+      },
+      "description": {
+        "tr": "Konteynerlerin temel yapı taşı: komutu ayrı ağ, PID veya mount ortamında çalıştırır. Konteynerin nasıl çalıştığını öğrenmek için ideal.",
+        "en": "The building block of containers: runs a command with its own network, PID or mount view. Great for learning how containers work."
+      },
+      "tags": [
+        "namespace",
+        "container",
+        "isolation"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "util-linux",
+          "distributions": [
+            "arch"
+          ]
+        },
+        {
+          "manager": "apt",
+          "package": "util-linux",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nÇoğu dağıtımda util-linux ile hazır gelir.",
+        "en": "Arch: pacman -S util-linux\nDebian/Ubuntu: apt install util-linux\nShips with util-linux on most distributions."
+      },
+      "flags": [
+        {
+          "flag": "-r",
+          "meaning": {
+            "tr": "Mevcut kullanıcıyı namespace içinde root'a eşle.",
+            "en": "Map the current user to root inside."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-n",
+          "meaning": {
+            "tr": "Ayrı ağ namespace'i.",
+            "en": "New network namespace."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-p",
+          "meaning": {
+            "tr": "Ayrı PID namespace'i.",
+            "en": "New PID namespace."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-f",
+          "meaning": {
+            "tr": "Komuttan önce fork et (-p ile gerekli).",
+            "en": "Fork before running the program (needed with -p)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-m",
+          "meaning": {
+            "tr": "Ayrı mount namespace'i.",
+            "en": "New mount namespace."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Ağsız kabuk",
+            "en": "Shell without network"
+          },
+          "command": "unshare -rn bash",
+          "explanation": {
+            "tr": "Bu kabukta yalnızca lo arayüzü vardır; internet yoktur.",
+            "en": "This shell only has the lo interface; no internet."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Kendi PID dünyası",
+            "en": "Own PID world"
+          },
+          "command": "sudo unshare -pf --mount-proc bash",
+          "explanation": {
+            "tr": "İçeride ps yazınca bash'in PID 1 olduğunu görürsün.",
+            "en": "Inside, ps shows bash as PID 1."
+          },
+          "risk": "caution"
+        }
+      ],
+      "related": [
+        "nsenter",
+        "podman",
+        "docker"
+      ],
+      "intent": {
+        "tr": [
+          "namespace",
+          "izole kabuk",
+          "konteyner nasıl çalışır"
+        ],
+        "en": [
+          "namespace",
+          "isolated shell",
+          "how containers work"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 unshare"
+        ],
+        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+      },
+      "nova": {
+        "concepts": [
+          "containers",
+          "processes"
+        ]
       }
     },
     {
@@ -39424,6 +42006,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "unzip",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -39437,6 +42026,7 @@
             "en": "Extract"
           },
           "command": "unzip project.zip",
+          "output": "Archive:  project.zip\n   creating: project/\n  inflating: project/README.md\n  inflating: project/main.py",
           "explanation": {
             "tr": "Arşivi çalışma dizinine çıkarır.",
             "en": "Extracts into the working directory."
@@ -39642,6 +42232,7 @@
             "en": "Uptime"
           },
           "command": "uptime",
+          "output": " 13:41:55 up  3:22,  1 user,  load average: 0.42, 0.37, 0.31",
           "explanation": {
             "tr": "Sistem ne zamandır açık.",
             "en": "How long the system has been up."
@@ -40187,6 +42778,13 @@
             "tr": "Arch community/extra’da olabilir; yoksa resmi installer.",
             "en": "May be in Arch community/extra; else official installer."
           }
+        },
+        {
+          "manager": "nix",
+          "package": "uv",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -40542,6 +43140,13 @@
         {
           "manager": "homebrew",
           "package": "vim"
+        },
+        {
+          "manager": "nix",
+          "package": "vim",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -41418,6 +44023,7 @@
             "en": "Count lines"
           },
           "command": "wc -l file.txt",
+          "output": "128 file.txt",
           "explanation": {
             "tr": "Satır sayısını basar.",
             "en": "Prints line count."
@@ -41584,6 +44190,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "wget",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -41706,6 +44319,7 @@
             "en": "ls locations"
           },
           "command": "whereis ls",
+          "output": "ls: /usr/bin/ls /usr/share/man/man1/ls.1.gz",
           "explanation": {
             "tr": "ls için bilinen yolları listeler.",
             "en": "Lists known paths for ls."
@@ -41815,6 +44429,7 @@
             "en": "Where is it?"
           },
           "command": "which python3",
+          "output": "/usr/bin/python3",
           "explanation": {
             "tr": "python3 ikilisinin yolunu basar.",
             "en": "Prints the python3 binary path."
@@ -41963,6 +44578,7 @@
             "en": "Sessions"
           },
           "command": "who",
+          "output": "ayse     tty1         2026-12-05 10:19",
           "explanation": {
             "tr": "Aktif oturumları listeler.",
             "en": "Lists active sessions."
@@ -41989,6 +44605,7 @@
             "en": "Boot"
           },
           "command": "who -b",
+          "output": "         system boot  2026-12-05 10:19",
           "explanation": {
             "tr": "Son açılış zamanı.",
             "en": "Last boot time."
@@ -42095,6 +44712,7 @@
             "en": "Who am I?"
           },
           "command": "whoami",
+          "output": "ayse",
           "explanation": {
             "tr": "Kullanıcı adınız.",
             "en": "Your username."
@@ -43222,6 +45840,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "xz",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -43665,6 +46290,13 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "nix",
+          "package": "zip",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "install_notes": {
@@ -43678,6 +46310,7 @@
             "en": "Zip a folder"
           },
           "command": "zip -r project.zip project/",
+          "output": "  adding: project/ (stored 0%)\n  adding: project/README.md (deflated 41%)\n  adding: project/main.py (deflated 55%)",
           "explanation": {
             "tr": "project dizinini zip’ler.",
             "en": "Zips the project directory."
@@ -43899,6 +46532,13 @@
         {
           "manager": "homebrew",
           "package": "zsh"
+        },
+        {
+          "manager": "nix",
+          "package": "zsh",
+          "distributions": [
+            "nixos"
+          ]
         }
       ],
       "packages": {
@@ -43946,6 +46586,7 @@
             "en": "Version"
           },
           "command": "zsh --version",
+          "output": "zsh 5.9 (x86_64-pc-linux-gnu)",
           "explanation": {
             "tr": "Kurulu zsh sürümü.",
             "en": "Installed zsh version."

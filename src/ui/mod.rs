@@ -265,6 +265,59 @@ pub fn detail_side_min_width(tabs: u16, secondary: u16, secondary_cols: u16) -> 
         .saturating_add(STORE_DETAIL_PANEL_WIDTH)
 }
 
+/// Komut Rehberi listesinin yan detayla birlikteyken en az genişliği
+/// (ad + kısa açıklama okunabilsin).
+pub const COMMANDS_LIST_MIN: u16 = 38;
+
+/// Geniş Komut Rehberi sütunları: [grup] | liste | [yan detay].
+///
+/// Sol “Kategoriler” ve “Gezinme” sütunları yoktur: rotalar başlığın altındaki
+/// tek satırda durur. Çizim, fare eşlemesi ve odak aynı hesabı kullanır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CommandsCols {
+    /// Grup sütunu genişliği (gruplu rotalarda; yoksa 0).
+    pub group_w: u16,
+    /// Liste sütunu genişliği.
+    pub list_w: u16,
+    /// Detay sağda mı? (değilse alt şerit).
+    pub detail_side: bool,
+}
+
+/// Geniş Komut Rehberi sütun hesabı (`width` = içerik genişliği).
+pub fn commands_wide_cols(
+    width: u16,
+    panes: &PaneWidths,
+    grouped: bool,
+    quick: bool,
+) -> CommandsCols {
+    if quick {
+        return CommandsCols {
+            group_w: 0,
+            list_w: width,
+            detail_side: false,
+        };
+    }
+    let group_w = if grouped {
+        panes.secondary.min(width / 3)
+    } else {
+        0
+    };
+    let after = width.saturating_sub(group_w);
+    let detail_side = width >= WIDE_MIN_WIDTH && after >= COMMANDS_LIST_MIN + DETAIL_PANEL_SOFT_MIN;
+    let list_w = if detail_side {
+        clamp_list_width(panes.list)
+            .max(COMMANDS_LIST_MIN)
+            .min(after.saturating_sub(DETAIL_PANEL_SOFT_MIN))
+    } else {
+        after
+    };
+    CommandsCols {
+        group_w,
+        list_w,
+        detail_side,
+    }
+}
+
 /// Liste + detaya kalan alandan etkin liste genişliğini seçer.
 ///
 /// Tercih edilen liste genişliği kullanılır; detay için en az
@@ -339,6 +392,8 @@ pub struct ClickAreas {
     pub commands_detail_side: bool,
     /// Komut listesinin bitiş sütunu (hariç); yan detay açıkken daralır.
     pub commands_list_end_x: u16,
+    /// Geniş Komut Rehberi grup sütunu genişliği (gruplu rota değilse 0).
+    pub commands_group_w: u16,
     /// Geniş Kurulu sekmesinde detay sağda mı? (Mağaza yan-detay düzeni).
     pub tool_detail_side: bool,
     /// AI aksiyon şeridinin üst satırı (yoksa `u16::MAX`).
@@ -424,6 +479,8 @@ pub struct ClickAreasInput {
     pub commands_quick: bool,
     /// Hızlı referans kart şeridi açık mı?
     pub commands_quick_card: bool,
+    /// Komut Rehberi rotası grup sütunu kullanıyor mu?
+    pub commands_grouped: bool,
 }
 
 /// Terminal boyutuna göre fare tıklama alanlarını hesaplar.
@@ -444,6 +501,7 @@ pub fn click_areas(
         secondary_cols: 1,
         commands_quick: false,
         commands_quick_card: false,
+        commands_grouped: false,
     })
 }
 
@@ -460,6 +518,7 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
         secondary_cols,
         commands_quick,
         commands_quick_card,
+        commands_grouped,
     } = input;
     let (w, h) = size;
     let wide = w >= WIDE_MIN_WIDTH;
@@ -468,11 +527,9 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
         store_tab && wide && w >= detail_side_min_width(panes.tabs, panes.secondary, 1);
     // secondary_cols==2 ⇒ Mod+Grup; yan detay max-3 kuralını bozar.
     // Hızlı referansta yan detay hiç açılmaz (tablo birincil görünüm).
-    let commands_detail_side = commands_tab
-        && wide
-        && secondary_cols < 2
-        && !commands_quick
-        && w >= detail_side_min_width(panes.tabs, panes.secondary, secondary_cols);
+    let _ = secondary_cols;
+    let cmd_cols = commands_wide_cols(w, &panes, commands_grouped, commands_quick);
+    let commands_detail_side = commands_tab && wide && cmd_cols.detail_side;
     let show_detail = w >= MEDIUM_MIN_WIDTH && h >= 10;
     let tall = h >= TALL_MIN_HEIGHT;
     // AI aksiyonları modal popup; alt panel yüksekliği her zaman 0.
@@ -532,7 +589,14 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
     };
     // Tüm sekmelerde sol sütun `panes.tabs` (ekran başına kalıcı).
     let tabs_w = panes.tabs;
-    let category_end_x = if wide { tabs_w } else { w };
+    // Komut Rehberi'nde sol kategori sütunu yok.
+    let category_end_x = if commands_tab && wide {
+        0
+    } else if wide {
+        tabs_w
+    } else {
+        w
+    };
     let store_category_end_x = tabs_w.saturating_add(panes.secondary);
     let store_list_w = if store_detail_side {
         fit_list_width(
@@ -547,19 +611,9 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
     } else {
         w
     };
-    let commands_list_w = if commands_detail_side {
-        fit_list_width(
-            w.saturating_sub(tabs_w)
-                .saturating_sub(panes.secondary.saturating_mul(secondary_cols)),
-            panes.list,
-        )
-    } else {
-        panes.list
-    };
+    let commands_list_w = cmd_cols.list_w;
     let commands_list_end_x = if commands_detail_side {
-        tabs_w
-            .saturating_add(panes.secondary.saturating_mul(secondary_cols))
-            .saturating_add(commands_list_w)
+        cmd_cols.group_w.saturating_add(cmd_cols.list_w)
     } else {
         w
     };
@@ -606,6 +660,11 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
         store_detail_side,
         commands_detail_side,
         commands_list_end_x,
+        commands_group_w: if commands_tab && wide {
+            cmd_cols.group_w
+        } else {
+            0
+        },
         tool_detail_side,
         actions_top,
         actions_height: actions_h,
@@ -862,11 +921,16 @@ pub fn draw(f: &mut Frame, app: &App) {
     // alt şeritte **açılınca** görünür (tablo tam yükseklikte kalır).
     let commands_quick = app.commands_tab && app.commands_mode.is_quick_reference();
     let commands_quick_card = commands_quick && app.commands_quick_card;
+    let _ = cmd_cols;
     let commands_detail_side = app.commands_tab
         && wide
-        && cmd_cols < 2
-        && !app.commands_mode.is_quick_reference()
-        && area.width >= detail_side_min_width(panes.tabs, panes.secondary, cmd_cols);
+        && commands_wide_cols(
+            area.width,
+            &panes,
+            app.commands_mode.needs_group_column(),
+            commands_quick,
+        )
+        .detail_side;
     let tools_tab = !app.store_tab && !app.settings_tab && !app.commands_tab;
     let tool_detail_side = tools_tab && tool_detail_side_layout(wide, area.width, panes.tabs);
     let show_detail = area.width >= MEDIUM_MIN_WIDTH && area.height >= 10;
@@ -989,6 +1053,127 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
+/// Rota satırında bir rotanın kısa etiketi (“1 Başlangıç”, “6 Bu bilgisayar”…).
+fn route_chip_label(mode: CommandsBrowseMode, lang: crate::i18n::Language) -> String {
+    use CommandsBrowseMode::*;
+    let id = lang.id().to_ascii_lowercase();
+    let short = if id.starts_with("tr") {
+        Some(match mode {
+            Start => "1 Başlangıç",
+            ByTask => "2 Göreve göre",
+            Context => "3 Bağlam",
+            AllCommands => "4 Tüm komutlar",
+            ServerSecurity => "5 Sunucu güvenliği",
+            SystemPath => "6 Bu bilgisayarda",
+            QuickReference => "7 Hızlı referans",
+        })
+    } else if id.starts_with("en") {
+        Some(match mode {
+            Start => "1 Start",
+            ByTask => "2 By task",
+            Context => "3 Context",
+            AllCommands => "4 All commands",
+            ServerSecurity => "5 Server security",
+            SystemPath => "6 This computer",
+            QuickReference => "7 Quick reference",
+        })
+    } else {
+        None
+    };
+    match short {
+        Some(s) => s.to_string(),
+        None => crate::i18n::commands_mode_label(mode, lang)
+            .split_whitespace()
+            .take(2)
+            .collect::<Vec<_>>()
+            .join(" "),
+    }
+}
+
+/// Rota satırındaki çiplerin `(rota, başlangıç x, bitiş x, metin)` listesi.
+///
+/// Tüm etiketler sığmazsa seçili olmayan rotalar yalnız numarayla gösterilir.
+/// Çizim ve fare eşlemesi aynı listeyi kullanır.
+fn route_chips(app: &App, width: u16) -> Vec<(usize, u16, u16, String)> {
+    let lang = app.ui_lang();
+    let full: Vec<String> = CommandsBrowseMode::ALL
+        .iter()
+        .map(|m| format!(" {} ", route_chip_label(*m, lang)))
+        .collect();
+    let total: usize = full.iter().map(|s| s.chars().count() + 1).sum();
+    // Sağda arama / konum metnine en az 20 sütun kalsın.
+    let budget = (width as usize).saturating_sub(20);
+    let labels: Vec<String> = if total <= budget {
+        full
+    } else {
+        CommandsBrowseMode::ALL
+            .iter()
+            .enumerate()
+            .map(|(i, m)| {
+                if *m == app.commands_mode {
+                    format!(" {} ", route_chip_label(*m, lang))
+                } else {
+                    format!(" {} ", i + 1)
+                }
+            })
+            .collect()
+    };
+    let mut x = 0u16;
+    let mut out = Vec::with_capacity(labels.len());
+    for (i, label) in labels.into_iter().enumerate() {
+        let w = label.chars().count() as u16;
+        out.push((i, x, x.saturating_add(w), label));
+        x = x.saturating_add(w + 1);
+    }
+    out
+}
+
+/// Rota satırında `x` sütunundaki rota (yoksa `None`).
+pub fn commands_route_at_x(app: &App, x: u16) -> Option<usize> {
+    let width = app.terminal_size.map(|(w, _)| w).unwrap_or(0);
+    route_chips(app, width)
+        .into_iter()
+        .find(|(_, start, end, _)| x >= *start && x < *end)
+        .map(|(i, ..)| i)
+}
+
+/// Geniş Komut Rehberi: rota çipleri + sağda arama / konum metni.
+fn draw_commands_route_row(f: &mut Frame, app: &App, area: Rect, tail: (String, Style)) {
+    let pal = palette(app);
+    let focused = app.focus == crate::app::PanelFocus::CommandsSource;
+    let mut spans: Vec<Span<'static>> = Vec::new();
+    let chips = route_chips(app, area.width);
+    let mut used = 0u16;
+    for (i, start, end, label) in chips {
+        if start > used {
+            spans.push(Span::raw(" ".repeat((start - used) as usize)));
+        }
+        let active = CommandsBrowseMode::ALL[i] == app.commands_mode;
+        let style = if active {
+            let st = Style::default()
+                .fg(pal.accent_on)
+                .bg(pal.accent)
+                .add_modifier(Modifier::BOLD);
+            if focused {
+                st.add_modifier(Modifier::UNDERLINED)
+            } else {
+                st
+            }
+        } else {
+            Style::default().fg(pal.muted).bg(pal.bg_panel)
+        };
+        spans.push(Span::styled(label, style));
+        used = end;
+    }
+    let (text, style) = tail;
+    let room = area.width.saturating_sub(used + 3) as usize;
+    if room > 4 && !text.is_empty() {
+        spans.push(Span::styled("  ", Style::default()));
+        spans.push(Span::styled(truncate(&text, room), style));
+    }
+    f.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
 fn draw_search(f: &mut Frame, app: &App, area: Rect) {
     let lang = app.ui_lang();
     let pal = palette(app);
@@ -1025,6 +1210,10 @@ fn draw_search(f: &mut Frame, app: &App, area: Rect) {
             Style::default().fg(pal.muted),
         )
     };
+    if app.commands_tab && area.width >= WIDE_MIN_WIDTH {
+        draw_commands_route_row(f, app, area, (text, style));
+        return;
+    }
     let text = truncate(&text, area.width.saturating_sub(1) as usize);
     f.render_widget(Paragraph::new(Line::from(Span::styled(text, style))), area);
 }
@@ -1135,131 +1324,38 @@ fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
 /// Başlangıç/PATH: Mod + Liste + Detay. Gruplu: Mod+Grup+Liste, commit sonrası
 /// Grup+Liste+Detay (breadcrumb + Esc). PATH ve katalog birleştirilmez.
 fn draw_commands_content(f: &mut Frame, app: &App, area: Rect, wide: bool, panes: PaneWidths) {
-    let tabs = panes.tabs;
-    let secondary = panes.secondary;
-    let cols = app.pane_secondary_cols();
-    let mode_visible = app.commands_mode_panel_visible();
-    let grouped = app.commands_mode.needs_group_column();
-    // Mod+Grup görünürken yan detay 4. panel olur — kapalı tut (max 3).
-    let side = wide
-        && area.width >= detail_side_min_width(tabs, secondary, cols)
-        && !(grouped && mode_visible);
     if wide {
-        if app.commands_mode == CommandsBrowseMode::QuickReference {
-            // Hızlı referans: geniş tablo — kategori + mod sütunu yanında,
-            // kalan alanın tamamı tabloya (filtre satırı + başlık + satırlar).
-            let panels = Layout::default()
-                .direction(Direction::Horizontal)
-                .constraints([
-                    Constraint::Length(tabs),
-                    Constraint::Length(secondary),
-                    Constraint::Min(0),
-                ])
-                .split(area);
-            draw_categories(f, app, panels[0]);
-            draw_commands_mode(f, app, panels[1]);
-            draw_commands_quick_reference(f, app, panels[2]);
+        // Rotalar başlık altındaki satırda (`draw_search`); burada yalnızca
+        // [grup] | liste | [detay] çizilir.
+        let quick = app.commands_mode == CommandsBrowseMode::QuickReference;
+        let grouped = app.commands_mode.needs_group_column();
+        let cols = commands_wide_cols(area.width, &panes, grouped, quick);
+        if quick {
+            draw_commands_quick_reference(f, app, area);
             return;
         }
-        if grouped && mode_visible {
-            // Mod + Grup + Liste (detay alt şeritte kalabilir).
-            let after_fixed = area
-                .width
-                .saturating_sub(tabs)
-                .saturating_sub(secondary.saturating_mul(2));
-            let list_w = fit_list_width_alone(after_fixed, panes.list);
-            let panels = Layout::default()
-                .direction(Direction::Horizontal)
-                .constraints([
-                    Constraint::Length(tabs),
-                    Constraint::Length(secondary),
-                    Constraint::Length(secondary),
-                    Constraint::Length(list_w),
-                    Constraint::Min(0),
-                ])
-                .split(area);
-            draw_categories(f, app, panels[0]);
-            draw_commands_mode(f, app, panels[1]);
-            draw_commands_group(f, app, panels[2]);
-            draw_commands_list(f, app, panels[3]);
-        } else if grouped && !mode_visible {
-            // Commit: Grup + Liste [+ Detay]
-            if side {
-                let after_fixed = area.width.saturating_sub(tabs).saturating_sub(secondary);
-                let list_w = fit_list_width(after_fixed, panes.list);
-                let panels = Layout::default()
-                    .direction(Direction::Horizontal)
-                    .constraints([
-                        Constraint::Length(tabs),
-                        Constraint::Length(secondary),
-                        Constraint::Length(list_w),
-                        Constraint::Min(
-                            panes
-                                .detail_width
-                                .min(STORE_DETAIL_PANEL_WIDTH)
-                                .min(after_fixed.saturating_sub(list_w)),
-                        ),
-                    ])
-                    .split(area);
-                draw_categories(f, app, panels[0]);
-                draw_commands_group(f, app, panels[1]);
-                draw_commands_list(f, app, panels[2]);
-                draw_commands_detail_panel(f, app, panels[3]);
-            } else {
-                let after_fixed = area.width.saturating_sub(tabs).saturating_sub(secondary);
-                let list_w = fit_list_width_alone(after_fixed, panes.list);
-                let panels = Layout::default()
-                    .direction(Direction::Horizontal)
-                    .constraints([
-                        Constraint::Length(tabs),
-                        Constraint::Length(secondary),
-                        Constraint::Length(list_w),
-                        Constraint::Min(0),
-                    ])
-                    .split(area);
-                draw_categories(f, app, panels[0]);
-                draw_commands_group(f, app, panels[1]);
-                draw_commands_list(f, app, panels[2]);
-            }
-        } else if side {
-            // Başlangıç / PATH: Mod + Liste + Detay
-            let after_fixed = area.width.saturating_sub(tabs).saturating_sub(secondary);
-            let list_w = fit_list_width(after_fixed, panes.list);
-            let panels = Layout::default()
-                .direction(Direction::Horizontal)
-                .constraints([
-                    Constraint::Length(tabs),
-                    Constraint::Length(secondary),
-                    Constraint::Length(list_w),
-                    Constraint::Min(
-                        panes
-                            .detail_width
-                            .min(STORE_DETAIL_PANEL_WIDTH)
-                            .min(after_fixed.saturating_sub(list_w)),
-                    ),
-                ])
-                .split(area);
-            draw_categories(f, app, panels[0]);
-            draw_commands_mode(f, app, panels[1]);
-            draw_commands_list(f, app, panels[2]);
-            draw_commands_detail_panel(f, app, panels[3]);
-        } else {
-            let after_fixed = area.width.saturating_sub(tabs).saturating_sub(secondary);
-            let list_w = fit_list_width_alone(after_fixed, panes.list);
-            let panels = Layout::default()
-                .direction(Direction::Horizontal)
-                .constraints([
-                    Constraint::Length(tabs),
-                    Constraint::Length(secondary),
-                    Constraint::Length(list_w),
-                    Constraint::Min(0),
-                ])
-                .split(area);
-            draw_categories(f, app, panels[0]);
-            draw_commands_mode(f, app, panels[1]);
-            draw_commands_list(f, app, panels[2]);
+        let mut constraints = Vec::with_capacity(3);
+        if cols.group_w > 0 {
+            constraints.push(Constraint::Length(cols.group_w));
+        }
+        constraints.push(Constraint::Length(cols.list_w));
+        constraints.push(Constraint::Min(0));
+        let panels = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints(constraints)
+            .split(area);
+        let mut i = 0;
+        if cols.group_w > 0 {
+            draw_commands_group(f, app, panels[0]);
+            i = 1;
+        }
+        draw_commands_list(f, app, panels[i]);
+        if cols.detail_side {
+            draw_commands_detail_panel(f, app, panels[i + 1]);
         }
     } else {
+        let grouped = app.commands_mode.needs_group_column();
+        let mode_visible = !grouped || !app.commands_guide_committed;
         // Kaynak (mod) paneli üstte; fare eşlemesiyle aynı yükseklik hesabı.
         let src_h = quick_reference::source_panel_height(&panes, area.height);
         let panels = Layout::default()
@@ -1635,92 +1731,54 @@ fn draw_commands_list(f: &mut Frame, app: &App, area: Rect) {
             cmds.iter()
                 .enumerate()
                 .map(|(i, cmd)| {
+                    // `▸ ● ad  kısa açıklama` — risk renkli nokta, etiket yok.
                     let selected = i == app.commands_entry_index;
                     let focused = selected && app.focus == PanelFocus::CommandsList;
                     let style = row_style(pal, selected, focused);
                     let fav = if app.is_command_favorite(&cmd.id) {
                         "★"
                     } else {
-                        " "
+                        ""
                     };
-                    let draft = verification_badge(lang, cmd.verification.status);
-                    let cat = if searching
-                        || matches!(
-                            app.commands_mode,
-                            CommandsBrowseMode::Start | CommandsBrowseMode::Context
-                        )
-                        || app.commands_task_drill.is_some()
-                    {
-                        format!(" [{}]", lang.bank_category(&cmd.category))
+                    let mark = if selected { "▸ " } else { "  " };
+                    let name = format!("{fav}{}", cmd.name);
+                    let name_style = if selected {
+                        style.add_modifier(Modifier::BOLD)
+                    } else if matches!(
+                        cmd.risk,
+                        crate::commands::RiskLevel::Dangerous
+                            | crate::commands::RiskLevel::Destructive
+                    ) {
+                        style.fg(pal.warn).add_modifier(Modifier::BOLD)
                     } else {
-                        String::new()
+                        style.fg(pal.text).add_modifier(Modifier::BOLD)
                     };
-                    // Seçili: dolu cyan çubuk. Değil: cyan komut + ÖRNEK sözdizimi + risk pill.
-                    let example = cmd
-                        .examples
-                        .iter()
-                        .min_by_key(|ex| {
-                            ex.difficulty
-                                .unwrap_or(crate::commands::LearningLevel::Unspecified)
-                                .sort_key()
-                        })
-                        .map(|ex| ex.command.as_str())
-                        .unwrap_or("");
-                    let show_example = !example.is_empty() && area.width >= 52;
-                    if focused || selected {
-                        let label = if show_example {
-                            let budget = area.width.saturating_sub(8) as usize;
-                            let name_bit = truncate(&format!("{fav}{}", cmd.name), 12);
-                            let rest = budget.saturating_sub(name_bit.chars().count() + 3);
-                            let ex_bit = truncate(&format!("$ {example}"), rest.max(8));
-                            format!("{name_bit}  {ex_bit} {draft}{cat}")
-                        } else {
-                            format!("{fav}{} {draft}{cat}", cmd.name)
-                        };
-                        list_row(
-                            selected,
-                            truncate(&label, area.width.saturating_sub(6) as usize),
-                            style,
-                        )
-                    } else {
-                        let mark = "  ";
-                        let name_budget = if show_example { 14 } else { 18 };
-                        let name = truncate(&format!("{fav}{}", cmd.name), name_budget);
-                        let name_style = if matches!(
-                            cmd.risk,
-                            crate::commands::RiskLevel::Dangerous
-                                | crate::commands::RiskLevel::Destructive
-                        ) {
-                            Style::default().fg(pal.warn).add_modifier(Modifier::BOLD)
-                        } else {
-                            Style::default().fg(pal.accent).add_modifier(Modifier::BOLD)
-                        };
-                        let mut spans = vec![
-                            Span::styled(mark.to_string(), style),
-                            Span::styled(name, name_style),
-                        ];
-                        if show_example {
-                            spans.push(Span::raw("  "));
-                            let used = spans
-                                .iter()
-                                .map(|s| s.content.chars().count())
-                                .sum::<usize>()
-                                + 10; // pill approx
-                            let ex_w = (area.width as usize)
-                                .saturating_sub(used)
-                                .saturating_sub(2)
-                                .max(8);
-                            let ex_line = truncate(&format!("$ {example}"), ex_w);
-                            spans.extend(highlight_command_line(&ex_line, pal));
+                    let inner = area.width.saturating_sub(2) as usize;
+                    let name = truncate(&name, inner.saturating_sub(6).clamp(4, 20));
+                    let used = 2 + 2 + name.chars().count() + 2;
+                    let summary = cmd
+                        .summary
+                        .pick(lang_id)
+                        .trim()
+                        .trim_end_matches('.')
+                        .to_string();
+                    let mut spans = vec![
+                        Span::styled(mark.to_string(), style),
+                        Span::styled("● ".to_string(), style.fg(pal.risk_color(cmd.risk))),
+                        Span::styled(name, name_style),
+                    ];
+                    let room = inner.saturating_sub(used);
+                    if room >= 6 && !summary.is_empty() {
+                        let sum_style = if selected { style } else { style.fg(pal.muted) };
+                        spans.push(Span::styled("  ".to_string(), style));
+                        let shown = truncate(&summary, room);
+                        let pad = room.saturating_sub(shown.chars().count());
+                        spans.push(Span::styled(shown, sum_style));
+                        if selected && pad > 0 {
+                            spans.push(Span::styled(" ".repeat(pad), style));
                         }
-                        spans.push(Span::raw(" "));
-                        spans.push(pal.pill(cmd.risk.label(lang_id), pal.risk_color(cmd.risk)));
-                        spans.push(Span::styled(
-                            format!(" {draft}{cat}"),
-                            Style::default().fg(pal.muted),
-                        ));
-                        ListItem::new(Line::from(spans))
                     }
+                    ListItem::new(Line::from(spans))
                 })
                 .collect()
         };
@@ -3862,9 +3920,18 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
     } else if app.commands_tab {
         vec![help_line_themed(
             &[
+                ("1-7", "rota"),
                 ("↑↓", "seç"),
                 ("Enter", enter_desc),
                 ("/", "ara"),
+                (
+                    "e",
+                    if app.commands_card_expanded {
+                        "kısa kart"
+                    } else {
+                        "tüm ayrıntı"
+                    },
+                ),
                 ("Tab", "panel"),
                 ("Esc", "geri"),
                 ("?", "yardım"),
@@ -4164,6 +4231,7 @@ mod tests {
             secondary_cols: 1,
             commands_quick: false,
             commands_quick_card: false,
+            commands_grouped: false,
         });
         let with_actions = click_areas_ex(ClickAreasInput {
             size: (120, 30),
@@ -4176,6 +4244,7 @@ mod tests {
             secondary_cols: 1,
             commands_quick: false,
             commands_quick_card: false,
+            commands_grouped: false,
         });
         assert!(plain.tool_detail_side);
         assert!(with_actions.tool_detail_side);
@@ -4208,6 +4277,7 @@ mod tests {
             secondary_cols: 1,
             commands_quick: false,
             commands_quick_card: false,
+            commands_grouped: false,
         });
         assert_eq!(
             mid.tools_end_x,
@@ -4228,6 +4298,7 @@ mod tests {
             secondary_cols: 1,
             commands_quick: false,
             commands_quick_card: false,
+            commands_grouped: false,
         });
         assert_eq!(store.category_end_x, CATEGORY_PANEL_WIDTH);
     }

@@ -730,16 +730,96 @@ pub fn push_two_column_table(
     }
 }
 
+/// Örnek kartındaki çıktı bilgisi (katalogdan; yoksa boş).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ExampleOutput<'a> {
+    /// Tipik çıktı metni.
+    pub text: Option<&'a str>,
+    /// Çıktı notu (ör. “başarılıysa sessiz kalır”).
+    pub note: &'a str,
+    /// “ÖRNEK ÇIKTI” etiketi (dile göre).
+    pub label: &'a str,
+}
+
+/// Örnek kartında en fazla bu kadar çıktı satırı gösterilir.
+pub const EXAMPLE_OUTPUT_MAX_LINES: usize = 8;
+
+/// Kart içinde `ÖRNEK ÇIKTI` etiketi + sol şeritli çıktı satırları.
+///
+/// Satırlar sarılmaz (terminal çıktısı gibi) — genişliğe göre `…` ile kırpılır.
+fn push_example_output_box(
+    lines: &mut Vec<Line<'static>>,
+    output: ExampleOutput<'_>,
+    body_w: usize,
+    pal: ThemePalette,
+) {
+    let text = output
+        .text
+        .map(str::trim_end)
+        .filter(|t| !t.trim().is_empty());
+    let note = output.note.trim();
+    if text.is_none() && note.is_empty() {
+        return;
+    }
+    let border = Style::default().fg(pal.code_border);
+    let panel = Style::default().bg(pal.bg_panel);
+    let muted = Style::default().fg(pal.muted);
+    let out_style = Style::default().fg(pal.text).bg(pal.bg);
+    let bar = Style::default().fg(pal.muted).bg(pal.bg);
+    lines.push(Line::from(vec![
+        Span::styled("│ ", border.patch(panel)),
+        Span::styled(
+            output.label.to_string(),
+            muted.add_modifier(Modifier::DIM).patch(panel),
+        ),
+    ]));
+    let inner = body_w.saturating_sub(2).max(4);
+    if let Some(text) = text {
+        let all: Vec<&str> = text.lines().collect();
+        for raw in all.iter().take(EXAMPLE_OUTPUT_MAX_LINES) {
+            let shown = truncate(&raw.replace('\t', "    "), inner);
+            let pad = inner.saturating_sub(shown.chars().count());
+            lines.push(Line::from(vec![
+                Span::styled("│ ", border.patch(panel)),
+                Span::styled("▎", bar),
+                Span::styled(format!("{shown}{}", " ".repeat(pad)), out_style),
+            ]));
+        }
+        if all.len() > EXAMPLE_OUTPUT_MAX_LINES {
+            lines.push(Line::from(vec![
+                Span::styled("│ ", border.patch(panel)),
+                Span::styled("▎", bar),
+                Span::styled(
+                    format!("… +{}", all.len() - EXAMPLE_OUTPUT_MAX_LINES),
+                    muted.bg(pal.bg),
+                ),
+            ]));
+        }
+    }
+    if !note.is_empty() {
+        for part in wrap_text(note, inner) {
+            lines.push(Line::from(vec![
+                Span::styled("│ ", border.patch(panel)),
+                Span::styled("▎", bar),
+                Span::styled(part, muted.add_modifier(Modifier::ITALIC).bg(pal.bg)),
+            ]));
+        }
+    }
+}
+
 /// Örnek kartı — başlık + satır-içi rozet + komut satırı (tasarım-1).
 ///
 /// Yuvarlak çerçeve; komut satırı `$` istemiyle renklendirilir.
-/// Çıktı bloğu **çizilmez**: katalogda örnek çıktısı yoktur, uydurulmaz.
+/// Çıktı kutusu yalnız katalog `output` / `output_note` verdiğinde çizilir;
+/// çıktı uydurulmaz.
+#[allow(clippy::too_many_arguments)]
 pub fn push_example_card(
     lines: &mut Vec<Line<'static>>,
     title: &str,
     badges: &[Span<'static>],
     command: &str,
     explanation: &str,
+    output: ExampleOutput<'_>,
     wrap_w: usize,
     pal: ThemePalette,
 ) {
@@ -806,6 +886,7 @@ pub fn push_example_card(
         );
         lines.push(Line::from(spans));
     }
+    push_example_output_box(lines, output, body_w, pal);
     if !explanation.trim().is_empty() {
         for part in wrap_text(explanation.trim(), body_w) {
             lines.push(Line::from(vec![
@@ -1268,6 +1349,133 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
     lines
 }
 
+/// `e  açıklama` biçiminde tuş ipucu satırı.
+fn key_hint_line(key: &str, text: &str, pal: ThemePalette) -> Line<'static> {
+    Line::from(vec![
+        Span::raw("  "),
+        Span::styled(
+            format!(" {key} "),
+            Style::default()
+                .fg(pal.text)
+                .bg(pal.bg_panel)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(format!(" {text}"), Style::default().fg(pal.muted)),
+    ])
+}
+
+/// Kartın üstünde: bu bilgisayarda kurulu mu, değilse dağıtıma uygun kurulum komutu.
+///
+/// Kabuk yerleşikleri (`cd`, `export`…) ve başka platformun komutları için
+/// satır çizilmez — PATH araması orada yanıltıcıdır.
+fn push_install_status(
+    lines: &mut Vec<Line<'static>>,
+    app: &App,
+    cmd: &CommandEntry,
+    wrap_w: usize,
+    pal: ThemePalette,
+) {
+    use crate::commands::OsFit;
+    let lang = app.ui_lang();
+    if cmd
+        .kind
+        .as_deref()
+        .is_some_and(|k| k != "executable" && k != "package_manager")
+    {
+        return;
+    }
+    if !matches!(
+        crate::commands::command_os_fit(cmd),
+        OsFit::Native | OsFit::General
+    ) {
+        return;
+    }
+    let muted = Style::default().fg(pal.muted);
+    let installed = app.command_on_path(&cmd.name);
+    let install = app.command_install_line(cmd);
+    let mut spans: Vec<Span<'static>> = vec![Span::raw("  ")];
+    if installed {
+        spans.push(Span::styled(
+            lang.t(Msg::CommandsInstalledHere).to_string(),
+            Style::default().fg(pal.success),
+        ));
+    } else {
+        spans.push(Span::styled(
+            lang.t(Msg::CommandsNotInstalledHere).to_string(),
+            Style::default().fg(pal.warn),
+        ));
+        if let Some(line) = install {
+            spans.push(Span::styled(
+                format!(" · {} ", lang.t(Msg::CommandsInstallWith)),
+                muted,
+            ));
+            spans.push(Span::styled(line, Style::default().fg(pal.accent)));
+        }
+    }
+    let width: usize = spans.iter().map(|s| s.content.chars().count()).sum();
+    if width <= wrap_w {
+        lines.push(Line::from(spans));
+    } else {
+        let flat: String = spans.iter().map(|s| s.content.as_ref()).collect();
+        push_wrapped(lines, flat.trim(), wrap_w, muted);
+    }
+}
+
+/// Kısa kartın sonu: en çok kullanılan seçenekler, ipucu ve `e` ipucu.
+fn push_short_card_tail(
+    lines: &mut Vec<Line<'static>>,
+    app: &App,
+    cmd: &CommandEntry,
+    wrap_w: usize,
+    pal: ThemePalette,
+) {
+    const TOP_FLAGS: usize = 6;
+    let lang = app.ui_lang();
+    let lang_id = lang.id();
+    let text = Style::default().fg(pal.text);
+    let muted = Style::default().fg(pal.muted);
+    let accent = Style::default().fg(pal.accent);
+    if !cmd.flags.is_empty() {
+        push_heading(lines, lang.t(Msg::CommandsTopOptions), pal);
+        let rows: Vec<(String, String)> = cmd
+            .flags
+            .iter()
+            .take(TOP_FLAGS)
+            .map(|f| {
+                let mut key = f.flag.clone();
+                if let Some(long) = f.long.as_deref().filter(|s| !s.is_empty()) {
+                    key.push(' ');
+                    key.push_str(long);
+                }
+                (key, f.meaning.pick(lang_id).to_string())
+            })
+            .collect();
+        push_two_column_table(lines, &rows, wrap_w, text, muted, accent);
+    }
+    let tip_body = {
+        let w = cmd.when_to_use.pick(lang_id);
+        if w.is_empty() {
+            cmd.expected_effect.pick(lang_id).to_string()
+        } else {
+            w.to_string()
+        }
+    };
+    if !tip_body.trim().is_empty() {
+        push_callout_themed(
+            lines,
+            CalloutKind::Tip,
+            lang.t(Msg::CommandsTip),
+            &tip_body,
+            wrap_w,
+            Style::default().fg(pal.tip),
+            muted,
+            Some(pal),
+        );
+    }
+    lines.push(Line::from(""));
+    lines.push(key_hint_line("e", lang.t(Msg::CommandsCardMoreHint), pal));
+}
+
 /// Komut detay görünümü (banka kaydı).
 /// `card_strip`: Hızlı referans alt kartı — daha az bayrak, en az bir örnek erken.
 pub fn command_detail_lines(
@@ -1320,6 +1528,11 @@ pub fn command_detail_lines(
     if !summary.is_empty() {
         push_wrapped(&mut lines, summary, wrap_w, text);
     }
+    if !card_strip {
+        push_install_status(&mut lines, app, cmd, wrap_w, pal);
+    }
+    // Kısa kart (varsayılan): örnekler + en çok kullanılan seçenekler + ipucu.
+    let short_card = !card_strip && !app.commands_card_expanded;
     // ÖRNEKLER önce: yeni başlayan komutun ne yaptığını örnekten görür.
     let mut ex_lines: Vec<Line<'static>> = Vec::new();
     // ÖRNEKLER — kartlar (kolay → ileri); tasarım-1 kart düzeni.
@@ -1351,6 +1564,15 @@ pub fn command_detail_lines(
                 &badges,
                 &ex.command,
                 ex.explanation.pick(lang_id),
+                ExampleOutput {
+                    text: ex.output.as_deref(),
+                    note: ex
+                        .output_note
+                        .as_ref()
+                        .map(|n| n.pick(lang_id))
+                        .unwrap_or(""),
+                    label: lang.t(Msg::CommandsExampleOutput),
+                },
                 wrap_w,
                 pal,
             );
@@ -1374,6 +1596,11 @@ pub fn command_detail_lines(
     // Hızlı referans şeridi kısa: orada sözdizimi önde kalır.
     if !card_strip {
         lines.append(&mut ex_lines);
+    }
+
+    if short_card {
+        push_short_card_tail(&mut lines, app, cmd, wrap_w, pal);
+        return lines;
     }
 
     // SÖZDİZİMİ — kartın ikinci bloğu (tasarım-1).
@@ -1688,6 +1915,9 @@ pub fn command_detail_lines(
     }
 
     lines.push(Line::from(""));
+    if !card_strip {
+        lines.push(key_hint_line("e", lang.t(Msg::CommandsCardLessHint), pal));
+    }
     lines.push(Line::from(Span::styled(
         lang.t(Msg::CommandsNeverAutorun).to_string(),
         muted,
