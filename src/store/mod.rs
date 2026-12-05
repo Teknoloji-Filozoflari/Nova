@@ -125,6 +125,8 @@ pub enum InstallMethod {
     Pacman,
     /// `uv tool install …` (kullanıcı onayı sonrası, kabuksuz argv).
     Uv,
+    /// `nix profile install nixpkgs#…` (kullanıcı onayı sonrası, kabuksuz argv).
+    Nix,
 }
 
 impl InstallMethod {
@@ -153,6 +155,7 @@ impl InstallMethod {
                 | InstallMethod::Dnf
                 | InstallMethod::Pacman
                 | InstallMethod::Uv
+                | InstallMethod::Nix
         )
     }
 
@@ -177,6 +180,7 @@ impl InstallMethod {
             InstallMethod::Dnf => "dnf",
             InstallMethod::Pacman => "pacman",
             InstallMethod::Uv => "uv",
+            InstallMethod::Nix => "nix",
         }
     }
 
@@ -193,6 +197,7 @@ impl InstallMethod {
             InstallMethod::Dnf => "dnf (onaylı komut)",
             InstallMethod::Pacman => "pacman (onaylı komut)",
             InstallMethod::Uv => "uv (onaylı komut)",
+            InstallMethod::Nix => "nix (onaylı komut)",
         }
     }
 }
@@ -739,6 +744,7 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
             }
             Ok(())
         }
+        InstallMethod::Nix if program == "nix" => validate_nix_argv(argv, &["install", "add"]),
         InstallMethod::Pipx
         | InstallMethod::Npm
         | InstallMethod::Cargo
@@ -746,12 +752,44 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
         | InstallMethod::Apt
         | InstallMethod::Dnf
         | InstallMethod::Pacman
-        | InstallMethod::Uv => Err(format!(
+        | InstallMethod::Uv
+        | InstallMethod::Nix => Err(format!(
             "'{}' yöntemi için program '{program}' beklenmiyor",
             method.short_label()
         )),
         InstallMethod::Manual | InstallMethod::DownloadArchive => unreachable!(),
     }
+}
+
+/// `nix` için deneysel özellik bayrağı: `nix profile` ve `nixpkgs#…`
+/// flakes/nix-command ister; varsayılan Nix kurulumunda kapalı olabilir.
+pub const NIX_FEATURE_ARGS: [&str; 2] = ["--extra-experimental-features", "nix-command flakes"];
+
+/// `nix [--extra-experimental-features …] profile <verb> nixpkgs#ATTR…`
+/// biçimini doğrular. Yalnızca `nixpkgs#` kaynaklı paketler kabul edilir.
+pub fn validate_nix_argv(argv: &[String], verbs: &[&str]) -> Result<(), String> {
+    let mut rest = argv.iter().skip(1).map(String::as_str).peekable();
+    if rest.peek() == Some(&NIX_FEATURE_ARGS[0]) {
+        rest.next();
+        rest.next();
+    }
+    if rest.next() != Some("profile") {
+        return Err("nix için 'nix profile …' bekleniyor".into());
+    }
+    let verb = rest.next().unwrap_or_default();
+    if !verbs.contains(&verb) {
+        return Err(format!("nix profile {} bekleniyor", verbs.join("|")));
+    }
+    let targets: Vec<&str> = rest.filter(|a| !a.starts_with('-')).collect();
+    if targets.is_empty() {
+        return Err("nix profile hedef paket bekliyor".into());
+    }
+    if verb == "install" || verb == "add" {
+        if let Some(bad) = targets.iter().find(|t| !t.starts_with("nixpkgs#")) {
+            return Err(format!("nix yalnızca nixpkgs#… kurar: '{bad}'"));
+        }
+    }
+    Ok(())
 }
 
 /// `pacman` argv’sinde senkron kurulum/yükseltme (`-S` / `-Sy` / `-Syu` …) var mı?

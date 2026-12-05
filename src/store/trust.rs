@@ -209,7 +209,10 @@ impl StoreEntry {
     /// yine de B’ye yükseltilmez.
     pub fn trust_class(&self) -> TrustClass {
         match self.install_method {
-            InstallMethod::Apt | InstallMethod::Dnf | InstallMethod::Pacman => TrustClass::A,
+            InstallMethod::Apt
+            | InstallMethod::Dnf
+            | InstallMethod::Pacman
+            | InstallMethod::Nix => TrustClass::A,
             InstallMethod::DownloadArchive if self.signature.is_some() => TrustClass::B,
             InstallMethod::Pipx
             | InstallMethod::Npm

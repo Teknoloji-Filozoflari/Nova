@@ -1,8 +1,9 @@
 //! Mağaza: **kurmadan dene**.
 //!
 //! Bazı paket yöneticileri bir aracı kalıcı kurmadan, geçici bir ortamda
-//! tek seferlik çalıştırabilir: `npx`, `uvx`, `pipx run`. Bu modül bir Mağaza
-//! kaydından bu çalıştırma için kabuksuz argv üretir. Nova komutu yalnızca
+//! tek seferlik çalıştırabilir: `npx`, `uvx`, `pipx run`, `nix shell`. Bu modül
+//! bir Mağaza kaydından (birincil kurulum komutu ya da `install_notes`
+//! satırları) bu çalıştırma için kabuksuz argv üretir. Nova komutu yalnızca
 //! kullanıcı onayından sonra, yeni bir terminal sekmesinde başlatır.
 
 use super::{InstallMethod, StoreEntry};
@@ -26,24 +27,71 @@ fn package_name(install: &[String]) -> Option<String> {
 /// - npm → `npx -y -p <paket> <program>`
 /// - pipx / uv → `uvx --from <paket> <program>`, uvx yoksa
 ///   `pipx run --spec <paket> <program>`
+/// - nix → `nix shell nixpkgs#<attr> -c <program>`
 /// - diğerleri (pacman, apt, cargo, arşiv…) → `None`: geçici çalıştırma yok.
+///
+/// Önce birincil kurulum komutu, sonra `install_notes` içindeki npm,
+/// pipx/uv ve nix satırları denenir.
 pub fn try_argv(entry: &StoreEntry, has: impl Fn(&str) -> bool) -> Option<Vec<String>> {
     let exe = entry.executable.trim();
     if exe.is_empty() || exe.contains(char::is_whitespace) {
         return None;
     }
-    let pkg = package_name(entry.install_command.as_deref()?)?;
-    let argv: Vec<&str> = match entry.install_method {
-        InstallMethod::Npm if has("npx") => vec!["npx", "-y", "-p", &pkg, exe],
+    let mut plans: Vec<(InstallMethod, Vec<String>)> = Vec::new();
+    if let Some(cmd) = entry.install_command.as_deref() {
+        plans.push((entry.install_method, cmd.to_vec()));
+    }
+    if let Some(notes) = entry.install_notes.as_deref() {
+        let mut extra = super::host::parse_notes_options(notes);
+        extra.sort_by_key(|p| match p.method {
+            InstallMethod::Npm => 0,
+            InstallMethod::Uv | InstallMethod::Pipx => 1,
+            InstallMethod::Nix => 2,
+            _ => 3,
+        });
+        plans.extend(extra.into_iter().map(|p| (p.method, p.argv)));
+    }
+    plans
+        .iter()
+        .find_map(|(method, cmd)| argv_for(*method, cmd, exe, &has))
+}
+
+fn argv_for(
+    method: InstallMethod,
+    install: &[String],
+    exe: &str,
+    has: &impl Fn(&str) -> bool,
+) -> Option<Vec<String>> {
+    let argv: Vec<String> = match method {
+        InstallMethod::Nix if has("nix") => {
+            let attr = super::host::nix_attr(install)?;
+            let mut v = vec!["nix".to_string()];
+            v.extend(super::NIX_FEATURE_ARGS.iter().map(|s| s.to_string()));
+            v.extend([
+                "shell".to_string(),
+                format!("nixpkgs#{attr}"),
+                "-c".to_string(),
+                exe.to_string(),
+            ]);
+            v
+        }
+        InstallMethod::Npm if has("npx") => {
+            let pkg = package_name(install)?;
+            ["npx", "-y", "-p", &pkg, exe].map(String::from).to_vec()
+        }
         InstallMethod::Pipx | InstallMethod::Uv if has("uvx") => {
-            vec!["uvx", "--from", &pkg, exe]
+            let pkg = package_name(install)?;
+            ["uvx", "--from", &pkg, exe].map(String::from).to_vec()
         }
         InstallMethod::Pipx | InstallMethod::Uv if has("pipx") => {
-            vec!["pipx", "run", "--spec", &pkg, exe]
+            let pkg = package_name(install)?;
+            ["pipx", "run", "--spec", &pkg, exe]
+                .map(String::from)
+                .to_vec()
         }
         _ => return None,
     };
-    Some(argv.into_iter().map(String::from).collect())
+    Some(argv)
 }
 
 #[cfg(test)]
@@ -102,6 +150,47 @@ mod tests {
         assert!(try_argv(&e, |_| true).is_none());
         let c = entry(InstallMethod::Cargo, &["cargo", "install", "ripgrep"], "rg");
         assert!(try_argv(&c, |_| true).is_none());
+    }
+
+    #[test]
+    fn notes_lines_give_try_for_system_packages() {
+        let mut e = entry(
+            InstallMethod::Pacman,
+            &["sudo", "pacman", "-S", "btop"],
+            "btop",
+        );
+        e.install_notes =
+            Some("pacman: sudo pacman -S btop\nnix: nix profile install nixpkgs#btop\n".into());
+        assert_eq!(
+            try_argv(&e, |p| p == "nix").unwrap(),
+            [
+                "nix",
+                "--extra-experimental-features",
+                "nix-command flakes",
+                "shell",
+                "nixpkgs#btop",
+                "-c",
+                "btop"
+            ]
+        );
+        assert!(try_argv(&e, |p| p == "npx").is_none());
+
+        e.install_notes =
+            Some("pipx: pipx install glances\nnix: nix profile install nixpkgs#glances\n".into());
+        e.executable = "glances".into();
+        assert_eq!(
+            try_argv(&e, |_| true).unwrap(),
+            ["uvx", "--from", "glances", "glances"],
+            "pipx satırı nix'ten önce gelir"
+        );
+    }
+
+    #[test]
+    fn nix_attr_with_shell_characters_is_refused() {
+        let mut e = entry(InstallMethod::Manual, &[], "x");
+        e.install_command = None;
+        e.install_notes = Some("nix: nix profile install nixpkgs#x;rm\n".into());
+        assert!(try_argv(&e, |_| true).is_none());
     }
 
     #[test]
