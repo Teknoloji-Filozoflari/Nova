@@ -24,6 +24,11 @@ Entegrasyon olmadan `atuin` komutu geçmişi doldurmaz. Ayrıntılar:
   atuin --help
 """
 setup_info = """Kabuk entegrasyonu için shell yapılandırmanıza 'eval "$(atuin init bash)"' (bash) veya 'eval "$(atuin init zsh)"' (zsh) ekleyin."""
+actions = [
+  { id = "search", label = "Geçmişte ara", args = ["search", "-i"] },
+  { id = "stats", label = "En çok kullandığın komutlar", args = ["stats"] },
+  { id = "help", label = "Yardım", args = ["--help"] },
+]
 
 [[tools]]
 id = "tldr"
@@ -94,6 +99,14 @@ name = "GitHub CLI (gh)"
 category = "Günlük Terminal Yardımcıları"
 executable = "gh"
 description = "GitHub depoları, sorunları ve pull request'leri terminalden yönetir. İlk kullanımda `gh auth login` gerekir."
+actions = [
+  { id = "status", label = "Bana atananlar (durum)", args = ["status"] },
+  { id = "pr-list", label = "Açık PR'lar", args = ["pr", "list"] },
+  { id = "issue-list", label = "Açık issue'lar", args = ["issue", "list"] },
+  { id = "browse", label = "Depoyu tarayıcıda aç", args = ["browse"] },
+  { id = "auth-status", label = "Giriş durumu", args = ["auth", "status"] },
+  { id = "help", label = "Yardım", args = ["--help"] },
+]
 
 [[tools]]
 id = "delta"

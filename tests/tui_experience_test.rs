@@ -326,7 +326,7 @@ fn enter_on_installed_tool_requests_tab_without_opening_konsole() {
     let idx = app
         .filtered_tools()
         .iter()
-        .position(|e| e.status == InstalledStatus::Installed && !e.has_ai_actions())
+        .position(|e| e.status == InstalledStatus::Installed && !e.has_actions())
         .or_else(|| {
             app.filtered_tools()
                 .iter()
@@ -422,7 +422,7 @@ impl CatalogEntryInstalledProbe {
         app.catalog
             .entries()
             .iter()
-            .find(|e| e.status == InstalledStatus::Installed && !e.has_ai_actions())
+            .find(|e| e.status == InstalledStatus::Installed && !e.has_actions())
             .or_else(|| {
                 app.catalog
                     .entries()
@@ -624,7 +624,7 @@ fn ai_tool_actions_modal_arrows_and_enter_launch() {
         .expect("codex AI listesinde olmalı");
     app.tool_index = idx;
     assert!(
-        app.selected_tool_has_ai_actions(),
+        app.selected_tool_has_actions(),
         "seçili AI aracı aksiyon taşımalı"
     );
     assert_eq!(app.focus, PanelFocus::Tool);
@@ -673,7 +673,7 @@ fn ai_tool_actions_modal_arrows_and_enter_launch() {
 fn non_ai_tool_has_no_actions_focus_in_chain() {
     let mut app = app_with_sample();
     go_to_category(&mut app, "Sistem ve Kaynak Kullanımı");
-    assert!(!app.selected_tool_has_ai_actions());
+    assert!(!app.selected_tool_has_actions());
     assert_eq!(app.focus, PanelFocus::Tool);
     app.handle_key(key(crossterm::event::KeyCode::Right))
         .unwrap();

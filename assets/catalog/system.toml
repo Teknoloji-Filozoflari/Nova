@@ -52,3 +52,9 @@ category = "Sistem ve Kaynak Kullanımı"
 executable = "duf"
 description = "Diskleri ve doluluk oranlarını tablo hâlinde gösterir."
 examples = ["duf   ← disk doluluk tablosu", "duf --help", "İpucu: yalnızca bağlanmış dosya sistemleri"]
+actions = [
+  { id = "open", label = "Diskleri göster", args = [] },
+  { id = "all", label = "Tüm bağlama noktaları", args = ["--all"] },
+  { id = "help", label = "Yardım", args = ["--help"] },
+]
+

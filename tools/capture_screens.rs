@@ -155,7 +155,7 @@ fn capture_ai_actions(out: &Path) {
         .filtered_tools()
         .iter()
         .position(|e| e.id == "claude")
-        .or_else(|| app.filtered_tools().iter().position(|e| e.has_ai_actions()))
+        .or_else(|| app.filtered_tools().iter().position(|e| e.has_actions()))
     {
         app.tool_index = idx;
     }

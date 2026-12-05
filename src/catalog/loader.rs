@@ -317,6 +317,21 @@ description = "test"
     }
 
     #[test]
+    fn extra_actions_are_not_limited_to_ai_tools() {
+        let entries = builtin_catalog().expect("catalog");
+        for id in ["lazygit", "gh", "atuin", "duf"] {
+            let e = entries.iter().find(|e| e.id == id).expect(id);
+            assert!(e.has_actions(), "{id} ekstra komut taşımalı");
+            assert_ne!(e.category, crate::catalog::AI_CATEGORY);
+        }
+        let lazygit = entries.iter().find(|e| e.id == "lazygit").unwrap();
+        assert!(lazygit
+            .actions
+            .iter()
+            .any(|a| a.args == vec!["log".to_string()]));
+    }
+
+    #[test]
     fn builtin_catalog_has_no_zoxide_or_httpie() {
         let entries = builtin_catalog().unwrap();
         for entry in &entries {
