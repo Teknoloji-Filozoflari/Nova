@@ -256,6 +256,8 @@ mod tests {
             }),
             repository_url: None,
             signature: None,
+            stars: None,
+            installs: None,
         }
     }
 

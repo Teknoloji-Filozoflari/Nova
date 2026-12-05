@@ -3288,6 +3288,25 @@ fn default_usage_examples(exe: &str, category: &str, name: &str) -> Vec<String> 
     rows
 }
 
+/// Mağazada olmayan bir aracı önermek için kısa yol.
+pub const STORE_SUBMIT_HINT: &str =
+    "Aradığın araç yok mu? Öner: github.com/Teknoloji-Filozoflari/Nova-Store/issues/new/choose";
+
+/// Detay panelindeki popülerlik satırı; bilgi yoksa `None`.
+pub fn store_popularity_line(stars: Option<u64>, installs: Option<u64>) -> Option<String> {
+    let mut parts = Vec::new();
+    if let Some(n) = stars.filter(|n| *n > 0) {
+        parts.push(format!("★ {} yıldız", crate::store::compact_count(n)));
+    }
+    if let Some(n) = installs.filter(|n| *n > 0) {
+        parts.push(format!(
+            "yılda {} kurulum (Homebrew)",
+            crate::store::compact_count(n)
+        ));
+    }
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
 /// Mağaza uygulamasının detay satırlarını üretir.
 ///
 /// Kullanıcı §4 sırası (Kurulu ile hizalı): ad/kategori/açıklama → durum →
@@ -3295,10 +3314,17 @@ fn default_usage_examples(exe: &str, category: &str, name: &str) -> Vec<String> 
 /// Yıldız yalnızca `release.repo` / `repository_url` doğrulandığında.
 fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     let Some(entry) = app.selected_store_app() else {
-        return vec![Line::from(Span::styled(
-            app.ui_lang().t(Msg::NoStoreApp),
-            Style::default().fg(Color::DarkGray),
-        ))];
+        return vec![
+            Line::from(Span::styled(
+                app.ui_lang().t(Msg::NoStoreApp),
+                Style::default().fg(Color::DarkGray),
+            )),
+            Line::from(""),
+            Line::from(Span::styled(
+                STORE_SUBMIT_HINT,
+                Style::default().fg(Color::DarkGray),
+            )),
+        ];
     };
 
     let pal = palette(app);
@@ -3526,13 +3552,41 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         ]));
     }
 
-    // 3b) GitHub yıldız — verified release.repo / repository_url only
-    if let Some(repo) = crate::store::stars::verified_repo_for_store_entry(entry) {
+    // 3b) Popülerlik: canlı GitHub yıldızı (yoksa katalogdaki haftalık sayı)
+    // ve Homebrew'un herkese açık yıllık kurulum sayısı.
+    let verified_repo = crate::store::stars::verified_repo_for_store_entry(entry);
+    let live_stars =
+        verified_repo
+            .as_ref()
+            .and_then(|repo| match app.github_stars_cache.get(&repo.key()) {
+                Some(crate::store::stars::StarsCacheEntry::Ready(n)) => Some(*n),
+                _ => None,
+            });
+    if let Some(line) = store_popularity_line(live_stars.or(entry.stars), entry.installs) {
+        // Kırpılmaz: dar panelde ikinci satıra sarar.
+        lines.push(Line::from(vec![Span::styled(
+            line,
+            Style::default().fg(Color::Yellow),
+        )]));
+    } else if let Some(repo) = verified_repo {
         let line = crate::store::stars::stars_display_line(&app.github_stars_cache, &repo.key());
         lines.push(Line::from(vec![Span::styled(
             truncate(&line, inner_w.max(1)),
             Style::default().fg(Color::Yellow),
         )]));
+    }
+
+    // 3c) Benzer araçlar: aynı kategoride en popüler üç araç.
+    let similar = app.store.similar_to(&entry.id, 3);
+    if !similar.is_empty() {
+        let names: Vec<&str> = similar.iter().map(|e| e.name.as_str()).collect();
+        lines.push(Line::from(vec![
+            Span::styled("Benzer: ", Style::default().fg(pal.muted)),
+            Span::styled(
+                truncate(&names.join(" · "), inner_w.saturating_sub(8).max(1)),
+                Style::default().fg(Color::White),
+            ),
+        ]));
     }
 
     // 6) Ayrıntılar: teknik satırlar `i` ile açılır.
@@ -3918,6 +3972,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
             ("F", lang.t(Msg::HelpFavorite)),
             ("N", lang.t(Msg::HelpNewTool)),
             ("R", lang.t(Msg::HelpRecents)),
+            ("V", lang.t(Msg::HelpUpdates)),
             ("P", lang.t(Msg::HelpProject)),
             ("M", lang.t(Msg::Store)),
             ("?", lang.t(Msg::HelpHelp)),
@@ -3935,6 +3990,8 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                 ("w", "kaynak"),
                 ("x", "sil"),
                 ("u", "denetle"),
+                ("t", "hazır takımlar"),
+                ("y", "popülere göre sırala"),
                 ("i", "ayrıntılar"),
                 ("Tab", "panel"),
                 ("Esc", "geri"),
@@ -4043,6 +4100,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
             ("N", lang.t(Msg::HelpNewTool)),
             ("D", lang.t(Msg::HelpDeleteTool)),
             ("R", lang.t(Msg::HelpRecents)),
+            ("V", lang.t(Msg::HelpUpdates)),
             ("P", lang.t(Msg::HelpProjects)),
             ("S", lang.t(Msg::HelpSettings)),
         ]),
@@ -4117,6 +4175,11 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
     if app.store_tab {
         lines.push(hl(&[(lang.t(Msg::Store), lang.t(Msg::HelpStoreNav))]));
         lines.push(hl(&[("U", lang.t(Msg::HelpStoreUpdate))]));
+        lines.push(hl(&[
+            ("T", "hazır araç takımları (Web, DevOps…)"),
+            ("Y", "en popüler üstte"),
+        ]));
+        lines.push(hl(&[("Katkı", STORE_SUBMIT_HINT)]));
     }
     let (config_line, state_line, workdir_line) = help_info_lines(app, pal);
     lines.push(config_line);
@@ -4131,7 +4194,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
 /// kısmın en az kritik tuşlar olmasını sağlar.
 fn help_full_lines_narrow(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
     let lang = app.ui_lang();
-    let entries: [(&'static str, &'static str); 17] = [
+    let entries: [(&'static str, &'static str); 18] = [
         ("↑↓", lang.t(Msg::HelpNavigate)),
         ("←→", lang.t(Msg::HelpPanel)),
         ("/", lang.t(Msg::HelpSearch)),
@@ -4141,6 +4204,7 @@ fn help_full_lines_narrow(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
         ("P", lang.t(Msg::HelpProject)),
         ("S", lang.t(Msg::HelpSettings)),
         ("R", lang.t(Msg::HelpRecents)),
+        ("V", lang.t(Msg::HelpUpdates)),
         ("N", lang.t(Msg::HelpNewTool)),
         ("D", lang.t(Msg::HelpDeleteTool)),
         ("M", lang.t(Msg::Store)),

@@ -6,8 +6,8 @@
 //!
 //! 1. Host’ta hangi PM’lerin PATH’te olduğunu tespit eder.
 //! 2. OS tercihine göre uygun komutu seçer:
-//!    - Arch: **pacman > apt > dnf > pipx > uv > npm > cargo > brew**
-//!    - diğer Linux: **apt > dnf > pacman > pipx > uv > npm > cargo > brew**
+//!    - Arch: **pacman > apt > dnf > nix > pipx > uv > npm > cargo > brew**
+//!    - diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > cargo > brew**
 //! 3. Kurulu PM uygulamaları için `install` → `upgrade` argv üretir ve
 //!    apt/dnf/pacman/brew/npm için “outdated” çıktısından güncelleme adaylarını
 //!    bulur.
@@ -39,6 +39,7 @@ pub struct HostTools {
     pub uv: bool,
     pub npm: bool,
     pub cargo: bool,
+    pub nix: bool,
 }
 
 impl HostTools {
@@ -53,6 +54,7 @@ impl HostTools {
             uv: which::which("uv").is_ok(),
             npm: which::which("npm").is_ok(),
             cargo: which::which("cargo").is_ok(),
+            nix: which::which("nix").is_ok(),
         }
     }
 
@@ -67,7 +69,14 @@ impl HostTools {
             uv: false,
             npm,
             cargo,
+            nix: false,
         }
+    }
+
+    /// nix bayrağını ayarlar (builder).
+    pub fn with_nix(mut self, nix: bool) -> Self {
+        self.nix = nix;
+        self
     }
 
     /// dnf bayrağını ayarlar (builder).
@@ -99,6 +108,7 @@ impl HostTools {
             InstallMethod::Uv => self.uv,
             InstallMethod::Npm => self.npm,
             InstallMethod::Cargo => self.cargo,
+            InstallMethod::Nix => self.nix,
             InstallMethod::Manual | InstallMethod::DownloadArchive => false,
         }
     }
@@ -235,8 +245,8 @@ fn unquote_os_release(value: &str) -> String {
 
 /// OS’e göre tercih sırası (soldan sağa yüksek öncelik).
 ///
-/// Arch: **pacman > apt > dnf > pipx > uv > npm > cargo > brew**.
-/// Diğer Linux: **apt > dnf > pacman > pipx > uv > npm > cargo > brew**.
+/// Arch: **pacman > apt > dnf > nix > pipx > uv > npm > cargo > brew**.
+/// Diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > cargo > brew**.
 /// macOS’ta brew öne alınır; uv pipx’ten sonra gelir.
 pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
     match os {
@@ -244,6 +254,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Pacman,
             InstallMethod::Apt,
             InstallMethod::Dnf,
+            InstallMethod::Nix,
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
@@ -254,6 +265,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Apt,
             InstallMethod::Dnf,
             InstallMethod::Pacman,
+            InstallMethod::Nix,
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
@@ -262,6 +274,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
         ],
         HostOs::MacOs => &[
             InstallMethod::Brew,
+            InstallMethod::Nix,
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
@@ -280,7 +293,9 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
 pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
     let mut out = Vec::new();
     for raw in notes.lines() {
-        let line = raw.split('#').next().unwrap_or("").trim();
+        // `#` yorum başlatır, ama yalnızca satır başında ya da boşluktan
+        // sonra: `nixpkgs#ripgrep` gibi argümanlar bölünmez.
+        let line = strip_note_comment(raw).trim();
         if line.is_empty() {
             continue;
         }
@@ -297,6 +312,7 @@ pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
             "uv" => InstallMethod::Uv,
             "npm" => InstallMethod::Npm,
             "cargo" => InstallMethod::Cargo,
+            "nix" => InstallMethod::Nix,
             _ => continue,
         };
         let cmd = rest.trim();
@@ -315,6 +331,9 @@ pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
         }
         if method == InstallMethod::Pacman {
             ensure_pacman_noconfirm(&mut argv);
+        }
+        if method == InstallMethod::Nix {
+            ensure_nix_features(&mut argv);
         }
         if validate_install_command(method, &argv).is_ok() {
             out.push(InstallPlan { method, argv });
@@ -381,6 +400,11 @@ pub fn upgrade_argv(method: InstallMethod, install_argv: &[String]) -> Option<Ve
             // pipx install [flags…] PKG → pipx upgrade PKG
             let pkg = package_token(install_argv, "install")?;
             Some(vec!["pipx".into(), "upgrade".into(), pkg])
+        }
+        InstallMethod::Nix => {
+            // nix profile install nixpkgs#ATTR → nix profile upgrade ATTR
+            let attr = nix_attr(install_argv)?;
+            Some(nix_profile_argv("upgrade", attr))
         }
         InstallMethod::Uv => {
             // uv tool install [flags…] PKG → uv tool upgrade PKG
@@ -461,6 +485,10 @@ pub fn uninstall_argv(method: InstallMethod, install_argv: &[String]) -> Option<
             let pkg = uv_package_name(install_argv)?;
             Some(vec!["uv".into(), "tool".into(), "uninstall".into(), pkg])
         }
+        InstallMethod::Nix => {
+            let attr = nix_attr(install_argv)?;
+            Some(nix_profile_argv("remove", attr))
+        }
         InstallMethod::Npm => {
             let pkg = package_token(install_argv, "install")
                 .or_else(|| package_token(install_argv, "i"))?;
@@ -523,6 +551,9 @@ pub fn validate_uninstall_command(method: InstallMethod, argv: &[String]) -> Res
                 && argv.get(2).map(String::as_str) == Some("uninstall") =>
         {
             Ok(())
+        }
+        InstallMethod::Nix if program == "nix" => {
+            crate::store::validate_nix_argv(argv, &["remove"])
         }
         InstallMethod::Npm
             if program == "npm" && argv.get(1).map(String::as_str) == Some("uninstall") =>
@@ -617,6 +648,7 @@ pub struct OutdatedPackages {
     pub optimistic_pipx: bool,
     pub optimistic_uv: bool,
     pub optimistic_cargo: bool,
+    pub optimistic_nix: bool,
 }
 
 impl OutdatedPackages {
@@ -626,6 +658,7 @@ impl OutdatedPackages {
             optimistic_pipx: host.pipx,
             optimistic_uv: host.uv,
             optimistic_cargo: host.cargo,
+            optimistic_nix: host.nix,
             ..Self::default()
         };
         if host.apt {
@@ -709,6 +742,7 @@ pub fn collect_pm_updates(
             InstallMethod::Pipx => outdated.optimistic_pipx,
             InstallMethod::Uv => outdated.optimistic_uv,
             InstallMethod::Cargo => outdated.optimistic_cargo,
+            InstallMethod::Nix => outdated.optimistic_nix,
             InstallMethod::Manual | InstallMethod::DownloadArchive => false,
         };
         if !wanted {
@@ -745,6 +779,9 @@ pub fn validate_upgrade_command(method: InstallMethod, argv: &[String]) -> Resul
             Ok(())
         }
         InstallMethod::Uv => validate_install_command(method, argv),
+        InstallMethod::Nix if program == "nix" => {
+            crate::store::validate_nix_argv(argv, &["upgrade"])
+        }
         InstallMethod::Npm
             if program == "npm" && argv.get(1).map(String::as_str) == Some("update") =>
         {
@@ -805,6 +842,7 @@ pub fn package_name_for_method(method: InstallMethod, argv: &[String]) -> Option
         InstallMethod::Uv => uv_package_name(argv),
         InstallMethod::Npm => package_token(argv, "install").or_else(|| package_token(argv, "i")),
         InstallMethod::Cargo => cargo_package_name(argv),
+        InstallMethod::Nix => nix_attr(argv).map(str::to_string),
         InstallMethod::Manual | InstallMethod::DownloadArchive => None,
     }
 }
@@ -847,6 +885,47 @@ fn sys_package_name(argv: &[String]) -> Option<String> {
                 )
         })
         .cloned()
+}
+
+fn strip_note_comment(raw: &str) -> &str {
+    let bytes = raw.as_bytes();
+    for (i, b) in bytes.iter().enumerate() {
+        if *b == b'#' && (i == 0 || bytes[i - 1].is_ascii_whitespace()) {
+            return &raw[..i];
+        }
+    }
+    raw
+}
+
+/// `nixpkgs#ATTR` argümanından ATTR'yi döner.
+pub fn nix_attr(argv: &[String]) -> Option<&str> {
+    argv.iter()
+        .find_map(|a| a.strip_prefix("nixpkgs#"))
+        .filter(|attr| {
+            !attr.is_empty()
+                && attr
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "._-+".contains(c))
+        })
+}
+
+/// `nix --extra-experimental-features … profile VERB ATTR`.
+fn nix_profile_argv(verb: &str, attr: &str) -> Vec<String> {
+    let mut argv = vec!["nix".to_string()];
+    argv.extend(crate::store::NIX_FEATURE_ARGS.iter().map(|s| s.to_string()));
+    argv.extend(["profile".to_string(), verb.to_string(), attr.to_string()]);
+    argv
+}
+
+/// Notlardaki `nix profile …` satırına deneysel özellik bayrağını ekler.
+fn ensure_nix_features(argv: &mut Vec<String>) {
+    if argv.first().map(String::as_str) == Some("nix")
+        && argv.get(1).map(String::as_str) != Some(crate::store::NIX_FEATURE_ARGS[0])
+    {
+        for (i, a) in crate::store::NIX_FEATURE_ARGS.iter().enumerate() {
+            argv.insert(1 + i, a.to_string());
+        }
+    }
 }
 
 fn uv_package_name(argv: &[String]) -> Option<String> {
@@ -1085,6 +1164,8 @@ mod tests {
             release: None,
             repository_url: None,
             signature: None,
+            stars: None,
+            installs: None,
         }
     }
 
@@ -1211,6 +1292,49 @@ go: go install example@latest
         let plan = resolve_install_plan(&entry, &host, HostOs::Linux).unwrap();
         assert_eq!(plan.method, InstallMethod::Uv);
         assert_eq!(plan.argv, vec!["uv", "tool", "install", "llm"]);
+    }
+
+    #[test]
+    fn nixos_host_uses_nix_line_with_upgrade_and_remove() {
+        let entry = pm_entry(
+            "ripgrep",
+            InstallMethod::Pacman,
+            &["sudo", "pacman", "-S", "--noconfirm", "ripgrep"],
+            "pacman: sudo pacman -S ripgrep\nnix: nix profile install nixpkgs#ripgrep\n",
+        );
+        let host = HostTools::from_flags(false, false, false, false, false).with_nix(true);
+        let plan = resolve_install_plan(&entry, &host, HostOs::Linux).unwrap();
+        assert_eq!(plan.method, InstallMethod::Nix);
+        assert_eq!(
+            plan.argv,
+            vec![
+                "nix",
+                "--extra-experimental-features",
+                "nix-command flakes",
+                "profile",
+                "install",
+                "nixpkgs#ripgrep"
+            ]
+        );
+        let up = upgrade_argv(InstallMethod::Nix, &plan.argv).unwrap();
+        assert_eq!(up[3..], ["profile", "upgrade", "ripgrep"]);
+        assert!(validate_upgrade_command(InstallMethod::Nix, &up).is_ok());
+        let rm = uninstall_argv(InstallMethod::Nix, &plan.argv).unwrap();
+        assert_eq!(rm[3..], ["profile", "remove", "ripgrep"]);
+        assert!(validate_uninstall_command(InstallMethod::Nix, &rm).is_ok());
+
+        // pacman varsa Arch'ta pacman önce gelir.
+        let arch = HostTools::from_flags(false, false, false, false, false)
+            .with_nix(true)
+            .with_pacman(true);
+        let plan = resolve_install_plan(&entry, &arch, HostOs::Arch).unwrap();
+        assert_eq!(plan.method, InstallMethod::Pacman);
+    }
+
+    #[test]
+    fn nix_line_outside_nixpkgs_is_ignored() {
+        let opts = parse_notes_options("nix: nix profile install github:evil/flake\n");
+        assert!(opts.is_empty());
     }
 
     #[test]

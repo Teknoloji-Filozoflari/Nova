@@ -65,6 +65,8 @@ pub fn draw(f: &mut Frame, app: &App) {
             draw_checklist_target_add(f, area, app, input, error.as_deref())
         }
         Modal::History => draw_history(f, area, app),
+        Modal::Updates { index } => draw_updates(f, area, app, *index),
+        Modal::StoreProfiles { index } => draw_store_profiles(f, area, app, *index),
         Modal::Settings {
             preferred_terminal,
             default_working_dir,
@@ -1501,53 +1503,274 @@ fn draw_checklist_target_add(
 }
 
 fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
-    let width = 64.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
-    let recents = &app.state.file.recents;
-    let mut lines = Vec::new();
-    if recents.is_empty() {
+    use crate::app::hub::QuickItem;
+    let width = 72
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(40);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let items = app.quick_access_items();
+    let selected = app.quick_access_index.min(items.len().saturating_sub(1));
+    let mut lines: Vec<Line> = Vec::new();
+    if items.is_empty() {
         lines.push(Line::from(Span::styled(
-            app.ui_lang().t(Msg::ModalNoLaunchAttempts),
+            "Henüz favori ya da son kullanılan araç yok.",
             Style::default().fg(Color::DarkGray),
+        )));
+        lines.push(Line::from(Span::styled(
+            "Araçlarım'da f ile aracı, Komutlar'da f ile komutu favorile.",
+            Style::default().fg(Color::DarkGray),
+        )));
+    }
+    let mut last_section = "";
+    for (i, item) in items.iter().enumerate() {
+        let (section, mark, color) = match item {
+            QuickItem::FavoriteTool { .. } => ("★ FAVORİ ARAÇLAR", "★", Color::Yellow),
+            QuickItem::FavoriteCommand { .. } => ("★ FAVORİ KOMUTLAR", "$", Color::Magenta),
+            QuickItem::Recent { .. } => ("SON KULLANILANLAR", "•", Color::Cyan),
+        };
+        if section != last_section {
+            if !last_section.is_empty() {
+                lines.push(Line::from(""));
+            }
+            lines.push(Line::from(Span::styled(
+                section,
+                Style::default().fg(accent).add_modifier(Modifier::BOLD),
+            )));
+            last_section = section;
+        }
+        let hint = match item {
+            QuickItem::FavoriteTool { .. } => "Enter başlat".to_string(),
+            QuickItem::FavoriteCommand { .. } => "Enter komut kartı".to_string(),
+            QuickItem::Recent { at, .. } => {
+                format!(
+                    "{} · Enter başlat",
+                    relative_time(*at, crate::app::now_secs())
+                )
+            }
+        };
+        let head = format!(
+            "{} {} {}",
+            if i == selected { "▶" } else { " " },
+            mark,
+            item.name()
+        );
+        let pad = inner_w.saturating_sub(head.chars().count() + hint.chars().count());
+        if i == selected {
+            lines.push(Line::from(vec![Span::styled(
+                truncate(&format!("{head}{}{hint}", " ".repeat(pad)), inner_w),
+                Style::default()
+                    .fg(Color::Black)
+                    .bg(accent)
+                    .add_modifier(Modifier::BOLD),
+            )]));
+        } else {
+            lines.push(Line::from(vec![
+                Span::styled(head, Style::default().fg(color)),
+                Span::styled(
+                    format!("{}{hint}", " ".repeat(pad)),
+                    Style::default().fg(Color::DarkGray),
+                ),
+            ]));
+        }
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        truncate("↑↓ seç   Enter aç   X geçmişi temizle   Esc kapat", inner_w),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
+    let inner = frame(f, area, "Favoriler ve geçmiş");
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
+/// Güncelleme merkezi: bekleyen güncellemeler, Enter → onay (komut görünür).
+fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let width = 84
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(44);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let profiles = app.store.profiles();
+    let selected = index.min(profiles.len().saturating_sub(1));
+    let mut lines: Vec<Line> = vec![
+        Line::from(Span::styled(
+            "Bir takım seç: eksik araçları tek onayla sırayla kurar.",
+            Style::default().fg(Color::DarkGray),
+        )),
+        Line::from(""),
+    ];
+    for (i, profile) in profiles.iter().enumerate() {
+        let (installed, to_install, manual) = app.store_profile_plan(profile);
+        let total = installed.len() + to_install.len() + manual.len();
+        let status = if to_install.is_empty() && manual.is_empty() {
+            "✓ hepsi kurulu".to_string()
+        } else {
+            format!("{}/{total} kurulu", installed.len())
+        };
+        let head = format!("{} {}", if i == selected { "▶" } else { " " }, profile.name);
+        let pad = inner_w.saturating_sub(head.chars().count() + status.chars().count());
+        if i == selected {
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("{head}{}{status}", " ".repeat(pad)), inner_w),
+                Style::default()
+                    .fg(Color::Black)
+                    .bg(accent)
+                    .add_modifier(Modifier::BOLD),
+            )));
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("    {}", profile.description), inner_w),
+                Style::default().fg(Color::White),
+            )));
+            let names: Vec<String> = profile
+                .apps
+                .iter()
+                .filter_map(|id| app.store.get_by_id(id))
+                .map(|e| {
+                    if installed.iter().any(|x| x.id == e.id) {
+                        format!("✓{}", e.name)
+                    } else {
+                        e.name.clone()
+                    }
+                })
+                .collect();
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("    {}", names.join(" · ")), inner_w),
+                Style::default().fg(Color::DarkGray),
+            )));
+        } else {
+            lines.push(Line::from(vec![
+                Span::styled(head, Style::default().fg(Color::White)),
+                Span::styled(
+                    format!("{}{status}", " ".repeat(pad)),
+                    Style::default().fg(if status.starts_with('✓') {
+                        Color::Green
+                    } else {
+                        Color::DarkGray
+                    }),
+                ),
+            ]));
+        }
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        truncate(
+            "↑↓ seç   Enter eksikleri kur (onay ister)   Esc kapat",
+            inner_w,
+        ),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
+    let inner = frame(f, area, "Hazır araç takımları");
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
+fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let width = 84
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(44);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let items = app.update_center_items();
+    let selected = index.min(items.len().saturating_sub(1));
+    let mut lines: Vec<Line> = Vec::new();
+    if app.update_check_running() {
+        lines.push(Line::from(Span::styled(
+            "⟳ Sürümler ve paket yöneticisi güncellemeleri denetleniyor…",
+            Style::default().fg(Color::Yellow),
+        )));
+        lines.push(Line::from(""));
+    }
+    if items.is_empty() {
+        let msg = if app.update_check_running() {
+            "Sonuç gelince liste burada görünür."
+        } else if app.update_check_never_ran() {
+            "Henüz denetlenmedi. U ile denetle."
+        } else {
+            "✓ Kurulu uygulamaların hepsi güncel."
+        };
+        lines.push(Line::from(Span::styled(
+            msg,
+            Style::default().fg(if msg.starts_with('✓') {
+                Color::Green
+            } else {
+                Color::DarkGray
+            }),
         )));
     } else {
         lines.push(Line::from(Span::styled(
-            "İstek sonucu gösterilir; aracın sağlıklı çalıştığı doğrulanmaz.",
-            Style::default().fg(Color::DarkGray),
+            format!("{} güncelleme bekliyor", items.len()),
+            Style::default()
+                .fg(Color::White)
+                .add_modifier(Modifier::BOLD),
         )));
+        lines.push(Line::from(""));
+        for (i, item) in items.iter().enumerate() {
+            let change = if item.via_pm {
+                format!("{} ile", item.to)
+            } else if item.from.is_empty() {
+                format!("→ {}", item.to)
+            } else {
+                format!("{} → {}", item.from, item.to)
+            };
+            let head = format!("{} ↑ {}", if i == selected { "▶" } else { " " }, item.name);
+            let pad = inner_w.saturating_sub(head.chars().count() + change.chars().count());
+            if i == selected {
+                lines.push(Line::from(Span::styled(
+                    truncate(&format!("{head}{}{change}", " ".repeat(pad)), inner_w),
+                    Style::default()
+                        .fg(Color::Black)
+                        .bg(accent)
+                        .add_modifier(Modifier::BOLD),
+                )));
+                lines.push(Line::from(Span::styled(
+                    truncate(&format!("    {}", item.command), inner_w),
+                    Style::default().fg(Color::DarkGray),
+                )));
+            } else {
+                lines.push(Line::from(vec![
+                    Span::styled(head, Style::default().fg(Color::White)),
+                    Span::styled(
+                        format!("{}{change}", " ".repeat(pad)),
+                        Style::default().fg(Color::Green),
+                    ),
+                ]));
+            }
+        }
     }
-    // Kutu içine sığacak kadar kayıt göster (başlık + ipucu + boş satır).
-    let capacity = screen.height.saturating_sub(8) as usize;
-    for entry in recents.iter().take(capacity.max(1)) {
-        lines.push(Line::from(vec![
-            Span::styled("• ", Style::default().fg(modal_accent())),
-            Span::styled(entry.name.clone(), Style::default().fg(Color::White)),
-            Span::styled(
-                format!(
-                    "  · {}  · {}",
-                    match entry.status {
-                        crate::config::state::AttemptStatus::RequestSent => "istek gönderildi",
-                        crate::config::state::AttemptStatus::Rejected => "reddedildi",
-                    },
-                    relative_time(entry.at, crate::app::now_secs())
-                ),
-                Style::default().fg(Color::DarkGray),
-            ),
-        ]));
-    }
-    if recents.len() > capacity.max(1) {
+    if !app.store_check_errors.is_empty() {
+        lines.push(Line::from(""));
         lines.push(Line::from(Span::styled(
-            format!("… {} kayıt daha", recents.len() - capacity.max(1)),
+            format!(
+                "{} uygulama denetlenemedi (ağ / hız sınırı).",
+                app.store_check_errors.len()
+            ),
             Style::default().fg(Color::DarkGray),
         )));
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "X: geçmişi temizle (onay ister)   Esc: kapat",
-        Style::default().fg(Color::DarkGray),
+        truncate(
+            "↑↓ seç   Enter güncelle (onay ister)   U yeniden denetle   Esc kapat",
+            inner_w,
+        ),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, "Son kullanılanlar");
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
+    let inner = frame(f, area, "Güncellemeler");
+    f.render_widget(Paragraph::new(lines), inner);
 }
 
 #[allow(clippy::too_many_arguments)]

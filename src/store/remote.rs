@@ -112,7 +112,7 @@ pub fn parse_catalog_toml(bytes: &[u8]) -> Result<Store, String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("katalog UTF-8 değil: {e}"))?;
     let file: StoreFile =
         toml::from_str(text).map_err(|e| format!("katalog TOML geçersiz: {e}"))?;
-    Store::from_entries(file.apps)
+    Store::from_entries(file.apps).map(|s| s.with_profiles(file.profiles))
 }
 
 /// Katalog / imza metinleri için daha kısa zaman sınırı.

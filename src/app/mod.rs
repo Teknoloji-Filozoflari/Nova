@@ -28,6 +28,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 pub mod form;
+pub mod hub;
 mod learn;
 pub mod modal;
 pub mod state;
@@ -163,6 +164,12 @@ pub struct App {
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
     pub store_details_expanded: bool,
+    /// Mağaza listesi popülerliğe (yıldız, sonra kurulum) göre mi sıralı? (`y`)
+    pub store_sort_popular: bool,
+    /// Araç takımı kurulumunda sırada bekleyen mağaza kimlikleri.
+    pub store_install_queue: std::collections::VecDeque<String>,
+    /// Takım kurulumunda kurulamayan araçların adları (özet için).
+    pub store_queue_failed: Vec<String>,
     /// Komut kartında tüm bölümler (`e`) açık mı? Kapalıyken kart kısadır.
     pub commands_card_expanded: bool,
     /// Bu bilgisayarın dağıtımı (`arch`, `ubuntu`, `nixos`, `macos`…); bilinmiyorsa `None`.
@@ -317,6 +324,10 @@ pub struct App {
     pub store_pm_updates: BTreeMap<String, PmUpdatePlan>,
     /// Denetlenemeyen uygulamalar ve hataları.
     pub store_check_errors: BTreeMap<String, String>,
+    /// En az bir güncelleme denetimi tamamlandı mı (güncelleme merkezi).
+    pub update_check_ran: bool,
+    /// Favoriler ve geçmiş panelinde seçili satır.
+    pub quick_access_index: usize,
     /// Canlı sürüm çözümleyicisi (testlerde sahte olanı verilebilir).
     pub store_release_provider: Arc<dyn ReleaseProvider + Send + Sync>,
     /// Canlı sürüm önbelleğinin dosya yolu.
@@ -438,6 +449,9 @@ impl App {
             running: true,
             esc_quit_armed: false,
             store_details_expanded: false,
+            store_sort_popular: false,
+            store_install_queue: Default::default(),
+            store_queue_failed: Vec::new(),
             commands_card_expanded: false,
             host_distro: commands::install_line::detect_host_distro(),
             command_on_path_cache: Default::default(),
@@ -506,6 +520,8 @@ impl App {
             store_updates: BTreeMap::new(),
             store_pm_updates: BTreeMap::new(),
             store_check_errors: BTreeMap::new(),
+            update_check_ran: false,
+            quick_access_index: 0,
             store_release_provider: Arc::new(crate::store::github::GitHubReleaseProvider::new()),
             store_cache_path: None,
             store_outdated_override: None,
@@ -547,6 +563,7 @@ impl App {
 
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
             self.poll_install();
+            self.advance_store_install_queue();
             self.poll_store_check();
             self.poll_github_stars();
             self.ensure_github_stars_for_visible_detail();
@@ -1085,6 +1102,12 @@ impl App {
             KeyCode::Char('x') | KeyCode::Char('X') if self.store_tab => {
                 self.request_store_uninstall();
             }
+            KeyCode::Char('y') | KeyCode::Char('Y') if self.store_tab => {
+                self.toggle_store_popular_sort();
+            }
+            KeyCode::Char('t') | KeyCode::Char('T') if self.store_tab => {
+                self.open_store_profiles();
+            }
             KeyCode::Char('w') | KeyCode::Char('W') if self.store_tab => {
                 self.store_detail_link_index = 0;
                 self.open_selected_store_detail_link();
@@ -1272,7 +1295,10 @@ impl App {
                 }
             },
             KeyCode::Char('r') | KeyCode::Char('R') => {
-                self.modal = modal::Modal::History;
+                self.open_quick_access();
+            }
+            KeyCode::Char('v') | KeyCode::Char('V') => {
+                self.open_update_center();
             }
             KeyCode::Char('p') | KeyCode::Char('P') => {
                 self.modal = modal::Modal::ProjectPicker {
@@ -4307,7 +4333,7 @@ impl App {
             Some(arch) => e.supports_arch(arch),
             None => true,
         };
-        if searching {
+        let mut apps: Vec<&StoreEntry> = if searching {
             self.store
                 .search(&self.search_query)
                 .into_iter()
@@ -4319,6 +4345,164 @@ impl App {
                 .into_iter()
                 .filter(matches_arch)
                 .collect()
+        };
+        if self.store_sort_popular {
+            // Kararlı sıralama: eşit puanlılar katalog sırasını korur.
+            apps.sort_by_key(|e| std::cmp::Reverse(e.popularity()));
+        }
+        apps
+    }
+
+    /// Mağaza listesini popülerlik ↔ katalog sırası arasında değiştirir.
+    pub fn toggle_store_popular_sort(&mut self) {
+        self.store_sort_popular = !self.store_sort_popular;
+        self.store_app_index = 0;
+        self.status_message = if self.store_sort_popular {
+            "Sıralama: en popüler üstte (GitHub yıldızı, sonra Homebrew kurulumu). y ile geri al."
+                .into()
+        } else {
+            "Sıralama: katalog sırası.".into()
+        };
+    }
+
+    /// Hazır araç takımları penceresini açar.
+    pub fn open_store_profiles(&mut self) {
+        if self.store.profiles().is_empty() {
+            self.status_message = "Mağaza kataloğunda hazır takım yok.".into();
+            return;
+        }
+        self.modal = modal::Modal::StoreProfiles { index: 0 };
+    }
+
+    /// Takımdaki araçları üç gruba ayırır: kurulu, Nova'nın kurabileceği,
+    /// elle kurulması gereken (manuel ya da bu mimaride desteklenmeyen).
+    pub fn store_profile_plan(
+        &self,
+        profile: &crate::store::StoreProfile,
+    ) -> (Vec<&StoreEntry>, Vec<&StoreEntry>, Vec<&StoreEntry>) {
+        let host_arch = crate::store::CpuArch::host();
+        let mut installed = Vec::new();
+        let mut to_install = Vec::new();
+        let mut manual = Vec::new();
+        for id in &profile.apps {
+            let Some(entry) = self.store.get_by_id(id) else {
+                continue;
+            };
+            if self.store_status(&entry.id) == crate::detection::InstalledStatus::Installed {
+                installed.push(entry);
+            } else if entry.install_method.is_installable()
+                && host_arch.is_none_or(|arch| entry.supports_arch(arch))
+            {
+                to_install.push(entry);
+            } else {
+                manual.push(entry);
+            }
+        }
+        (installed, to_install, manual)
+    }
+
+    /// Seçilen takım için kurulum onayını açar.
+    pub fn confirm_store_profile(&mut self, index: usize) {
+        let Some(profile) = self.store.profiles().get(index).cloned() else {
+            return;
+        };
+        let (installed, to_install, manual) = self.store_profile_plan(&profile);
+        let names = |list: &[&StoreEntry]| {
+            list.iter()
+                .map(|e| e.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let installed_count = installed.len();
+        let to_install_ids: Vec<String> = to_install.iter().map(|e| e.id.clone()).collect();
+        let to_install_names = names(&to_install);
+        let manual_names = names(&manual);
+        let (installed, to_install, manual) = (installed_count, to_install_ids, manual_names);
+        if to_install.is_empty() {
+            self.modal = modal::Modal::None;
+            self.status_message = if manual.is_empty() {
+                format!(
+                    "'{}' takımındaki araçların hepsi zaten kurulu.",
+                    profile.name
+                )
+            } else {
+                format!(
+                    "'{}': Nova'nın kurabileceği eksik araç yok. Elle kurulacaklar: {manual}",
+                    profile.name
+                )
+            };
+            return;
+        }
+        let mut question = format!(
+            "'{}' takımından {} araç sırayla kurulsun mu? {to_install_names}.",
+            profile.name,
+            to_install.len()
+        );
+        if installed > 0 {
+            question.push_str(&format!(" Zaten kurulu: {installed}."));
+        }
+        if !manual.is_empty() {
+            question.push_str(&format!(" Elle kurulacak (Nova atlar): {manual}."));
+        }
+        question.push_str(" Enter onaylar, Esc vazgeçer.");
+        let apps = to_install;
+        self.modal = modal::Modal::Confirm {
+            question,
+            action: modal::ConfirmAction::InstallStoreProfile {
+                name: profile.name.clone(),
+                apps,
+            },
+        };
+    }
+
+    /// Takım kuyruğundaki bir sonraki aracı, önceki iş bitince başlatır.
+    pub fn advance_store_install_queue(&mut self) {
+        if self.store_install_queue.is_empty()
+            || self.install_job.is_some()
+            || self.pending_tty_pm.is_some()
+        {
+            return;
+        }
+        match &self.modal {
+            modal::Modal::None => {}
+            modal::Modal::JobProgress {
+                done: Some(result),
+                title,
+                ..
+            } => {
+                if result.is_err() {
+                    self.store_queue_failed.push(title.clone());
+                }
+            }
+            // Kullanıcı başka bir pencere açtıysa onu bölme.
+            _ => return,
+        }
+        let Some(id) = self.store_install_queue.pop_front() else {
+            return;
+        };
+        let left = self.store_install_queue.len();
+        self.start_store_install(&id);
+        if self.install_job.is_none() && self.pending_tty_pm.is_none() {
+            // Başlayamadı (ör. desteklenmeyen mimari): adı kaydet, sıradakine geç.
+            let name = self
+                .store
+                .get_by_id(&id)
+                .map(|e| e.name.clone())
+                .unwrap_or(id);
+            self.store_queue_failed.push(name);
+            if matches!(self.modal, modal::Modal::StoreManualMenu { .. }) {
+                self.modal = modal::Modal::None;
+            }
+        } else if left > 0 {
+            self.status_message = format!("{} — sırada {left} araç daha var.", self.status_message);
+        }
+        if self.store_install_queue.is_empty() && !self.store_queue_failed.is_empty() {
+            let failed = std::mem::take(&mut self.store_queue_failed);
+            self.status_message = format!(
+                "{} · Takımda kurulamayanlar: {}",
+                self.status_message,
+                failed.join(", ")
+            );
         }
     }
 
@@ -4926,7 +5110,7 @@ impl App {
         };
         let Some(argv) = self.store_try_argv() else {
             self.status_message = format!(
-                "'{}' kurmadan denenemiyor (yalnızca npm ve pipx/uv araçlarında, npx/uvx/pipx kuruluysa).",
+                "'{}' kurmadan denenemiyor (npm, pipx/uv veya nix ile gelen araçlarda; npx, uvx, pipx ya da nix kurulu olmalı).",
                 entry.name
             );
             return;
@@ -5165,6 +5349,7 @@ impl App {
                         | InstallMethod::Cargo
                         | InstallMethod::Brew
                         | InstallMethod::Uv
+                        | InstallMethod::Nix
                         | InstallMethod::DownloadArchive
                 ) && self.store_status.get(&e.id).copied().unwrap_or_default()
                     == crate::detection::InstalledStatus::Installed
@@ -5457,6 +5642,7 @@ impl App {
                 self.store_updates = updates;
                 self.store_pm_updates = outcome.pm_updates;
                 self.store_check_errors = errors;
+                self.update_check_ran = true;
                 let mut status = match (newer, pm_count) {
                     (0, 0) if self.store_check_errors.is_empty() => {
                         "Mağaza uygulamalarının tümü güncel.".into()
@@ -5859,6 +6045,17 @@ impl App {
             },
             modal::Modal::History => match code {
                 KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.quick_access_index = self.quick_access_index.saturating_sub(1);
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    let max = self.quick_access_items().len().saturating_sub(1);
+                    self.quick_access_index = (self.quick_access_index + 1).min(max);
+                }
+                KeyCode::Enter => {
+                    self.activate_quick_access();
+                    return Ok(Some(std::mem::replace(&mut self.modal, modal::Modal::None)));
+                }
                 KeyCode::Char('x') | KeyCode::Char('X') => take(modal::Modal::Confirm {
                     question: "Tüm başlatma geçmişi silinsin mi?".into(),
                     action: modal::ConfirmAction::ClearRecents,
@@ -6214,6 +6411,39 @@ impl App {
                     let i = *index;
                     self.finish_onboarding(Some(i));
                     return Ok(None);
+                }
+                _ => {}
+            },
+            modal::Modal::StoreProfiles { index } => match code {
+                KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => {
+                    let max = self.store.profiles().len().saturating_sub(1);
+                    *index = (*index + 1).min(max);
+                }
+                KeyCode::Enter => {
+                    let i = *index;
+                    self.confirm_store_profile(i);
+                    return Ok(None);
+                }
+                _ => {}
+            },
+            modal::Modal::Updates { index } => match code {
+                KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => {
+                    let max = self.update_center_items().len().saturating_sub(1);
+                    *index = (*index + 1).min(max);
+                }
+                KeyCode::Char('u') | KeyCode::Char('U') => {
+                    self.check_store_updates();
+                }
+                KeyCode::Enter => {
+                    let i = *index;
+                    if !self.update_center_items().is_empty() {
+                        self.confirm_update_center_item(i);
+                        return Ok(Some(std::mem::replace(&mut self.modal, modal::Modal::None)));
+                    }
                 }
                 _ => {}
             },
@@ -6626,6 +6856,12 @@ impl App {
             modal::ConfirmAction::UpdateStoreApp { id, name, version } => {
                 self.status_message = format!("'{}' {} sürümüne güncelleniyor...", name, version);
                 self.start_store_update(&id);
+            }
+            modal::ConfirmAction::InstallStoreProfile { name, apps } => {
+                self.store_queue_failed.clear();
+                self.store_install_queue = apps.into_iter().collect();
+                self.status_message = format!("'{name}' takımı kuruluyor...");
+                self.advance_store_install_queue();
             }
             modal::ConfirmAction::TryStoreApp { id, name, argv } => {
                 self.launch_store_try(&id, &name, argv);
@@ -8487,6 +8723,187 @@ mod tests {
             app.status_message
         );
         let _ = std::fs::remove_file(&cache_path);
+    }
+
+    #[test]
+    fn store_popular_sort_puts_most_starred_first() {
+        let mut app = sample_app();
+        app.select_store_tab();
+        let category = app.selected_store_category().to_string();
+        let last_id = app
+            .filtered_store_apps()
+            .last()
+            .map(|e| e.id.clone())
+            .expect("kategoride uygulama olmalı");
+        for e in app.store.entries_mut() {
+            e.stars = None;
+            e.installs = None;
+            if e.id == last_id {
+                e.stars = Some(99_000);
+            }
+        }
+        app.handle_key(key(crossterm::event::KeyCode::Char('y')))
+            .unwrap();
+        assert!(app.store_sort_popular);
+        assert_eq!(app.selected_store_category(), category);
+        assert_eq!(app.filtered_store_apps()[0].id, last_id);
+        app.handle_key(key(crossterm::event::KeyCode::Char('y')))
+            .unwrap();
+        assert_ne!(app.filtered_store_apps()[0].id, last_id);
+    }
+
+    #[test]
+    fn store_profile_confirm_skips_installed_apps() {
+        let mut app = sample_app();
+        app.select_store_tab();
+        let profile = app
+            .store
+            .profiles()
+            .iter()
+            .find(|p| p.apps.len() >= 2)
+            .cloned()
+            .expect("gömülü takım olmalı");
+        let index = app
+            .store
+            .profiles()
+            .iter()
+            .position(|p| p.id == profile.id)
+            .unwrap();
+        let done = profile.apps[0].clone();
+        app.store_status
+            .insert(done.clone(), crate::detection::InstalledStatus::Installed);
+
+        app.handle_key(key(crossterm::event::KeyCode::Char('t')))
+            .unwrap();
+        assert!(matches!(
+            app.modal,
+            modal::Modal::StoreProfiles { index: 0 }
+        ));
+        for _ in 0..index {
+            app.handle_key(key(crossterm::event::KeyCode::Down))
+                .unwrap();
+        }
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        match &app.modal {
+            modal::Modal::Confirm {
+                question,
+                action: modal::ConfirmAction::InstallStoreProfile { name, apps },
+            } => {
+                assert_eq!(name, &profile.name);
+                assert!(!apps.contains(&done), "kurulu araç yeniden kurulmamalı");
+                assert!(question.contains("Zaten kurulu:"), "{question}");
+            }
+            other => panic!("takım onayı beklenirdi: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn store_install_queue_waits_for_open_windows() {
+        let mut app = sample_app();
+        app.store_install_queue.push_back("ripgrep".into());
+        app.modal = modal::Modal::StoreProfiles { index: 0 };
+        app.advance_store_install_queue();
+        assert_eq!(app.store_install_queue.len(), 1, "açık pencere bölünmemeli");
+    }
+
+    #[test]
+    fn update_center_lists_pending_updates_and_confirms_with_command() {
+        let mut app = sample_app();
+        quiet_pm_probe(&mut app);
+        app.update_check_ran = true;
+        app.store_status
+            .insert("htop".into(), crate::detection::InstalledStatus::Installed);
+        app.store_pm_updates.insert(
+            "htop".into(),
+            host::PmUpdatePlan {
+                method: crate::store::InstallMethod::Apt,
+                argv: vec![
+                    "sudo".into(),
+                    "apt".into(),
+                    "install".into(),
+                    "--only-upgrade".into(),
+                    "-y".into(),
+                    "htop".into(),
+                ],
+                hint: "htop".into(),
+            },
+        );
+        let items = app.update_center_items();
+        assert_eq!(items.len(), 1);
+        assert!(items[0].via_pm && items[0].command.contains("--only-upgrade"));
+
+        app.handle_key(key(crossterm::event::KeyCode::Char('v')))
+            .unwrap();
+        assert!(matches!(app.modal, modal::Modal::Updates { index: 0 }));
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        match &app.modal {
+            modal::Modal::Confirm { question, action } => {
+                assert!(
+                    question.contains("apt install --only-upgrade"),
+                    "{question}"
+                );
+                assert!(matches!(
+                    action,
+                    modal::ConfirmAction::UpdateStoreApp { id, .. } if id == "htop"
+                ));
+            }
+            other => panic!("onay modalı beklenirdi: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn quick_access_lists_favorites_commands_and_recents() {
+        use crate::app::hub::QuickItem;
+        let mut app = sample_app();
+        for e in app.catalog.entries_mut() {
+            e.status = crate::detection::InstalledStatus::Installed;
+        }
+        let ids: Vec<String> = app.catalog.entries().iter().map(|e| e.id.clone()).collect();
+        let (fav, recent) = (ids[0].clone(), ids[1].clone());
+        for e in app.catalog.entries_mut() {
+            e.favorite = e.id == fav;
+        }
+        app.state.file.command_favorites.insert("tar".into());
+        app.state.file.recents.insert(
+            0,
+            crate::config::state::RecentEntry {
+                id: recent.clone(),
+                name: recent.clone(),
+                at: now_secs(),
+                status: crate::config::state::AttemptStatus::RequestSent,
+            },
+        );
+        let items = app.quick_access_items();
+        assert!(matches!(&items[0], QuickItem::FavoriteTool { id, .. } if *id == fav));
+        assert!(items
+            .iter()
+            .any(|i| matches!(i, QuickItem::FavoriteCommand { id, .. } if id == "tar")));
+        assert!(items
+            .iter()
+            .any(|i| matches!(i, QuickItem::Recent { id, .. } if *id == recent)));
+
+        // Komut favorisine Enter → komut kartı.
+        app.handle_key(key(crossterm::event::KeyCode::Char('r')))
+            .unwrap();
+        assert_eq!(app.modal, modal::Modal::History);
+        let cmd_pos = app
+            .quick_access_items()
+            .iter()
+            .position(|i| matches!(i, QuickItem::FavoriteCommand { .. }))
+            .unwrap();
+        for _ in 0..cmd_pos {
+            app.handle_key(key(crossterm::event::KeyCode::Down))
+                .unwrap();
+        }
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+        assert!(app.commands_tab);
+        assert_eq!(
+            app.selected_bank_command().map(|c| c.id.as_str()),
+            Some("tar")
+        );
     }
 
     #[test]

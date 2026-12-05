@@ -43,6 +43,8 @@ else
 fi
 
 python3 - <<'PY' "${SRC}" "${DEST}"
+import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -98,6 +100,8 @@ KEEP = {
     "artifacts",
     "release",
     "signature",
+    "stars",
+    "installs",
 }
 
 # Drop Nova-Store-only fields Nova derives or ignores at embed time.
@@ -160,6 +164,8 @@ def emit_app(app: dict, nova_label: str) -> str:
         "install_command",
         "install_notes",
         "repository_url",
+        "stars",
+        "installs",
     ]
     app = dict(app)
     app["category"] = nova_label
@@ -200,6 +206,10 @@ counts = {stem: 0 for stem, _ in CAT.values()}
 total = 0
 skipped = 0
 
+# metadata/popularity.json: {"<id>": {"stars": N, "installs": N}} (weekly).
+pop_path = src / "metadata" / "popularity.json"
+POPULARITY = json.loads(pop_path.read_text(encoding="utf-8")) if pop_path.exists() else {}
+
 for path in sorted((src / "apps").rglob("*.toml")):
     raw = path.read_bytes()
     data = tomllib.loads(raw.decode("utf-8"))
@@ -213,6 +223,9 @@ for path in sorted((src / "apps").rglob("*.toml")):
     # Normalize repository_url if present but empty
     if cleaned.get("repository_url") == "":
         cleaned.pop("repository_url", None)
+    for key, val in (POPULARITY.get(data.get("id")) or {}).items():
+        if key in ("stars", "installs") and isinstance(val, int) and val > 0:
+            cleaned[key] = val
     by_file[stem].append(emit_app(cleaned, label))
     counts[stem] += 1
     total += 1
@@ -232,6 +245,11 @@ for slug, (stem, label) in CAT.items():
     body = HEADER.format(label=label) + "\n".join(by_file[stem])
     out.write_text(body, encoding="utf-8")
     print(f"wrote {out.relative_to(dest.parent.parent)} ({counts[stem]} apps)")
+
+profiles_src = src / "metadata" / "profiles.toml"
+if profiles_src.exists():
+    shutil.copyfile(profiles_src, dest / "profiles.toml")
+    print("wrote assets/store/profiles.toml")
 
 print(f"OK: {total} apps, skipped={skipped}")
 if total < 1:
