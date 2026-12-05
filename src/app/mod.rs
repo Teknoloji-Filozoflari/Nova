@@ -4894,7 +4894,7 @@ impl App {
         };
         let Some(argv) = self.store_try_argv() else {
             self.status_message = format!(
-                "'{}' kurmadan denenemiyor (yalnızca npm ve pipx/uv araçlarında, npx/uvx/pipx kuruluysa).",
+                "'{}' kurmadan denenemiyor (npm, pipx/uv veya nix ile gelen araçlarda; npx, uvx, pipx ya da nix kurulu olmalı).",
                 entry.name
             );
             return;
@@ -5133,6 +5133,7 @@ impl App {
                         | InstallMethod::Cargo
                         | InstallMethod::Brew
                         | InstallMethod::Uv
+                        | InstallMethod::Nix
                         | InstallMethod::DownloadArchive
                 ) && self.store_status.get(&e.id).copied().unwrap_or_default()
                     == crate::detection::InstalledStatus::Installed
