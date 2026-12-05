@@ -676,7 +676,7 @@ fn ai_tools_seed_open_resume_logout_help_actions() {
         let entry = cat
             .get_by_id(id)
             .unwrap_or_else(|| panic!("eksik AI araç: {id}"));
-        assert!(entry.has_ai_actions(), "{id} AI aksiyonları taşımalı");
+        assert!(entry.has_actions(), "{id} AI aksiyonları taşımalı");
         let ids: Vec<&str> = entry.actions.iter().map(|a| a.id.as_str()).collect();
         assert!(ids.contains(&"open"), "{id}: {ids:?}");
         assert!(ids.contains(&"resume"), "{id}: {ids:?}");
@@ -686,7 +686,7 @@ fn ai_tools_seed_open_resume_logout_help_actions() {
         assert!(open.args.is_empty(), "open birincil açma args'sız olmalı");
     }
     let minimax = cat.get_by_id("minimax-code").expect("minimax");
-    assert!(minimax.has_ai_actions());
+    assert!(minimax.has_actions());
     assert!(minimax.actions.iter().any(|a| a.id == "open"));
     assert!(minimax.actions.iter().any(|a| a.id == "help"));
 }

@@ -600,13 +600,7 @@ impl App {
             );
         let actions_count = if tools_tab {
             self.selected_tool()
-                .map(|e| {
-                    if e.has_ai_actions() {
-                        e.actions.len()
-                    } else {
-                        0
-                    }
-                })
+                .map(|e| if e.has_actions() { e.actions.len() } else { 0 })
                 .unwrap_or(0)
         } else {
             0
@@ -3416,7 +3410,7 @@ impl App {
             self.status_message = "Başlatılacak araç yok.".into();
             return;
         };
-        if entry.has_ai_actions() {
+        if entry.has_actions() {
             self.open_tool_actions_menu(&entry);
             return;
         }
@@ -3425,7 +3419,7 @@ impl App {
 
     /// Kurulu AI aracı için Mağaza tarzı aksiyon modalını açar.
     pub fn open_tool_actions_menu(&mut self, entry: &crate::catalog::CatalogEntry) {
-        if !entry.has_ai_actions() {
+        if !entry.has_actions() {
             self.status_message = "Bu araç için aksiyon yok.".into();
             return;
         }
@@ -3443,7 +3437,7 @@ impl App {
             self.status_message = "Başlatılacak araç yok.".into();
             return;
         };
-        if !entry.has_ai_actions() {
+        if !entry.has_actions() {
             self.focus = PanelFocus::Tool;
             self.status_message = "Bu araç için aksiyon yok.".into();
             return;
@@ -3478,9 +3472,9 @@ impl App {
     }
 
     /// Seçili araç AI aksiyonları taşıyor mu?
-    pub fn selected_tool_has_ai_actions(&self) -> bool {
+    pub fn selected_tool_has_actions(&self) -> bool {
         self.selected_tool()
-            .map(|e| e.has_ai_actions())
+            .map(|e| e.has_actions())
             .unwrap_or(false)
     }
 
@@ -3491,7 +3485,7 @@ impl App {
     fn reset_tool_action_index(&mut self) {
         self.tool_action_index = 0;
         self.tool_detail_link_index = 0;
-        if self.focus == PanelFocus::ToolActions && !self.selected_tool_has_ai_actions() {
+        if self.focus == PanelFocus::ToolActions && !self.selected_tool_has_actions() {
             self.focus = PanelFocus::Tool;
         }
     }

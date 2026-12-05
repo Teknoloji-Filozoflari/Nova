@@ -444,7 +444,7 @@ pub fn tool_list_selected_visual(app: &App) -> Option<usize> {
 /// Dikey aksiyon panelinde `y` satırına denk gelen aksiyon indeksi.
 pub fn action_index_at_y(app: &App, y: u16, panel: Rect) -> Option<usize> {
     let entry = app.selected_tool()?;
-    if !entry.has_ai_actions() || panel.height == 0 {
+    if !entry.has_actions() || panel.height == 0 {
         return None;
     }
     list_index_at_y(
@@ -3491,6 +3491,20 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         }
     }
 
+    // Lisans kaynakla birlikte her zaman görünür (Ayrıntılar'a gizlenmez).
+    if !entry.license.trim().is_empty() {
+        lines.push(Line::from(vec![
+            Span::styled(
+                format!("  {} ", lang.t(Msg::LabelLicense)),
+                Style::default().fg(Color::DarkGray),
+            ),
+            Span::styled(
+                truncate(&entry.license, inner_w.saturating_sub(12).max(1)),
+                Style::default().fg(Color::White),
+            ),
+        ]));
+    }
+
     // 3b) GitHub yıldız — verified release.repo / repository_url only
     if let Some(repo) = crate::store::stars::verified_repo_for_store_entry(entry) {
         let line = crate::store::stars::stars_display_line(&app.github_stars_cache, &repo.key());
@@ -3645,16 +3659,6 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         }
     }
 
-    tech.push(Line::from(vec![
-        Span::styled(
-            format!("{} ", lang.t(Msg::LabelLicense)),
-            Style::default().fg(Color::DarkGray),
-        ),
-        Span::styled(
-            truncate(&entry.license, inner_w.saturating_sub(10).max(1)),
-            Style::default().fg(Color::White),
-        ),
-    ]));
     tech.push(Line::from(vec![
         Span::styled("Program: ", Style::default().fg(Color::DarkGray)),
         Span::styled(
@@ -3865,7 +3869,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         lang.t(Msg::HintFooterToolsNarrow)
     } else if app.focus == PanelFocus::Category {
         lang.t(Msg::HintFooterCategory)
-    } else if app.selected_tool_has_ai_actions() {
+    } else if app.selected_tool_has_actions() {
         lang.t(Msg::HintFooterToolsAi)
     } else {
         lang.t(Msg::HintFooterTools)

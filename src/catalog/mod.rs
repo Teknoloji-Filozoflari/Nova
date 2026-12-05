@@ -112,9 +112,9 @@ pub struct CatalogEntry {
 pub const AI_CATEGORY: &str = "AI ve Kodlama";
 
 impl CatalogEntry {
-    /// Bu giriş AI kategorisinde ve eylem listesi dolu mu?
-    pub fn has_ai_actions(&self) -> bool {
-        self.category == AI_CATEGORY && !self.actions.is_empty()
+    /// Bu girişin ekstra eylem listesi dolu mu? (her kategoride geçerli)
+    pub fn has_actions(&self) -> bool {
+        !self.actions.is_empty()
     }
 
     /// Seçili eylemi bu girişe uygular (başlatma için kopya üretir).

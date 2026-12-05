@@ -11,3 +11,12 @@ category = "Git ve Geliştirici Araçları"
 executable = "lazygit"
 description = "Git işlemleri için klavye odaklı terminal arayüzü."
 examples = ["lazygit   ← Git TUI (durum/commit/branch)", "lazygit --help", "cd proje && lazygit   ← belirli depoda"]
+actions = [
+  { id = "open", label = "Aç", args = [] },
+  { id = "status", label = "Durum paneli", args = ["status"] },
+  { id = "branch", label = "Dallar", args = ["branch"] },
+  { id = "log", label = "Geçmiş (log)", args = ["log"] },
+  { id = "stash", label = "Stash listesi", args = ["stash"] },
+  { id = "help", label = "Yardım", args = ["--help"] },
+]
+
