@@ -189,6 +189,11 @@ pub enum Modal {
         /// Seçili aksiyon satırı.
         index: usize,
     },
+    /// İlk açılış: “Terminale ne kadar alışkınsın?” seviye seçimi.
+    Onboarding {
+        /// Seçili seçenek (0 yeni, 1 biraz, 2 her gün).
+        index: usize,
+    },
     /// Arka plan kurulum / güncelleme ilerlemesi (cargo spam yok; TUI içinde).
     JobProgress {
         /// İş türü.

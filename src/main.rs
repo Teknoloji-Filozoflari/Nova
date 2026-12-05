@@ -119,6 +119,7 @@ fn run() -> Result<(), NovaError> {
     // Uygulamayı çalıştır. Durum dosyası yoksa gömülü favoriler tohumlanır.
     let mut app = App::with_state(catalog, app_state, !loaded.existed);
     app.persist_first_run();
+    app.open_onboarding_if_needed();
     app.set_config_tool_ids(config_tool_ids);
     let messages: Vec<String> = [state_warning, prefs_warning]
         .into_iter()
