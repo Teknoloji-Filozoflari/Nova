@@ -34,6 +34,8 @@ pub enum RepoCatalogSync {
 struct RepoCatalogFile {
     #[serde(default)]
     apps: Vec<RepoApp>,
+    #[serde(default)]
+    profiles: Vec<crate::store::StoreProfile>,
 }
 
 /// Nova-Store `apps/*.toml` → `catalog.json` kaydı (esnek alanlar).
@@ -75,6 +77,10 @@ struct RepoApp {
     repository_url: Option<String>,
     #[serde(default)]
     signature: Option<crate::store::trust::SignatureSpec>,
+    #[serde(default)]
+    stars: Option<u64>,
+    #[serde(default)]
+    installs: Option<u64>,
 }
 
 /// Repo katalog URL’si (ortam değişkeniyle override).
@@ -142,6 +148,8 @@ fn repo_app_to_entry(app: RepoApp) -> Result<StoreEntry, String> {
         release: app.release,
         repository_url: app.repository_url,
         signature: app.signature,
+        stars: app.stars,
+        installs: app.installs,
     })
 }
 
@@ -162,7 +170,7 @@ pub fn parse_repo_catalog_json(bytes: &[u8]) -> Result<Store, String> {
             }
         }
     }
-    Store::from_entries(entries)
+    Store::from_entries(entries).map(|s| s.with_profiles(file.profiles))
 }
 
 /// Repo kataloğunu indirip ayrıştırır.

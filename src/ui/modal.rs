@@ -66,6 +66,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         }
         Modal::History => draw_history(f, area, app),
         Modal::Updates { index } => draw_updates(f, area, app, *index),
+        Modal::StoreProfiles { index } => draw_store_profiles(f, area, app, *index),
         Modal::Settings {
             preferred_terminal,
             default_working_dir,
@@ -1586,6 +1587,90 @@ fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
 }
 
 /// Güncelleme merkezi: bekleyen güncellemeler, Enter → onay (komut görünür).
+fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let width = 84
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(44);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let profiles = app.store.profiles();
+    let selected = index.min(profiles.len().saturating_sub(1));
+    let mut lines: Vec<Line> = vec![
+        Line::from(Span::styled(
+            "Bir takım seç: eksik araçları tek onayla sırayla kurar.",
+            Style::default().fg(Color::DarkGray),
+        )),
+        Line::from(""),
+    ];
+    for (i, profile) in profiles.iter().enumerate() {
+        let (installed, to_install, manual) = app.store_profile_plan(profile);
+        let total = installed.len() + to_install.len() + manual.len();
+        let status = if to_install.is_empty() && manual.is_empty() {
+            "✓ hepsi kurulu".to_string()
+        } else {
+            format!("{}/{total} kurulu", installed.len())
+        };
+        let head = format!("{} {}", if i == selected { "▶" } else { " " }, profile.name);
+        let pad = inner_w.saturating_sub(head.chars().count() + status.chars().count());
+        if i == selected {
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("{head}{}{status}", " ".repeat(pad)), inner_w),
+                Style::default()
+                    .fg(Color::Black)
+                    .bg(accent)
+                    .add_modifier(Modifier::BOLD),
+            )));
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("    {}", profile.description), inner_w),
+                Style::default().fg(Color::White),
+            )));
+            let names: Vec<String> = profile
+                .apps
+                .iter()
+                .filter_map(|id| app.store.get_by_id(id))
+                .map(|e| {
+                    if installed.iter().any(|x| x.id == e.id) {
+                        format!("✓{}", e.name)
+                    } else {
+                        e.name.clone()
+                    }
+                })
+                .collect();
+            lines.push(Line::from(Span::styled(
+                truncate(&format!("    {}", names.join(" · ")), inner_w),
+                Style::default().fg(Color::DarkGray),
+            )));
+        } else {
+            lines.push(Line::from(vec![
+                Span::styled(head, Style::default().fg(Color::White)),
+                Span::styled(
+                    format!("{}{status}", " ".repeat(pad)),
+                    Style::default().fg(if status.starts_with('✓') {
+                        Color::Green
+                    } else {
+                        Color::DarkGray
+                    }),
+                ),
+            ]));
+        }
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        truncate(
+            "↑↓ seç   Enter eksikleri kur (onay ister)   Esc kapat",
+            inner_w,
+        ),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
+    let inner = frame(f, area, "Hazır araç takımları");
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
 fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
     let width = 84
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))

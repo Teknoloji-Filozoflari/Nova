@@ -307,9 +307,26 @@ pub struct StoreEntry {
     /// doğrulanır.
     #[serde(default)]
     pub signature: Option<trust::SignatureSpec>,
+    /// Katalogdaki GitHub yıldız sayısı (Nova-Store haftalık günceller).
+    ///
+    /// Sıralama ve çevrimdışı gösterim içindir; detay paneli canlı sayıyı
+    /// çekebildiğinde onu tercih eder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stars: Option<u64>,
+    /// Son 365 günde Homebrew üzerinden istenerek yapılan kurulum sayısı.
+    ///
+    /// Nova kullanım verisi toplamaz; "en çok kurulan" bilgisi Homebrew'un
+    /// herkese açık istatistiğinden gelir.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub installs: Option<u64>,
 }
 
 impl StoreEntry {
+    /// Popülerlik sıralaması için puan: önce yıldız, sonra kurulum.
+    pub fn popularity(&self) -> (u64, u64) {
+        (self.stars.unwrap_or(0), self.installs.unwrap_or(0))
+    }
+
     /// Bu kayıt verilen mimariyi destekliyor mu?
     ///
     /// `supported_platforms` boşsa (eski/gevşek kayıt) tüm mimariler kabul
@@ -393,12 +410,45 @@ impl StoreEntry {
 pub struct StoreFile {
     #[serde(default)]
     pub apps: Vec<StoreEntry>,
+    /// Hazır araç profilleri ("Web geliştirici", "DevOps" …).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<StoreProfile>,
+}
+
+/// Tek seferde kurulabilen hazır araç takımı.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct StoreProfile {
+    /// Benzersiz kimlik (ör. `web`).
+    pub id: String,
+    /// Görünen ad (ör. "Web geliştirici").
+    pub name: String,
+    /// Kısa Türkçe açıklama.
+    #[serde(default)]
+    pub description: String,
+    /// Profildeki uygulama kimlikleri.
+    #[serde(default)]
+    pub apps: Vec<String>,
+}
+
+/// Büyük sayıları kısa Türkçe biçimde yazar: `950`, `12,3 bin`, `1,2 milyon`.
+pub fn compact_count(n: u64) -> String {
+    fn one_decimal(v: f64, unit: &str) -> String {
+        let text = format!("{v:.1}");
+        let text = text.strip_suffix(".0").unwrap_or(&text).replace('.', ",");
+        format!("{text} {unit}")
+    }
+    match n {
+        0..=999 => n.to_string(),
+        1_000..=999_949 => one_decimal(n as f64 / 1_000.0, "bin"),
+        _ => one_decimal(n as f64 / 1_000_000.0, "milyon"),
+    }
 }
 
 /// Mağaza katalogı.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Store {
     entries: Vec<StoreEntry>,
+    profiles: Vec<StoreProfile>,
 }
 
 impl Store {
@@ -462,7 +512,59 @@ impl Store {
                     .map_err(|e| format!("'{}' için signature geçersiz: {e}", entry.id))?;
             }
         }
-        Ok(Self { entries })
+        Ok(Self {
+            entries,
+            profiles: Vec::new(),
+        })
+    }
+
+    /// Profilleri ekler. Katalogda olmayan uygulamalar ve boş kalan ya da
+    /// kimliği tekrarlanan profiller atlanır; liste boşsa gömülü profiller
+    /// kullanılır (eski kataloglar profil taşımaz).
+    pub fn with_profiles(mut self, profiles: Vec<StoreProfile>) -> Self {
+        let source = if profiles.is_empty() {
+            crate::store::loader::builtin_profiles()
+        } else {
+            profiles
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        self.profiles = source
+            .into_iter()
+            .filter_map(|mut p| {
+                if p.id.trim().is_empty() || !seen.insert(p.id.clone()) {
+                    return None;
+                }
+                p.apps.retain(|id| self.entries.iter().any(|e| &e.id == id));
+                (!p.apps.is_empty()).then_some(p)
+            })
+            .collect();
+        self
+    }
+
+    /// Hazır araç profilleri.
+    pub fn profiles(&self) -> &[StoreProfile] {
+        &self.profiles
+    }
+
+    /// Aynı kategoride, en popüler `limit` benzer araç (kendisi hariç).
+    ///
+    /// Popülerlik bilgisi olmayan araçlar yalnızca liste dolmazsa eklenir.
+    pub fn similar_to(&self, id: &str, limit: usize) -> Vec<&StoreEntry> {
+        let Some(me) = self.get_by_id(id) else {
+            return Vec::new();
+        };
+        let mut same: Vec<&StoreEntry> = self
+            .entries
+            .iter()
+            .filter(|e| e.category == me.category && e.id != me.id)
+            .collect();
+        same.sort_by(|a, b| {
+            b.popularity()
+                .cmp(&a.popularity())
+                .then(a.name.cmp(&b.name))
+        });
+        same.truncate(limit);
+        same
     }
 
     /// Tüm girişlere salt okunur erişim.
@@ -848,6 +950,63 @@ mod tests {
     use super::*;
 
     /// Test kataloğundan indirilebilir bir kayıt üretir.
+    #[test]
+    fn compact_count_uses_turkish_units() {
+        assert_eq!(compact_count(950), "950");
+        assert_eq!(compact_count(1_000), "1 bin");
+        assert_eq!(compact_count(12_345), "12,3 bin");
+        assert_eq!(compact_count(999_999), "1 milyon");
+        assert_eq!(compact_count(2_450_000), "2,5 milyon");
+    }
+
+    #[test]
+    fn similar_tools_are_same_category_by_popularity() {
+        let mut a = installable_entry("a");
+        a.stars = Some(10);
+        let mut b = installable_entry("b");
+        b.stars = Some(500);
+        let mut c = installable_entry("c");
+        c.installs = Some(9_000);
+        let mut other = installable_entry("other");
+        other.category = "Git".into();
+        other.stars = Some(1_000_000);
+        let store = Store::from_entries(vec![a, b, c, other]).unwrap();
+        let ids: Vec<&str> = store
+            .similar_to("a", 3)
+            .iter()
+            .map(|e| e.id.as_str())
+            .collect();
+        assert_eq!(ids, ["b", "c"]);
+    }
+
+    #[test]
+    fn profiles_drop_unknown_apps_and_duplicates() {
+        let store = Store::from_entries(vec![installable_entry("a")])
+            .unwrap()
+            .with_profiles(vec![
+                StoreProfile {
+                    id: "p".into(),
+                    name: "P".into(),
+                    description: String::new(),
+                    apps: vec!["a".into(), "yok".into()],
+                },
+                StoreProfile {
+                    id: "p".into(),
+                    name: "Kopya".into(),
+                    description: String::new(),
+                    apps: vec!["a".into()],
+                },
+                StoreProfile {
+                    id: "bos".into(),
+                    name: "Boş".into(),
+                    description: String::new(),
+                    apps: vec!["yok".into()],
+                },
+            ]);
+        assert_eq!(store.profiles().len(), 1);
+        assert_eq!(store.profiles()[0].apps, ["a"]);
+    }
+
     fn installable_entry(id: &str) -> StoreEntry {
         StoreEntry {
             id: id.into(),
@@ -869,6 +1028,8 @@ mod tests {
             release: None,
             repository_url: None,
             signature: None,
+            stars: None,
+            installs: None,
         }
     }
 
@@ -893,6 +1054,8 @@ mod tests {
             release: None,
             repository_url: None,
             signature: None,
+            stars: None,
+            installs: None,
         }
     }
 
