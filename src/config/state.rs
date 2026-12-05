@@ -102,6 +102,10 @@ pub struct StateFile {
     /// Kalıcı tercihler.
     #[serde(default)]
     pub prefs: Prefs,
+    /// İlk açılış seviye sorusu (“Terminale yeni misin?”) yanıtlandı ya da
+    /// geçildi mi? Bir kez gösterilir.
+    #[serde(default)]
+    pub onboarding_done: bool,
 }
 
 /// Kullanıcının adlandırdığı checklist hedefi (manuel izleme).

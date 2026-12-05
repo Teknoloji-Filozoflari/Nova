@@ -128,6 +128,7 @@ pub fn draw(f: &mut Frame, app: &App) {
             name,
             index,
         } => draw_tool_actions_menu(f, area, app, tool_id, name, *index),
+        Modal::Onboarding { index } => draw_onboarding(f, area, app, *index),
         Modal::JobProgress {
             kind,
             title,
@@ -627,6 +628,80 @@ fn draw_tool_actions_menu(
     let inner = block.inner(area);
     f.render_widget(block, area);
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+}
+
+/// İlk açılış seviye sorusu: üç seçenek, her birinin altında ne açılacağı.
+fn draw_onboarding(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    use crate::i18n::Msg;
+    let lang = app.ui_lang();
+    let width = 72
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(40);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let options = [
+        (Msg::OnboardingNew, Msg::OnboardingNewHint, Color::Green),
+        (Msg::OnboardingSome, Msg::OnboardingSomeHint, Color::Yellow),
+        (
+            Msg::OnboardingDaily,
+            Msg::OnboardingDailyHint,
+            Color::Magenta,
+        ),
+    ];
+    let mut lines: Vec<Line> = vec![
+        Line::from(Span::styled(
+            truncate(lang.t(Msg::OnboardingQuestion), inner_w),
+            Style::default().fg(Color::White),
+        )),
+        Line::from(""),
+    ];
+    for (i, (label, hint, color)) in options.iter().enumerate() {
+        let selected = i == index.min(options.len() - 1);
+        let mark = if selected { "▶" } else { " " };
+        let head = format!("{mark} {}  {}", i + 1, lang.t(*label));
+        let head_style = if selected {
+            Style::default()
+                .fg(Color::Black)
+                .bg(accent)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(*color).add_modifier(Modifier::BOLD)
+        };
+        let pad = inner_w.saturating_sub(head.chars().count());
+        let head = if selected {
+            format!("{head}{}", " ".repeat(pad))
+        } else {
+            head
+        };
+        lines.push(Line::from(Span::styled(
+            truncate(&head, inner_w),
+            head_style,
+        )));
+        lines.push(Line::from(Span::styled(
+            truncate(&format!("     {}", lang.t(*hint)), inner_w),
+            Style::default().fg(Color::DarkGray),
+        )));
+        lines.push(Line::from(""));
+    }
+    lines.push(Line::from(Span::styled(
+        truncate(lang.t(Msg::OnboardingKeys), inner_w),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let height = (lines.len() as u16).min(max_h.max(8));
+    let area = modal_area(screen, width, height);
+    f.render_widget(Clear, area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(accent))
+        .title(format!(" ◆ Nova · {} ", lang.t(Msg::OnboardingTitle)));
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+    f.render_widget(Paragraph::new(lines), inner);
 }
 
 /// Güncelleme onayını ortalanmış panelde çizer (tam ekran kaplamaz).

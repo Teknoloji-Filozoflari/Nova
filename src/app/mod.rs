@@ -1900,6 +1900,57 @@ impl App {
         };
     }
 
+    /// İlk açılış seviye sorusu henüz yanıtlanmadıysa gösterir.
+    ///
+    /// Yalnızca `main` çağırır; testler ve başka modallar etkilenmez.
+    pub fn open_onboarding_if_needed(&mut self) {
+        if !self.state.file.onboarding_done && matches!(self.modal, modal::Modal::None) {
+            self.modal = modal::Modal::Onboarding { index: 0 };
+        }
+    }
+
+    /// Seviye sorusunu kapatır; `choice` verilirse uygun komut rotasını açar.
+    ///
+    /// 0 → Başlangıç rotası, 1 → Tüm komutlar + orta seviye,
+    /// 2 → Tüm komutlar + ileri seviye. `None` (Esc) yalnızca geçer.
+    pub fn finish_onboarding(&mut self, choice: Option<usize>) {
+        self.modal = modal::Modal::None;
+        self.state.file.onboarding_done = true;
+        if let Err(e) = self.persist_state() {
+            self.status_message = e;
+        }
+        let Some(choice) = choice else {
+            return;
+        };
+        self.select_commands_tab();
+        self.commands_filters.learning = commands::LearningLevelFilter::All;
+        match choice {
+            0 => self.select_commands_route(0),
+            1 | 2 => {
+                let idx = CommandsBrowseMode::ALL
+                    .iter()
+                    .position(|m| *m == CommandsBrowseMode::AllCommands)
+                    .unwrap_or(0);
+                self.select_commands_route(idx);
+                self.commands_filters.learning = if choice == 1 {
+                    commands::LearningLevelFilter::Intermediate
+                } else {
+                    commands::LearningLevelFilter::Advanced
+                };
+                // Seviye süzgecinde boş kalmayan ilk kategoriyi seç.
+                for i in 0..self.commands_group_len() {
+                    self.commands_category_index = i;
+                    self.commands_entry_index = 0;
+                    if self.commands_list_len() > 0 {
+                        break;
+                    }
+                }
+                self.focus = PanelFocus::CommandsList;
+            }
+            _ => {}
+        }
+    }
+
     /// Komut PATH'te var mı? Sonuç önbelleğe alınır (çizim her karede sorar).
     pub fn command_on_path(&self, name: &str) -> bool {
         let name = name.trim();
@@ -5952,6 +6003,25 @@ impl App {
                     _ => {}
                 }
             }
+            modal::Modal::Onboarding { index } => match code {
+                KeyCode::Esc => {
+                    self.finish_onboarding(None);
+                    return Ok(None);
+                }
+                KeyCode::Up | KeyCode::Char('k') => *index = index.saturating_sub(1),
+                KeyCode::Down | KeyCode::Char('j') => *index = (*index + 1).min(2),
+                KeyCode::Char(c @ '1'..='3') => {
+                    let i = (c as u8 - b'1') as usize;
+                    self.finish_onboarding(Some(i));
+                    return Ok(None);
+                }
+                KeyCode::Enter => {
+                    let i = *index;
+                    self.finish_onboarding(Some(i));
+                    return Ok(None);
+                }
+                _ => {}
+            },
             modal::Modal::JobProgress {
                 log_scroll,
                 done,
