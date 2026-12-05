@@ -1178,6 +1178,7 @@ impl App {
                     self.toggle_selected_favorite();
                 }
             }
+            KeyCode::Char('K') => self.jump_between_tool_and_command(),
             KeyCode::Char('j') | KeyCode::Down => {
                 self.status_message.clear();
                 self.move_down();
@@ -1948,6 +1949,148 @@ impl App {
                 self.focus = PanelFocus::CommandsList;
             }
             _ => {}
+        }
+    }
+
+    /// Araç kartından komut kartına: aracın programıyla eşleşen banka komutu.
+    pub fn bank_command_for_tool(
+        &self,
+        entry: &crate::catalog::CatalogEntry,
+    ) -> Option<&commands::CommandEntry> {
+        let exe = std::path::Path::new(entry.executable.trim())
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("");
+        [exe, entry.id.as_str()]
+            .into_iter()
+            .filter(|n| !n.is_empty())
+            .find_map(|n| self.commands_bank.find_by_id_or_name(n))
+    }
+
+    /// Komut kartından araç kartına: bu komutu çalıştıran kurulu araç.
+    pub fn launcher_tool_for_command(
+        &self,
+        cmd: &commands::CommandEntry,
+    ) -> Option<&crate::catalog::CatalogEntry> {
+        self.catalog.entries().iter().find(|e| {
+            e.status == crate::detection::InstalledStatus::Installed
+                && !self.hidden.contains(&e.id)
+                && self
+                    .bank_command_for_tool(e)
+                    .is_some_and(|c| c.id == cmd.id)
+        })
+    }
+
+    /// Komut sekmesinde seçili banka komutu (görev / kavram satırı değilse).
+    pub fn selected_bank_command(&self) -> Option<&commands::CommandEntry> {
+        if !self.commands_tab
+            || self.commands_mode == CommandsBrowseMode::SystemPath
+            || self.commands_list_shows_tasks()
+            || self.commands_list_shows_concepts()
+        {
+            return None;
+        }
+        let cmds = self.filtered_bank_commands();
+        cmds.get(self.commands_entry_index.min(cmds.len().saturating_sub(1)))
+            .copied()
+    }
+
+    /// Banka komutunun kartını açar: Tüm komutlar → kategorisi → komut.
+    pub fn open_command_card(&mut self, id: &str) -> bool {
+        let Some(category) = self
+            .commands_bank
+            .find_by_id_or_name(id)
+            .map(|c| (c.id.clone(), c.category.clone()))
+        else {
+            return false;
+        };
+        let (cmd_id, cat) = category;
+        self.search_query.clear();
+        self.search_active = false;
+        self.select_commands_tab();
+        self.command_favorite_only = false;
+        let idx = CommandsBrowseMode::ALL
+            .iter()
+            .position(|m| *m == CommandsBrowseMode::AllCommands)
+            .unwrap_or(0);
+        self.select_commands_route(idx);
+        if let Some(ci) = self
+            .commands_bank_categories()
+            .iter()
+            .position(|c| *c == cat)
+        {
+            self.commands_category_index = ci;
+        }
+        let find = |app: &Self| {
+            app.filtered_bank_commands()
+                .iter()
+                .position(|c| c.id == cmd_id)
+        };
+        // Süzgeç komutu gizliyorsa süzgeçleri temizle (kart yine açılsın).
+        let found = find(self).or_else(|| {
+            self.commands_filters.clear();
+            find(self)
+        });
+        if let Some(ei) = found {
+            self.commands_entry_index = ei;
+        }
+        self.commands_detail_scroll = 0;
+        self.focus = PanelFocus::CommandsList;
+        true
+    }
+
+    /// Kurulu aracı Araçlarım listesinde seçer.
+    pub fn open_tool_in_launcher(&mut self, tool_id: &str) -> bool {
+        let Some(category) = self.catalog.get_by_id(tool_id).map(|e| e.category.clone()) else {
+            return false;
+        };
+        let Some(cat_idx) = CATEGORIES.iter().position(|c| *c == category) else {
+            return false;
+        };
+        self.search_query.clear();
+        self.search_active = false;
+        self.favorite_only = false;
+        self.commands_tab = false;
+        self.store_tab = false;
+        self.settings_tab = false;
+        self.category_index = cat_idx;
+        let Some(ti) = self.filtered_tools().iter().position(|e| e.id == tool_id) else {
+            return false;
+        };
+        self.tool_index = ti;
+        self.reset_tool_action_index();
+        self.focus = PanelFocus::Tool;
+        true
+    }
+
+    /// `K`: araç kartı ↔ komut kartı arasında geçiş.
+    fn jump_between_tool_and_command(&mut self) {
+        if self.commands_tab {
+            let target = self
+                .selected_bank_command()
+                .and_then(|c| self.launcher_tool_for_command(c))
+                .map(|e| e.id.clone());
+            match target {
+                Some(id) => {
+                    self.open_tool_in_launcher(&id);
+                }
+                None => {
+                    self.status_message = "Bu komut Araçlarım'da kurulu bir araç değil.".into();
+                }
+            }
+        } else if !self.store_tab && !self.settings_tab {
+            let target = self
+                .selected_tool()
+                .and_then(|e| self.bank_command_for_tool(e))
+                .map(|c| c.id.clone());
+            match target {
+                Some(id) => {
+                    self.open_command_card(&id);
+                }
+                None => {
+                    self.status_message = "Bu araç için Komut Rehberi'nde kart yok.".into();
+                }
+            }
         }
     }
 
