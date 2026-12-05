@@ -175,7 +175,8 @@ tmux, …). Emülatör yokken arayüz gezilebilir; başlatma backend bulamazsa h
 | `G` | Nova: repo `main` → `cargo install --git` (güncelleme penceresinde) |
 | `o` | Dosya seçici |
 | `a` | Varsayılan AI CLI |
-| `n` / `d` | Özel araç ekle / sil |
+| `n` / `d` | Özel araç ekle / sil (Komut Rehberi'nde `d`: pratik modu) |
+| `Space` / `w` | Komut Rehberi: komutu kopya kâğıdına ekle / Markdown·PDF dışa aktar |
 | `?` | Yardım |
 | `-` / `+` (veya `=`) | Odaklı paneli daralt / genişlet (yatayda genişlik, dikeyde yükseklik); ekran başına `state.toml` → `prefs.pane_sizes` |
 | `Esc` / `q` | Geri / çık |
@@ -200,6 +201,40 @@ satırı gösterilir. `e` tüm ayrıntıyı açar; kurulu bir araçla eşleşen 
 
 <p align="center">
   <img alt="Nova komut kartı: örnekler ve örnek çıktılar" src="docs/screenshots/command-card.png" width="820">
+</p>
+
+Aramaya cümle yazabilirsin: “dosya nasıl sıkıştırılır” ya da “how to compress
+a folder” gibi sorgular niyete göre puanlanır, en uygun komutlar (gzip, tar,
+zip…) üste gelir.
+
+<p align="center">
+  <img alt="Nova niyetle arama" src="docs/screenshots/commands-intent-search.png" width="820">
+</p>
+
+Günlük Linux komutlarının kartında Windows'taki PowerShell karşılığı ayrı bir
+bölümde durur; Linux örneklerine karışmaz.
+
+<p align="center">
+  <img alt="Nova komut kartında Windows (PowerShell) bölümü" src="docs/screenshots/commands-windows-section.png" width="820">
+</p>
+
+**Pratik modu (`d`):** alıştırması olan komutlarda Nova geçici bir deneme
+klasörü açar (örnek dosyalarla), `Enter` ile o klasörde bir kabuk başlatır;
+komutunu yazıp `exit` ile dönünce sonucu kontrol eder. `h` ipucu, `s` çözüm,
+`n` sonraki alıştırma. Klasör pratik kapanınca silinir. Bu bir kum havuzu
+değildir: kabuk senin yetkilerinle çalışır, yalnızca çalışma klasörü geçicidir.
+
+<p align="center">
+  <img alt="Nova pratik modu" src="docs/screenshots/commands-practice.png" width="820">
+</p>
+
+**Kopya kâğıdı:** listede `Space` komutu kopya kâğıdına ekler (satırda `▪`),
+`w` listeyi açar; `m` Markdown, `p` PDF olarak `~/Belgeler` (yoksa
+`~/Documents` ya da ev dizini) altına `nova-kopya-kagidi.md/.pdf` yazar. PDF
+için ek program gerekmez.
+
+<p align="center">
+  <img alt="Nova kopya kâğıdı" src="docs/screenshots/commands-cheat-sheet.png" width="820">
 </p>
 
 <p align="center">

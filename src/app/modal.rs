@@ -196,6 +196,13 @@ pub enum Modal {
         /// Seçili aksiyon satırı.
         index: usize,
     },
+    /// Pratik modu: bir komutun alıştırmasını geçici deneme klasöründe yap.
+    Practice(Box<PracticeSession>),
+    /// Kopya kâğıdı: seçilen komutları Markdown / PDF olarak dışa aktar.
+    CheatSheet {
+        /// Son dışa aktarma sonucu (dosya yolu ya da hata).
+        message: Option<String>,
+    },
     /// Hazır araç takımları (mağaza profilleri): seç → eksikleri tek onayla kur.
     StoreProfiles {
         /// Seçili satır.
@@ -255,4 +262,23 @@ impl Modal {
     pub fn blocks_main_keys(&self) -> bool {
         self.is_open()
     }
+}
+
+/// Açık pratik oturumu.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PracticeSession {
+    /// Banka komut kimliği.
+    pub command_id: String,
+    /// Alıştırma sırası (`CommandEntry.practice`).
+    pub index: usize,
+    /// Geçici deneme klasörü.
+    pub sandbox: std::path::PathBuf,
+    /// İpucu açık mı?
+    pub show_hint: bool,
+    /// Çözüm açık mı?
+    pub show_solution: bool,
+    /// Son kontrol sonucu (`None` = henüz denetlenmedi).
+    pub result: Option<bool>,
+    /// Bu oturumda geçilen alıştırmalar.
+    pub passed: Vec<usize>,
 }

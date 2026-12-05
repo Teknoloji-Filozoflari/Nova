@@ -1427,6 +1427,83 @@ fn push_install_status(
     }
 }
 
+/// Örnek yalnızca Windows için mi (`platforms: [windows]`)?
+pub fn is_windows_only_example(ex: &CommandExample) -> bool {
+    !ex.platforms.is_empty()
+        && ex
+            .platforms
+            .iter()
+            .all(|p| p.eq_ignore_ascii_case("windows"))
+}
+
+/// Windows örnekleri ayrı bölümde mi gösterilsin?
+fn separate_windows_examples(app: &App, cmd: &CommandEntry) -> bool {
+    let cmd_is_windows = !cmd.platforms.is_empty()
+        && cmd
+            .platforms
+            .iter()
+            .all(|p| p.eq_ignore_ascii_case("windows"));
+    let windows_filter = app
+        .commands_filters
+        .os
+        .as_deref()
+        .is_some_and(|o| o.eq_ignore_ascii_case("windows"));
+    !cmd_is_windows && !windows_filter
+}
+
+/// "Windows'ta (PowerShell)" — Linux komutunun Windows karşılığı, kutusuz ve kısa.
+fn push_windows_section(
+    lines: &mut Vec<Line<'static>>,
+    app: &App,
+    examples: &[CommandExample],
+    wrap_w: usize,
+    pal: ThemePalette,
+) {
+    if examples.is_empty() {
+        return;
+    }
+    let lang_id = app.ui_lang().id();
+    let english = lang_id.to_ascii_lowercase().starts_with("en");
+    // Başlık büyük harfe çevrilmez: Türkçe kural "WİNDOWS" üretirdi.
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        if english {
+            "On Windows (PowerShell):"
+        } else {
+            "Windows'ta (PowerShell):"
+        },
+        pal.heading(),
+    )));
+    lines.push(Line::from(""));
+    let muted = Style::default().fg(pal.muted);
+    for ex in examples {
+        let prompt = Span::styled("  PS> ", muted.add_modifier(Modifier::BOLD));
+        let mut first = true;
+        for part in wrap_text(ex.command.trim(), wrap_w.saturating_sub(6).max(8)) {
+            let mut spans = vec![if first {
+                prompt.clone()
+            } else {
+                Span::raw("      ")
+            }];
+            first = false;
+            spans.push(Span::styled(
+                part,
+                Style::default().fg(pal.accent).add_modifier(Modifier::BOLD),
+            ));
+            lines.push(Line::from(spans));
+        }
+        let expl = ex.explanation.pick(lang_id);
+        if !expl.trim().is_empty() {
+            for part in wrap_text(expl.trim(), wrap_w.saturating_sub(6).max(8)) {
+                lines.push(Line::from(vec![
+                    Span::raw("      "),
+                    Span::styled(part, muted),
+                ]));
+            }
+        }
+    }
+}
+
 /// Kısa kartın sonu: en çok kullanılan seçenekler, ipucu ve `e` ipucu.
 fn push_short_card_tail(
     lines: &mut Vec<Line<'static>>,
@@ -1479,7 +1556,38 @@ fn push_short_card_tail(
         );
     }
     lines.push(Line::from(""));
+    push_learn_hints(lines, app, cmd, pal);
     lines.push(key_hint_line("e", lang.t(Msg::CommandsCardMoreHint), pal));
+}
+
+/// Kart altı: pratik (`d`) ve kopya kâğıdı (`+`) ipuçları.
+fn push_learn_hints(
+    lines: &mut Vec<Line<'static>>,
+    app: &App,
+    cmd: &CommandEntry,
+    pal: ThemePalette,
+) {
+    let en = app.ui_lang().id().to_ascii_lowercase().starts_with("en");
+    if !cmd.practice.is_empty() {
+        let n = cmd.practice.len();
+        let text = if en {
+            format!(
+                "practice it in a throwaway folder ({n} exercise{})",
+                if n > 1 { "s" } else { "" }
+            )
+        } else {
+            format!("geçici bir klasörde dene ({n} alıştırma)")
+        };
+        lines.push(key_hint_line("d", &text, pal));
+    }
+    let in_sheet = app.in_cheat_sheet(&cmd.id);
+    let text = match (in_sheet, en) {
+        (false, false) => "kopya kâğıdına ekle (w: Markdown / PDF)",
+        (true, false) => "kopya kâğıdından çıkar (w: Markdown / PDF)",
+        (false, true) => "add to cheat sheet (w: Markdown / PDF)",
+        (true, true) => "remove from cheat sheet (w: Markdown / PDF)",
+    };
+    lines.push(key_hint_line("Space", text, pal));
 }
 
 /// Komut detay görünümü (banka kaydı).
@@ -1558,7 +1666,22 @@ pub fn command_detail_lines(
     // ÖRNEKLER önce: yeni başlayan komutun ne yaptığını örnekten görür.
     let mut ex_lines: Vec<Line<'static>> = Vec::new();
     // ÖRNEKLER — kartlar (kolay → ileri); tasarım-1 kart düzeni.
-    let filtered_examples = select_command_examples(&cmd.examples, &app.commands_filters);
+    let mut filtered_examples = select_command_examples(&cmd.examples, &app.commands_filters);
+    // Windows/PowerShell karşılıkları Linux örneklerine karışmaz: ayrı, kısa
+    // bir "Windows'ta" bölümünde gösterilir (Windows süzgeci seçiliyse ya da
+    // komut zaten bir Windows komutuysa normal örnektir).
+    let windows_examples: Vec<CommandExample> = if separate_windows_examples(app, cmd) {
+        // Ana süzgeç (ör. host = linux) Windows örneklerini zaten eler; bu
+        // bölüm onları ham listeden alır.
+        filtered_examples.retain(|ex| !is_windows_only_example(ex));
+        cmd.examples
+            .iter()
+            .filter(|ex| is_windows_only_example(ex))
+            .cloned()
+            .collect()
+    } else {
+        Vec::new()
+    };
     if !filtered_examples.is_empty() {
         push_heading(&mut ex_lines, lang.t(Msg::CommandsExamples), pal);
         let mut examples: Vec<CommandExample> = filtered_examples.into_iter().cloned().collect();
@@ -1613,6 +1736,10 @@ pub fn command_detail_lines(
                 }
             }
         }
+    }
+
+    if !card_strip {
+        push_windows_section(&mut ex_lines, app, &windows_examples, wrap_w, pal);
     }
 
     // Hızlı referans şeridi kısa: orada sözdizimi önde kalır.

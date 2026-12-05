@@ -15,19 +15,22 @@
 //! <https://github.com/Teknoloji-Filozoflari/Nova-Commands/blob/main/docs/NOVA_INTEGRATION.md>
 
 pub mod bank;
+pub mod cheatsheet;
 pub mod checklist;
 pub mod filters;
 pub mod install_line;
+pub mod intent;
 pub mod loader;
 pub mod local;
+pub mod practice;
 pub mod remote;
 pub mod repo_sync;
 
 pub use bank::{
     sort_examples_by_difficulty, CommandBank, CommandEntry, CommandExample, ConceptEntry,
-    GuideEntry, LearningLevel, LocalizedString, ProfileEntry, RiskLevel, TaskEntry, TopicCallout,
-    TopicCommandRow, TopicExercise, TopicLearningStep, TopicNextStep, TopicSubtopic,
-    VerificationStatus, BANK_KIND,
+    GuideEntry, LearningLevel, LocalizedString, PracticeCheck, PracticeExercise, ProfileEntry,
+    RiskLevel, TaskEntry, TopicCallout, TopicCommandRow, TopicExercise, TopicLearningStep,
+    TopicNextStep, TopicSubtopic, VerificationStatus, BANK_KIND,
 };
 pub use checklist::{
     checklist_progress_key, default_checklist_target_name, is_default_checklist_target_name,
@@ -42,6 +45,7 @@ pub use filters::{
     cycle_risk, host_filter_defaults, host_os_bank_id, package_lines_for_filter,
     select_command_examples, CommandsFilters, LearningLevelFilter, OsFit,
 };
+pub use intent::{intent_score, MIN_INTENT_SCORE};
 pub use loader::{
     load_bank, load_bank_preferring_cache, load_manifest, load_search_index, CommandsManifest,
     SearchEntry, SearchIndex, SearchName,

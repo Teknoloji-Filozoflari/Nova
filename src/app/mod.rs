@@ -29,6 +29,7 @@ use std::time::Duration;
 
 pub mod form;
 pub mod hub;
+mod learn;
 pub mod modal;
 pub mod state;
 
@@ -313,6 +314,8 @@ pub struct App {
     pub install_job: Option<InstallJob>,
     /// sudo TTY gerektiren PM kurulum/güncelleme (ana döngüde işlenir).
     pub pending_tty_pm: Option<PendingTtyPm>,
+    /// Pratik modunda Enter: TUI askıdayken deneme klasöründe açılacak kabuk.
+    pub pending_practice_shell: Option<modal::PracticeSession>,
     /// Arka planda süren canlı sürüm denetimi (varsa).
     pub store_check_job: Option<StoreCheckJob>,
     /// Canlı denetimle çözülen sürümler (uygulama kimliği → sürüm).
@@ -512,6 +515,7 @@ impl App {
             update_provider: Box::new(crate::update::DefaultUpdateProvider),
             install_job: None,
             pending_tty_pm: None,
+            pending_practice_shell: None,
             store_check_job: None,
             store_updates: BTreeMap::new(),
             store_pm_updates: BTreeMap::new(),
@@ -565,6 +569,8 @@ impl App {
             self.ensure_github_stars_for_visible_detail();
             // sudo parola isteyen apt/dnf: TUI’yi bırakıp gerçek TTY ile çalıştır.
             self.run_pending_tty_pm(terminal)?;
+            // Pratik modu: deneme klasöründe kabuk.
+            self.run_pending_practice_shell(terminal)?;
         }
 
         Ok(())
@@ -1118,8 +1124,13 @@ impl App {
             KeyCode::Char(' ') if self.commands_tab => {
                 if self.commands_mode == CommandsBrowseMode::ServerSecurity {
                     self.cycle_selected_checklist_state();
-                } else {
+                } else if self.commands_mode == CommandsBrowseMode::Context
+                    && self.focus == PanelFocus::CommandsCategory
+                {
                     self.toggle_commands_profile_or_noop();
+                } else {
+                    // Seçili komutu kopya kâğıdına ekle / çıkar.
+                    self.toggle_cheat_sheet_selected();
                 }
             }
             KeyCode::Char('t') | KeyCode::Char('T')
@@ -1141,6 +1152,14 @@ impl App {
             }
             KeyCode::Char('o') | KeyCode::Char('O') if self.commands_tab => {
                 self.cycle_commands_os_filter();
+            }
+            // Pratik modu: seçili komutu geçici klasörde dene.
+            KeyCode::Char('d') | KeyCode::Char('D') if self.commands_tab => {
+                self.open_practice();
+            }
+            // Kopya kâğıdı: Space ekle/çıkar (aşağıda), `w` dışa aktar.
+            KeyCode::Char('w') | KeyCode::Char('W') if self.commands_tab => {
+                self.modal = modal::Modal::CheatSheet { message: None };
             }
             KeyCode::Char('i') | KeyCode::Char('I') if self.commands_tab => {
                 self.cycle_commands_distro_filter();
@@ -2540,6 +2559,28 @@ impl App {
                 std::collections::BTreeSet::new()
             };
 
+        // Niyetle arama: "dosya nasıl sıkıştırılır" gibi cümleler için puan.
+        let intent_scores: std::collections::HashMap<&str, u32> = if searching {
+            self.commands_bank
+                .commands
+                .iter()
+                .map(|c| (c.id.as_str(), commands::intent_score(c, &self.search_query)))
+                .collect()
+        } else {
+            std::collections::HashMap::new()
+        };
+        let intent_of = |c: &commands::CommandEntry| -> u32 {
+            intent_scores.get(c.id.as_str()).copied().unwrap_or(0)
+        };
+        // Yalnız niyetle eşleşenler için eşik: en iyi puanın yarısı — "dosya"
+        // gibi tek ortak kelime tüm dosya komutlarını listeye dökmesin.
+        let intent_floor = intent_scores
+            .values()
+            .copied()
+            .max()
+            .map(|best| (best / 2).max(commands::MIN_INTENT_SCORE))
+            .unwrap_or(commands::MIN_INTENT_SCORE);
+
         let mut cmds: Vec<&commands::CommandEntry> = self
             .commands_bank
             .commands
@@ -2567,7 +2608,7 @@ impl App {
                 {
                     return false;
                 }
-                if !self.matches_command_search(c) {
+                if !self.matches_command_search(c) && intent_of(c) < intent_floor {
                     return false;
                 }
                 if mode == CommandsBrowseMode::QuickReference {
@@ -2629,7 +2670,8 @@ impl App {
                     3
                 }
             };
-            cmds.sort_by_key(|c| rank(c));
+            // Aynı kovada niyet puanı yüksek olan üste (cümle sorguları).
+            cmds.sort_by_key(|c| (rank(c), std::cmp::Reverse(intent_of(c))));
         }
         cmds
     }
@@ -6341,6 +6383,16 @@ impl App {
                         self.launch_tool_action_by_id(&id, idx);
                     }
                     _ => {}
+                }
+            }
+            modal::Modal::Practice(session) => {
+                if let Some(m) = self.practice_key(session, code) {
+                    take(m);
+                }
+            }
+            modal::Modal::CheatSheet { message } => {
+                if let Some(m) = self.cheat_sheet_key(message, code) {
+                    take(m);
                 }
             }
             modal::Modal::Onboarding { index } => match code {

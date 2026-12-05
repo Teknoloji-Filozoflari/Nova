@@ -1741,7 +1741,12 @@ fn draw_commands_list(f: &mut Frame, app: &App, area: Rect) {
                         ""
                     };
                     let mark = if selected { "▸ " } else { "  " };
-                    let name = format!("{fav}{}", cmd.name);
+                    let sheet = if app.in_cheat_sheet(&cmd.id) {
+                        "▪ "
+                    } else {
+                        ""
+                    };
+                    let name = format!("{fav}{sheet}{}", cmd.name);
                     let name_style = if selected {
                         style.add_modifier(Modifier::BOLD)
                     } else if matches!(
@@ -4001,6 +4006,8 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                 ("↑↓", "seç"),
                 ("Enter", enter_desc),
                 ("/", "ara"),
+                ("d", "pratik"),
+                ("Space/w", "kopya kâğıdı"),
                 (
                     "e",
                     if app.commands_card_expanded {
@@ -4124,6 +4131,33 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
         lines.push(hl(&[
             ("Enter", help_enter_label(app)),
             ("Esc", lang.t(Msg::CommandsHelpEscBack)),
+        ]));
+        let en = lang.id().to_ascii_lowercase().starts_with("en");
+        lines.push(hl(&[
+            (
+                "D",
+                if en {
+                    "practice in a throwaway folder"
+                } else {
+                    "geçici klasörde pratik"
+                },
+            ),
+            (
+                "Space",
+                if en {
+                    "add to cheat sheet"
+                } else {
+                    "kopya kâğıdına ekle"
+                },
+            ),
+            (
+                "W",
+                if en {
+                    "export cheat sheet (MD/PDF)"
+                } else {
+                    "kopya kâğıdı (MD/PDF)"
+                },
+            ),
         ]));
         // Hızlı referans kendi süzgeç tuşlarını ayrı satırda anlatır.
         if app.commands_mode.is_quick_reference() {

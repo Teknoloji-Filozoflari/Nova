@@ -72,6 +72,9 @@ pub struct StateFile {
     /// kayıtları. Yerel PATH keşfi (`nova-local-commands`) burada tutulmaz.
     #[serde(default)]
     pub command_favorites: BTreeSet<String>,
+    /// Kopya kâğıdına eklenen banka komutları (eklenme sırasıyla).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cheat_sheet: Vec<String>,
     /// Sunucu güvenlik kontrolü adım durumları.
     ///
     /// Anahtar: `server-security-check::<target_id>::<step_id>` (hedefler
