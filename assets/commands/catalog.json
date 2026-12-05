@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-bank",
-  "generated_at": "2026-12-05T10:43:23Z",
-  "content_sha256": "c85d15d71748d9c7adb893a42bdbc97bda986b0fb5f6d5554aa689941219fdea",
+  "generated_at": "2026-12-05T11:35:19Z",
+  "content_sha256": "a5b12986cc92bb75bad4c0d13fcffe78834300df9a82f61e359f88ac19dd2956",
   "command_count": 333,
   "concept_count": 31,
   "task_count": 36,
@@ -590,11 +590,13 @@
             "en": "First column"
           },
           "command": "awk '{print $1}' file.txt",
+          "output": "192.168.1.10\n192.168.1.24\n10.0.0.5",
           "explanation": {
             "tr": "Boşlukla ayrılmış ilk alan.",
             "en": "First whitespace field."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "beginner"
         },
         {
           "title": {
@@ -602,11 +604,55 @@
             "en": "CSV-ish"
           },
           "command": "awk -F, '{print $2}' data.csv",
+          "output": "ad\nAyşe\nMehmet",
           "explanation": {
             "tr": "Virgülle ayrılmış 2. alan.",
             "en": "Comma-separated 2nd field."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Sütun topla",
+            "en": "Sum a column"
+          },
+          "command": "awk -F, 'NR>1 {sum += $3} END {print sum}' sales.csv",
+          "output": "48250",
+          "explanation": {
+            "tr": "Başlık satırını atlar (NR>1), 3. sütunu toplar, en sonda (END) sonucu yazar.",
+            "en": "Skips the header (NR>1), adds up column 3 and prints the total at the END."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Gruplara göre say",
+            "en": "Count per group"
+          },
+          "command": "awk '{count[$1]++} END {for (ip in count) print count[ip], ip}' access.log | sort -rn | head -n 3",
+          "output": "1204 192.168.1.10\n388 10.0.0.5\n97 192.168.1.24",
+          "explanation": {
+            "tr": "Her IP'nin kaç istek yaptığını bir dizide sayar, en çok isteyenleri gösterir.",
+            "en": "Counts requests per IP in an array and shows the busiest ones."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Koşula göre süz",
+            "en": "Filter by a condition"
+          },
+          "command": "awk '$9 >= 500 {print $7, $9}' access.log",
+          "output": "/api/upload 502\n/api/report 500",
+          "explanation": {
+            "tr": "Durum kodu (9. alan) 500 ve üstü olan istekleri, adresleriyle birlikte listeler.",
+            "en": "Lists requests whose status (field 9) is 500 or higher, with their path."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -2421,6 +2467,19 @@
           },
           "risk": "safe",
           "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Satır numaralarıyla göster",
+            "en": "Show with line numbers"
+          },
+          "command": "cat -n hosts.txt",
+          "output": "     1\t127.0.0.1   localhost\n     2\t::1         localhost\n     3\t192.168.1.10 nas.local",
+          "explanation": {
+            "tr": "Her satırın başına numara ekler.",
+            "en": "Adds a number in front of each line."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -3099,6 +3158,22 @@
           },
           "risk": "dangerous",
           "requires_elevated": true
+        },
+        {
+          "title": {
+            "tr": "Tek dosyanın sahibini değiştir",
+            "en": "Change one file's owner"
+          },
+          "command": "sudo chown ayse notes.txt",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. ls -l ile yeni sahibi görebilirsin.",
+            "en": "No output: it stays silent on success. Check the new owner with ls -l."
+          },
+          "explanation": {
+            "tr": "Yalnızca bu dosyanın sahibini değiştirir; -R olmadan alt klasörlere inmez.",
+            "en": "Changes only this file's owner; without -R it does not recurse."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -4690,6 +4765,19 @@
             "en": "Takes the first comma-separated field."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Karakter aralığı al",
+            "en": "Take a character range"
+          },
+          "command": "cut -c 1-10 app.log",
+          "output": "2026-12-05\n2026-12-05\n2026-12-05",
+          "explanation": {
+            "tr": "Her satırın ilk 10 karakterini (burada tarih) alır.",
+            "en": "Keeps the first 10 characters of each line (the date here)."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -4961,6 +5049,19 @@
           "explanation": {
             "tr": "ISO-8601 saniyeli çıktı (GNU).",
             "en": "ISO-8601 output with seconds (GNU)."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Dosya adı için tarih",
+            "en": "A date for a file name"
+          },
+          "command": "date +%Y-%m-%d",
+          "output": "2026-12-05",
+          "explanation": {
+            "tr": "Yedek dosyalarına ad vermek için kısa, sıralanabilir tarih üretir.",
+            "en": "Produces a short, sortable date for naming backups."
           },
           "risk": "safe"
         }
@@ -5496,6 +5597,19 @@
           },
           "risk": "safe",
           "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Tek bir klasörün diskine bak",
+            "en": "Check the disk of one folder"
+          },
+          "command": "df -h ~",
+          "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p2  468G  121G  324G  28% /",
+          "explanation": {
+            "tr": "Yalnızca ev klasörünün bulunduğu bölümü gösterir.",
+            "en": "Shows only the filesystem that holds your home folder."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -5628,9 +5742,23 @@
             "en": "Unified diff"
           },
           "command": "diff -u a.txt b.txt",
+          "output": "--- a.txt\t2026-12-05 10:00:00\n+++ b.txt\t2026-12-05 10:05:00\n@@ -1,3 +1,3 @@\n elma\n-armut\n+ayva\n kiraz",
           "explanation": {
             "tr": "a ile b farkı.",
             "en": "Diff of a vs b."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "İki klasörü karşılaştır",
+            "en": "Compare two folders"
+          },
+          "command": "diff -rq old/ new/",
+          "output": "Files old/config.toml and new/config.toml differ\nOnly in new/: notes.md",
+          "explanation": {
+            "tr": "Yalnızca hangi dosyaların farklı olduğunu söyler, satırları göstermez.",
+            "en": "Only reports which files differ, without showing lines."
           },
           "risk": "safe"
         }
@@ -6172,9 +6300,23 @@
             "en": "Recent messages"
           },
           "command": "dmesg -T | tail -n 30",
+          "output": "[Fri Dec  5 13:40:12 2026] usb 1-2: new full-speed USB device number 7 using xhci_hcd\n[Fri Dec  5 13:40:12 2026] usb-storage 1-2:1.0: USB Mass Storage device detected\n[Fri Dec  5 13:40:13 2026] sd 2:0:0:0: [sdb] 60088320 512-byte logical blocks: (30.8 GB/28.7 GiB)",
           "explanation": {
             "tr": "Son çekirdek mesajları.",
             "en": "Recent kernel messages."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca hataları göster",
+            "en": "Show only errors"
+          },
+          "command": "sudo dmesg --level=err,warn",
+          "output": "[    2.114503] ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.GPP4], AE_NOT_FOUND\n[  812.338201] usb 1-2: device descriptor read/64, error -71",
+          "explanation": {
+            "tr": "Çekirdek mesajlarından yalnız hata ve uyarıları süzer.",
+            "en": "Filters kernel messages down to errors and warnings."
           },
           "risk": "safe"
         }
@@ -6437,6 +6579,22 @@
             "bsd",
             "openbsd"
           ]
+        },
+        {
+          "title": {
+            "tr": "Komutu root olarak çalıştır",
+            "en": "Run a command as root"
+          },
+          "command": "doas pkg_add htop",
+          "output_note": {
+            "tr": "Önce parolanı sorar, sonra komutun kendi çıktısı görünür.",
+            "en": "Asks for your password, then shows the command's own output."
+          },
+          "explanation": {
+            "tr": "sudo'nun yerine OpenBSD'de (ve bazı Linux'larda) yönetici yetkisiyle çalıştırır.",
+            "en": "Runs with admin rights; the OpenBSD (and some Linux) alternative to sudo."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -7630,6 +7788,19 @@
             "en": "Summarizes Downloads size."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "En büyük klasörleri bul",
+            "en": "Find the largest folders"
+          },
+          "command": "du -h -d 1 ~ | sort -h | tail -n 5",
+          "output": "1.1G\t/home/ayse/.cache\n2.0G\t/home/ayse/Videos\n3.4G\t/home/ayse/Downloads\n5.8G\t/home/ayse/projeler\n14G\t/home/ayse",
+          "explanation": {
+            "tr": "Ev klasöründeki alt klasörleri boyuta göre sıralar, en büyük 5'i gösterir.",
+            "en": "Sorts the folders in your home by size and shows the 5 largest."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -7749,6 +7920,19 @@
           },
           "risk": "safe",
           "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Değişkenin değerini gör",
+            "en": "See a variable's value"
+          },
+          "command": "echo \"$HOME\"",
+          "output": "/home/ayse",
+          "explanation": {
+            "tr": "Ortam değişkeninin içeriğini yazdırır.",
+            "en": "Prints the contents of an environment variable."
+          },
+          "risk": "safe"
         }
       ],
       "intent": {
@@ -8204,9 +8388,23 @@
             "en": "List env"
           },
           "command": "env",
+          "output": "HOME=/home/ayse\nLANG=tr_TR.UTF-8\nPATH=/home/ayse/.local/bin:/usr/local/bin:/usr/bin\nSHELL=/bin/bash\nUSER=ayse",
           "explanation": {
             "tr": "Değişkenleri basar.",
             "en": "Prints variables."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Bir değişkeni ara",
+            "en": "Look up one variable"
+          },
+          "command": "env | grep ^LANG",
+          "output": "LANG=tr_TR.UTF-8",
+          "explanation": {
+            "tr": "Tüm ortam değişkenlerinden yalnız LANG ile başlayanları süzer.",
+            "en": "Filters the environment down to variables starting with LANG."
           },
           "risk": "safe"
         }
@@ -8570,6 +8768,19 @@
           },
           "risk": "safe",
           "requires_elevated": true
+        },
+        {
+          "title": {
+            "tr": "Bağlantı hızına bak",
+            "en": "Check link speed"
+          },
+          "command": "ethtool eth0 | grep -E 'Speed|Duplex|Link detected'",
+          "output": "\tSpeed: 1000Mb/s\n\tDuplex: Full\n\tLink detected: yes",
+          "explanation": {
+            "tr": "Kablonun takılı olup olmadığını ve anlaşılan hızı gösterir.",
+            "en": "Shows whether a cable is detected and the negotiated speed."
+          },
+          "risk": "safe"
         }
       ],
       "intent": {
@@ -8693,6 +8904,19 @@
             "en": "Prepends user bin to PATH."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Dışa aktarılanları listele",
+            "en": "List exported variables"
+          },
+          "command": "export -p | head -n 3",
+          "output": "declare -x EDITOR=\"nvim\"\ndeclare -x HOME=\"/home/ayse\"\ndeclare -x LANG=\"tr_TR.UTF-8\"",
+          "explanation": {
+            "tr": "Alt süreçlere geçen değişkenleri bash biçiminde gösterir.",
+            "en": "Shows the variables passed to child processes, in bash syntax."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -9308,6 +9532,7 @@
             "en": "Search by name"
           },
           "command": "find ~ -name \"*.pdf\"",
+          "output": "/home/ayse/Documents/fatura-kasim.pdf\n/home/ayse/Downloads/rust-book.pdf",
           "explanation": {
             "tr": "Ev dizininde PDF arar.",
             "en": "Finds PDFs under home."
@@ -9321,11 +9546,58 @@
             "en": "Empty dirs"
           },
           "command": "find . -type d -empty",
+          "output": "./build/tmp\n./notes/arsiv",
           "explanation": {
             "tr": "Boş dizinleri listeler.",
             "en": "Lists empty directories."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Bulduğuna komut uygula",
+            "en": "Run a command on each match"
+          },
+          "command": "find . -name '*.sh' -exec chmod +x {} +",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Betikler çalıştırılabilir olur; ls -l ile x iznini görürsün.",
+            "en": "No output: it stays silent on success. The scripts become executable; ls -l shows the x bit."
+          },
+          "explanation": {
+            "tr": "Bulunan tüm .sh dosyalarını tek seferde chmod'a verir ({} + toplu çalıştırır).",
+            "en": "Hands every .sh file to chmod in one go ({} + batches them)."
+          },
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Büyük ve eski dosyalar",
+            "en": "Large, old files"
+          },
+          "command": "find ~ -type f -size +500M -mtime +90 -exec ls -lh {} \\;",
+          "output": "-rw-r--r-- 1 ayse ayse 4.0G Aug 12 21:40 /home/ayse/Downloads/ubuntu-24.04.iso\n-rw-r--r-- 1 ayse ayse 1.3G Jul 30 18:02 /home/ayse/Videos/tatil.mp4",
+          "explanation": {
+            "tr": "500 MB'tan büyük ve 90 günden eski dosyaları boyutlarıyla listeler.",
+            "en": "Lists files over 500 MB that are older than 90 days, with sizes."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Silmeden önce say",
+            "en": "Count before deleting"
+          },
+          "command": "find /tmp -user $USER -name '*.tmp' -mtime +7 | wc -l",
+          "output": "23",
+          "explanation": {
+            "tr": "Silmeden önce kaç dosyanın etkileneceğini görürsün; sonra -delete ekleyebilirsin.",
+            "en": "See how many files would be affected before you add -delete."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
         }
       ],
       "related": [
@@ -10288,6 +10560,19 @@
           "explanation": {
             "tr": "RAM/swap özeti.",
             "en": "RAM/swap summary."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Megabayt olarak, her 2 saniyede",
+            "en": "In megabytes, every 2 seconds"
+          },
+          "command": "free -m -s 2",
+          "output": "               total        used        free      shared  buff/cache   available\nMem:           15681        4203        8496         312        3291       11478\nSwap:           4095           0        4095",
+          "explanation": {
+            "tr": "Belleği MiB cinsinden yazar ve Ctrl+C'ye kadar 2 saniyede bir yeniler.",
+            "en": "Prints memory in MiB and refreshes every 2 seconds until Ctrl+C."
           },
           "risk": "safe"
         }
@@ -13776,9 +14061,23 @@
             "en": "List keys"
           },
           "command": "gpg --list-keys",
+          "output": "/home/ayse/.gnupg/pubring.kbx\n------------------------------\npub   ed25519 2025-03-14 [SC]\n      3AA5C34371567BD2A1F0E8C99B6D4E2F11A0C7B3\nuid           [ultimate] Ayşe Yılmaz <ayse@example.org>\nsub   cv25519 2025-03-14 [E]",
           "explanation": {
             "tr": "Genel anahtarları listeler.",
             "en": "Lists public keys."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Dosyanın imzasını doğrula",
+            "en": "Verify a file's signature"
+          },
+          "command": "gpg --verify app.tar.gz.sig app.tar.gz",
+          "output": "gpg: Signature made Thu 04 Dec 2026 18:22:10 +03\ngpg:                using EDDSA key 3AA5C34371567BD2\ngpg: Good signature from \"Nova Release <release@example.org>\" [full]",
+          "explanation": {
+            "tr": "İndirdiğin dosyanın yayıncının anahtarıyla imzalandığını kontrol eder.",
+            "en": "Checks that a download was signed with the publisher's key."
           },
           "risk": "safe"
         }
@@ -14599,6 +14898,22 @@
             "en": "Makes big.log.gz and keeps source."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Sıkıştırılmış dosyayı aç",
+            "en": "Decompress a file"
+          },
+          "command": "gzip -d big.log.gz",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. big.log geri gelir, .gz dosyası silinir.",
+            "en": "No output: it stays silent on success. big.log is restored; the .gz file is removed."
+          },
+          "explanation": {
+            "tr": "big.log.gz dosyasını açar ve big.log olarak bırakır.",
+            "en": "Decompresses big.log.gz back to big.log."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -14711,9 +15026,23 @@
             "en": "First 20 lines"
           },
           "command": "head -n 20 app.log",
+          "output": "2026-12-05 09:00:01 INFO  server started on :8080\n2026-12-05 09:00:02 INFO  connected to database\n2026-12-05 09:00:05 INFO  request GET / 200 4ms",
           "explanation": {
             "tr": "Logun başını alır.",
             "en": "Shows the beginning of a log."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Son satırları atla",
+            "en": "Drop the last lines"
+          },
+          "command": "head -n -2 list.txt",
+          "output": "elma\narmut",
+          "explanation": {
+            "tr": "Son 2 satır hariç her şeyi yazar (GNU).",
+            "en": "Prints everything except the last 2 lines (GNU)."
           },
           "risk": "safe"
         }
@@ -15053,9 +15382,23 @@
             "en": "History"
           },
           "command": "history | tail -n 20",
+          "output": "  598  git status\n  599  cargo test\n  600  history | tail -n 20",
           "explanation": {
             "tr": "Son 20 komut.",
             "en": "Last 20 commands."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Geçmişte ara",
+            "en": "Search your history"
+          },
+          "command": "history | grep ssh",
+          "output": "  412  ssh ayse@sunucu.example\n  508  ssh -L 5432:localhost:5432 db.example",
+          "explanation": {
+            "tr": "Daha önce yazdığın ssh komutlarını numaralarıyla bulur; !numara ile tekrar çalıştırırsın.",
+            "en": "Finds ssh commands you typed before; rerun one with !number."
           },
           "risk": "safe"
         }
@@ -15303,6 +15646,19 @@
             "en": "Current hostname."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "IP adreslerini göster (Linux)",
+            "en": "Show IP addresses (Linux)"
+          },
+          "command": "hostname -I",
+          "output": "192.168.1.24 172.17.0.1",
+          "explanation": {
+            "tr": "Bu makinenin tüm IP adreslerini tek satırda yazar.",
+            "en": "Prints all of this machine's IP addresses on one line."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -15525,11 +15881,31 @@
             "en": "Open"
           },
           "command": "htop",
+          "output_note": {
+            "tr": "Renkli, tam ekran canlı tablo açılır; F10 veya q ile çıkılır.",
+            "en": "Opens a colourful live full-screen table; F10 or q quits."
+          },
           "explanation": {
             "tr": "Etkileşimli süreç listesi.",
             "en": "Interactive process list."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca bir kullanıcının süreçleri",
+            "en": "Only one user's processes"
+          },
+          "command": "htop -u ayse",
+          "output_note": {
+            "tr": "Tam ekran canlı tablo açılır; q ile çıkılır.",
+            "en": "Opens a live full-screen table; press q to quit."
+          },
+          "explanation": {
+            "tr": "Listeyi tek kullanıcıya daraltır; F9 ile seçili süreci sonlandırabilirsin.",
+            "en": "Narrows the list to one user; F9 can kill the selected process."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -15715,6 +16091,19 @@
           "explanation": {
             "tr": "UID/GID ve gruplar.",
             "en": "UID/GID and groups."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Başka bir kullanıcı",
+            "en": "Another user"
+          },
+          "command": "id www-data",
+          "output": "uid=33(www-data) gid=33(www-data) groups=33(www-data)",
+          "explanation": {
+            "tr": "Başka bir kullanıcının kimliğini ve gruplarını gösterir.",
+            "en": "Shows another user's ids and groups."
           },
           "risk": "safe"
         }
@@ -17513,6 +17902,7 @@
             "en": "Unit log"
           },
           "command": "journalctl -u sshd -n 50 --no-pager",
+          "output": "Dec 05 10:19:32 nova-box systemd[1]: Started OpenSSH Daemon.\nDec 05 10:19:32 nova-box sshd[612]: Server listening on 0.0.0.0 port 22.\nDec 05 12:41:07 nova-box sshd[3011]: Accepted publickey for ayse from 192.168.1.10 port 60412 ssh2: ED25519 SHA256:Xq3v…",
           "explanation": {
             "tr": "sshd son 50 satır.",
             "en": "Last 50 sshd lines."
@@ -17532,6 +17922,7 @@
             "en": "Errors+ for current boot."
           },
           "risk": "safe",
+          "difficulty": "beginner",
           "privilege": "none"
         },
         {
@@ -17540,12 +17931,59 @@
             "en": "Follow"
           },
           "command": "journalctl -f",
+          "output_note": {
+            "tr": "Son satırları yazar ve yeni kayıt geldikçe eklemeye devam eder; Ctrl+C ile çıkılır.",
+            "en": "Prints the latest lines and keeps adding new entries; Ctrl+C stops it."
+          },
           "explanation": {
             "tr": "Yeni kayıtları takip eder.",
             "en": "Follows new records."
           },
           "risk": "safe",
+          "difficulty": "beginner",
           "privilege": "none"
+        },
+        {
+          "title": {
+            "tr": "Zaman aralığında ara",
+            "en": "Search a time window"
+          },
+          "command": "journalctl -u nginx --since '1 hour ago' --grep 'error' --no-pager",
+          "output": "Dec 05 13:02:11 nova-box nginx[811]: 2026/12/05 13:02:11 [error] 812#812: *41 connect() failed (111: Connection refused) while connecting to upstream",
+          "explanation": {
+            "tr": "Son bir saatte nginx günlüklerinde 'error' geçen satırları getirir.",
+            "en": "Pulls lines mentioning 'error' from nginx logs in the last hour."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Önceki açılışın hataları",
+            "en": "Errors from the previous boot"
+          },
+          "command": "journalctl -b -1 -p err --no-pager",
+          "output": "Dec 04 23:58:40 nova-box kernel: amdgpu 0000:04:00.0: [drm] *ERROR* flip_done timed out\nDec 04 23:58:52 nova-box systemd[1]: Failed to start Suspend.",
+          "explanation": {
+            "tr": "Bir önceki açılıştaki (-b -1) hata seviyesindeki kayıtları gösterir; çökme sonrası işe yarar.",
+            "en": "Shows error-level entries from the previous boot (-b -1); useful after a crash."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Günlüklerin kapladığı yer",
+            "en": "Space used by logs"
+          },
+          "command": "journalctl --disk-usage",
+          "output": "Archived and active journals take up 1.2G in the file system.",
+          "explanation": {
+            "tr": "Sistem günlüklerinin diskte ne kadar yer tuttuğunu söyler. Temizlemek için --vacuum-time=2weeks.",
+            "en": "Tells how much disk the journal uses. Clean up with --vacuum-time=2weeks."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
         }
       ],
       "related": [
@@ -18591,9 +19029,29 @@
             "en": "Read a log"
           },
           "command": "less /var/log/syslog",
+          "output_note": {
+            "tr": "Tam ekran görüntüleyici açılır; boşluk sonraki sayfa, q çıkış.",
+            "en": "Opens a full-screen viewer; space for next page, q to quit."
+          },
           "explanation": {
             "tr": "syslog dosyasını sayfalar.",
             "en": "Pages through syslog."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Satır numaralarıyla oku",
+            "en": "Read with line numbers"
+          },
+          "command": "less -N config.toml",
+          "output_note": {
+            "tr": "Tam ekran görüntüleyici açılır; q ile çıkılır.",
+            "en": "Opens a full-screen viewer; press q to quit."
+          },
+          "explanation": {
+            "tr": "Dosyayı sayfa sayfa açar ve satır numaralarını gösterir; / ile ara, q ile çık.",
+            "en": "Opens the file page by page with line numbers; / searches, q quits."
           },
           "risk": "safe"
         }
@@ -18732,11 +19190,28 @@
             "en": "Symbolic link"
           },
           "command": "ln -s /usr/bin/python3 ~/bin/python",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. ~/bin/python bağlantısı oluşur; ls -l ile görebilirsin.",
+            "en": "No output: it stays silent on success. The ~/bin/python link is created; check with ls -l."
+          },
           "explanation": {
             "tr": "python adında bir symlink oluşturur.",
             "en": "Creates a symlink named python."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Bağlantının nereye gittiğine bak",
+            "en": "See where a link points"
+          },
+          "command": "ls -l ~/bin/python",
+          "output": "lrwxrwxrwx 1 ayse ayse 16 Dec  5 10:20 /home/ayse/bin/python -> /usr/bin/python3",
+          "explanation": {
+            "tr": "Sembolik bağlantının hedefini ok ile gösterir.",
+            "en": "Shows the target of a symbolic link after an arrow."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -18860,6 +19335,19 @@
           "explanation": {
             "tr": "Yollarda passwd geçen girdiler.",
             "en": "Paths containing passwd."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Büyük/küçük harf fark etmeden, ilk 5",
+            "en": "Case-insensitive, first 5"
+          },
+          "command": "locate -i -n 5 readme",
+          "output": "/home/ayse/projeler/nova/README.md\n/home/ayse/projeler/nova/README.tr.md\n/usr/share/doc/bash/README\n/usr/share/doc/git/README.md\n/usr/share/doc/tmux/README",
+          "explanation": {
+            "tr": "Veritabanında harf büyüklüğüne bakmadan arar ve ilk 5 sonucu verir.",
+            "en": "Searches the database ignoring case and shows the first 5 hits."
           },
           "risk": "safe"
         }
@@ -19549,9 +20037,23 @@
             "en": "CPU info"
           },
           "command": "lscpu",
+          "output": "Architecture:             x86_64\nCPU(s):                   16\nModel name:               AMD Ryzen 7 7840U w/ Radeon 780M Graphics\nThread(s) per core:       2\nCore(s) per socket:       8",
           "explanation": {
             "tr": "İşlemci özeti.",
             "en": "CPU summary."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca model ve çekirdek sayısı",
+            "en": "Just the model and core count"
+          },
+          "command": "lscpu | grep -E 'Model name|^CPU\\(s\\)'",
+          "output": "CPU(s):                  16\nModel name:              AMD Ryzen 7 7840U w/ Radeon 780M Graphics",
+          "explanation": {
+            "tr": "Uzun listeden yalnız işlemci modelini ve çekirdek sayısını süzer.",
+            "en": "Filters the long list down to the CPU model and core count."
           },
           "risk": "safe"
         }
@@ -19842,9 +20344,23 @@
             "en": "PCI list"
           },
           "command": "lspci -nn",
+          "output": "00:00.0 Host bridge [0600]: Advanced Micro Devices, Inc. [AMD] Phoenix Root Complex [1022:14e8]\n04:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Phoenix1 [1002:15bf]\n02:00.0 Network controller [0280]: MEDIATEK Corp. MT7922 802.11ax [14c3:0616]",
           "explanation": {
             "tr": "Aygıt + ID.",
             "en": "Devices + IDs."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Hangi sürücü kullanılıyor",
+            "en": "Which driver is in use"
+          },
+          "command": "lspci -k | grep -A 2 -i vga",
+          "output": "04:00.0 VGA compatible controller: Advanced Micro Devices, Inc. [AMD/ATI] Phoenix1\n\tSubsystem: Lenovo Device 3881\n\tKernel driver in use: amdgpu",
+          "explanation": {
+            "tr": "Ekran kartını ve kullandığı çekirdek sürücüsünü gösterir.",
+            "en": "Shows the graphics card and the kernel driver it uses."
           },
           "risk": "safe"
         }
@@ -19952,9 +20468,23 @@
             "en": "USB list"
           },
           "command": "lsusb",
+          "output": "Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub\nBus 001 Device 003: ID 046d:c52b Logitech, Inc. Unifying Receiver\nBus 001 Device 005: ID 8087:0032 Intel Corp. AX210 Bluetooth",
           "explanation": {
             "tr": "Bağlı USB aygıtlar.",
             "en": "Connected USB devices."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Ağaç olarak göster",
+            "en": "Show as a tree"
+          },
+          "command": "lsusb -t",
+          "output": "/:  Bus 001.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/4p, 480M\n    |__ Port 002: Dev 003, If 0, Class=Human Interface Device, Driver=usbhid, 12M\n    |__ Port 004: Dev 005, If 0, Class=Wireless, Driver=btusb, 12M",
+          "explanation": {
+            "tr": "USB aygıtlarını hangi porta bağlı olduklarıyla birlikte ağaç olarak gösterir.",
+            "en": "Shows USB devices as a tree of the ports they hang off."
           },
           "risk": "safe"
         }
@@ -20222,9 +20752,26 @@
             "en": "Default target"
           },
           "command": "make",
+          "output_note": {
+            "tr": "Makefile'daki ilk hedefi çalıştırır; çalışan her komutu ve onun çıktısını yazar.",
+            "en": "Runs the first target in the Makefile and prints each command plus its output."
+          },
           "explanation": {
             "tr": "İlk/varsayılan hedefi derler.",
             "en": "Builds the default target."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Belirli bir hedefi çalıştır",
+            "en": "Run a specific target"
+          },
+          "command": "make test",
+          "output": "cargo test --quiet\nrunning 42 tests\ntest result: ok. 42 passed; 0 failed",
+          "explanation": {
+            "tr": "Makefile'daki test hedefini çalıştırır; hangi komutların çalıştığını yazdırır.",
+            "en": "Runs the test target from the Makefile and prints each command it runs."
           },
           "risk": "caution"
         }
@@ -21816,6 +22363,22 @@
             "en": "5-cycle text report (no DNS)."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Sürekli izle",
+            "en": "Watch continuously"
+          },
+          "command": "mtr example.com",
+          "output_note": {
+            "tr": "Tam ekran canlı tablo açılır; q ile çıkılır.",
+            "en": "Opens a live full-screen table; press q to quit."
+          },
+          "explanation": {
+            "tr": "Etkileşimli ekranda her atlamadaki kaybı ve gecikmeyi canlı gösterir; q ile çık.",
+            "en": "Shows loss and latency per hop live in an interactive screen; q quits."
+          },
+          "risk": "safe"
         }
       ],
       "intent": {
@@ -22771,6 +23334,19 @@
           "platforms": [
             "windows"
           ]
+        },
+        {
+          "title": {
+            "tr": "Dinleyen portlar (Linux/macOS)",
+            "en": "Listening ports (Linux/macOS)"
+          },
+          "command": "netstat -an | grep LISTEN",
+          "output": "tcp        0      0 0.0.0.0:22              0.0.0.0:*               LISTEN\ntcp        0      0 127.0.0.1:5432          0.0.0.0:*               LISTEN\ntcp6       0      0 :::80                   :::*                    LISTEN",
+          "explanation": {
+            "tr": "Hangi portların bağlantı beklediğini listeler. Linux'ta yerine ss önerilir.",
+            "en": "Lists ports waiting for connections. On Linux, ss is the modern choice."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -24197,6 +24773,19 @@
           },
           "risk": "caution",
           "requires_elevated": false
+        },
+        {
+          "title": {
+            "tr": "Kurulu paketleri listele",
+            "en": "List installed packages"
+          },
+          "command": "nix-env -q",
+          "output": "curl-8.11.0\nhtop-3.3.0\nripgrep-14.1.1",
+          "explanation": {
+            "tr": "Kullanıcı profilindeki nix paketlerini listeler.",
+            "en": "Lists the nix packages in your user profile."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -24307,12 +24896,29 @@
             "en": "Shell with packages"
           },
           "command": "nix-shell -p python3",
+          "output_note": {
+            "tr": "Paketler indirilir, sonra içinde python3 olan yeni bir kabuk açılır; exit ile çıkılır.",
+            "en": "Packages are fetched, then a new shell with python3 opens; exit leaves it."
+          },
           "explanation": {
             "tr": "python3 içeren geçici kabuk (klasik).",
             "en": "Ephemeral shell with python3 (classic)."
           },
           "risk": "safe",
           "requires_elevated": false
+        },
+        {
+          "title": {
+            "tr": "Tek komut çalıştır ve çık",
+            "en": "Run one command and leave"
+          },
+          "command": "nix-shell -p cowsay --run 'cowsay merhaba'",
+          "output": " _________\n< merhaba >\n ---------\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||",
+          "explanation": {
+            "tr": "Paketi geçici olarak getirir, komutu çalıştırır, kabuk açmadan çıkar.",
+            "en": "Fetches the package temporarily, runs the command and exits without a shell."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -27680,6 +28286,19 @@
             "en": "Lists nginx processes."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Bir kullanıcının süreç sayısı",
+            "en": "Count a user's processes"
+          },
+          "command": "pgrep -c -u ayse",
+          "output": "87",
+          "explanation": {
+            "tr": "Eşleşen süreçlerin yalnız sayısını yazar.",
+            "en": "Prints only how many processes match."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -27956,6 +28575,19 @@
           "explanation": {
             "tr": "Cloudflare DNS’e 4 ping.",
             "en": "Four pings to Cloudflare DNS."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca bağlantı var mı? (Linux)",
+            "en": "Is there a connection at all? (Linux)"
+          },
+          "command": "ping -c 1 -W 2 example.com",
+          "output": "PING example.com (93.184.215.14) 56(84) bytes of data.\n64 bytes from 93.184.215.14: icmp_seq=1 ttl=55 time=48.2 ms\n\n--- example.com ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss, time 0ms",
+          "explanation": {
+            "tr": "Tek paket gönderir, 2 saniyede yanıt gelmezse vazgeçer. Betiklerde işe yarar.",
+            "en": "Sends one packet and gives up after 2 seconds. Handy in scripts."
           },
           "risk": "safe"
         }
@@ -30663,6 +31295,19 @@
           },
           "risk": "safe",
           "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Gerçek yolu göster",
+            "en": "Show the real path"
+          },
+          "command": "pwd -P",
+          "output": "/mnt/data/projeler",
+          "explanation": {
+            "tr": "Sembolik bağlantıları çözerek klasörün gerçek yolunu yazar.",
+            "en": "Prints the physical path with symbolic links resolved."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -34506,11 +35151,13 @@
             "en": "Replace print"
           },
           "command": "sed 's/foo/bar/' file.txt",
+          "output": "bar = 1\nbar_limit = 10",
           "explanation": {
             "tr": "İlk foo→bar; dosyayı yazmaz.",
             "en": "First foo→bar; stdout only."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "beginner"
         },
         {
           "title": {
@@ -34518,11 +35165,75 @@
             "en": "In place"
           },
           "command": "sed -i 's/foo/bar/g' file.txt",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Dosya yerinde değişir; geri almak için yedek yoktur.",
+            "en": "No output: it stays silent on success. The file changes in place; there is no backup to undo."
+          },
           "explanation": {
             "tr": "Dosyayı değiştirir — yedek alın.",
             "en": "Modifies file — keep a backup."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Önce yedek al, sonra değiştir",
+            "en": "Back up, then edit in place"
+          },
+          "command": "sed -i.bak 's/^#Port 22/Port 2222/' sshd_config",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. sshd_config.bak yedeği oluşur; diff ile farkı görebilirsin.",
+            "en": "No output: it stays silent on success. A sshd_config.bak backup appears; compare with diff."
+          },
+          "explanation": {
+            "tr": "Dosyayı yerinde değiştirir ve eski hâlini sshd_config.bak olarak saklar.",
+            "en": "Edits the file in place and keeps the old version as sshd_config.bak."
+          },
+          "risk": "caution",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Satır aralığı yazdır",
+            "en": "Print a range of lines"
+          },
+          "command": "sed -n '10,15p' app.log",
+          "output": "2026-12-05 09:00:10 INFO  cache warmed\n2026-12-05 09:00:11 INFO  worker 1 ready\n2026-12-05 09:00:11 INFO  worker 2 ready\n2026-12-05 09:00:12 WARN  config key 'timeout' deprecated\n2026-12-05 09:00:13 INFO  listening on :8080\n2026-12-05 09:00:15 INFO  request GET / 200 4ms",
+          "explanation": {
+            "tr": "Yalnızca 10. ile 15. satırlar arasını yazar (-n diğerlerini susturur).",
+            "en": "Prints only lines 10 to 15 (-n silences the rest)."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Yorum ve boş satırları sil",
+            "en": "Strip comments and blank lines"
+          },
+          "command": "sed -e '/^#/d' -e '/^$/d' nginx.conf",
+          "output": "worker_processes auto;\nevents {\n    worker_connections 1024;\n}",
+          "explanation": {
+            "tr": "# ile başlayan ve boş satırları atarak yalnız etkin ayarları gösterir. Dosya değişmez.",
+            "en": "Drops lines starting with # and empty lines to show only active settings. The file is untouched."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Gruplarla yer değiştir",
+            "en": "Swap with capture groups"
+          },
+          "command": "sed -E 's/([0-9]{4})-([0-9]{2})-([0-9]{2})/\\3.\\2.\\1/' dates.txt",
+          "output": "05.12.2026\n24.11.2026",
+          "explanation": {
+            "tr": "Parantezle yakalanan parçaları \\1 \\2 \\3 ile yeniden dizer: 2026-12-05 → 05.12.2026.",
+            "en": "Reorders the captured parts with \\1 \\2 \\3: 2026-12-05 → 05.12.2026."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -35720,6 +36431,19 @@
             "en": "Sorts by numeric value."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "En büyük dosyalar önce",
+            "en": "Largest files first"
+          },
+          "command": "du -h * | sort -rh | head -n 3",
+          "output": "3.4G\tDownloads\n1.2G\tVideos\n240M\tDocuments",
+          "explanation": {
+            "tr": "Okunur boyutları (-h) büyükten küçüğe (-r) sıralar.",
+            "en": "Sorts human-readable sizes (-h) from largest to smallest (-r)."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -36044,9 +36768,23 @@
             "en": "Listening TCP"
           },
           "command": "ss -tulpn",
+          "output": "Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process\nudp   UNCONN 0      0            0.0.0.0:68         0.0.0.0:*\ntcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*     users:((\"sshd\",pid=612,fd=3))\ntcp   LISTEN 0      511        127.0.0.1:5432       0.0.0.0:*     users:((\"postgres\",pid=733,fd=6))",
           "explanation": {
             "tr": "Dinleyen TCP/UDP portlar ve süreçler.",
             "en": "Listening TCP/UDP ports and processes."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Kurulu TCP bağlantıları",
+            "en": "Established TCP connections"
+          },
+          "command": "ss -tn state established",
+          "output": "Recv-Q Send-Q   Local Address:Port     Peer Address:Port\n0      0        192.168.1.24:51834     140.82.121.4:443\n0      0        192.168.1.24:22        192.168.1.10:60412",
+          "explanation": {
+            "tr": "Şu an açık olan TCP bağlantılarını sayısal adreslerle listeler.",
+            "en": "Lists TCP connections that are open right now, with numeric addresses."
           },
           "risk": "safe"
         }
@@ -36202,11 +36940,13 @@
             "en": "Connect"
           },
           "command": "ssh user@host.example",
+          "output": "Welcome to Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-49-generic x86_64)\nLast login: Thu Dec  4 18:20:11 2026 from 192.168.1.24\nuser@host:~$",
           "explanation": {
             "tr": "Uzak oturum açar.",
             "en": "Opens a remote session."
           },
           "risk": "caution",
+          "difficulty": "beginner",
           "privilege": "user"
         },
         {
@@ -36220,6 +36960,7 @@
             "en": "Connects on port 2222."
           },
           "risk": "caution",
+          "difficulty": "beginner",
           "privilege": "user"
         },
         {
@@ -36233,7 +36974,53 @@
             "en": "Non-interactive connectivity probe (fails without key)."
           },
           "risk": "caution",
+          "difficulty": "intermediate",
           "privilege": "user"
+        },
+        {
+          "title": {
+            "tr": "Yerel port yönlendirme (tünel)",
+            "en": "Local port forward (tunnel)"
+          },
+          "command": "ssh -N -L 5432:localhost:5432 ayse@db.example",
+          "output_note": {
+            "tr": "Çıktı yok; tünel açık kaldıkça terminal bekler. Ctrl+C ile kapanır.",
+            "en": "No output; the terminal waits while the tunnel is open. Ctrl+C closes it."
+          },
+          "explanation": {
+            "tr": "Sunucudaki PostgreSQL'e kendi bilgisayarındaki 5432 portundan erişirsin. -N komut çalıştırmaz, yalnız tünel açar.",
+            "en": "Reach the server's PostgreSQL on your own port 5432. -N runs no command, it only holds the tunnel."
+          },
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Atlama sunucusu üzerinden bağlan",
+            "en": "Connect through a jump host"
+          },
+          "command": "ssh -J ayse@bastion.example ayse@10.0.0.12",
+          "output": "Last login: Fri Dec  5 09:12:44 2026 from 10.0.0.2\nayse@app-01:~$",
+          "explanation": {
+            "tr": "Önce bastion sunucusuna, oradan iç ağdaki makineye tek komutla bağlanır.",
+            "en": "Hops through the bastion to the internal machine in one command."
+          },
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Uzakta tek komut çalıştır",
+            "en": "Run one remote command"
+          },
+          "command": "ssh ayse@sunucu.example 'df -h /'",
+          "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda1        78G   31G   44G  42% /",
+          "explanation": {
+            "tr": "Oturum açmadan komutu sunucuda çalıştırır ve çıktısını buraya getirir.",
+            "en": "Runs the command on the server without a session and brings back its output."
+          },
+          "risk": "caution",
+          "difficulty": "intermediate"
         }
       ],
       "related": [
@@ -36668,11 +37455,25 @@
             "en": "ed25519 key"
           },
           "command": "ssh-keygen -t ed25519 -C \"me@example\"",
+          "output": "Generating public/private ed25519 key pair.\nEnter file in which to save the key (/home/ayse/.ssh/id_ed25519):\nEnter passphrase (empty for no passphrase):\nYour identification has been saved in /home/ayse/.ssh/id_ed25519\nYour public key has been saved in /home/ayse/.ssh/id_ed25519.pub",
           "explanation": {
             "tr": "Modern varsayılan önerilen tür.",
             "en": "Modern recommended key type."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Anahtarın parmak izi",
+            "en": "Show a key's fingerprint"
+          },
+          "command": "ssh-keygen -lf ~/.ssh/id_ed25519.pub",
+          "output": "256 SHA256:Xq3v7c0Jm1Kp9H8uL2nYw5bE4sR6tA0dF1gZ3hC8iKo me@example (ED25519)",
+          "explanation": {
+            "tr": "Sunucuya eklenen anahtarı tanımak için parmak izini gösterir.",
+            "en": "Shows the fingerprint so you can recognise the key on a server."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -37060,6 +37861,19 @@
           "explanation": {
             "tr": "passwd dosyasının meta verisini gösterir.",
             "en": "Shows metadata for /etc/passwd."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca boyut ve tarih",
+            "en": "Only size and date"
+          },
+          "command": "stat -c '%s %y %n' notes.txt",
+          "output": "1834 2026-12-05 09:58:12.000000000 +0300 notes.txt",
+          "explanation": {
+            "tr": "Biçim dizgisiyle yalnız istenen alanları yazar (GNU).",
+            "en": "Prints only the fields you ask for with a format string (GNU)."
           },
           "risk": "safe"
         }
@@ -37998,11 +38812,31 @@
             "en": "Sync all"
           },
           "command": "sync",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Bellekteki bekleyen yazmalar diske itilir.",
+            "en": "No output: it stays silent on success. Pending writes in memory are flushed to disk."
+          },
           "explanation": {
             "tr": "Kirli sayfaları diske yazar.",
             "en": "Writes dirty pages to disk."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "USB'yi çıkarmadan önce",
+            "en": "Before unplugging a USB drive"
+          },
+          "command": "sync && sudo umount /mnt/usb",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Komut dönünce sürücüyü çıkarabilirsin.",
+            "en": "No output: it stays silent on success. Once it returns you can unplug the drive."
+          },
+          "explanation": {
+            "tr": "Bekleyen yazmaları diske iter, sonra sürücüyü güvenle ayırır.",
+            "en": "Flushes pending writes, then safely unmounts the drive."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -38371,6 +39205,7 @@
             "en": "Status"
           },
           "command": "systemctl status sshd",
+          "output": "● sshd.service - OpenSSH Daemon\n     Loaded: loaded (/usr/lib/systemd/system/sshd.service; enabled; preset: disabled)\n     Active: active (running) since Fri 2026-12-05 10:19:32 +03; 3h 22min ago\n   Main PID: 612 (sshd)\n      Tasks: 1 (limit: 18432)\n     Memory: 2.1M",
           "explanation": {
             "tr": "sshd birim durumu (ad dağıtıma göre ssh/sshd).",
             "en": "sshd unit status (name may be ssh/sshd)."
@@ -38386,6 +39221,7 @@
             "en": "Failed"
           },
           "command": "systemctl --failed",
+          "output": "  UNIT            LOAD   ACTIVE SUB    DESCRIPTION\n● bluetooth.service loaded failed failed Bluetooth service\n\n1 loaded units listed.",
           "explanation": {
             "tr": "Başarısız birimler.",
             "en": "Failed units."
@@ -38400,6 +39236,7 @@
             "en": "Enabled?"
           },
           "command": "systemctl is-enabled sshd",
+          "output": "enabled",
           "explanation": {
             "tr": "enabled/disabled/static…",
             "en": "enabled/disabled/static…"
@@ -38414,6 +39251,10 @@
             "en": "Restart"
           },
           "command": "sudo systemctl restart nginx",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Servis yeniden başlar; durumunu systemctl status ile kontrol et.",
+            "en": "No output: it stays silent on success. The service restarts; check it with systemctl status."
+          },
           "explanation": {
             "tr": "nginx’i yeniden başlatır (kesinti).",
             "en": "Restarts nginx (brief outage)."
@@ -38422,6 +39263,51 @@
           "difficulty": "intermediate",
           "requires_elevated": true,
           "privilege": "elevated"
+        },
+        {
+          "title": {
+            "tr": "Kendi servisini kalıcı aç",
+            "en": "Enable and start your service now"
+          },
+          "command": "sudo systemctl enable --now myapp.service",
+          "output": "Created symlink '/etc/systemd/system/multi-user.target.wants/myapp.service' → '/etc/systemd/system/myapp.service'.",
+          "explanation": {
+            "tr": "Servisi açılışta başlayacak şekilde etkinleştirir ve hemen başlatır.",
+            "en": "Enables the service at boot and starts it right away."
+          },
+          "risk": "dangerous",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Birim dosyasını geçersiz kıl",
+            "en": "Override a unit file"
+          },
+          "command": "sudo systemctl edit nginx",
+          "output_note": {
+            "tr": "Düzenleyici açılır; kaydedip çıkınca değişiklik etkinleşir (restart gerekebilir).",
+            "en": "An editor opens; saving applies the drop-in (a restart may be needed)."
+          },
+          "explanation": {
+            "tr": "Orijinal dosyaya dokunmadan override.conf açar; kaydedince systemd yeniden yüklenir.",
+            "en": "Opens an override.conf without touching the original; saving reloads systemd."
+          },
+          "risk": "dangerous",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Zamanlayıcıları listele",
+            "en": "List timers"
+          },
+          "command": "systemctl list-timers --no-pager",
+          "output": "NEXT                        LEFT     LAST                        PASSED  UNIT                 ACTIVATES\nSat 2026-12-06 00:00:00 +03 10h left Fri 2026-12-05 00:00:01 +03 13h ago logrotate.timer      logrotate.service\nSat 2026-12-06 09:12:30 +03 19h left Fri 2026-12-05 09:12:30 +03 4h ago  fstrim.timer         fstrim.service",
+          "explanation": {
+            "tr": "cron yerine systemd ile zamanlanan işleri ve bir sonraki çalışma saatini gösterir.",
+            "en": "Shows jobs scheduled by systemd instead of cron and when they run next."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
         }
       ],
       "related": [
@@ -38910,9 +39796,23 @@
             "en": "Follow log"
           },
           "command": "tail -f /var/log/nginx/access.log",
+          "output": "2026-12-05 13:41:50 \"GET / HTTP/1.1\" 200 612\n2026-12-05 13:41:52 \"GET /favicon.ico HTTP/1.1\" 404 153",
           "explanation": {
             "tr": "Yeni satırları canlı gösterir.",
             "en": "Streams new lines as they appear."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Son 50 satır",
+            "en": "Last 50 lines"
+          },
+          "command": "tail -n 50 app.log",
+          "output": "2026-12-05 13:41:50 INFO  request GET /health 200 2ms\n2026-12-05 13:41:55 WARN  slow query 812ms\n2026-12-05 13:41:55 INFO  request GET /api/users 200 815ms",
+          "explanation": {
+            "tr": "Dosyanın sonunu bir kez yazar, izlemeye devam etmez.",
+            "en": "Prints the end of the file once, without following it."
           },
           "risk": "safe"
         }
@@ -39609,6 +40509,22 @@
           "explanation": {
             "tr": "Çıktıyı dosyaya yazıp ekranda da gösterir.",
             "en": "Saves output while still displaying it."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Hem ekrana hem dosyaya, sona ekle",
+            "en": "Screen and file, appending"
+          },
+          "command": "make 2>&1 | tee -a build.log",
+          "output_note": {
+            "tr": "Komutun çıktısı ekranda aynen görünür, aynısı dosyaya eklenir.",
+            "en": "You see the command's output as usual; the same text is appended to the file."
+          },
+          "explanation": {
+            "tr": "Derleme çıktısını görürken build.log dosyasının sonuna da ekler.",
+            "en": "Shows the build output and appends it to build.log too."
           },
           "risk": "caution"
         }
@@ -40493,9 +41409,26 @@
             "en": "Watch"
           },
           "command": "top",
+          "output_note": {
+            "tr": "Tam ekran canlı tablo açılır; q ile çıkılır.",
+            "en": "Opens a live full-screen table; press q to quit."
+          },
           "explanation": {
             "tr": "Canlı süreç görünümü açar.",
             "en": "Opens the live process view."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Tek seferlik anlık görüntü",
+            "en": "One-shot snapshot"
+          },
+          "command": "top -b -n 1 | head -n 12",
+          "output": "top - 13:41:55 up  3:22,  1 user,  load average: 0.42, 0.37, 0.31\nTasks: 287 total,   1 running, 286 sleeping,   0 stopped,   0 zombie\n%Cpu(s):  2.1 us,  0.8 sy,  0.0 ni, 96.9 id,  0.0 wa,  0.0 hi,  0.2 si,  0.0 st\nMiB Mem :  15681.2 total,   8496.4 free,   4203.0 used,   3291.5 buff/cache\n\n    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n   1834 ayse      20   0 3912440 412300 121880 S   6.2   2.6   4:12.08 firefox\n    911 root      20   0  412812  98400  61220 S   1.0   0.6   1:02.44 Xorg",
+          "explanation": {
+            "tr": "Canlı ekran yerine bir kez yazdırır; çıktıyı dosyaya ya da başka komuta verebilirsin.",
+            "en": "Prints once instead of a live screen, so you can save or pipe it."
           },
           "risk": "safe"
         }
@@ -40638,6 +41571,22 @@
           "explanation": {
             "tr": "Yoksa boş README.md oluşturur.",
             "en": "Creates empty README.md if missing."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Dosyanın tarihini güncelle",
+            "en": "Update a file's timestamp"
+          },
+          "command": "touch -m build.log",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. ls -l ile yeni saati görebilirsin.",
+            "en": "No output: it stays silent on success. Check the new time with ls -l."
+          },
+          "explanation": {
+            "tr": "Dosyanın içeriğine dokunmadan değiştirilme zamanını şimdiye çeker.",
+            "en": "Sets the modification time to now without changing the content."
           },
           "risk": "safe"
         }
@@ -40928,6 +41877,19 @@
           "explanation": {
             "tr": "İki seviye ağaç.",
             "en": "Two-level tree."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Gizli dosyalarla birlikte",
+            "en": "Including hidden files"
+          },
+          "command": "tree -a -L 1",
+          "output": ".\n├── .git\n├── .gitignore\n├── README.md\n├── notes\n└── src\n\n3 directories, 2 files",
+          "explanation": {
+            "tr": "Nokta ile başlayan gizli dosyaları da gösterir, yalnız ilk seviye.",
+            "en": "Also shows dotfiles, first level only."
           },
           "risk": "safe"
         }
@@ -41652,6 +42614,19 @@
             "en": "Summary system identity."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca çekirdek sürümü",
+            "en": "Just the kernel version"
+          },
+          "command": "uname -r",
+          "output": "6.12.4-arch1-1",
+          "explanation": {
+            "tr": "Çalışan çekirdeğin sürümünü yazar.",
+            "en": "Prints the version of the running kernel."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -41769,6 +42744,19 @@
           "explanation": {
             "tr": "Sıralayıp yinelenenleri atar.",
             "en": "Sorts then drops adjacent duplicates."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Kaç kez geçtiğini say",
+            "en": "Count how often each appears"
+          },
+          "command": "sort access.txt | uniq -c | sort -rn",
+          "output": "     42 192.168.1.10\n     17 192.168.1.24\n      3 10.0.0.5",
+          "explanation": {
+            "tr": "Her satırın kaç kez tekrarlandığını sayar, en sık olanı başa alır.",
+            "en": "Counts repeats of each line and puts the most frequent first."
           },
           "risk": "safe"
         }
@@ -42032,6 +43020,19 @@
             "en": "Extracts into the working directory."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Açmadan içine bak",
+            "en": "List without extracting"
+          },
+          "command": "unzip -l project.zip",
+          "output": "Archive:  project.zip\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n        0  2026-12-05 10:12   project/\n      812  2026-12-05 09:58   project/README.md\n     2304  2026-12-05 09:41   project/main.py\n---------                     -------\n     3116                     3 files",
+          "explanation": {
+            "tr": "Arşivdeki dosyaları ve boyutlarını listeler, hiçbir şey yazmaz.",
+            "en": "Lists the files and sizes in the archive without writing anything."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -42236,6 +43237,19 @@
           "explanation": {
             "tr": "Sistem ne zamandır açık.",
             "en": "How long the system has been up."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Okunur biçimde (Linux)",
+            "en": "Human-friendly (Linux)"
+          },
+          "command": "uptime -p",
+          "output": "up 3 hours, 22 minutes",
+          "explanation": {
+            "tr": "Makinenin ne kadar süredir açık olduğunu sade yazar.",
+            "en": "Says how long the machine has been up in plain words."
           },
           "risk": "safe"
         }
@@ -44029,6 +45043,19 @@
             "en": "Prints line count."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Kelime say",
+            "en": "Count words"
+          },
+          "command": "wc -w essay.txt",
+          "output": "1532 essay.txt",
+          "explanation": {
+            "tr": "Dosyadaki kelime sayısını verir.",
+            "en": "Gives the number of words in the file."
+          },
+          "risk": "safe"
         }
       ],
       "related": [
@@ -44221,9 +45248,23 @@
             "en": "Download"
           },
           "command": "wget https://example.com/file.tar.gz",
+          "output": "--2026-12-05 13:41:55--  https://example.com/file.tar.gz\nHTTP request sent, awaiting response... 200 OK\nLength: 52428800 (50M) [application/gzip]\nSaving to: 'file.tar.gz'\n\nfile.tar.gz         100%[===================>]  50.00M  41.3MB/s    in 1.2s",
           "explanation": {
             "tr": "Dosyayı çalışma dizinine indirir.",
             "en": "Downloads into the working directory."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Yarım kalan indirmeye devam et",
+            "en": "Resume an interrupted download"
+          },
+          "command": "wget -c https://example.com/big.iso",
+          "output": "HTTP request sent, awaiting response... 206 Partial Content\nLength: 4294967296 (4.0G), 2147483648 (2.0G) remaining [application/octet-stream]\nbig.iso             100%[++++++++++==========>]   4.00G  38.2MB/s    in 54s",
+          "explanation": {
+            "tr": "Dosya kısmen indiyse kaldığı yerden sürdürür.",
+            "en": "Continues from where a partial download stopped."
           },
           "risk": "caution"
         }
@@ -44323,6 +45364,19 @@
           "explanation": {
             "tr": "ls için bilinen yolları listeler.",
             "en": "Lists known paths for ls."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Yalnızca kılavuz sayfası",
+            "en": "Only the manual page"
+          },
+          "command": "whereis -m tar",
+          "output": "tar: /usr/share/man/man1/tar.1.gz",
+          "explanation": {
+            "tr": "Komutun man sayfasının nerede olduğunu gösterir.",
+            "en": "Shows where the command's man page lives."
           },
           "risk": "safe"
         }
@@ -44433,6 +45487,19 @@
           "explanation": {
             "tr": "python3 ikilisinin yolunu basar.",
             "en": "Prints the python3 binary path."
+          },
+          "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Tüm eşleşmeleri göster",
+            "en": "Show every match"
+          },
+          "command": "which -a python3",
+          "output": "/home/ayse/.local/bin/python3\n/usr/bin/python3",
+          "explanation": {
+            "tr": "PATH'te aynı adı taşıyan tüm programları sırayla listeler; ilki çalışır.",
+            "en": "Lists every program with that name on PATH; the first one wins."
           },
           "risk": "safe"
         }
@@ -44718,6 +45785,19 @@
             "en": "Your username."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "sudo ile kim oluyorum?",
+            "en": "Who am I under sudo?"
+          },
+          "command": "sudo whoami",
+          "output": "root",
+          "explanation": {
+            "tr": "sudo'nun komutu root olarak çalıştırdığını doğrular.",
+            "en": "Confirms that sudo runs the command as root."
+          },
+          "risk": "caution"
         }
       ],
       "related": [
@@ -45192,11 +46272,16 @@
             "en": "Find + delete (care)"
           },
           "command": "find . -name '*.tmp' -print0 | xargs -0 rm -f",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Eşleşen .tmp dosyaları silinir.",
+            "en": "No output: it stays silent on success. Matching .tmp files are deleted."
+          },
           "explanation": {
             "tr": "NUL güvenli silme; önce -print ile deneyin.",
             "en": "NUL-safe delete; dry-run with -print first."
           },
-          "risk": "dangerous"
+          "risk": "dangerous",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -45204,11 +46289,44 @@
             "en": "Echo lines"
           },
           "command": "printf 'a\\nb\\n' | xargs -n1 echo",
+          "output": "a\nb",
           "explanation": {
             "tr": "Her satırı ayrı argüman.",
             "en": "One arg per invocation."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Paralel çalıştır",
+            "en": "Run in parallel"
+          },
+          "command": "ls *.png | xargs -P 4 -I{} convert {} -resize 50% small/{}",
+          "output_note": {
+            "tr": "Çıktı yok: başarılıysa sessiz kalır. Küçültülmüş kopyalar small/ klasörüne yazılır.",
+            "en": "No output: it stays silent on success. Smaller copies are written to small/."
+          },
+          "explanation": {
+            "tr": "Her dosyayı ayrı convert komutuna verir, aynı anda 4 iş çalıştırır. {} dosya adının yeridir.",
+            "en": "Feeds each file to its own convert, 4 at a time. {} is where the name goes."
+          },
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Önce ne yapacağını göster",
+            "en": "Show what it would run"
+          },
+          "command": "find . -name '*.log' -mtime +30 | xargs -t -n 1 echo rm",
+          "output": "echo rm ./logs/2026-10-01.log\nrm ./logs/2026-10-01.log\necho rm ./logs/2026-10-02.log\nrm ./logs/2026-10-02.log",
+          "explanation": {
+            "tr": "-t her komutu çalıştırmadan önce yazar; burada echo ile yalnızca deneme yapılır, hiçbir şey silinmez.",
+            "en": "-t prints each command first; echo makes it a dry run, nothing is deleted."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -46314,6 +47432,19 @@
           "explanation": {
             "tr": "project dizinini zip’ler.",
             "en": "Zips the project directory."
+          },
+          "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Arşive dosya ekle",
+            "en": "Add a file to an archive"
+          },
+          "command": "zip project.zip notes.txt",
+          "output": "  adding: notes.txt (deflated 38%)",
+          "explanation": {
+            "tr": "Var olan arşive notes.txt ekler; arşiv yoksa oluşturur.",
+            "en": "Adds notes.txt to an existing archive, or creates it."
           },
           "risk": "caution"
         }
