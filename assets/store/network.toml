@@ -255,15 +255,15 @@ Resmî: https://github.com/traviscross/mtr
 id = "netcat"
 name = "netcat"
 category = "Ağ"
-description = "TCP/UDP İsviçre çakısı."
-source = "https://nmap.org/ncat/"
+description = "TCP/UDP İsviçre çakısı (OpenBSD netcat)."
+source = "https://man.openbsd.org/nc.1"
 license = "BSD-3-Clause"
 executable = "nc"
 install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "gnu-netcat"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "openbsd-netcat"]
 install_notes = """
-pacman: sudo pacman -S gnu-netcat openbsd-netcat
+pacman: sudo pacman -S openbsd-netcat
 apt: sudo apt install netcat-openbsd
 
 """
@@ -337,24 +337,6 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "oryx"]
 install_notes = """
 pacman: sudo pacman -S oryx
 Resmî: https://github.com/pythops/oryx
-
-"""
-
-[[apps]]
-id = "psnet"
-name = "psnet"
-category = "Ağ"
-description = "[Windows] Hız grafikleri ve DNS çözümlemeli gerçek zamanlı ağ monitörü TUI."
-source = "https://github.com/psmux/psnet"
-license = "MIT"
-executable = "psnet"
-install_method = "cargo"
-supported_platforms = ["windows-x64"]
-install_command = ["cargo", "install", "psnet"]
-install_notes = """
-cargo: cargo install psnet
-winget: winget install psmux.psnet
-Resmî: https://github.com/psmux/psnet
 
 """
 

@@ -275,23 +275,6 @@ apt: sudo apt install lm-sensors
 """
 
 [[apps]]
-id = "mac-cleanup-go"
-name = "mac-cleanup-go"
-category = "Sistem"
-description = "[macOS] Önbellek/log tarayıp Trash’e taşıyan disk temizleme TUI’si."
-source = "https://github.com/2ykwang/mac-cleanup-go"
-license = "MIT"
-executable = "mac-cleanup"
-install_method = "brew"
-supported_platforms = ["macos-x64", "macos-aarch64"]
-install_command = ["brew", "install", "mac-cleanup-go"]
-install_notes = """
-brew: brew install mac-cleanup-go
-Resmî: https://github.com/2ykwang/mac-cleanup-go
-
-"""
-
-[[apps]]
 id = "macchina"
 name = "macchina"
 category = "Sistem"
@@ -306,24 +289,6 @@ install_notes = """
 pacman: sudo pacman -S macchina
 cargo: cargo install macchina
 Resmî: https://github.com/Macchina-CLI/macchina
-
-"""
-
-[[apps]]
-id = "macmon"
-name = "macmon"
-category = "Sistem"
-description = "[macOS] Apple Silicon için sudosuz gerçek zamanlı performans monitörü."
-source = "https://github.com/vladkens/macmon"
-license = "MIT"
-executable = "macmon"
-install_method = "brew"
-supported_platforms = ["macos-aarch64"]
-install_command = ["brew", "install", "macmon"]
-install_notes = """
-brew: brew install macmon
-cargo: cargo install macmon
-Resmî: https://github.com/vladkens/macmon
 
 """
 
@@ -348,7 +313,7 @@ Resmî: https://github.com/fulhax/ncpamixer
 id = "neofetch"
 name = "neofetch"
 category = "Sistem"
-description = "Sistem bilgisi ASCII logo ile (bakımda)."
+description = "Sistem bilgisi ASCII logo ile. Artık geliştirilmiyor; yerine fastfetch önerilir."
 source = "https://github.com/dylanaraps/neofetch"
 license = "MIT"
 executable = "neofetch"
@@ -466,24 +431,6 @@ install_notes = """
 cargo: cargo install procs
 brew: brew install procs
 Resmî: https://github.com/dalance/procs#installation
-
-"""
-
-[[apps]]
-id = "pstop"
-name = "pstop"
-category = "Sistem"
-description = "[Windows] Çekirdek başına CPU çubukları ve ağaç görünümlü htop tarzı sistem monitörü."
-source = "https://github.com/psmux/pstop"
-license = "MIT"
-executable = "pstop"
-install_method = "cargo"
-supported_platforms = ["windows-x64"]
-install_command = ["cargo", "install", "pstop"]
-install_notes = """
-cargo: cargo install pstop
-winget: winget install marlocarlo.pstop
-Resmî: https://github.com/psmux/pstop
 
 """
 

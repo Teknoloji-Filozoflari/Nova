@@ -61,25 +61,6 @@ Resmî: https://rephial.org/
 """
 
 [[apps]]
-id = "asciiquarium"
-name = "asciiquarium"
-category = "Oyunlar"
-description = "ASCII akvaryum ekran koruyucusu."
-source = "https://robobunny.com/projects/asciiquarium/html/"
-license = "GPL-2.0"
-executable = "asciiquarium"
-install_method = "apt"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "asciiquarium"]
-install_notes = """
-brew: brew install asciiquarium
-apt: sudo apt install asciiquarium
-pacman: sudo pacman -S asciiquarium
-Resmî: https://robobunny.com/projects/asciiquarium/html/
-
-"""
-
-[[apps]]
 id = "bastet"
 name = "bastet"
 category = "Oyunlar"
@@ -94,23 +75,6 @@ install_notes = """
 apt: sudo apt install bastet
 pacman: sudo pacman -S bastet
 Resmî: https://fph.altervista.org/prog/bastet.html
-
-"""
-
-[[apps]]
-id = "bsd-tetris"
-name = "tetris"
-category = "Oyunlar"
-description = "BSD tetris (bsd-games)."
-source = "https://github.com/vattam/BSDGames"
-license = "BSD-3-Clause"
-executable = "tetris"
-install_method = "pacman"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "bsd-games"]
-install_notes = """
-pacman: sudo pacman -S bsd-games
-apt: sudo apt install bsdgames
 
 """
 
@@ -133,24 +97,6 @@ Resmî: bsd-games paketi
 """
 
 [[apps]]
-id = "cbonsai"
-name = "cbonsai"
-category = "Oyunlar"
-description = "Terminalde büyüyen bonsai ağacı."
-source = "https://gitlab.com/jallbrit/cbonsai"
-license = "GPL-3.0"
-executable = "cbonsai"
-install_method = "pacman"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "cbonsai"]
-install_notes = """
-pacman: sudo pacman -S cbonsai
-brew: brew install cbonsai
-Resmî: https://gitlab.com/jallbrit/cbonsai
-
-"""
-
-[[apps]]
 id = "chess-tui"
 name = "chess-tui"
 category = "Oyunlar"
@@ -164,25 +110,6 @@ install_command = ["cargo", "install", "chess-tui"]
 install_notes = """
 cargo: cargo install chess-tui
 Resmî: https://github.com/thomas-daniels/chess-tui
-
-"""
-
-[[apps]]
-id = "cmatrix"
-name = "cmatrix"
-category = "Oyunlar"
-description = "Matrix yağmuru ekran efekti."
-source = "https://github.com/abishekvashok/cmatrix"
-license = "GPL-3.0"
-executable = "cmatrix"
-install_method = "apt"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "cmatrix"]
-install_notes = """
-apt: sudo apt install cmatrix
-brew: brew install cmatrix
-pacman: sudo pacman -S cmatrix
-Resmî: https://github.com/abishekvashok/cmatrix
 
 """
 

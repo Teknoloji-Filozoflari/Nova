@@ -108,7 +108,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "docker-compose"]
 install_notes = """
 pacman: sudo pacman -S docker-compose
-apt: sudo apt install docker-compose-plugin
+apt: sudo apt install docker-compose-v2
 Resmî: https://docs.docker.com/compose/
 
 """
@@ -430,24 +430,6 @@ install_notes = """
 pacman: sudo pacman -S kustomize
 brew: brew install kustomize
 Resmî: https://kustomize.io/
-
-"""
-
-[[apps]]
-id = "lazycontainer"
-name = "lazycontainer"
-category = "Konteyner"
-description = "[macOS] Apple Containers yönetimi için TUI."
-source = "https://github.com/andreybleme/lazycontainer"
-license = "MIT"
-executable = "lazycontainer"
-install_method = "brew"
-supported_platforms = ["macos-aarch64"]
-install_command = ["brew", "install", "lazycontainer"]
-install_notes = """
-brew: brew install lazycontainer
-Gereksinim: brew install container (Apple containers CLI)
-Resmî: https://github.com/andreybleme/lazycontainer
 
 """
 

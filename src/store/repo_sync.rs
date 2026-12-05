@@ -104,6 +104,9 @@ pub fn map_repo_category(raw: &str) -> Option<&'static str> {
         "screensavers" | "ekran koruyucular" => "Ekran Koruyucular",
         "web" => "Web",
         "daily" | "günlük" | "gunluk" => "Günlük",
+        "cloud" | "bulut ve altyapı" | "bulut" => "Bulut ve Altyapı",
+        "shells" | "kabuk ve istem" | "kabuk" => "Kabuk ve İstem",
+        "packages" | "paket ve sürüm" | "paket" => "Paket ve Sürüm",
         other => {
             // Zaten Türkçe tam ad olabilir.
             return STORE_CATEGORIES

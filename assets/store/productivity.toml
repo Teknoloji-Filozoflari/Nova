@@ -147,7 +147,6 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "chezmoi"]
 install_notes = """
 pacman: sudo pacman -S chezmoi
-apt: sudo apt-get install chezmoi
 dnf: sudo dnf install chezmoi
 brew: brew install chezmoi
 Resmî: https://www.chezmoi.io/install/
@@ -294,25 +293,6 @@ install_notes = """
 brew: brew install navi
 cargo: cargo install --locked navi
 Resmî: https://github.com/denisidoro/navi#installation
-
-"""
-
-[[apps]]
-id = "psmux"
-name = "psmux"
-category = "Verimlilik"
-description = "[Windows] PowerShell/Windows Terminal için yerel tmux uyumlu çoğullayıcı."
-source = "https://github.com/psmux/psmux"
-license = "MIT"
-executable = "psmux"
-install_method = "cargo"
-supported_platforms = ["windows-x64", "windows-aarch64"]
-install_command = ["cargo", "install", "psmux"]
-install_notes = """
-cargo: cargo install psmux
-winget: winget install psmux
-scoop: scoop bucket add psmux https://github.com/psmux/scoop-psmux && scoop install psmux
-Resmî: https://github.com/psmux/psmux
 
 """
 

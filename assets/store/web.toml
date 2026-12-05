@@ -132,23 +132,6 @@ apt: sudo apt install elinks
 """
 
 [[apps]]
-id = "googler"
-name = "googler"
-category = "Web"
-description = "Google arama CLI (bakımda)."
-source = "https://github.com/jarun/googler"
-license = "GPL-3.0"
-executable = "googler"
-install_method = "pacman"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "googler"]
-install_notes = """
-pacman: sudo pacman -S googler
-Resmî: https://github.com/jarun/googler
-
-"""
-
-[[apps]]
 id = "links"
 name = "links"
 category = "Web"

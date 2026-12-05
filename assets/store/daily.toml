@@ -361,7 +361,7 @@ brew: brew install ledger
 """
 
 [[apps]]
-id = "lnk"
+id = "lnav"
 name = "lnav"
 category = "Günlük"
 description = "Gelişmiş günlük dosyası görüntüleyici."
@@ -945,8 +945,8 @@ Resmî: https://github.com/charmbracelet/vhs
 """
 
 [[apps]]
-id = "vz"
-name = "visiData"
+id = "visidata"
+name = "VisiData"
 category = "Günlük"
 description = "Tablo verisi keşif TUI (vd)."
 source = "https://www.visidata.org/"

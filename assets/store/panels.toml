@@ -28,7 +28,7 @@ Resmî: https://www.atoptool.nl/
 id = "bashtop"
 name = "bashtop"
 category = "Paneller"
-description = "Bash kaynak izleyici (btop atası)."
+description = "Bash kaynak izleyici. Artık geliştirilmiyor; yerine btop önerilir."
 source = "https://github.com/aristocratos/bashtop"
 license = "Apache-2.0"
 executable = "bashtop"
@@ -358,23 +358,5 @@ install_notes = """
 pacman: sudo pacman -S viddy
 brew: brew install viddy
 Resmî: https://github.com/sachaos/viddy
-
-"""
-
-[[apps]]
-id = "ytop"
-name = "ytop"
-category = "Paneller"
-description = "Rust TUI sistem izleyici (gotop esinli)."
-source = "https://github.com/cjbassi/ytop"
-license = "MIT"
-executable = "ytop"
-install_method = "cargo"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["cargo", "install", "ytop"]
-install_notes = """
-cargo: cargo install ytop
-Not: bakım durumu değişken; bottom/btop alternatif.
-Resmî: https://github.com/cjbassi/ytop
 
 """

@@ -37,10 +37,24 @@ pub const BUILTIN_STORE_SOURCES: &[(&str, &str)] = &[
         )),
     ),
     (
+        "assets/store/packages.toml",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/store/packages.toml"
+        )),
+    ),
+    (
         "assets/store/editors.toml",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/assets/store/editors.toml"
+        )),
+    ),
+    (
+        "assets/store/shells.toml",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/store/shells.toml"
         )),
     ),
     (
@@ -69,6 +83,13 @@ pub const BUILTIN_STORE_SOURCES: &[(&str, &str)] = &[
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/assets/store/container.toml"
+        )),
+    ),
+    (
+        "assets/store/cloud.toml",
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/store/cloud.toml"
         )),
     ),
     (

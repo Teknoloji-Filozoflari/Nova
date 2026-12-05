@@ -74,6 +74,9 @@ CAT = {
     "screensavers": ("screensavers", "Ekran Koruyucular"),
     "web": ("web", "Web"),
     "daily": ("daily", "Günlük"),
+    "cloud": ("cloud", "Bulut ve Altyapı"),
+    "shells": ("shells", "Kabuk ve İstem"),
+    "packages": ("packages", "Paket ve Sürüm"),
 }
 
 KEEP = {

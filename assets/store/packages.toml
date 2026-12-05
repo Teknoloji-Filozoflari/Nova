@@ -1,0 +1,518 @@
+# Nova mağaza kataloğu — Paket ve Sürüm
+#
+# Kategori: "Paket ve Sürüm"
+# `assets/store/` altında; loader tüm kategori dosyalarını birleştirir.
+# Kullanıcı düzenlemez. Kaynak: Nova-Store sync (`tools/sync_store_catalog.sh`).
+# download_archive için https + SHA-256 zorunlu.
+# İsteğe bağlı: artifacts, release, repository_url, signature.
+
+[[apps]]
+id = "asdf"
+name = "asdf"
+category = "Paket ve Sürüm"
+description = "Tek araçla birçok dilin sürümünü yönetir."
+source = "https://asdf-vm.com/"
+license = "MIT"
+executable = "asdf"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "asdf"]
+install_notes = """
+brew: brew install asdf
+Resmî: https://asdf-vm.com/
+
+"""
+
+[[apps]]
+id = "bun"
+name = "Bun"
+category = "Paket ve Sürüm"
+description = "Hızlı JavaScript çalışma ortamı, paket yöneticisi ve test aracı."
+source = "https://bun.sh/"
+license = "MIT"
+executable = "bun"
+install_method = "npm"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["npm", "install", "-g", "bun"]
+install_notes = """
+npm: npm install -g bun
+Resmî: https://bun.sh/docs/installation
+
+"""
+
+[[apps]]
+id = "cargo-binstall"
+name = "cargo-binstall"
+category = "Paket ve Sürüm"
+description = "Rust araçlarını derlemeden hazır ikiliyle kurar."
+source = "https://github.com/cargo-bins/cargo-binstall"
+license = "GPL-3.0-only"
+executable = "cargo-binstall"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "cargo-binstall"]
+install_notes = """
+brew: brew install cargo-binstall
+cargo: cargo install cargo-binstall
+Resmî: https://github.com/cargo-bins/cargo-binstall
+
+"""
+
+[[apps]]
+id = "deno"
+name = "Deno"
+category = "Paket ve Sürüm"
+description = "Güvenli varsayılanlarla JavaScript/TypeScript çalışma ortamı."
+source = "https://deno.com/"
+license = "MIT"
+executable = "deno"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "deno"]
+install_notes = """
+pacman: sudo pacman -S deno
+brew: brew install deno
+Resmî: https://deno.com/
+
+"""
+
+[[apps]]
+id = "devbox"
+name = "Devbox"
+category = "Paket ve Sürüm"
+description = "Nix tabanlı, proje başına yalıtılmış geliştirme ortamı."
+source = "https://www.jetify.com/devbox"
+license = "Apache-2.0"
+executable = "devbox"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Resmî: https://www.jetify.com/docs/devbox/installing_devbox/
+
+"""
+
+[[apps]]
+id = "eget"
+name = "eget"
+category = "Paket ve Sürüm"
+description = "GitHub sürümlerinden hazır ikili dosyaları kolayca indirir."
+source = "https://github.com/zyedidia/eget"
+license = "MIT"
+executable = "eget"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "eget"]
+install_notes = """
+brew: brew install eget
+Resmî: https://github.com/zyedidia/eget
+
+"""
+
+[[apps]]
+id = "flatpak"
+name = "Flatpak"
+category = "Paket ve Sürüm"
+description = "Dağıtımdan bağımsız, yalıtılmış uygulama kurulumu."
+source = "https://flatpak.org/"
+license = "LGPL-2.1-or-later"
+executable = "flatpak"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "flatpak"]
+install_notes = """
+pacman: sudo pacman -S flatpak
+apt: sudo apt install flatpak
+Resmî: https://flatpak.org/
+
+"""
+
+[[apps]]
+id = "fnm"
+name = "fnm"
+category = "Paket ve Sürüm"
+description = "Hızlı Node.js sürüm yöneticisi."
+source = "https://github.com/Schniz/fnm"
+license = "GPL-3.0-only"
+executable = "fnm"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "fnm"]
+install_notes = """
+brew: brew install fnm
+cargo: cargo install fnm
+Resmî: https://github.com/Schniz/fnm
+
+"""
+
+[[apps]]
+id = "go"
+name = "Go"
+category = "Paket ve Sürüm"
+description = "Go programlama dili derleyicisi ve araçları."
+source = "https://go.dev/"
+license = "BSD-3-Clause"
+executable = "go"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "go"]
+install_notes = """
+pacman: sudo pacman -S go
+apt: sudo apt install golang-go
+brew: brew install go
+Resmî: https://go.dev/
+
+"""
+
+[[apps]]
+id = "hatch"
+name = "Hatch"
+category = "Paket ve Sürüm"
+description = "Python projeleri için ortam ve yayın yöneticisi."
+source = "https://hatch.pypa.io/"
+license = "MIT"
+executable = "hatch"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "hatch"]
+install_notes = """
+brew: brew install hatch
+pipx: pipx install hatch
+Resmî: https://hatch.pypa.io/
+
+"""
+
+[[apps]]
+id = "home-manager"
+name = "Home Manager"
+category = "Paket ve Sürüm"
+description = "Kullanıcı ortamını Nix ile tanımlayıp yönetir."
+source = "https://github.com/nix-community/home-manager"
+license = "MIT"
+executable = "home-manager"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+Kılavuz: https://nix-community.github.io/home-manager/
+Resmî: https://github.com/nix-community/home-manager
+
+"""
+
+[[apps]]
+id = "nala"
+name = "Nala"
+category = "Paket ve Sürüm"
+description = "apt için daha okunaklı ve paralel indiren arayüz."
+source = "https://gitlab.com/volian/nala"
+license = "GPL-3.0-only"
+executable = "nala"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "nala"]
+install_notes = """
+apt: sudo apt install nala
+Resmî: https://gitlab.com/volian/nala
+
+"""
+
+[[apps]]
+id = "nix"
+name = "Nix"
+category = "Paket ve Sürüm"
+description = "Tekrarlanabilir, geri alınabilir paket yöneticisi."
+source = "https://nixos.org/"
+license = "LGPL-2.1"
+executable = "nix"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "nix"]
+install_notes = """
+pacman: sudo pacman -S nix
+apt: sudo apt install nix-bin
+Resmî betik: https://nixos.org/download/
+
+"""
+
+[[apps]]
+id = "nodejs"
+name = "Node.js"
+category = "Paket ve Sürüm"
+description = "JavaScript çalışma ortamı (node ve npm)."
+source = "https://nodejs.org/"
+license = "MIT"
+executable = "node"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "nodejs", "npm"]
+install_notes = """
+pacman: sudo pacman -S nodejs npm
+apt: sudo apt install nodejs npm
+brew: brew install node
+Resmî: https://nodejs.org/
+
+"""
+
+[[apps]]
+id = "pacseek"
+name = "pacseek"
+category = "Paket ve Sürüm"
+description = "Arch ve AUR paketlerini arayıp kuran TUI."
+source = "https://github.com/moson-mo/pacseek"
+license = "MIT"
+executable = "pacseek"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+AUR: paru -S pacseek veya yay -S pacseek
+Resmî: https://github.com/moson-mo/pacseek
+
+"""
+
+[[apps]]
+id = "paru"
+name = "paru"
+category = "Paket ve Sürüm"
+description = "AUR yardımcısı; AUR ve resmî paketleri birlikte kurar (Arch)."
+source = "https://github.com/Morganamilo/paru"
+license = "GPL-3.0-only"
+executable = "paru"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+AUR: git clone https://aur.archlinux.org/paru.git && cd paru && makepkg -si
+Resmî: https://github.com/Morganamilo/paru
+
+"""
+
+[[apps]]
+id = "pdm"
+name = "PDM"
+category = "Paket ve Sürüm"
+description = "Modern Python paket ve proje yöneticisi."
+source = "https://pdm-project.org/"
+license = "MIT"
+executable = "pdm"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "pdm"]
+install_notes = """
+brew: brew install pdm
+pipx: pipx install pdm
+Resmî: https://pdm-project.org/
+
+"""
+
+[[apps]]
+id = "pipx"
+name = "pipx"
+category = "Paket ve Sürüm"
+description = "Python komut satırı araçlarını yalıtılmış ortamlara kurar."
+source = "https://pipx.pypa.io/"
+license = "MIT"
+executable = "pipx"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-pipx"]
+install_notes = """
+pacman: sudo pacman -S python-pipx
+apt: sudo apt install pipx
+brew: brew install pipx
+Resmî: https://pipx.pypa.io/
+
+"""
+
+[[apps]]
+id = "pkgx"
+name = "pkgx"
+category = "Paket ve Sürüm"
+description = "Araçları kurmadan anında çalıştıran paket yöneticisi."
+source = "https://pkgx.sh/"
+license = "Apache-2.0"
+executable = "pkgx"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "pkgx"]
+install_notes = """
+brew: brew install pkgx
+Resmî: https://pkgx.sh/
+
+"""
+
+[[apps]]
+id = "pnpm"
+name = "pnpm"
+category = "Paket ve Sürüm"
+description = "Disk dostu ve hızlı Node.js paket yöneticisi."
+source = "https://pnpm.io/"
+license = "MIT"
+executable = "pnpm"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "pnpm"]
+install_notes = """
+pacman: sudo pacman -S pnpm
+brew: brew install pnpm
+npm: npm install -g pnpm
+Resmî: https://pnpm.io/
+
+"""
+
+[[apps]]
+id = "poetry"
+name = "Poetry"
+category = "Paket ve Sürüm"
+description = "Python projelerinde bağımlılık ve paketleme yönetimi."
+source = "https://python-poetry.org/"
+license = "MIT"
+executable = "poetry"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-poetry"]
+install_notes = """
+pacman: sudo pacman -S python-poetry
+apt: sudo apt install python3-poetry
+pipx: pipx install poetry
+Resmî: https://python-poetry.org/
+
+"""
+
+[[apps]]
+id = "pyenv"
+name = "pyenv"
+category = "Paket ve Sürüm"
+description = "Birden çok Python sürümünü yan yana kurar."
+source = "https://github.com/pyenv/pyenv"
+license = "MIT"
+executable = "pyenv"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "pyenv"]
+install_notes = """
+pacman: sudo pacman -S pyenv
+brew: brew install pyenv
+Resmî: https://github.com/pyenv/pyenv
+
+"""
+
+[[apps]]
+id = "rbenv"
+name = "rbenv"
+category = "Paket ve Sürüm"
+description = "Ruby sürümlerini proje başına yönetir."
+source = "https://github.com/rbenv/rbenv"
+license = "MIT"
+executable = "rbenv"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "rbenv"]
+install_notes = """
+apt: sudo apt install rbenv
+brew: brew install rbenv
+Resmî: https://github.com/rbenv/rbenv
+
+"""
+
+[[apps]]
+id = "rustup"
+name = "rustup"
+category = "Paket ve Sürüm"
+description = "Rust derleyici sürümlerini kurar ve yönetir."
+source = "https://rustup.rs/"
+license = "MIT OR Apache-2.0"
+executable = "rustup"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "rustup"]
+install_notes = """
+pacman: sudo pacman -S rustup
+apt: sudo apt install rustup
+brew: brew install rustup
+Resmî: https://rustup.rs/
+
+"""
+
+[[apps]]
+id = "snapd"
+name = "snap"
+category = "Paket ve Sürüm"
+description = "Canonical'ın Snap paketlerini kuran sistem servisi."
+source = "https://snapcraft.io/"
+license = "GPL-3.0-only"
+executable = "snap"
+install_method = "apt"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "apt", "install", "-y", "snapd"]
+install_notes = """
+apt: sudo apt install snapd
+Resmî: https://snapcraft.io/
+
+"""
+
+[[apps]]
+id = "topgrade"
+name = "Topgrade"
+category = "Paket ve Sürüm"
+description = "Sistemdeki tüm paket yöneticilerini tek komutla günceller."
+source = "https://github.com/topgrade-rs/topgrade"
+license = "GPL-3.0-only"
+executable = "topgrade"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "topgrade"]
+install_notes = """
+brew: brew install topgrade
+cargo: cargo install topgrade
+Resmî: https://github.com/topgrade-rs/topgrade
+
+"""
+
+[[apps]]
+id = "volta"
+name = "Volta"
+category = "Paket ve Sürüm"
+description = "Proje başına Node.js ve araç sürümlerini sabitler."
+source = "https://volta.sh/"
+license = "BSD-2-Clause"
+executable = "volta"
+install_method = "brew"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["brew", "install", "volta"]
+install_notes = """
+brew: brew install volta
+Resmî: https://docs.volta.sh/guide/getting-started
+
+"""
+
+[[apps]]
+id = "yarn"
+name = "Yarn"
+category = "Paket ve Sürüm"
+description = "Node.js paket yöneticisi."
+source = "https://yarnpkg.com/"
+license = "BSD-2-Clause"
+executable = "yarn"
+install_method = "pacman"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "yarn"]
+install_notes = """
+pacman: sudo pacman -S yarn
+brew: brew install yarn
+npm: npm install -g yarn
+Resmî: https://yarnpkg.com/
+
+"""
+
+[[apps]]
+id = "yay"
+name = "yay"
+category = "Paket ve Sürüm"
+description = "Popüler AUR yardımcısı (Arch)."
+source = "https://github.com/Jguer/yay"
+license = "GPL-3.0-only"
+executable = "yay"
+install_method = "manual"
+supported_platforms = ["linux-x64", "linux-aarch64"]
+install_notes = """
+AUR: git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si
+Resmî: https://github.com/Jguer/yay
+
+"""

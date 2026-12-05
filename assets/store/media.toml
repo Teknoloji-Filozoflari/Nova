@@ -135,23 +135,6 @@ Resmî: https://www.musicpd.org/clients/mpc/
 """
 
 [[apps]]
-id = "mps-youtube"
-name = "mpsyt"
-category = "Medya"
-description = "YouTube müzik CLI (bakımda)."
-source = "https://github.com/mps-youtube/mps-youtube"
-license = "GPL-3.0"
-executable = "mpsyt"
-install_method = "pipx"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["pipx", "install", "mps-youtube"]
-install_notes = """
-pipx: pipx install mps-youtube
-Resmî: https://github.com/mps-youtube/mps-youtube
-
-"""
-
-[[apps]]
 id = "mpv"
 name = "mpv"
 category = "Medya"
@@ -220,24 +203,6 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "playerctl"]
 install_notes = """
 pacman: sudo pacman -S playerctl
 Resmî: https://github.com/altdesktop/playerctl
-
-"""
-
-[[apps]]
-id = "spotify-tui"
-name = "spt"
-category = "Medya"
-description = "Spotify TUI istemcisi."
-source = "https://github.com/Rigellute/spotify-tui"
-license = "MIT"
-executable = "spt"
-install_method = "pacman"
-supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "spotify-tui"]
-install_notes = """
-pacman: sudo pacman -S spotify-tui
-cargo: cargo install spotify-tui
-Resmî: https://github.com/Rigellute/spotify-tui
 
 """
 
