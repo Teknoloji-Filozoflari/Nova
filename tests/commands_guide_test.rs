@@ -1992,7 +1992,7 @@ fn command_card_text(app: &App, name: &str, wrap_w: usize) -> String {
 }
 
 #[test]
-fn command_card_orders_syntax_options_examples_and_tip() {
+fn command_card_orders_examples_syntax_options_and_tip() {
     let mut app = app();
     app.select_commands_tab();
     app.commands_filters.clear();
@@ -2003,8 +2003,8 @@ fn command_card_orders_syntax_options_examples_and_tip() {
     let examples = text.find("ÖRNEKLER").expect("ÖRNEKLER başlığı");
     let tip = text.find("İPUCU").expect("İPUCU bloğu");
     assert!(
-        syntax < options && options < examples && examples < tip,
-        "kart sırası SÖZDİZİMİ → SEÇENEKLER → ÖRNEKLER → İPUCU olmalı:\n{text}"
+        examples < syntax && syntax < options && options < tip,
+        "kart sırası ÖRNEKLER → SÖZDİZİMİ → SEÇENEKLER → İPUCU olmalı:\n{text}"
     );
     assert!(
         text.contains("ls [OPTION]") || text.contains("ls"),
@@ -2449,4 +2449,18 @@ fn level_and_risk_labels_are_localized() {
             "{lang} süzgeç etiketi yerel olmalı"
         );
     }
+}
+
+#[test]
+fn search_puts_exact_command_name_first() {
+    let mut app = app();
+    app.select_commands_tab();
+    app.commands_filters.clear();
+    app.search_query = "tar".into();
+    let cmds = app.filtered_bank_commands();
+    assert_eq!(
+        cmds.first().map(|c| c.name.as_str()),
+        Some("tar"),
+        "tam eşleşen komut ilk sırada olmalı"
+    );
 }

@@ -2352,6 +2352,23 @@ impl App {
         if mode == CommandsBrowseMode::QuickReference {
             cmds.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         }
+        // Aramada en iyi eşleşme üste: tam ad, sonra adla başlayan, sonra diğerleri.
+        if searching {
+            let q = self.search_query.trim().to_lowercase();
+            let rank = |c: &commands::CommandEntry| {
+                let name = c.name.to_lowercase();
+                if name == q || c.aliases.iter().any(|a| a.to_lowercase() == q) {
+                    0u8
+                } else if name.starts_with(&q) {
+                    1
+                } else if name.contains(&q) {
+                    2
+                } else {
+                    3
+                }
+            };
+            cmds.sort_by_key(|c| rank(c));
+        }
         cmds
     }
 
