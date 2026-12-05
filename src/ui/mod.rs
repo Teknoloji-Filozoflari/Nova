@@ -79,6 +79,8 @@ pub const LIST_PANEL_WIDTH_DEFAULT: u16 = 32;
 pub const LIST_PANEL_WIDTH_MAX: u16 = 64;
 /// Mağaza sağ detay panelinin en az / varsayılan genişliği (geniş terminalde).
 pub const STORE_DETAIL_PANEL_WIDTH: u16 = 72;
+/// Liste tercih genişliğine ulaşsın diye yan detayın inebileceği en dar değer.
+pub const DETAIL_PANEL_SOFT_MIN: u16 = 48;
 /// Yan detay genişliği üst sınırı.
 pub const DETAIL_PANEL_WIDTH_MAX: u16 = 120;
 /// Uygulama / araç listesinin dört sütunlu düzende bırakacağı en az genişlik.
@@ -268,7 +270,9 @@ pub fn detail_side_min_width(tabs: u16, secondary: u16, secondary_cols: u16) -> 
 /// Tercih edilen liste genişliği kullanılır; detay için en az
 /// [`STORE_DETAIL_PANEL_WIDTH`] bırakılır.
 pub fn fit_list_width(available_for_list_and_detail: u16, list_pref: u16) -> u16 {
-    let max_list = available_for_list_and_detail.saturating_sub(STORE_DETAIL_PANEL_WIDTH);
+    // Detay [`DETAIL_PANEL_SOFT_MIN`] sütuna kadar daralabilir; böylece liste
+    // adları kesmeden gösterir (tercih edilen liste genişliği korunur).
+    let max_list = available_for_list_and_detail.saturating_sub(DETAIL_PANEL_SOFT_MIN);
     if max_list == 0 {
         return LIST_PANEL_MIN_WIDTH;
     }
@@ -953,13 +957,36 @@ pub fn draw(f: &mut Frame, app: &App) {
 }
 
 fn draw_header(f: &mut Frame, app: &App, area: Rect) {
-    let accent = palette(app).accent;
-    let title = Paragraph::new(Line::from(Span::styled(
-        "Nova",
-        Style::default().fg(accent).add_modifier(Modifier::BOLD),
-    )))
-    .alignment(Alignment::Center);
-    f.render_widget(title, area);
+    let pal = palette(app);
+    let tools_tab = !app.store_tab && !app.settings_tab && !app.commands_tab;
+    let tabs: [(&str, &str, bool); 4] = [
+        ("", "Araçlarım", tools_tab),
+        ("M", "Mağaza", app.store_tab),
+        ("G", "Komutlar", app.commands_tab),
+        ("S", "Ayarlar", app.settings_tab),
+    ];
+    let mut spans = vec![Span::styled(
+        " ◆ Nova ",
+        Style::default().fg(pal.accent).add_modifier(Modifier::BOLD),
+    )];
+    for (key, label, active) in tabs {
+        spans.push(Span::raw(" "));
+        let text = if key.is_empty() {
+            format!(" {label} ")
+        } else {
+            format!(" {key} {label} ")
+        };
+        let style = if active {
+            Style::default()
+                .fg(pal.accent_on)
+                .bg(pal.accent)
+                .add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(pal.muted)
+        };
+        spans.push(Span::styled(text, style));
+    }
+    f.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
 fn draw_search(f: &mut Frame, app: &App, area: Rect) {
@@ -1072,7 +1099,12 @@ fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
                 .constraints([
                     Constraint::Length(panes.tabs),
                     Constraint::Length(list_w),
-                    Constraint::Min(panes.detail_width.min(TOOL_DETAIL_PANEL_WIDTH)),
+                    Constraint::Min(
+                        panes
+                            .detail_width
+                            .min(TOOL_DETAIL_PANEL_WIDTH)
+                            .min(area.width.saturating_sub(panes.tabs).saturating_sub(list_w)),
+                    ),
                 ])
                 .split(area);
             draw_categories(f, app, panels[0]);
@@ -1161,7 +1193,12 @@ fn draw_commands_content(f: &mut Frame, app: &App, area: Rect, wide: bool, panes
                         Constraint::Length(tabs),
                         Constraint::Length(secondary),
                         Constraint::Length(list_w),
-                        Constraint::Min(panes.detail_width.min(STORE_DETAIL_PANEL_WIDTH)),
+                        Constraint::Min(
+                            panes
+                                .detail_width
+                                .min(STORE_DETAIL_PANEL_WIDTH)
+                                .min(after_fixed.saturating_sub(list_w)),
+                        ),
                     ])
                     .split(area);
                 draw_categories(f, app, panels[0]);
@@ -1194,7 +1231,12 @@ fn draw_commands_content(f: &mut Frame, app: &App, area: Rect, wide: bool, panes
                     Constraint::Length(tabs),
                     Constraint::Length(secondary),
                     Constraint::Length(list_w),
-                    Constraint::Min(panes.detail_width.min(STORE_DETAIL_PANEL_WIDTH)),
+                    Constraint::Min(
+                        panes
+                            .detail_width
+                            .min(STORE_DETAIL_PANEL_WIDTH)
+                            .min(after_fixed.saturating_sub(list_w)),
+                    ),
                 ])
                 .split(area);
             draw_categories(f, app, panels[0]);
@@ -1736,7 +1778,12 @@ fn draw_store_content(f: &mut Frame, app: &App, area: Rect, wide: bool, panes: P
                 Constraint::Length(tabs),
                 Constraint::Length(secondary),
                 Constraint::Length(list_w),
-                Constraint::Min(panes.detail_width.min(STORE_DETAIL_PANEL_WIDTH)),
+                Constraint::Min(
+                    panes
+                        .detail_width
+                        .min(STORE_DETAIL_PANEL_WIDTH)
+                        .min(after_fixed.saturating_sub(list_w)),
+                ),
             ])
             .split(area);
         draw_categories(f, app, panels[0]);
@@ -2175,8 +2222,16 @@ fn draw_store_apps(f: &mut Frame, app: &App, area: Rect) {
                 ("· ", pal.dim())
             };
 
-            // Güven rozeti (manual/hash) liste satırında gösterilmez; detay panelinde kalır.
-            let name = truncate(&entry.name, inner_width.saturating_sub(6));
+            // Ad tam yazılır; yer kalırsa kısa açıklama soluk renkte eklenir.
+            let name_w = inner_width.saturating_sub(4);
+            let name = truncate(&entry.name, name_w);
+            let desc_w = name_w.saturating_sub(name.chars().count() + 2);
+            let desc = if desc_w >= 8 && !entry.description.trim().is_empty() {
+                format!("  {}", truncate(entry.description.trim(), desc_w))
+            } else {
+                String::new()
+            };
+            let desc_style = if focused { style } else { pal.dim() };
             // Seçimde marker da aynı dolguya otursun.
             let mark_style = if focused { style } else { marker_style };
             let prefix_style = if focused {
@@ -2187,7 +2242,8 @@ fn draw_store_apps(f: &mut Frame, app: &App, area: Rect) {
             ListItem::new(Line::from(vec![
                 Span::styled(prefix, prefix_style),
                 Span::styled(marker, mark_style),
-                Span::styled(name, style),
+                Span::styled(name, style.add_modifier(Modifier::BOLD)),
+                Span::styled(desc, desc_style),
             ]))
         })
         .collect();
@@ -3166,8 +3222,10 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         ))];
     };
 
+    let pal = palette(app);
     let inner_w = area.width.saturating_sub(4) as usize;
     let status = app.store_status(&entry.id);
+    let installed = status == crate::detection::InstalledStatus::Installed;
     let has_update = app.store_has_pending_update(&entry.id);
     let pm_update = app.store_pm_update_for(&entry.id);
     let resolved_plan = if entry.install_method.is_package_manager() {
@@ -3177,82 +3235,158 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     };
     let links = store_detail_links(app);
     let link_focus = app.focus == crate::app::PanelFocus::StoreDetail;
+    let lang = app.ui_lang();
+    let section = |title: &'static str| {
+        Line::from(Span::styled(
+            title,
+            Style::default().fg(pal.muted).add_modifier(Modifier::BOLD),
+        ))
+    };
 
     let mut lines: Vec<Line> = Vec::new();
 
-    // 1) Ad / kategori / açıklama
-    lines.push(Line::from(Span::styled(
-        entry.name.clone(),
-        Style::default().add_modifier(Modifier::BOLD),
-    )));
-    let lang = app.ui_lang();
+    // 1) Başlık: ad + kategori, altında tek paragraf açıklama.
     lines.push(Line::from(vec![
         Span::styled(
-            format!("{}: ", lang.t(Msg::CategoryLabel)),
-            Style::default().fg(Color::DarkGray),
+            entry.name.clone(),
+            Style::default().fg(pal.accent).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            lang.store_category(&entry.category).to_string(),
-            Style::default().fg(Color::Cyan),
+            format!("  · {}", lang.store_category(&entry.category)),
+            Style::default().fg(pal.muted),
         ),
     ]));
-
     let desc = entry.description.trim();
     if desc.is_empty() {
         lines.push(Line::from(Span::styled(
             "Bu uygulama için katalog açıklaması yok.",
-            Style::default().fg(Color::DarkGray),
+            Style::default().fg(pal.muted),
         )));
     } else {
         for part in wrap_text(desc, inner_w) {
             lines.push(Line::from(Span::styled(
                 part,
-                Style::default().fg(Color::Gray),
+                Style::default().fg(pal.text),
+            )));
+        }
+    }
+    lines.push(Line::from(""));
+
+    // 2) Rozetler: durum · kurulum yolu · güven · lisans.
+    let display_method = resolved_plan
+        .as_ref()
+        .map(|p| p.method)
+        .unwrap_or(entry.install_method);
+    let trust_class = entry.trust_class();
+    let trust_color = match trust_class {
+        crate::store::trust::TrustClass::A => pal.success,
+        crate::store::trust::TrustClass::B => pal.accent,
+        crate::store::trust::TrustClass::C => pal.warn,
+        crate::store::trust::TrustClass::D => pal.muted,
+    };
+    let chip = |text: String, color: Color, strong: bool| {
+        let mut style = Style::default().fg(color);
+        if strong {
+            style = Style::default()
+                .fg(pal.accent_on)
+                .bg(color)
+                .add_modifier(Modifier::BOLD);
+        }
+        Span::styled(format!(" {text} "), style)
+    };
+    let (status_text, status_col) = if has_update {
+        ("↑ Güncelleme var".to_string(), pal.warn)
+    } else if installed {
+        ("✓ Kurulu".to_string(), pal.success)
+    } else {
+        (format!("{} {}", status.symbol(), status.label()), pal.muted)
+    };
+    let chips = vec![
+        chip(status_text, status_col, installed || has_update),
+        Span::raw(" "),
+        chip(display_method.short_label().to_string(), pal.text, false),
+        Span::raw(" "),
+        chip(
+            format!("Güven: {}", entry.trust_display().replace(" — ", " · ")),
+            trust_color,
+            false,
+        ),
+    ];
+    lines.push(Line::from(chips));
+    lines.push(Line::from(""));
+
+    // 3) Eylemler: tuş kapakları (alt çubukla aynı tuşlar).
+    let key = |k: &'static str, label: &'static str, color: Color| {
+        vec![
+            Span::styled(
+                format!(" {k} "),
+                Style::default()
+                    .fg(pal.accent_on)
+                    .bg(color)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(format!(" {label}   "), Style::default().fg(pal.text)),
+        ]
+    };
+    let mut actions: Vec<Span> = Vec::new();
+    if has_update {
+        actions.extend(key("⏎", "Güncelle", pal.accent));
+    } else if installed {
+        actions.extend(key("⏎", "Seçenekler", pal.accent));
+    } else if entry.install_method.is_installable() {
+        actions.extend(key("⏎", "Kur", pal.accent));
+    } else {
+        actions.extend(key("⏎", "Kurulum yönergesi", pal.accent));
+    }
+    if !links.is_empty() {
+        actions.extend(key("w", "Kaynak ↗", pal.text));
+    }
+    if installed {
+        actions.extend(key("x", "Sil", pal.error));
+    }
+    actions.extend(key("u", "Denetle", pal.muted));
+    lines.push(Line::from(actions));
+
+    // 4) Ekstra komutlar (katalogdaki eylemler: devam et, yardım…).
+    if let Some((_, extra)) = app.store_extra_actions() {
+        lines.push(Line::from(""));
+        lines.push(section("EKSTRA KOMUTLAR"));
+        for (i, action) in extra.iter().take(9).enumerate() {
+            let cmd = if action.args.is_empty() {
+                entry.executable.clone()
+            } else {
+                format!("{} {}", entry.executable, action.args.join(" "))
+            };
+            let label_w = 24usize;
+            lines.push(Line::from(vec![
+                Span::styled(
+                    format!(" {} ", i + 1),
+                    Style::default()
+                        .fg(pal.accent_on)
+                        .bg(pal.accent)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!(" {:<label_w$}", truncate(&action.label, label_w)),
+                    Style::default().fg(pal.text),
+                ),
+                Span::styled(
+                    truncate(&cmd, inner_w.saturating_sub(label_w + 5).max(1)),
+                    Style::default().fg(pal.path),
+                ),
+            ]));
+        }
+        if !installed {
+            lines.push(Line::from(Span::styled(
+                "   Kurulunca kullanılabilir.",
+                Style::default().fg(pal.muted),
             )));
         }
     }
 
-    // 2) Durum (+ canlı takip özeti)
-    lines.push(Line::from(vec![
-        Span::styled("Durum: ", Style::default().fg(Color::DarkGray)),
-        Span::styled(
-            format!("{} {}", status.symbol(), status.label()),
-            Style::default().fg(status_color(status)),
-        ),
-    ]));
-    let follow = if let Some(pm) = pm_update {
-        format!(
-            "PM güncelleme ({}) → {}",
-            pm.method.short_label(),
-            pm.rendered()
-        )
-    } else {
-        match app.store_update_for(&entry.id) {
-            Some(release) => {
-                let current = entry.version.clone().unwrap_or_default();
-                if crate::store::manifest::is_newer(&release.version, &current) {
-                    format!("yeni sürüm {} → {}", current, release.version)
-                } else {
-                    format!("güncel ({})", release.version)
-                }
-            }
-            None => match app.store_check_errors.get(&entry.id) {
-                Some(_) => "denetlenemedi".to_string(),
-                None => match entry.release {
-                    Some(_) => "denetlenmedi (U)".to_string(),
-                    None if entry.install_method.is_package_manager() => {
-                        "PM: denetlenmedi (U)".to_string()
-                    }
-                    None => "takip edilmiyor".to_string(),
-                },
-            },
-        }
-    };
-    lines.push(Line::from(vec![
-        Span::styled("Canlı takip: ", Style::default().fg(Color::DarkGray)),
-        Span::styled(follow, Style::default().fg(Color::Cyan)),
-    ]));
-
+    // 5) Kaynak bağlantıları
+    lines.push(Line::from(""));
+    lines.push(section("KAYNAK"));
     // 3) Proje bağlantıları
     if links.is_empty() {
         lines.push(Line::from(vec![
@@ -3294,10 +3428,6 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
                 ),
             ]));
         }
-        lines.push(Line::from(Span::styled(
-            lang.t(Msg::LinkOpenHintXdg),
-            Style::default().fg(Color::DarkGray),
-        )));
     }
 
     // 3b) GitHub yıldız — verified release.repo / repository_url only
@@ -3309,8 +3439,61 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         )]));
     }
 
+    // 6) Ayrıntılar: teknik satırlar `i` ile açılır.
+    lines.push(Line::from(""));
+    if !app.store_details_expanded {
+        lines.push(Line::from(vec![
+            Span::styled(
+                " i ",
+                Style::default()
+                    .fg(pal.accent_on)
+                    .bg(pal.muted)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                " Ayrıntılar: sürüm, kurulum komutu, platform, risk notu",
+                Style::default().fg(pal.muted),
+            ),
+        ]));
+        return lines;
+    }
+    lines.push(section("AYRINTILAR  (i ile kapat)"));
+    let mut tech: Vec<Line> = Vec::new();
+    let follow = if let Some(pm) = pm_update {
+        format!(
+            "PM güncelleme ({}) → {}",
+            pm.method.short_label(),
+            pm.rendered()
+        )
+    } else {
+        match app.store_update_for(&entry.id) {
+            Some(release) => {
+                let current = entry.version.clone().unwrap_or_default();
+                if crate::store::manifest::is_newer(&release.version, &current) {
+                    format!("yeni sürüm {} → {}", current, release.version)
+                } else {
+                    format!("güncel ({})", release.version)
+                }
+            }
+            None => match app.store_check_errors.get(&entry.id) {
+                Some(_) => "denetlenemedi".to_string(),
+                None => match entry.release {
+                    Some(_) => "denetlenmedi (U)".to_string(),
+                    None if entry.install_method.is_package_manager() => {
+                        "PM: denetlenmedi (U)".to_string()
+                    }
+                    None => "takip edilmiyor".to_string(),
+                },
+            },
+        }
+    };
+    tech.push(Line::from(vec![
+        Span::styled("Sürüm takibi: ", Style::default().fg(Color::DarkGray)),
+        Span::styled(follow, Style::default().fg(Color::Cyan)),
+    ]));
+
     // 4) Kaynak / sürüm / kurulum (güven + komut)
-    lines.push(Line::from(vec![
+    tech.push(Line::from(vec![
         Span::styled(
             format!("{} ", lang.t(Msg::LabelVersion)),
             Style::default().fg(Color::DarkGray),
@@ -3347,7 +3530,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         &format!("{} {method_line}", lang.t(Msg::LabelInstall)),
         inner_w,
     ) {
-        lines.push(Line::from(Span::styled(
+        tech.push(Line::from(Span::styled(
             part,
             Style::default().fg(Color::Yellow),
         )));
@@ -3360,7 +3543,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         crate::store::trust::TrustClass::C => Color::Yellow,
         crate::store::trust::TrustClass::D => Color::DarkGray,
     };
-    lines.push(Line::from(vec![
+    tech.push(Line::from(vec![
         Span::styled(
             format!("{} ", lang.t(Msg::LabelTrust)),
             Style::default().fg(Color::DarkGray),
@@ -3369,7 +3552,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     ]));
     if let Some(note) = trust_class.risk_note() {
         for part in wrap_text(&format!("Risk: {note}"), inner_w) {
-            lines.push(Line::from(Span::styled(
+            tech.push(Line::from(Span::styled(
                 part,
                 Style::default().fg(Color::Yellow),
             )));
@@ -3388,7 +3571,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
             })
             .unwrap_or_default();
         if !cmd.is_empty() {
-            lines.push(Line::from(vec![
+            tech.push(Line::from(vec![
                 Span::styled(
                     format!("{} ", lang.t(Msg::LabelCommand)),
                     Style::default().fg(Color::DarkGray),
@@ -3401,7 +3584,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         }
     }
 
-    lines.push(Line::from(vec![
+    tech.push(Line::from(vec![
         Span::styled(
             format!("{} ", lang.t(Msg::LabelLicense)),
             Style::default().fg(Color::DarkGray),
@@ -3411,8 +3594,8 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
             Style::default().fg(Color::White),
         ),
     ]));
-    lines.push(Line::from(vec![
-        Span::styled("Executable: ", Style::default().fg(Color::DarkGray)),
+    tech.push(Line::from(vec![
+        Span::styled("Program: ", Style::default().fg(Color::DarkGray)),
         Span::styled(
             truncate(&entry.executable, inner_w.saturating_sub(12)),
             Style::default().fg(Color::White),
@@ -3421,7 +3604,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
 
     if let Some(arch) = crate::store::CpuArch::host() {
         let ok = entry.supports_arch(arch);
-        lines.push(Line::from(vec![
+        tech.push(Line::from(vec![
             Span::styled(
                 format!("{} ", lang.t(Msg::LabelArchitecture)),
                 Style::default().fg(Color::DarkGray),
@@ -3442,7 +3625,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     }
     if !entry.supported_platforms.is_empty() {
         let plats = entry.supported_platforms.join(", ");
-        lines.push(Line::from(vec![
+        tech.push(Line::from(vec![
             Span::styled(
                 format!("{} ", lang.t(Msg::LabelPlatform)),
                 Style::default().fg(Color::DarkGray),
@@ -3455,7 +3638,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     }
 
     if let Some(sig) = &entry.signature {
-        lines.push(Line::from(vec![
+        tech.push(Line::from(vec![
             Span::styled(
                 format!("{} ", lang.t(Msg::LabelSignature)),
                 Style::default().fg(Color::DarkGray),
@@ -3468,7 +3651,7 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     }
     if let Some(sum) = entry.checksum.as_deref().filter(|s| !s.is_empty()) {
         let kind = entry.checksum_type.as_deref().unwrap_or("SHA-256");
-        lines.push(Line::from(vec![
+        tech.push(Line::from(vec![
             Span::styled(format!("{kind}: "), Style::default().fg(Color::DarkGray)),
             Span::styled(
                 truncate(sum, inner_w.saturating_sub(kind.chars().count() + 2)),
@@ -3479,44 +3662,21 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
 
     // 5) Notlar (örnekler yerine kurulum notları)
     if let Some(notes) = entry.install_notes.as_deref().filter(|n| !n.is_empty()) {
-        lines.push(Line::from(Span::styled(
+        tech.push(Line::from(Span::styled(
             lang.t(Msg::LabelNotes),
             Style::default()
                 .fg(Color::DarkGray)
                 .add_modifier(Modifier::BOLD),
         )));
         for part in wrap_text(notes, inner_w) {
-            lines.push(Line::from(Span::styled(
+            tech.push(Line::from(Span::styled(
                 part,
                 Style::default().fg(Color::Yellow),
             )));
         }
     }
 
-    // 6) Güncelleme / kurulum ipuçları (Mağaza: katalog kaynağı güvenilir;
-    // Kurulu’daki UpdateTrust ile karıştırılmaz — bkz. #64).
-    let installed = status == crate::detection::InstalledStatus::Installed;
-    lines.push(Line::from(""));
-    let hint = if link_focus && !links.is_empty() {
-        "Enter: seçili bağlantıyı tarayıcıda aç   Esc/←: listeye dön"
-    } else if has_update {
-        "Enter: güncelle   → detay: bağlantı   U: sürümleri denetle"
-    } else if installed {
-        "Enter: kaldır / güncelle   → detay: bağlantı   U: denetle"
-    } else if entry.install_method.is_package_manager() {
-        "Enter: kur   → detayda Enter/tık: kaynak   U: denetle"
-    } else if entry.install_method.is_archive() {
-        "Enter: kur (arşiv)   → detay: kaynak aç   U: denetle"
-    } else {
-        lang.t(Msg::StoreInstallFooterHint)
-    };
-    lines.push(Line::from(Span::styled(
-        hint,
-        Style::default()
-            .fg(Color::DarkGray)
-            .add_modifier(Modifier::BOLD),
-    )));
-
+    lines.extend(tech);
     lines
 }
 
@@ -3678,6 +3838,38 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         ],
         Some(pal),
     )];
+
+    let compact = if app.store_tab {
+        vec![help_line_themed(
+            &[
+                ("↑↓", "seç"),
+                ("Enter", "kur / seçenekler"),
+                ("1-9", "ekstra komut"),
+                ("w", "kaynak"),
+                ("x", "sil"),
+                ("u", "denetle"),
+                ("i", "ayrıntılar"),
+                ("Tab", "panel"),
+                ("Esc", "geri"),
+                ("?", "yardım"),
+            ],
+            Some(pal),
+        )]
+    } else if app.commands_tab {
+        vec![help_line_themed(
+            &[
+                ("↑↓", "seç"),
+                ("Enter", enter_desc),
+                ("/", "ara"),
+                ("Tab", "panel"),
+                ("Esc", "geri"),
+                ("?", "yardım"),
+            ],
+            Some(pal),
+        )]
+    } else {
+        compact
+    };
 
     let mut lines = if app.show_help && narrow {
         // Dar terminalde yardım açıkken tam tablo sığmaz ve yükseklik de

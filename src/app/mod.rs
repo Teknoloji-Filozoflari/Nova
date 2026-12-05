@@ -158,6 +158,10 @@ pub struct StoreCheckOutcome {
 pub struct App {
     /// Uygulamanın çalışıp çalışmadığını belirler.
     pub running: bool,
+    /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
+    pub esc_quit_armed: bool,
+    /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
+    pub store_details_expanded: bool,
     /// Araç kataloğu.
     pub catalog: Catalog,
     /// Şu anda odaklı panel.
@@ -423,6 +427,8 @@ impl App {
         };
         let mut app = Self {
             running: true,
+            esc_quit_armed: false,
+            store_details_expanded: false,
             catalog,
             focus: PanelFocus::Category,
             category_index: 0,
@@ -1027,6 +1033,10 @@ impl App {
             return self.handle_modal_key(key.code);
         }
 
+        if key.code != KeyCode::Esc {
+            self.esc_quit_armed = false;
+        }
+
         match key.code {
             KeyCode::Esc => {
                 if self.theme_picker_open {
@@ -1054,9 +1064,35 @@ impl App {
                         .ui_lang()
                         .t(crate::i18n::Msg::CommandsStatusNavBack)
                         .to_string();
-                } else {
+                } else if self.prev_focus() != self.focus && self.focus != PanelFocus::Category {
+                    // Esc bir adım geri gider (detay → liste → kategoriler);
+                    // uygulamadan yanlışlıkla çıkılmaz.
+                    self.focus = if self.focus == PanelFocus::ToolActions {
+                        PanelFocus::Tool
+                    } else {
+                        self.prev_focus()
+                    };
+                    self.esc_quit_armed = false;
+                } else if self.esc_quit_armed {
                     self.running = false;
+                } else {
+                    self.esc_quit_armed = true;
+                    self.status_message = "Çıkmak için tekrar Esc'ye veya q'ya bas.".into();
                 }
+            }
+            KeyCode::Char('i') | KeyCode::Char('I') if self.store_tab => {
+                self.store_details_expanded = !self.store_details_expanded;
+            }
+            KeyCode::Char('x') | KeyCode::Char('X') if self.store_tab => {
+                self.request_store_uninstall();
+            }
+            KeyCode::Char('w') | KeyCode::Char('W') if self.store_tab => {
+                self.store_detail_link_index = 0;
+                self.open_selected_store_detail_link();
+            }
+            KeyCode::Char(c @ '1'..='9') if self.store_tab => {
+                let index = (c as usize) - ('1' as usize);
+                self.launch_store_extra_action(index);
             }
             KeyCode::Char(' ') if self.commands_tab => {
                 if self.commands_mode == CommandsBrowseMode::ServerSecurity {
@@ -4545,6 +4581,87 @@ impl App {
     }
 
     /// Kurulu mağaza uygulamasını kaldırır (arşiv dizini veya PM uninstall).
+    /// Seçili Mağaza uygulamasının ekstra komutları (ör. `--resume`).
+    ///
+    /// Eylemler gömülü katalogdan gelir: aynı programı çalıştıran ve eylem
+    /// listesi dolu olan ilk katalog girişi. Dönüş: (katalog kimliği, eylemler).
+    pub fn store_extra_actions(&self) -> Option<(String, Vec<crate::config::ToolAction>)> {
+        let entry = self.selected_store_app()?;
+        let exe = entry.executable.trim();
+        if exe.is_empty() {
+            return None;
+        }
+        self.catalog
+            .entries()
+            .iter()
+            .find(|c| c.executable == exe && !c.actions.is_empty())
+            .map(|c| (c.id.clone(), c.actions.clone()))
+    }
+
+    /// Mağaza kartındaki `1`–`9` ekstra komutunu başlatır (yalnızca kuruluysa).
+    fn launch_store_extra_action(&mut self, index: usize) {
+        let Some(entry) = self.selected_store_app().cloned() else {
+            return;
+        };
+        let Some((catalog_id, actions)) = self.store_extra_actions() else {
+            self.status_message = format!("'{}' için ekstra komut yok.", entry.name);
+            return;
+        };
+        if index >= actions.len() {
+            self.status_message = format!("Bu araçta {} ekstra komut var.", actions.len());
+            return;
+        }
+        if self.store_status(&entry.id) != crate::detection::InstalledStatus::Installed {
+            self.status_message = format!("Önce '{}' kurulmalı (Enter).", entry.name);
+            return;
+        }
+        self.launch_tool_action_by_id(&catalog_id, index);
+    }
+
+    /// `x`: seçili Mağaza uygulaması kuruluysa kaldırma onayını açar.
+    fn request_store_uninstall(&mut self) {
+        let Some(entry) = self.selected_store_app().cloned() else {
+            return;
+        };
+        if self.store_status(&entry.id) != crate::detection::InstalledStatus::Installed {
+            self.status_message = format!("'{}' kurulu değil; silinecek bir şey yok.", entry.name);
+            return;
+        }
+        self.modal = modal::Modal::Confirm {
+            question: self.uninstall_question(&entry.id, &entry.name),
+            action: modal::ConfirmAction::UninstallStoreApp {
+                id: entry.id.clone(),
+                name: entry.name.clone(),
+            },
+        };
+    }
+
+    /// Kaldırma onayı metni: kullanıcı neyin çalışacağını onaydan önce görür.
+    ///
+    /// Paket yöneticisi yolunda tam komut, arşiv yolunda silinecek dizin
+    /// gösterilir. Çok satırlı metin `draw_store_confirm` ile çizilir.
+    fn uninstall_question(&self, id: &str, name: &str) -> String {
+        let head = format!("'{name}' kaldırılsın mı?");
+        let Some(entry) = self.store.get_by_id(id) else {
+            return format!("{head} Enter onaylar, Esc vazgeçer.");
+        };
+        let detail = if entry.install_method.is_archive() {
+            crate::store::store_app_dir(id).map(|dir| format!("Silinecek dizin: {}", dir.display()))
+        } else if entry.install_method.is_package_manager() {
+            let host = self
+                .store_host_tools_override
+                .unwrap_or_else(host::HostTools::detect);
+            host::resolve_uninstall_plan(entry, &host, host::detect_host_os())
+                .map(|plan| format!("Komut: {}", plan.rendered()))
+        } else {
+            None
+        };
+        match detail {
+            Some(line) => format!("{head}\n{line}\nEnter onaylar, Esc vazgeçer."),
+            None => format!("{head} Enter onaylar, Esc vazgeçer."),
+        }
+    }
+
     pub fn start_store_uninstall(&mut self, id: &str) {
         if self.install_job.is_some() || self.pending_tty_pm.is_some() {
             self.status_message = "Zaten süren bir işlem var; önce onun bitmesini bekle.".into();
@@ -5587,9 +5704,7 @@ impl App {
                 KeyCode::Enter => {
                     if *index == 0 {
                         take(modal::Modal::Confirm {
-                            question: format!(
-                                "'{name}' kaldırılsın mı? Enter onaylar, Esc vazgeçer."
-                            ),
+                            question: self.uninstall_question(id, name),
                             action: modal::ConfirmAction::UninstallStoreApp {
                                 id: id.clone(),
                                 name: name.clone(),
@@ -6303,14 +6418,43 @@ mod tests {
     }
 
     #[test]
-    fn esc_quits_app() {
+    fn esc_twice_quits_app() {
         let mut app = sample_app();
+        let esc = crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Esc,
+            crossterm::event::KeyModifiers::empty(),
+        );
+        app.handle_key(esc).unwrap();
+        assert!(app.running, "ilk Esc uygulamayı kapatmamalı");
+        app.handle_key(esc).unwrap();
+        assert!(!app.running);
+    }
+
+    #[test]
+    fn esc_arm_resets_after_other_key() {
+        let mut app = sample_app();
+        let esc = crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::Esc,
+            crossterm::event::KeyModifiers::empty(),
+        );
+        app.handle_key(esc).unwrap();
+        app.handle_key(key(crossterm::event::KeyCode::Down))
+            .unwrap();
+        app.handle_key(esc).unwrap();
+        assert!(app.running);
+    }
+
+    #[test]
+    fn esc_steps_focus_back_instead_of_quitting() {
+        let mut app = sample_app();
+        app.focus = PanelFocus::Tool;
         app.handle_key(crossterm::event::KeyEvent::new(
             crossterm::event::KeyCode::Esc,
             crossterm::event::KeyModifiers::empty(),
         ))
         .unwrap();
-        assert!(!app.running);
+        assert!(app.running);
+        assert_eq!(app.focus, PanelFocus::Category);
     }
 
     #[test]

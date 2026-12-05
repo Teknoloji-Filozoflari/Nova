@@ -144,10 +144,10 @@ fn store_detail_shows_trust_badge() {
     let text = all_text(&lines);
     assert!(text.contains("Güven:"), "detayda Güven satırı yok");
     assert!(
-        text.contains("C —")
-            || text.contains("D —")
-            || text.contains("A —")
-            || text.contains("B —"),
+        text.contains("Güven: C")
+            || text.contains("Güven: D")
+            || text.contains("Güven: A")
+            || text.contains("Güven: B"),
         "A/B/C/D güven sınıfı detayda görünmeli: {text}"
     );
     // Liste satırında eski [manual]/[hash] rozeti olmamalı.
@@ -174,7 +174,7 @@ fn store_detail_shows_trust_badge() {
     assert!(!text.contains("[hash]"), "liste satırında [hash] olmamalı");
     assert!(text.contains("Güven:"), "detayda Güven satırı yok");
     assert!(
-        text.contains("D —") || text.contains("B —") || text.contains("(hash"),
+        text.contains("Güven: D") || text.contains("Güven: B") || text.contains("(hash"),
         "arşiv güven sınıfı/bütünlük detayda görünmeli"
     );
 }
@@ -221,5 +221,57 @@ fn job_progress_modal_renders_phase_bar_and_log_inside_nova() {
     assert!(
         text.contains('█') || text.contains('░'),
         "ilerleme çubuğu yok:\n{text}"
+    );
+}
+
+/// AI kategorisinde verilen kimlikli uygulamayı seçer.
+fn select_store_app(app: &mut App, id: &str) {
+    app.select_store_tab();
+    let apps = app.filtered_store_apps();
+    let pos = apps
+        .iter()
+        .position(|e| e.id == id)
+        .unwrap_or_else(|| panic!("{id} AI kategorisinde olmalı"));
+    app.store_app_index = pos;
+}
+
+#[test]
+fn store_card_shows_extra_commands_from_catalog() {
+    let mut app = app();
+    select_store_app(&mut app, "claude");
+    let (_, actions) = app
+        .store_extra_actions()
+        .expect("Claude Code için katalog eylemleri olmalı");
+    assert!(
+        actions.iter().any(|a| a.args == ["--resume"]),
+        "devam et (--resume) eylemi olmalı"
+    );
+    let text = all_text(&render(&app, 150, 42));
+    assert!(
+        text.contains("EKSTRA KOMUTLAR"),
+        "ekstra komutlar bölümü yok"
+    );
+    assert!(text.contains("claude --resume"), "devam komutu kartta yok");
+}
+
+#[test]
+fn store_card_details_toggle_with_i() {
+    let mut app = app();
+    select_store_app(&mut app, "claude");
+    let collapsed = all_text(&render(&app, 150, 42));
+    assert!(
+        !collapsed.contains("Program: "),
+        "ayrıntılar kapalı başlamalı"
+    );
+    app.handle_key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Char('i'),
+        crossterm::event::KeyModifiers::empty(),
+    ))
+    .unwrap();
+    assert!(app.store_details_expanded);
+    let expanded = all_text(&render(&app, 150, 42));
+    assert!(
+        expanded.contains("Program: "),
+        "ayrıntılar açılınca teknik satırlar görünmeli"
     );
 }
