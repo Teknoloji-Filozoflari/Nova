@@ -147,11 +147,15 @@
       "intent": {
         "tr": [
           "awk sütun",
-          "alan işle"
+          "alan işle",
+          "sütun seç",
+          "belirli sütunu yazdır"
         ],
         "en": [
           "awk column",
-          "field processing"
+          "field processing",
+          "pick a column",
+          "print a column"
         ]
       },
       "concepts": [
@@ -650,11 +654,14 @@
       "intent": {
         "tr": [
           "dosya içeriği göster",
-          "cat ile oku"
+          "cat ile oku",
+          "dosyanın içeriğini göster",
+          "dosyayı oku"
         ],
         "en": [
           "show file contents",
-          "print file"
+          "print file",
+          "read a file"
         ]
       },
       "concepts": [
@@ -795,11 +802,16 @@
       "intent": {
         "tr": [
           "izin değiştir",
-          "chmod 755"
+          "chmod 755",
+          "dosyayı çalıştırılabilir yap",
+          "izin ver",
+          "erişim izni değiştir"
         ],
         "en": [
           "change permissions",
-          "chmod file"
+          "chmod file",
+          "make a file executable",
+          "change file permissions"
         ]
       },
       "concepts": [
@@ -832,11 +844,13 @@
       "intent": {
         "tr": [
           "dosya sahibi değiştir",
-          "chown"
+          "chown",
+          "dosya sahibini değiştir"
         ],
         "en": [
           "change owner",
-          "chown file"
+          "chown file",
+          "change file owner"
         ]
       },
       "concepts": [
@@ -854,7 +868,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "root",
         "rescue",
@@ -1062,11 +1076,14 @@
       "intent": {
         "tr": [
           "dosya kopyala",
-          "klasör kopyala"
+          "klasör kopyala",
+          "klasörü kopyala"
         ],
         "en": [
           "copy file",
-          "copy directory"
+          "copy directory",
+          "copy a file",
+          "copy a folder"
         ]
       },
       "concepts": [
@@ -1123,7 +1140,7 @@
         "linux",
         "macos"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "cron",
         "schedule",
@@ -1137,12 +1154,16 @@
         "tr": [
           "zamanlanmış görev",
           "cron",
-          "her gün çalıştır"
+          "her gün çalıştır",
+          "komutu her gün çalıştır",
+          "zamanlanmış görev ekle"
         ],
         "en": [
           "scheduled job",
           "cron",
-          "run every day"
+          "run every day",
+          "run a command every day",
+          "schedule a job"
         ]
       },
       "concepts": [
@@ -1174,11 +1195,17 @@
       "intent": {
         "tr": [
           "http isteği",
-          "dosya indir curl"
+          "dosya indir curl",
+          "web sayfası indir",
+          "api isteği gönder",
+          "dosya indir"
         ],
         "en": [
           "http request",
-          "download with curl"
+          "download with curl",
+          "download a web page",
+          "send an api request",
+          "download a file"
         ]
       },
       "concepts": [
@@ -1287,11 +1314,15 @@
       "intent": {
         "tr": [
           "tarih saat",
-          "bugünün tarihi"
+          "bugünün tarihi",
+          "saat kaç",
+          "tarihi göster"
         ],
         "en": [
           "show date",
-          "current time"
+          "current time",
+          "what time is it",
+          "show the date"
         ]
       },
       "concepts": [
@@ -1432,11 +1463,15 @@
       "intent": {
         "tr": [
           "disk dolu mu",
-          "boş alan"
+          "boş alan",
+          "diskte ne kadar yer kaldı",
+          "disk doluluğu"
         ],
         "en": [
           "disk space",
-          "free space"
+          "free space",
+          "how much disk space is left",
+          "disk usage"
         ]
       },
       "concepts": [
@@ -1469,11 +1504,15 @@
       "intent": {
         "tr": [
           "dosya farkı",
-          "karşılaştır"
+          "karşılaştır",
+          "iki dosyayı karşılaştır",
+          "dosyalar arasındaki fark"
         ],
         "en": [
           "diff files",
-          "compare files"
+          "compare files",
+          "compare two files",
+          "difference between files"
         ]
       },
       "concepts": [
@@ -1991,11 +2030,17 @@
       "intent": {
         "tr": [
           "klasör boyutu",
-          "ne kadar yer"
+          "ne kadar yer",
+          "klasör ne kadar yer kaplıyor",
+          "en büyük klasörler",
+          "disk neden dolu"
         ],
         "en": [
           "folder size",
-          "disk usage directory"
+          "disk usage directory",
+          "how big is a folder",
+          "biggest folders",
+          "what fills my disk"
         ]
       },
       "concepts": [
@@ -2368,11 +2413,15 @@
       "intent": {
         "tr": [
           "ffmpeg dönüştür",
-          "video encode"
+          "video encode",
+          "videoyu dönüştür",
+          "videodan ses çıkar"
         ],
         "en": [
           "ffmpeg convert",
-          "encode video"
+          "encode video",
+          "convert a video",
+          "extract audio from video"
         ]
       },
       "concepts": [
@@ -2445,11 +2494,18 @@
       "intent": {
         "tr": [
           "dosya bul",
-          "isme göre ara"
+          "isme göre ara",
+          "dosya nerede",
+          "dosyayı bul",
+          "büyük dosyaları bul",
+          "uzantıya göre bul"
         ],
         "en": [
           "find files",
-          "search by name"
+          "search by name",
+          "where is a file",
+          "find large files",
+          "find files by extension"
         ]
       },
       "concepts": [
@@ -2667,11 +2723,14 @@
       "intent": {
         "tr": [
           "ram kullanımı",
-          "bellek boş mu"
+          "bellek boş mu",
+          "ne kadar bellek boş"
         ],
         "en": [
           "memory usage",
-          "free ram"
+          "free ram",
+          "how much memory is free",
+          "ram usage"
         ]
       },
       "concepts": [
@@ -2843,7 +2902,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "debug",
         "c",
@@ -3502,7 +3561,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "acl",
         "permissions"
@@ -3599,14 +3658,18 @@
           "commit geçmişi",
           "repo klonla",
           "git diff",
-          "dal listele"
+          "dal listele",
+          "kodu sürümle",
+          "değişiklikleri kaydet"
         ],
         "en": [
           "git status",
           "commit history",
           "clone repo",
           "git diff",
-          "list branches"
+          "list branches",
+          "version my code",
+          "save changes"
         ]
       },
       "concepts": [
@@ -3793,11 +3856,17 @@
       "intent": {
         "tr": [
           "metin ara",
-          "dosyada kelime bul"
+          "dosyada kelime bul",
+          "metin içinde ara",
+          "dosyalarda kelime ara",
+          "günlükte hata ara"
         ],
         "en": [
           "search text",
-          "find string in files"
+          "find string in files",
+          "search inside files",
+          "find text in files",
+          "search logs for errors"
         ]
       },
       "concepts": [
@@ -3907,11 +3976,15 @@
       "intent": {
         "tr": [
           "gzip sıkıştır",
-          "gz aç"
+          "gz aç",
+          "dosya sıkıştır",
+          "gz dosyasını aç"
         ],
         "en": [
           "gzip compress",
-          "decompress gz"
+          "decompress gz",
+          "compress a file",
+          "shrink file size"
         ]
       },
       "concepts": [
@@ -3942,11 +4015,13 @@
       "intent": {
         "tr": [
           "dosyanın başı",
-          "ilk satırlar"
+          "ilk satırlar",
+          "ilk satırları göster"
         ],
         "en": [
           "first lines",
-          "head of file"
+          "head of file",
+          "show first lines"
         ]
       },
       "concepts": [
@@ -4060,11 +4135,13 @@
       "intent": {
         "tr": [
           "komut geçmişi",
-          "önceki komutlar"
+          "önceki komutlar",
+          "önceki komutları göster"
         ],
         "en": [
           "command history",
-          "previous commands"
+          "previous commands",
+          "show previous commands"
         ]
       },
       "concepts": [
@@ -4207,11 +4284,15 @@
       "intent": {
         "tr": [
           "htop süreç",
-          "cpu izle"
+          "cpu izle",
+          "işlemciyi ne kullanıyor",
+          "bellek kullanımı canlı"
         ],
         "en": [
           "htop processes",
-          "monitor cpu"
+          "monitor cpu",
+          "what is using the cpu",
+          "live memory usage"
         ]
       },
       "concepts": [
@@ -4376,7 +4457,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "io",
         "priority",
@@ -4499,13 +4580,17 @@
           "ip adresi gör",
           "ağ arayüzü",
           "rota tablosu",
-          "iproute2"
+          "iproute2",
+          "ip adresim ne",
+          "ağ arayüzlerini göster"
         ],
         "en": [
           "show ip address",
           "list interfaces",
           "routing table",
-          "iproute2"
+          "iproute2",
+          "what is my ip address",
+          "show network interfaces"
         ]
       },
       "concepts": [
@@ -4761,13 +4846,17 @@
           "servis logları",
           "journal oku",
           "systemd hata",
-          "boot log"
+          "boot log",
+          "sistem günlüklerine bak",
+          "servis neden çöktü"
         ],
         "en": [
           "service logs",
           "read journal",
           "systemd errors",
-          "boot log"
+          "boot log",
+          "read system logs",
+          "why did a service fail"
         ]
       },
       "concepts": [
@@ -4838,11 +4927,15 @@
       "intent": {
         "tr": [
           "süreci öldür",
-          "process sonlandır"
+          "process sonlandır",
+          "programı kapat",
+          "donan süreci öldür"
         ],
         "en": [
           "kill process",
-          "stop pid"
+          "stop pid",
+          "stop a program",
+          "kill a frozen process"
         ]
       },
       "concepts": [
@@ -5034,11 +5127,13 @@
       "intent": {
         "tr": [
           "sayfa sayfa oku",
-          "log incele"
+          "log incele",
+          "uzun dosyayı sayfa sayfa oku"
         ],
         "en": [
           "page through file",
-          "view log"
+          "view log",
+          "read a long file page by page"
         ]
       },
       "concepts": [
@@ -5071,11 +5166,15 @@
       "intent": {
         "tr": [
           "sembolik bağ",
-          "symlink oluştur"
+          "symlink oluştur",
+          "kısayol oluştur",
+          "sembolik bağ oluştur"
         ],
         "en": [
           "create symlink",
-          "make symbolic link"
+          "make symbolic link",
+          "create a shortcut",
+          "create a symlink"
         ]
       },
       "concepts": [
@@ -5214,12 +5313,17 @@
         "tr": [
           "dosya listele",
           "klasör içeriği",
-          "dizin listele"
+          "dizin listele",
+          "klasörde ne var",
+          "dosyaları listele",
+          "gizli dosyaları göster"
         ],
         "en": [
           "list files",
           "list directory",
-          "show folder contents"
+          "show folder contents",
+          "show hidden files",
+          "what is in this folder"
         ]
       },
       "concepts": [
@@ -5252,11 +5356,15 @@
       "intent": {
         "tr": [
           "diskleri listele",
-          "bölümler"
+          "bölümler",
+          "takılı diskleri göster",
+          "usb bellek nerede"
         ],
         "en": [
           "list disks",
-          "show partitions"
+          "show partitions",
+          "show disks",
+          "where is my usb drive"
         ]
       },
       "concepts": [
@@ -5412,7 +5520,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "debug",
         "trace",
@@ -5535,11 +5643,14 @@
       "intent": {
         "tr": [
           "klasör oluştur",
-          "dizin yap"
+          "dizin yap",
+          "yeni dizin aç"
         ],
         "en": [
           "make directory",
-          "create folder"
+          "create folder",
+          "create a folder",
+          "make a directory"
         ]
       },
       "concepts": [
@@ -5805,12 +5916,16 @@
         "tr": [
           "disk bağla",
           "mount nedir",
-          "iso bağla"
+          "iso bağla",
+          "diski bağla",
+          "usb belleği bağla"
         ],
         "en": [
           "mount disk",
           "what is mounted",
-          "mount iso"
+          "mount iso",
+          "mount a disk",
+          "mount a usb drive"
         ]
       },
       "concepts": [
@@ -5883,11 +5998,15 @@
       "intent": {
         "tr": [
           "dosya taşı",
-          "yeniden adlandır"
+          "yeniden adlandır",
+          "dosyayı yeniden adlandır",
+          "dosya adını değiştir"
         ],
         "en": [
           "move file",
-          "rename file"
+          "rename file",
+          "move a file",
+          "rename a file"
         ]
       },
       "concepts": [
@@ -6806,7 +6925,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "namespace",
         "container",
@@ -7043,7 +7162,7 @@
         "linux",
         "macos"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "parallel",
         "batch",
@@ -7228,7 +7347,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "performance",
         "profiling",
@@ -7393,11 +7512,15 @@
       "intent": {
         "tr": [
           "ağ testi",
-          "ping at"
+          "ping at",
+          "internet çalışıyor mu",
+          "sunucuya ulaşılıyor mu"
         ],
         "en": [
           "ping host",
-          "check connectivity"
+          "check connectivity",
+          "is the internet working",
+          "is a server reachable"
         ]
       },
       "concepts": [
@@ -8031,7 +8154,9 @@
       "intent": {
         "tr": [
           "süreç listele",
-          "çalışan programlar"
+          "çalışan programlar",
+          "çalışan programları göster",
+          "hangi süreçler çalışıyor"
         ],
         "en": [
           "list processes",
@@ -8698,7 +8823,9 @@
         ],
         "en": [
           "delete file",
-          "remove directory"
+          "remove directory",
+          "delete a file",
+          "remove a folder"
         ]
       },
       "concepts": [
@@ -8880,11 +9007,15 @@
       "intent": {
         "tr": [
           "rsync yedek",
-          "dizin senkron"
+          "dizin senkron",
+          "klasörü yedekle",
+          "klasörleri eşitle"
         ],
         "en": [
           "rsync backup",
-          "sync directories"
+          "sync directories",
+          "back up a folder",
+          "sync folders"
         ]
       },
       "concepts": [
@@ -9102,11 +9233,15 @@
       "intent": {
         "tr": [
           "scp ile kopyala",
-          "ssh dosya gönder"
+          "ssh dosya gönder",
+          "sunucuya dosya gönder",
+          "sunucudan dosya al"
         ],
         "en": [
           "scp copy file",
-          "ssh send file"
+          "ssh send file",
+          "copy a file to a server",
+          "copy a file from a server"
         ]
       },
       "concepts": [
@@ -9205,11 +9340,15 @@
       "intent": {
         "tr": [
           "sed değiştir",
-          "metin değiştir"
+          "metin değiştir",
+          "metni değiştir",
+          "dosyada bul ve değiştir"
         ],
         "en": [
           "sed replace",
-          "stream edit"
+          "stream edit",
+          "replace text",
+          "find and replace in a file"
         ]
       },
       "concepts": [
@@ -9305,7 +9444,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "acl",
         "permissions"
@@ -9450,7 +9589,7 @@
         "linux",
         "macos"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "network",
         "socket",
@@ -9533,7 +9672,8 @@
       "intent": {
         "tr": [
           "satır sırala",
-          "listeyi sırala"
+          "listeyi sırala",
+          "satırları sırala"
         ],
         "en": [
           "sort lines",
@@ -9608,11 +9748,15 @@
       "intent": {
         "tr": [
           "açık portlar",
-          "kim dinliyor"
+          "kim dinliyor",
+          "hangi port açık",
+          "portu kim kullanıyor"
         ],
         "en": [
           "listening ports",
-          "what is listening"
+          "what is listening",
+          "which ports are open",
+          "what is using a port"
         ]
       },
       "concepts": [
@@ -9647,13 +9791,17 @@
           "ssh ile bağlan",
           "uzak sunucu",
           "ssh port",
-          "anahtar ile ssh"
+          "anahtar ile ssh",
+          "uzak sunucuya bağlan",
+          "sunucuya giriş yap"
         ],
         "en": [
           "ssh connect",
           "remote shell",
           "ssh port",
-          "ssh with key"
+          "ssh with key",
+          "connect to a remote server",
+          "log in to a server"
         ]
       },
       "concepts": [
@@ -10245,13 +10393,17 @@
           "servis başlat",
           "systemd durum",
           "failed birim",
-          "servis enable"
+          "servis enable",
+          "servisi yeniden başlat",
+          "servis çalışıyor mu"
         ],
         "en": [
           "start service",
           "systemd status",
           "failed units",
-          "service enabled"
+          "service enabled",
+          "restart a service",
+          "is a service running"
         ]
       },
       "concepts": [
@@ -10308,7 +10460,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "systemd",
         "service",
@@ -10359,11 +10511,15 @@
       "intent": {
         "tr": [
           "log takip",
-          "dosyanın sonu"
+          "dosyanın sonu",
+          "günlüğü canlı izle",
+          "son satırları göster"
         ],
         "en": [
           "follow log",
-          "tail file"
+          "tail file",
+          "follow a log live",
+          "show last lines"
         ]
       },
       "concepts": [
@@ -10428,11 +10584,20 @@
       "intent": {
         "tr": [
           "tar aç",
-          "arşiv oluştur"
+          "arşiv oluştur",
+          "dosya sıkıştır",
+          "klasörü sıkıştır",
+          "arşiv aç",
+          "tar.gz aç",
+          "yedek arşivi oluştur"
         ],
         "en": [
           "extract tar",
-          "create archive"
+          "create archive",
+          "compress files",
+          "compress a folder",
+          "extract tar.gz",
+          "unpack archive"
         ]
       },
       "concepts": [
@@ -10452,7 +10617,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "cpu",
         "affinity",
@@ -10544,11 +10709,13 @@
       "intent": {
         "tr": [
           "çıktıyı dosyaya yaz",
-          "tee ile kaydet"
+          "tee ile kaydet",
+          "çıktıyı dosyaya da yaz"
         ],
         "en": [
           "tee to file",
-          "save pipeline output"
+          "save pipeline output",
+          "save output to a file too"
         ]
       },
       "concepts": [
@@ -10776,11 +10943,15 @@
       "intent": {
         "tr": [
           "cpu kullanımı",
-          "canlı süreç"
+          "canlı süreç",
+          "işlemciyi ne kullanıyor",
+          "bilgisayar neden yavaş"
         ],
         "en": [
           "cpu usage",
-          "live processes"
+          "live processes",
+          "what is using the cpu",
+          "why is my computer slow"
         ]
       },
       "concepts": [
@@ -10815,7 +10986,8 @@
         ],
         "en": [
           "create empty file",
-          "update timestamp"
+          "update timestamp",
+          "create an empty file"
         ]
       },
       "concepts": [
@@ -11074,11 +11246,13 @@
       "intent": {
         "tr": [
           "çekirdek sürümü",
-          "mimari nedir"
+          "mimari nedir",
+          "çekirdek sürümü ne"
         ],
         "en": [
           "kernel version",
-          "machine arch"
+          "machine arch",
+          "which kernel version"
         ]
       },
       "concepts": [
@@ -11110,11 +11284,13 @@
       "intent": {
         "tr": [
           "tekrarlayan satır",
-          "benzersiz liste"
+          "benzersiz liste",
+          "tekrar eden satırları kaldır"
         ],
         "en": [
           "unique lines",
-          "remove duplicates"
+          "remove duplicates",
+          "remove duplicate lines"
         ]
       },
       "concepts": [
@@ -11133,7 +11309,7 @@
       "platforms": [
         "linux"
       ],
-      "verification": "draft",
+      "verification": "reviewed",
       "tags": [
         "namespace",
         "container",
@@ -11183,11 +11359,16 @@
       "intent": {
         "tr": [
           "zip aç",
-          "unzip"
+          "unzip",
+          "zip dosyasını çıkar",
+          "arşivi çıkart"
         ],
         "en": [
           "unzip file",
-          "extract zip"
+          "extract zip",
+          "open zip",
+          "extract zip file",
+          "unzip archive"
         ]
       },
       "concepts": [
@@ -11688,11 +11869,13 @@
       "intent": {
         "tr": [
           "satır sayısı",
-          "kelime say"
+          "kelime say",
+          "satır say"
         ],
         "en": [
           "count lines",
-          "word count"
+          "word count",
+          "count words"
         ]
       },
       "concepts": [
@@ -11756,11 +11939,14 @@
       "intent": {
         "tr": [
           "wget ile indir",
-          "dosya indir"
+          "dosya indir",
+          "internetten indir"
         ],
         "en": [
           "download file wget",
-          "wget url"
+          "wget url",
+          "download a file",
+          "download from the internet"
         ]
       },
       "concepts": [
@@ -11828,11 +12014,13 @@
       "intent": {
         "tr": [
           "komut yolu",
-          "where which"
+          "where which",
+          "komut nerede kurulu"
         ],
         "en": [
           "which binary",
-          "find command path"
+          "find command path",
+          "where is a command installed"
         ]
       },
       "concepts": [
@@ -12018,11 +12206,13 @@
       "intent": {
         "tr": [
           "xargs ile çalıştır",
-          "find xargs"
+          "find xargs",
+          "her satır için komut çalıştır"
         ],
         "en": [
           "xargs run",
-          "find xargs"
+          "find xargs",
+          "run a command for each line"
         ]
       },
       "concepts": [
@@ -12349,11 +12539,15 @@
       "intent": {
         "tr": [
           "zip oluştur",
-          "klasörü sıkıştır"
+          "klasörü sıkıştır",
+          "dosyaları zip yap",
+          "zip ile sıkıştır"
         ],
         "en": [
           "create zip",
-          "zip folder"
+          "zip folder",
+          "compress to zip",
+          "make a zip file"
         ]
       },
       "concepts": [
@@ -16070,8 +16264,8 @@
       ]
     }
   ],
-  "content_sha256": "a5b12986cc92bb75bad4c0d13fcffe78834300df9a82f61e359f88ac19dd2956",
-  "generated_at": "2026-12-05T11:35:19Z",
+  "content_sha256": "3d206647cab84404b15eed704de7b4ff57e3e657aa3dc462ea77e99d809ad86a",
+  "generated_at": "2026-12-05T18:35:10Z",
   "command_count": 333,
   "concept_count": 31,
   "task_count": 36,

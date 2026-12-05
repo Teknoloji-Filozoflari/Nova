@@ -99,6 +99,10 @@ def main() -> int:
         "commands-quick-reference-card.json": "commands-quick-reference-card.png",
         "16-onboarding.json": "onboarding.png",
         "17-command-card.json": "command-card.png",
+        "18-intent-search.json": "commands-intent-search.png",
+        "19-windows-section.json": "commands-windows-section.png",
+        "20-practice.json": "commands-practice.png",
+        "21-cheat-sheet.json": "commands-cheat-sheet.png",
     }
     required = {
         k: v

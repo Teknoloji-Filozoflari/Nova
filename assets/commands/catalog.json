@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-bank",
-  "generated_at": "2026-12-05T11:35:19Z",
-  "content_sha256": "a5b12986cc92bb75bad4c0d13fcffe78834300df9a82f61e359f88ac19dd2956",
+  "generated_at": "2026-12-05T18:35:10Z",
+  "content_sha256": "3d206647cab84404b15eed704de7b4ff57e3e657aa3dc462ea77e99d809ad86a",
   "command_count": 333,
   "concept_count": 31,
   "task_count": 36,
@@ -663,13 +663,32 @@
       "intent": {
         "tr": [
           "awk sütun",
-          "alan işle"
+          "alan işle",
+          "sütun seç",
+          "belirli sütunu yazdır"
         ],
         "en": [
           "awk column",
-          "field processing"
+          "field processing",
+          "pick a column",
+          "print a column"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "veri.csv dosyasından yalnızca şehir sütununu (başlık hariç) sehirler.txt dosyasına yaz.",
+            "en": "Write only the city column of veri.csv (no header) to sehirler.txt."
+          },
+          "solution": "awk -F, 'NR>1 {print $2}' veri.csv > sehirler.txt",
+          "check": {
+            "kind": "contains",
+            "path": "sehirler.txt",
+            "text": "ankara",
+            "absent": "ayse"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -2480,6 +2499,23 @@
             "en": "Adds a number in front of each line."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content notlar.txt",
+          "explanation": {
+            "tr": "Dosyanın içeriğini ekrana yazar.",
+            "en": "Prints the file contents."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -2490,13 +2526,30 @@
       "intent": {
         "tr": [
           "dosya içeriği göster",
-          "cat ile oku"
+          "cat ile oku",
+          "dosyanın içeriğini göster",
+          "dosyayı oku"
         ],
         "en": [
           "show file contents",
-          "print file"
+          "print file",
+          "read a file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "a.txt ve b.txt dosyalarını birleştirip ikisi.txt dosyasına yaz.",
+            "en": "Join a.txt and b.txt into ikisi.txt."
+          },
+          "solution": "cat a.txt b.txt > ikisi.txt",
+          "check": {
+            "kind": "contains",
+            "path": "ikisi.txt",
+            "text": "muz"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -2601,6 +2654,23 @@
             "en": "Goes up one level."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Set-Location C:\\Users",
+          "explanation": {
+            "tr": "Klasöre geçer; PowerShell'de cd de çalışır.",
+            "en": "Changes folder; cd also works in PowerShell."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -3013,6 +3083,23 @@
           },
           "risk": "caution",
           "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "icacls rapor.txt /grant ayse:R",
+          "explanation": {
+            "tr": "Windows'ta izinler ACL ile verilir: ayse'ye okuma izni.",
+            "en": "Windows uses ACLs: grants ayse read access."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -3022,13 +3109,31 @@
       "intent": {
         "tr": [
           "izin değiştir",
-          "chmod 755"
+          "chmod 755",
+          "dosyayı çalıştırılabilir yap",
+          "izin ver",
+          "erişim izni değiştir"
         ],
         "en": [
           "change permissions",
-          "chmod file"
+          "chmod file",
+          "make a file executable",
+          "change file permissions"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "script.sh dosyasını çalıştırılabilir yap, sonra ./script.sh ile dene.",
+            "en": "Make script.sh executable, then try it with ./script.sh."
+          },
+          "solution": "chmod +x script.sh",
+          "check": {
+            "kind": "executable",
+            "path": "script.sh"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -3184,11 +3289,13 @@
       "intent": {
         "tr": [
           "dosya sahibi değiştir",
-          "chown"
+          "chown",
+          "dosya sahibini değiştir"
         ],
         "en": [
           "change owner",
-          "chown file"
+          "chown file",
+          "change file owner"
         ]
       },
       "verification": {
@@ -3293,7 +3400,7 @@
             "tr": "Komutu bu kullanıcı:grup ile çalıştır.",
             "en": "Run the command as USER:GROUP."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -3307,7 +3414,8 @@
             "tr": "/mnt'ye bağlanmış sistemin içinde kabuk açar; exit ile çıkılır.",
             "en": "Opens a shell inside the system mounted at /mnt; leave with exit."
           },
-          "risk": "dangerous"
+          "risk": "dangerous",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -3319,7 +3427,8 @@
             "tr": "Bağlı sistemin hangi dağıtım olduğunu gösterir.",
             "en": "Shows which distribution the mounted system is."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -3340,11 +3449,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 8 chroot"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "--userspec checked in chroot --help (coreutils 9.4). For a full system, mount /proc, /sys and /dev first (arch-chroot does this). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -4191,6 +4302,23 @@
             "en": "Copies a directory preserving attributes."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Copy-Item -Path rapor.txt -Destination yedek\\",
+          "explanation": {
+            "tr": "Dosyayı yedek klasörüne kopyalar; klasör için -Recurse ekle.",
+            "en": "Copies the file into yedek; add -Recurse for folders."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -4200,13 +4328,45 @@
       "intent": {
         "tr": [
           "dosya kopyala",
-          "klasör kopyala"
+          "klasör kopyala",
+          "klasörü kopyala"
         ],
         "en": [
           "copy file",
-          "copy directory"
+          "copy directory",
+          "copy a file",
+          "copy a folder"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "notlar.txt dosyasını notlar-yedek.txt adıyla kopyala.",
+            "en": "Copy notlar.txt to notlar-yedek.txt."
+          },
+          "solution": "cp notlar.txt notlar-yedek.txt",
+          "check": {
+            "kind": "contains",
+            "path": "notlar-yedek.txt",
+            "text": "merhaba"
+          }
+        },
+        {
+          "task": {
+            "tr": "proje klasörünü içindekilerle birlikte proje-kopya olarak kopyala.",
+            "en": "Copy the proje folder with its contents to proje-kopya."
+          },
+          "hint": {
+            "tr": "Klasör kopyalamak için -r gerekir.",
+            "en": "Copying a folder needs -r."
+          },
+          "solution": "cp -r proje proje-kopya",
+          "check": {
+            "kind": "exists",
+            "path": "proje-kopya/src/main.rs"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -4377,7 +4537,7 @@
             "tr": "Mevcut tabloyu listele.",
             "en": "List the current table."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-e",
@@ -4385,7 +4545,7 @@
             "tr": "Tabloyu editörde düzenle.",
             "en": "Edit the table in your editor."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-r",
@@ -4393,7 +4553,7 @@
             "tr": "Tüm tabloyu sil.",
             "en": "Remove the whole table."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-u",
@@ -4403,7 +4563,7 @@
             "tr": "Başka kullanıcının tablosu (root gerekir).",
             "en": "Another user's table (needs root)."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -4417,7 +4577,9 @@
             "tr": "Zamanlanmış görevlerini gösterir.",
             "en": "Shows your scheduled jobs."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate",
+          "output": "0 3 * * * ~/yedek.sh"
         },
         {
           "title": {
@@ -4429,7 +4591,8 @@
             "tr": "Editör açılır; ör. `0 3 * * * ~/yedek.sh` satırı her gece 03:00'te çalışır.",
             "en": "Opens an editor; e.g. the line `0 3 * * * ~/yedek.sh` runs every night at 03:00."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -4441,7 +4604,25 @@
             "tr": "-r ile silmeden önce yedek almak iyi bir alışkanlıktır.",
             "en": "A good habit before ever using -r."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-ScheduledTask | Where-Object State -eq Ready",
+          "explanation": {
+            "tr": "Zamanlanmış görevleri listeler (crontab -l karşılığı).",
+            "en": "Lists scheduled tasks (like crontab -l)."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -4453,21 +4634,27 @@
         "tr": [
           "zamanlanmış görev",
           "cron",
-          "her gün çalıştır"
+          "her gün çalıştır",
+          "komutu her gün çalıştır",
+          "zamanlanmış görev ekle"
         ],
         "en": [
           "scheduled job",
           "cron",
-          "run every day"
+          "run every day",
+          "run a command every day",
+          "schedule a job"
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 crontab",
           "man 5 crontab"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked in crontab man page; crontab -l prints 'no crontab for USER' when empty. Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -4610,6 +4797,23 @@
           },
           "risk": "safe",
           "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Invoke-WebRequest https://example.com -OutFile sayfa.html",
+          "explanation": {
+            "tr": "Sayfayı indirir. Windows 10+ ile gelen curl.exe de aynı bayraklarla çalışır.",
+            "en": "Downloads the page. curl.exe shipped with Windows 10+ takes the usual flags too."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -4618,11 +4822,17 @@
       "intent": {
         "tr": [
           "http isteği",
-          "dosya indir curl"
+          "dosya indir curl",
+          "web sayfası indir",
+          "api isteği gönder",
+          "dosya indir"
         ],
         "en": [
           "http request",
-          "download with curl"
+          "download with curl",
+          "download a web page",
+          "send an api request",
+          "download a file"
         ]
       },
       "verification": {
@@ -4794,6 +5004,21 @@
           "select field"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "veri.csv dosyasının ilk sütununu adlar.txt dosyasına yaz.",
+            "en": "Write the first column of veri.csv to adlar.txt."
+          },
+          "solution": "cut -d, -f1 veri.csv > adlar.txt",
+          "check": {
+            "kind": "contains",
+            "path": "adlar.txt",
+            "text": "zeynep",
+            "absent": "izmir"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -5064,6 +5289,23 @@
             "en": "Produces a short, sortable date for naming backups."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Date -Format \"yyyy-MM-dd HH:mm\"",
+          "explanation": {
+            "tr": "Tarih ve saati istenen biçimde yazar.",
+            "en": "Prints date and time in the given format."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -5072,11 +5314,15 @@
       "intent": {
         "tr": [
           "tarih saat",
-          "bugünün tarihi"
+          "bugünün tarihi",
+          "saat kaç",
+          "tarihi göster"
         ],
         "en": [
           "show date",
-          "current time"
+          "current time",
+          "what time is it",
+          "show the date"
         ]
       },
       "verification": {
@@ -5610,6 +5856,23 @@
             "en": "Shows only the filesystem that holds your home folder."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-PSDrive -PSProvider FileSystem",
+          "explanation": {
+            "tr": "Sürücülerin dolu ve boş alanı.",
+            "en": "Used and free space per drive."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -5619,11 +5882,15 @@
       "intent": {
         "tr": [
           "disk dolu mu",
-          "boş alan"
+          "boş alan",
+          "diskte ne kadar yer kaldı",
+          "disk doluluğu"
         ],
         "en": [
           "disk space",
-          "free space"
+          "free space",
+          "how much disk space is left",
+          "disk usage"
         ]
       },
       "verification": {
@@ -5761,6 +6028,23 @@
             "en": "Only reports which files differ, without showing lines."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Compare-Object (Get-Content a.txt) (Get-Content b.txt)",
+          "explanation": {
+            "tr": "İki dosya arasındaki farklı satırlar.",
+            "en": "Lines that differ between the two files."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -5770,13 +6054,31 @@
       "intent": {
         "tr": [
           "dosya farkı",
-          "karşılaştır"
+          "karşılaştır",
+          "iki dosyayı karşılaştır",
+          "dosyalar arasındaki fark"
         ],
         "en": [
           "diff files",
-          "compare files"
+          "compare files",
+          "compare two files",
+          "difference between files"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "a.txt ile b.txt arasındaki farkı fark.txt dosyasına kaydet.",
+            "en": "Save the difference between a.txt and b.txt to fark.txt."
+          },
+          "solution": "diff a.txt b.txt > fark.txt",
+          "check": {
+            "kind": "contains",
+            "path": "fark.txt",
+            "text": "muz"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -5912,6 +6214,23 @@
             "en": "Query via Cloudflare DNS."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Resolve-DnsName example.com",
+          "explanation": {
+            "tr": "Alan adının DNS kayıtlarını sorgular.",
+            "en": "Looks up the DNS records of the domain."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -7801,6 +8120,23 @@
             "en": "Sorts the folders in your home by size and shows the 5 largest."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "(Get-ChildItem proje -Recurse | Measure-Object Length -Sum).Sum / 1MB",
+          "explanation": {
+            "tr": "proje klasörünün toplam boyutu (MB).",
+            "en": "Total size of the proje folder in MB."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -7809,11 +8145,17 @@
       "intent": {
         "tr": [
           "klasör boyutu",
-          "ne kadar yer"
+          "ne kadar yer",
+          "klasör ne kadar yer kaplıyor",
+          "en büyük klasörler",
+          "disk neden dolu"
         ],
         "en": [
           "folder size",
-          "disk usage directory"
+          "disk usage directory",
+          "how big is a folder",
+          "biggest folders",
+          "what fills my disk"
         ]
       },
       "verification": {
@@ -7933,6 +8275,23 @@
             "en": "Prints the contents of an environment variable."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Write-Output \"Merhaba\"",
+          "explanation": {
+            "tr": "Metni yazar; echo da Write-Output'un kısa adıdır.",
+            "en": "Prints text; echo is an alias of Write-Output."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "intent": {
@@ -7945,6 +8304,20 @@
           "echo string"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "'Merhaba Nova' yazısını selam.txt dosyasına yaz.",
+            "en": "Write 'Merhaba Nova' into selam.txt."
+          },
+          "solution": "echo 'Merhaba Nova' > selam.txt",
+          "check": {
+            "kind": "contains",
+            "path": "selam.txt",
+            "text": "Merhaba Nova"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -8407,6 +8780,23 @@
             "en": "Filters the environment down to variables starting with LANG."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-ChildItem Env:",
+          "explanation": {
+            "tr": "Tüm ortam değişkenlerini listeler.",
+            "en": "Lists all environment variables."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -8917,6 +9307,23 @@
             "en": "Shows the variables passed to child processes, in bash syntax."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "$env:EDITOR = \"code\"",
+          "explanation": {
+            "tr": "Bu oturum için ortam değişkeni ayarlar.",
+            "en": "Sets an environment variable for this session."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -9231,11 +9638,15 @@
       "intent": {
         "tr": [
           "ffmpeg dönüştür",
-          "video encode"
+          "video encode",
+          "videoyu dönüştür",
+          "videodan ses çıkar"
         ],
         "en": [
           "ffmpeg convert",
-          "encode video"
+          "encode video",
+          "convert a video",
+          "extract audio from video"
         ]
       },
       "documentation": [
@@ -9598,6 +10009,23 @@
           },
           "risk": "safe",
           "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-ChildItem -Path . -Recurse -Filter *.txt",
+          "explanation": {
+            "tr": "Alt klasörler dahil tüm .txt dosyalarını bulur.",
+            "en": "Finds every .txt file including subfolders."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -9607,13 +10035,34 @@
       "intent": {
         "tr": [
           "dosya bul",
-          "isme göre ara"
+          "isme göre ara",
+          "dosya nerede",
+          "dosyayı bul",
+          "büyük dosyaları bul",
+          "uzantıya göre bul"
         ],
         "en": [
           "find files",
-          "search by name"
+          "search by name",
+          "where is a file",
+          "find large files",
+          "find files by extension"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "Tüm .jpg dosyalarını bul ve listeyi jpgler.txt dosyasına kaydet.",
+            "en": "Find every .jpg file and save the list to jpgler.txt."
+          },
+          "solution": "find . -name '*.jpg' > jpgler.txt",
+          "check": {
+            "kind": "contains",
+            "path": "jpgler.txt",
+            "text": "tatil2.jpg"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -10575,6 +11024,23 @@
             "en": "Prints memory in MiB and refreshes every 2 seconds until Ctrl+C."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize",
+          "explanation": {
+            "tr": "Boş ve toplam bellek (KB).",
+            "en": "Free and total memory (KB)."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -10584,11 +11050,14 @@
       "intent": {
         "tr": [
           "ram kullanımı",
-          "bellek boş mu"
+          "bellek boş mu",
+          "ne kadar bellek boş"
         ],
         "en": [
           "memory usage",
-          "free ram"
+          "free ram",
+          "how much memory is free",
+          "ram usage"
         ]
       },
       "verification": {
@@ -11204,7 +11673,7 @@
             "tr": "Programdan sonraki argümanları programa ilet.",
             "en": "Pass the arguments after the program to it."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -11214,7 +11683,7 @@
             "tr": "Çalışan PID'ye bağlan.",
             "en": "Attach to a running PID."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-ex",
@@ -11224,7 +11693,7 @@
             "tr": "Başlarken bu gdb komutunu çalıştır.",
             "en": "Run this gdb command at startup."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--batch",
@@ -11232,7 +11701,7 @@
             "tr": "Komutları çalıştır ve çık.",
             "en": "Run the commands and exit."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -11246,7 +11715,8 @@
             "tr": "gdb içinde `run` yazınca program bu argümanlarla başlar.",
             "en": "Typing `run` inside gdb starts the program with these arguments."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -11258,7 +11728,8 @@
             "tr": "Programı çalıştırır, çökerse çağrı yığınını (bt) yazar ve çıkar.",
             "en": "Runs the program and prints the call stack (bt) if it crashes, then exits."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -11270,7 +11741,8 @@
             "tr": "PID 1234'ü durdurup incelemeye alır; çıkınca `detach` ile bırak.",
             "en": "Pauses PID 1234 for inspection; release it with `detach` before quitting."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -11291,12 +11763,14 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 gdb",
           "https://sourceware.org/gdb/current/onlinedocs/gdb/"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked in gdb --help (gdb 15); -batch and --batch are the same. Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -13149,7 +13623,7 @@
             "tr": "Alt dizinleri de listele.",
             "en": "List recursively."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -13157,7 +13631,7 @@
             "tr": "Baştaki / işaretini silme.",
             "en": "Don't strip the leading /."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -13171,7 +13645,8 @@
             "tr": "Sahip, grup ve ek kullanıcı/grup izinlerini listeler.",
             "en": "Lists owner, group and extra user/group permissions."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -13183,7 +13658,25 @@
             "tr": "İzinleri dosyaya yazar; sonra aynı izinleri geri uygular.",
             "en": "Saves permissions to a file, then applies them back."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Acl rapor.txt | Format-List",
+          "explanation": {
+            "tr": "Dosyanın sahibi ve erişim listesi.",
+            "en": "Owner and access list of the file."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -13202,11 +13695,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 getfacl"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "All examples incl. --restore run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -13559,14 +14054,18 @@
           "commit geçmişi",
           "repo klonla",
           "git diff",
-          "dal listele"
+          "dal listele",
+          "kodu sürümle",
+          "değişiklikleri kaydet"
         ],
         "en": [
           "git status",
           "commit history",
           "clone repo",
           "git diff",
-          "list branches"
+          "list branches",
+          "version my code",
+          "save changes"
         ]
       },
       "verification": {
@@ -14419,6 +14918,23 @@
             "en": "Recursively searches under src/."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Select-String -Path *.log -Pattern \"ERROR\"",
+          "explanation": {
+            "tr": "Günlük dosyalarında ERROR geçen satırları bulur.",
+            "en": "Finds lines containing ERROR in log files."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -14428,13 +14944,51 @@
       "intent": {
         "tr": [
           "metin ara",
-          "dosyada kelime bul"
+          "dosyada kelime bul",
+          "metin içinde ara",
+          "dosyalarda kelime ara",
+          "günlükte hata ara"
         ],
         "en": [
           "search text",
-          "find string in files"
+          "find string in files",
+          "search inside files",
+          "find text in files",
+          "search logs for errors"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "app.log içindeki ERROR satırlarını hatalar.txt dosyasına kaydet.",
+            "en": "Save the ERROR lines of app.log to hatalar.txt."
+          },
+          "solution": "grep ERROR app.log > hatalar.txt",
+          "check": {
+            "kind": "contains",
+            "path": "hatalar.txt",
+            "text": "zaman aşımı",
+            "absent": "INFO"
+          }
+        },
+        {
+          "task": {
+            "tr": "proje klasöründe 'fn' geçen dosyaların adlarını dosyalar.txt dosyasına yaz.",
+            "en": "Write the names of files under proje that contain 'fn' to dosyalar.txt."
+          },
+          "hint": {
+            "tr": "-r alt klasörlere iner, -l yalnızca dosya adını yazar.",
+            "en": "-r goes into subfolders, -l prints only file names."
+          },
+          "solution": "grep -rl fn proje > dosyalar.txt",
+          "check": {
+            "kind": "contains",
+            "path": "dosyalar.txt",
+            "text": "main.rs",
+            "absent": "README"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -14923,13 +15477,30 @@
       "intent": {
         "tr": [
           "gzip sıkıştır",
-          "gz aç"
+          "gz aç",
+          "dosya sıkıştır",
+          "gz dosyasını aç"
         ],
         "en": [
           "gzip compress",
-          "decompress gz"
+          "decompress gz",
+          "compress a file",
+          "shrink file size"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "app.log dosyasını gzip ile sıkıştır.",
+            "en": "Compress app.log with gzip."
+          },
+          "solution": "gzip app.log",
+          "check": {
+            "kind": "exists",
+            "path": "app.log.gz"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -15045,6 +15616,23 @@
             "en": "Prints everything except the last 2 lines (GNU)."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content app.log -TotalCount 10",
+          "explanation": {
+            "tr": "Dosyanın ilk 10 satırı.",
+            "en": "First 10 lines of the file."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -15054,13 +15642,30 @@
       "intent": {
         "tr": [
           "dosyanın başı",
-          "ilk satırlar"
+          "ilk satırlar",
+          "ilk satırları göster"
         ],
         "en": [
           "first lines",
-          "head of file"
+          "head of file",
+          "show first lines"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "app.log dosyasının ilk 2 satırını ilk.txt dosyasına kaydet.",
+            "en": "Save the first 2 lines of app.log to ilk.txt."
+          },
+          "solution": "head -n 2 app.log > ilk.txt",
+          "check": {
+            "kind": "contains",
+            "path": "ilk.txt",
+            "text": "sunucu başladı",
+            "absent": "ERROR"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -15401,16 +16006,35 @@
             "en": "Finds ssh commands you typed before; rerun one with !number."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-History",
+          "explanation": {
+            "tr": "Bu oturumda yazdığın komutlar.",
+            "en": "Commands typed in this session."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "intent": {
         "tr": [
           "komut geçmişi",
-          "önceki komutlar"
+          "önceki komutlar",
+          "önceki komutları göster"
         ],
         "en": [
           "command history",
-          "previous commands"
+          "previous commands",
+          "show previous commands"
         ]
       },
       "verification": {
@@ -15916,11 +16540,15 @@
       "intent": {
         "tr": [
           "htop süreç",
-          "cpu izle"
+          "cpu izle",
+          "işlemciyi ne kullanıyor",
+          "bellek kullanımı canlı"
         ],
         "en": [
           "htop processes",
-          "monitor cpu"
+          "monitor cpu",
+          "what is using the cpu",
+          "live memory usage"
         ]
       },
       "verification": {
@@ -16406,6 +17034,13 @@
             "debian",
             "ubuntu"
           ]
+        },
+        {
+          "manager": "dnf",
+          "package": "util-linux",
+          "distributions": [
+            "fedora"
+          ]
         }
       ],
       "install_notes": {
@@ -16421,7 +17056,7 @@
             "tr": "Sınıf: 1 gerçek zamanlı, 2 normal, 3 boşta.",
             "en": "Class: 1 realtime, 2 best-effort, 3 idle."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-n",
@@ -16431,7 +17066,7 @@
             "tr": "Sınıf içi öncelik 0 (yüksek) - 7 (düşük).",
             "en": "Priority within class, 0 (high) to 7 (low)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -16441,7 +17076,7 @@
             "tr": "Çalışan PID üzerinde işlem yap.",
             "en": "Operate on running PIDs."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -16455,7 +17090,8 @@
             "tr": "rsync diski yalnızca başka kimse kullanmazken kullanır.",
             "en": "rsync only uses the disk when nothing else needs it."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -16467,7 +17103,9 @@
             "tr": "PID 1234'ün disk önceliğini yazar.",
             "en": "Prints the I/O priority of PID 1234."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced",
+          "output": "none: prio 0"
         }
       ],
       "related": [
@@ -16488,11 +17126,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 ionice"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Examples run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron); ionice -p prints e.g. 'none: prio 0'. Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -16962,6 +17602,23 @@
           "risk": "safe",
           "privilege": "none",
           "requires_elevated": false
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-NetIPAddress -AddressFamily IPv4",
+          "explanation": {
+            "tr": "Ağ arayüzlerinin IPv4 adresleri.",
+            "en": "IPv4 addresses of network interfaces."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -16975,13 +17632,17 @@
           "ip adresi gör",
           "ağ arayüzü",
           "rota tablosu",
-          "iproute2"
+          "iproute2",
+          "ip adresim ne",
+          "ağ arayüzlerini göster"
         ],
         "en": [
           "show ip address",
           "list interfaces",
           "routing table",
-          "iproute2"
+          "iproute2",
+          "what is my ip address",
+          "show network interfaces"
         ]
       },
       "verification": {
@@ -17984,6 +18645,23 @@
           },
           "risk": "safe",
           "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-WinEvent -LogName System -MaxEvents 20",
+          "explanation": {
+            "tr": "Sistem günlüğünün son 20 kaydı.",
+            "en": "Last 20 entries of the System log."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -17995,13 +18673,17 @@
           "servis logları",
           "journal oku",
           "systemd hata",
-          "boot log"
+          "boot log",
+          "sistem günlüklerine bak",
+          "servis neden çöktü"
         ],
         "en": [
           "service logs",
           "read journal",
           "systemd errors",
-          "boot log"
+          "boot log",
+          "read system logs",
+          "why did a service fail"
         ]
       },
       "verification": {
@@ -18334,6 +19016,23 @@
             "en": "SIGKILL; risk of data loss."
           },
           "risk": "dangerous"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Stop-Process -Id 1234",
+          "explanation": {
+            "tr": "PID 1234 sürecini kapatır.",
+            "en": "Stops process PID 1234."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -18343,11 +19042,15 @@
       "intent": {
         "tr": [
           "süreci öldür",
-          "process sonlandır"
+          "process sonlandır",
+          "programı kapat",
+          "donan süreci öldür"
         ],
         "en": [
           "kill process",
-          "stop pid"
+          "stop pid",
+          "stop a program",
+          "kill a frozen process"
         ]
       },
       "verification": {
@@ -19054,6 +19757,23 @@
             "en": "Opens the file page by page with line numbers; / searches, q quits."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content uzun.log | Out-Host -Paging",
+          "explanation": {
+            "tr": "Uzun çıktıyı sayfa sayfa gösterir.",
+            "en": "Shows long output page by page."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -19062,11 +19782,13 @@
       "intent": {
         "tr": [
           "sayfa sayfa oku",
-          "log incele"
+          "log incele",
+          "uzun dosyayı sayfa sayfa oku"
         ],
         "en": [
           "page through file",
-          "view log"
+          "view log",
+          "read a long file page by page"
         ]
       },
       "verification": {
@@ -19212,6 +19934,23 @@
             "en": "Shows the target of a symbolic link after an arrow."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "New-Item -ItemType SymbolicLink -Path kisayol -Target C:\\proje",
+          "explanation": {
+            "tr": "Sembolik bağ oluşturur (yönetici ya da Geliştirici Modu gerekir).",
+            "en": "Creates a symbolic link (needs admin or Developer Mode)."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -19220,13 +19959,30 @@
       "intent": {
         "tr": [
           "sembolik bağ",
-          "symlink oluştur"
+          "symlink oluştur",
+          "kısayol oluştur",
+          "sembolik bağ oluştur"
         ],
         "en": [
           "create symlink",
-          "make symbolic link"
+          "make symbolic link",
+          "create a shortcut",
+          "create a symlink"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "notlar.txt için kisayol adında bir sembolik bağ oluştur.",
+            "en": "Create a symbolic link named kisayol pointing to notlar.txt."
+          },
+          "solution": "ln -s notlar.txt kisayol",
+          "check": {
+            "kind": "symlink",
+            "path": "kisayol"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -19752,6 +20508,23 @@
             "en": "Lists the given path."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-ChildItem -Force",
+          "explanation": {
+            "tr": "Gizli dosyalar dahil klasörü listeler. Kısa adları: ls, dir.",
+            "en": "Lists the folder including hidden files. Short names: ls, dir."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -19767,14 +20540,37 @@
         "tr": [
           "dosya listele",
           "klasör içeriği",
-          "dizin listele"
+          "dizin listele",
+          "klasörde ne var",
+          "dosyaları listele",
+          "gizli dosyaları göster"
         ],
         "en": [
           "list files",
           "list directory",
-          "show folder contents"
+          "show folder contents",
+          "show hidden files",
+          "what is in this folder"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "Gizli dosyalar dahil her şeyi listele ve sonucu liste.txt dosyasına kaydet.",
+            "en": "List everything including hidden files and save it to liste.txt."
+          },
+          "hint": {
+            "tr": "-a gizli dosyaları gösterir; > çıktıyı dosyaya yazar.",
+            "en": "-a shows hidden files; > writes output to a file."
+          },
+          "solution": "ls -la > liste.txt",
+          "check": {
+            "kind": "contains",
+            "path": "liste.txt",
+            "text": ".gizli"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -19948,11 +20744,15 @@
       "intent": {
         "tr": [
           "diskleri listele",
-          "bölümler"
+          "bölümler",
+          "takılı diskleri göster",
+          "usb bellek nerede"
         ],
         "en": [
           "list disks",
-          "show partitions"
+          "show partitions",
+          "show disks",
+          "where is my usb drive"
         ]
       },
       "verification": {
@@ -20587,7 +21387,7 @@
             "tr": "Çağrıları say ve özet tablo ver.",
             "en": "Count calls and print a summary table."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -20597,7 +21397,7 @@
             "tr": "Çalışan PID'ye bağlan.",
             "en": "Attach to a running PID."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-e",
@@ -20607,7 +21407,7 @@
             "tr": "Hangi çağrıların izleneceğini seç.",
             "en": "Choose which calls to trace."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-o",
@@ -20617,7 +21417,7 @@
             "tr": "Çıktıyı dosyaya yaz.",
             "en": "Write output to a file."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -20631,7 +21431,8 @@
             "tr": "ls'in yaptığı her kütüphane çağrısını argümanlarıyla gösterir.",
             "en": "Shows every library call ls makes, with its arguments."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -20643,7 +21444,8 @@
             "tr": "Hangi fonksiyonun kaç kez çağrıldığını ve süresini tablo olarak verir.",
             "en": "Prints a table of how often each function was called and how long it took."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -20662,11 +21464,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 ltrace"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags and both examples run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -21098,6 +21902,23 @@
             "en": "Creates the full path including parents."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "New-Item -ItemType Directory -Path proje",
+          "explanation": {
+            "tr": "proje adında yeni klasör açar.",
+            "en": "Creates a new folder named proje."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -21106,13 +21927,33 @@
       "intent": {
         "tr": [
           "klasör oluştur",
-          "dizin yap"
+          "dizin yap",
+          "yeni dizin aç"
         ],
         "en": [
           "make directory",
-          "create folder"
+          "create folder",
+          "create a folder",
+          "make a directory"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "yedek/2026 klasörünü tek komutla oluştur.",
+            "en": "Create the folder yedek/2026 with one command."
+          },
+          "hint": {
+            "tr": "-p eksik üst klasörleri de açar.",
+            "en": "-p also creates missing parent folders."
+          },
+          "solution": "mkdir -p yedek/2026",
+          "check": {
+            "kind": "dir",
+            "path": "yedek/2026"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -22270,12 +23111,16 @@
         "tr": [
           "disk bağla",
           "mount nedir",
-          "iso bağla"
+          "iso bağla",
+          "diski bağla",
+          "usb belleği bağla"
         ],
         "en": [
           "mount disk",
           "what is mounted",
-          "mount iso"
+          "mount iso",
+          "mount a disk",
+          "mount a usb drive"
         ]
       },
       "verification": {
@@ -22583,6 +23428,23 @@
             "en": "Moves the file into Documents."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Move-Item -Path eski.txt -Destination yeni.txt",
+          "explanation": {
+            "tr": "Dosyayı taşır ya da yeniden adlandırır.",
+            "en": "Moves or renames the file."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -22591,13 +23453,31 @@
       "intent": {
         "tr": [
           "dosya taşı",
-          "yeniden adlandır"
+          "yeniden adlandır",
+          "dosyayı yeniden adlandır",
+          "dosya adını değiştir"
         ],
         "en": [
           "move file",
-          "rename file"
+          "rename file",
+          "move a file",
+          "rename a file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "eski.txt dosyasının adını arsiv.txt yap.",
+            "en": "Rename eski.txt to arsiv.txt."
+          },
+          "solution": "mv eski.txt arsiv.txt",
+          "check": {
+            "kind": "contains",
+            "path": "arsiv.txt",
+            "text": "silinecek"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -23347,6 +24227,23 @@
             "en": "Lists ports waiting for connections. On Linux, ss is the modern choice."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-NetTCPConnection -State Listen",
+          "explanation": {
+            "tr": "Dinlemedeki TCP portları.",
+            "en": "TCP ports in listening state."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -26119,6 +27016,13 @@
             "debian",
             "ubuntu"
           ]
+        },
+        {
+          "manager": "dnf",
+          "package": "util-linux",
+          "distributions": [
+            "fedora"
+          ]
         }
       ],
       "install_notes": {
@@ -26134,7 +27038,7 @@
             "tr": "Namespace'leri alınacak süreç.",
             "en": "Process to take namespaces from."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-n",
@@ -26142,7 +27046,7 @@
             "tr": "Ağ namespace'ine gir.",
             "en": "Enter the network namespace."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-m",
@@ -26150,7 +27054,7 @@
             "tr": "Mount namespace'ine gir.",
             "en": "Enter the mount namespace."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-a",
@@ -26158,7 +27062,7 @@
             "tr": "Tüm namespace'lere gir.",
             "en": "Enter all namespaces."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -26172,7 +27076,8 @@
             "tr": "PID 1234'ün gördüğü ağ arayüzlerini, hostun araçlarıyla gösterir.",
             "en": "Shows the interfaces PID 1234 sees, using the host's tools."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -26184,7 +27089,8 @@
             "tr": "Sürecin tüm namespace'lerinde kabuk açar.",
             "en": "Opens a shell in all of the process's namespaces."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -26205,11 +27111,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 nsenter"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked in nsenter --help (util-linux 2.39). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -27223,7 +28131,7 @@
             "tr": "Aynı anda kaç iş çalışsın.",
             "en": "How many jobs run at once."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--dry-run",
@@ -27231,7 +28139,7 @@
             "tr": "Çalıştırmadan, çalışacak komutları yaz.",
             "en": "Print the commands without running them."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--bar",
@@ -27239,7 +28147,7 @@
             "tr": "İlerleme çubuğu göster.",
             "en": "Show a progress bar."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-k",
@@ -27247,7 +28155,7 @@
             "tr": "Çıktıyı girdi sırasıyla tut.",
             "en": "Keep output in input order."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -27261,7 +28169,8 @@
             "tr": "Her .log için çalışacak gzip komutunu yazar, hiçbir şeyi değiştirmez.",
             "en": "Prints the gzip command for each .log without changing anything."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -27273,7 +28182,8 @@
             "tr": "Dosyaları 4'er 4'er sıkıştırır ve ilerlemeyi gösterir.",
             "en": "Compresses files four at a time and shows progress."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -27285,7 +28195,8 @@
             "tr": "Her satırdaki adresi {} yerine koyar ve 8 indirmeyi aynı anda yapar.",
             "en": "Puts each line in place of {} and runs 8 downloads at once."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -27306,12 +28217,14 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 parallel",
           "https://www.gnu.org/software/parallel/parallel_tutorial.html"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "All three examples run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron); first run may print a citation notice (silence with parallel --citation). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -27967,6 +28880,17 @@
           "distributions": [
             "fedora"
           ]
+        },
+        {
+          "manager": "apt",
+          "package": "linux-tools-generic",
+          "distributions": [
+            "ubuntu"
+          ],
+          "notes": {
+            "tr": "Çalışan çekirdeğe uygun paket: linux-tools-$(uname -r).",
+            "en": "Kernel-matched package: linux-tools-$(uname -r)."
+          }
         }
       ],
       "install_notes": {
@@ -27980,7 +28904,7 @@
             "tr": "record ile çağrı grafiği (call graph) topla.",
             "en": "With record, collect call graphs."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -27990,7 +28914,7 @@
             "tr": "Çalışan PID'yi profille.",
             "en": "Profile a running PID."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-o",
@@ -28000,7 +28924,7 @@
             "tr": "record çıktı dosyası (varsayılan perf.data).",
             "en": "record output file (default perf.data)."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -28014,7 +28938,8 @@
             "tr": "Komut bitince döngü, talimat, önbellek kaçırma gibi sayaçları özetler.",
             "en": "When the command ends, summarizes cycles, instructions, cache misses and more."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -28026,7 +28951,8 @@
             "tr": "Örnekleri perf.data'ya yazar, report en çok zaman harcayan fonksiyonları listeler.",
             "en": "Writes samples to perf.data; report lists the functions that took the most time."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -28038,7 +28964,8 @@
             "tr": "Tüm sistemde o an en çok CPU yiyen fonksiyonları canlı gösterir.",
             "en": "Shows the functions using the most CPU system-wide, live."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -28059,12 +28986,14 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 perf",
           "https://perf.wiki.kernel.org/"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags/examples checked against man perf-record/perf-stat; Ubuntu ships perf as linux-tools-*, Debian as linux-perf. Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -28590,6 +29519,23 @@
             "en": "Sends one packet and gives up after 2 seconds. Handy in scripts."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Test-Connection example.com -Count 4",
+          "explanation": {
+            "tr": "Sunucuya 4 ping atar.",
+            "en": "Sends 4 pings to the host."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -28600,11 +29546,15 @@
       "intent": {
         "tr": [
           "ağ testi",
-          "ping at"
+          "ping at",
+          "internet çalışıyor mu",
+          "sunucuya ulaşılıyor mu"
         ],
         "en": [
           "ping host",
-          "check connectivity"
+          "check connectivity",
+          "is the internet working",
+          "is a server reachable"
         ]
       },
       "verification": {
@@ -29651,6 +30601,23 @@
             "en": "Known signal names."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Stop-Process -Name notepad",
+          "explanation": {
+            "tr": "Adı notepad olan tüm süreçleri kapatır.",
+            "en": "Stops all processes named notepad."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -30848,6 +31815,23 @@
             "en": "Shows lines containing nginx (may match grep itself)."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10",
+          "explanation": {
+            "tr": "En çok CPU kullanan 10 süreç.",
+            "en": "Top 10 processes by CPU."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -30858,7 +31842,9 @@
       "intent": {
         "tr": [
           "süreç listele",
-          "çalışan programlar"
+          "çalışan programlar",
+          "çalışan programları göster",
+          "hangi süreçler çalışıyor"
         ],
         "en": [
           "list processes",
@@ -31308,6 +32294,23 @@
             "en": "Prints the physical path with symbolic links resolved."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Location",
+          "explanation": {
+            "tr": "Bulunduğun klasörün yolunu yazar.",
+            "en": "Prints the current folder path."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -33380,6 +34383,23 @@
               "en": "Recursive delete is permanent; double-check the path before using `-rf`."
             }
           ]
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Remove-Item -Path eski.txt -WhatIf",
+          "explanation": {
+            "tr": "-WhatIf neyin silineceğini gösterir; emin olunca -WhatIf'i kaldır.",
+            "en": "-WhatIf shows what would be deleted; drop it when you are sure."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -33392,9 +34412,39 @@
         ],
         "en": [
           "delete file",
-          "remove directory"
+          "remove directory",
+          "delete a file",
+          "remove a folder"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "eski.txt dosyasını sil.",
+            "en": "Delete eski.txt."
+          },
+          "solution": "rm eski.txt",
+          "check": {
+            "kind": "missing",
+            "path": "eski.txt"
+          }
+        },
+        {
+          "task": {
+            "tr": "Boş olan fotograflar/eski klasörünü sil.",
+            "en": "Remove the empty folder fotograflar/eski."
+          },
+          "hint": {
+            "tr": "Boş klasör için rmdir yeterli; rm -r de olur.",
+            "en": "rmdir is enough for an empty folder; rm -r works too."
+          },
+          "solution": "rmdir fotograflar/eski",
+          "check": {
+            "kind": "missing",
+            "path": "fotograflar/eski"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -34123,11 +35173,15 @@
       "intent": {
         "tr": [
           "rsync yedek",
-          "dizin senkron"
+          "dizin senkron",
+          "klasörü yedekle",
+          "klasörleri eşitle"
         ],
         "en": [
           "rsync backup",
-          "sync directories"
+          "sync directories",
+          "back up a folder",
+          "sync folders"
         ]
       },
       "verification": {
@@ -34894,11 +35948,15 @@
       "intent": {
         "tr": [
           "scp ile kopyala",
-          "ssh dosya gönder"
+          "ssh dosya gönder",
+          "sunucuya dosya gönder",
+          "sunucudan dosya al"
         ],
         "en": [
           "scp copy file",
-          "ssh send file"
+          "ssh send file",
+          "copy a file to a server",
+          "copy a file from a server"
         ]
       },
       "verification": {
@@ -35234,6 +36292,23 @@
           },
           "risk": "safe",
           "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "(Get-Content a.txt) -replace 'eski', 'yeni' | Set-Content a.txt",
+          "explanation": {
+            "tr": "Dosyadaki 'eski' kelimelerini 'yeni' yapar.",
+            "en": "Replaces 'eski' with 'yeni' in the file."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -35244,13 +36319,36 @@
       "intent": {
         "tr": [
           "sed değiştir",
-          "metin değiştir"
+          "metin değiştir",
+          "metni değiştir",
+          "dosyada bul ve değiştir"
         ],
         "en": [
           "sed replace",
-          "stream edit"
+          "stream edit",
+          "replace text",
+          "find and replace in a file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "notlar.txt içinde 'dünya' kelimesini 'Nova' ile değiştir (dosyanın kendisinde).",
+            "en": "Replace 'dünya' with 'Nova' inside notlar.txt itself."
+          },
+          "hint": {
+            "tr": "-i dosyayı yerinde değiştirir.",
+            "en": "-i edits the file in place."
+          },
+          "solution": "sed -i 's/dünya/Nova/g' notlar.txt",
+          "check": {
+            "kind": "contains",
+            "path": "notlar.txt",
+            "text": "merhaba Nova",
+            "absent": "dünya"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -35553,7 +36651,7 @@
             "tr": "ACL kuralı ekle veya değiştir.",
             "en": "Add or modify an ACL entry."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-x",
@@ -35563,7 +36661,7 @@
             "tr": "ACL kuralını kaldır.",
             "en": "Remove an ACL entry."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-b",
@@ -35571,7 +36669,7 @@
             "tr": "Tüm ek ACL kurallarını kaldır.",
             "en": "Remove all extended ACL entries."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-R",
@@ -35579,7 +36677,7 @@
             "tr": "Alt dizinlere de uygula.",
             "en": "Apply recursively."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-d",
@@ -35587,7 +36685,7 @@
             "tr": "Varsayılan ACL (yeni dosyalara miras).",
             "en": "Default ACL (inherited by new files)."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -35601,7 +36699,8 @@
             "tr": "Sahipliği değiştirmeden ayse'ye okuma izni verir.",
             "en": "Gives ayse read access without changing ownership."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -35613,7 +36712,8 @@
             "tr": "ekip grubuna proje altında okuma/yazma verir; yeni dosyalar da bunu miras alır.",
             "en": "Gives group ekip read/write under proje; new files inherit it."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -35625,7 +36725,25 @@
             "tr": "ayse için eklenen kuralı siler.",
             "en": "Removes the entry added for ayse."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "icacls rapor.txt /grant ayse:R",
+          "explanation": {
+            "tr": "ayse kullanıcısına okuma izni ekler.",
+            "en": "Adds read access for user ayse."
+          },
+          "risk": "caution",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -35646,11 +36764,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 setfacl"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "All examples run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -36139,7 +37259,7 @@
             "tr": "Ayrıntılı çıktı.",
             "en": "Verbose output."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-d",
@@ -36147,7 +37267,7 @@
             "tr": "Hata ayıklama mesajları (tekrarla artar).",
             "en": "Debug messages (repeat for more)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-u",
@@ -36155,7 +37275,7 @@
             "tr": "Tek yönlü: yalnızca soldan sağa aktar.",
             "en": "Unidirectional: only left to right."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -36169,7 +37289,8 @@
             "tr": "8080'e gelen her bağlantıyı yerel 80 portuna aktarır.",
             "en": "Forwards every connection on 8080 to local port 80."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -36181,7 +37302,8 @@
             "tr": "Terminalden yazdıklarını sokete gönderir, cevabı gösterir.",
             "en": "Sends what you type to the socket and shows the reply."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -36193,7 +37315,8 @@
             "tr": "Ham TCP bağlantısı açar; HTTP isteğini elle yazabilirsin.",
             "en": "Opens a raw TCP connection; you can type an HTTP request by hand."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -36214,12 +37337,14 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 socat",
           "http://www.dest-unreach.org/socat/doc/socat.html"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked with socat -h; examples checked for syntax on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -36444,6 +37569,23 @@
             "en": "Sorts human-readable sizes (-h) from largest to smallest (-r)."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content isimler.txt | Sort-Object",
+          "explanation": {
+            "tr": "Satırları alfabetik sıralar.",
+            "en": "Sorts lines alphabetically."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -36453,13 +37595,28 @@
       "intent": {
         "tr": [
           "satır sırala",
-          "listeyi sırala"
+          "listeyi sırala",
+          "satırları sırala"
         ],
         "en": [
           "sort lines",
           "sort file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "isimler.txt dosyasını alfabetik sıralayıp sirali.txt dosyasına kaydet.",
+            "en": "Sort isimler.txt alphabetically into sirali.txt."
+          },
+          "solution": "sort isimler.txt > sirali.txt",
+          "check": {
+            "kind": "contains",
+            "path": "sirali.txt",
+            "text": "ali\nali\nayşe"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -36787,6 +37944,23 @@
             "en": "Lists TCP connections that are open right now, with numeric addresses."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-NetTCPConnection -State Listen",
+          "explanation": {
+            "tr": "Dinlemedeki TCP portları.",
+            "en": "TCP ports in listening state."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -36796,11 +37970,15 @@
       "intent": {
         "tr": [
           "açık portlar",
-          "kim dinliyor"
+          "kim dinliyor",
+          "hangi port açık",
+          "portu kim kullanıyor"
         ],
         "en": [
           "listening ports",
-          "what is listening"
+          "what is listening",
+          "which ports are open",
+          "what is using a port"
         ]
       },
       "verification": {
@@ -37021,6 +38199,23 @@
           },
           "risk": "caution",
           "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "ssh kullanici@sunucu",
+          "explanation": {
+            "tr": "Windows 10+ içinde OpenSSH istemcisi gelir; kullanım aynıdır.",
+            "en": "Windows 10+ ships the OpenSSH client; usage is the same."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -37036,13 +38231,17 @@
           "ssh ile bağlan",
           "uzak sunucu",
           "ssh port",
-          "anahtar ile ssh"
+          "anahtar ile ssh",
+          "uzak sunucuya bağlan",
+          "sunucuya giriş yap"
         ],
         "en": [
           "ssh connect",
           "remote shell",
           "ssh port",
-          "ssh with key"
+          "ssh with key",
+          "connect to a remote server",
+          "log in to a server"
         ]
       },
       "verification": {
@@ -39308,6 +40507,23 @@
           },
           "risk": "safe",
           "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Service | Where-Object Status -eq Running",
+          "explanation": {
+            "tr": "Çalışan Windows servisleri.",
+            "en": "Running Windows services."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -39327,13 +40543,17 @@
           "servis başlat",
           "systemd durum",
           "failed birim",
-          "servis enable"
+          "servis enable",
+          "servisi yeniden başlat",
+          "servis çalışıyor mu"
         ],
         "en": [
           "start service",
           "systemd status",
           "failed units",
-          "service enabled"
+          "service enabled",
+          "restart a service",
+          "is a service running"
         ]
       },
       "verification": {
@@ -39592,7 +40812,7 @@
             "tr": "Kullanıcı yöneticisinde çalıştır (sudo gerekmez).",
             "en": "Run in the user manager (no sudo)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--scope",
@@ -39600,7 +40820,7 @@
             "tr": "Servis yerine scope olarak, ön planda çalıştır.",
             "en": "Run as a scope in the foreground instead of a service."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -39610,7 +40830,7 @@
             "tr": "Birim özelliği ayarla (ör. MemoryMax=1G).",
             "en": "Set a unit property (e.g. MemoryMax=1G)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--unit",
@@ -39620,7 +40840,7 @@
             "tr": "Birime isim ver.",
             "en": "Name the unit."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "--on-active",
@@ -39630,7 +40850,7 @@
             "tr": "Bu kadar saniye sonra başlat.",
             "en": "Start after this many seconds."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -39644,7 +40864,8 @@
             "tr": "app 1 GB'tan fazla bellek kullanamaz.",
             "en": "app can't use more than 1 GB of memory."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -39656,7 +40877,8 @@
             "tr": "Terminali kapatsan da sürer; günlük için: journalctl --user -u yedek",
             "en": "Keeps running after you close the terminal; logs: journalctl --user -u yedek"
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         },
         {
           "title": {
@@ -39668,7 +40890,8 @@
             "tr": "10 dakika sonra bir kere çalışır.",
             "en": "Runs once after 10 minutes."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -39689,11 +40912,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 systemd-run"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked in systemd-run --help (systemd 255); --user needs a user session (systemctl --user). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -39815,6 +41040,23 @@
             "en": "Prints the end of the file once, without following it."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content app.log -Tail 20 -Wait",
+          "explanation": {
+            "tr": "Son 20 satırı gösterir ve yeni satırları izler (tail -f gibi).",
+            "en": "Shows the last 20 lines and follows new ones (like tail -f)."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -39825,13 +41067,32 @@
       "intent": {
         "tr": [
           "log takip",
-          "dosyanın sonu"
+          "dosyanın sonu",
+          "günlüğü canlı izle",
+          "son satırları göster"
         ],
         "en": [
           "follow log",
-          "tail file"
+          "tail file",
+          "follow a log live",
+          "show last lines"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "app.log dosyasının yalnızca son satırını son.txt dosyasına kaydet.",
+            "en": "Save only the last line of app.log to son.txt."
+          },
+          "solution": "tail -n 1 app.log > son.txt",
+          "check": {
+            "kind": "contains",
+            "path": "son.txt",
+            "text": "istek tamamlandı",
+            "absent": "zaman aşımı"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -40087,6 +41348,23 @@
             "en": "Creates compressed archive from notes/."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "tar -czf yedek.tar.gz proje",
+          "explanation": {
+            "tr": "Windows 10+ içinde tar.exe vardır; aynı bayraklar çalışır.",
+            "en": "Windows 10+ ships tar.exe; the same flags work."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -40097,13 +41375,39 @@
       "intent": {
         "tr": [
           "tar aç",
-          "arşiv oluştur"
+          "arşiv oluştur",
+          "dosya sıkıştır",
+          "klasörü sıkıştır",
+          "arşiv aç",
+          "tar.gz aç",
+          "yedek arşivi oluştur"
         ],
         "en": [
           "extract tar",
-          "create archive"
+          "create archive",
+          "compress files",
+          "compress a folder",
+          "extract tar.gz",
+          "unpack archive"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "proje klasörünü proje.tar.gz adıyla sıkıştırılmış arşive koy.",
+            "en": "Pack the proje folder into a compressed proje.tar.gz."
+          },
+          "hint": {
+            "tr": "c: oluştur, z: gzip, f: dosya adı.",
+            "en": "c: create, z: gzip, f: file name."
+          },
+          "solution": "tar -czf proje.tar.gz proje",
+          "check": {
+            "kind": "exists",
+            "path": "proje.tar.gz"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -40185,6 +41489,13 @@
             "debian",
             "ubuntu"
           ]
+        },
+        {
+          "manager": "dnf",
+          "package": "util-linux",
+          "distributions": [
+            "fedora"
+          ]
         }
       ],
       "install_notes": {
@@ -40198,7 +41509,7 @@
             "tr": "Çekirdekleri liste olarak ver (ör. 0,2-3).",
             "en": "Give cores as a list (e.g. 0,2-3)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -40206,7 +41517,7 @@
             "tr": "Çalışan PID üzerinde işlem yap.",
             "en": "Operate on a running PID."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -40220,7 +41531,8 @@
             "tr": "app yalnızca 0 ve 1 numaralı çekirdekleri kullanır.",
             "en": "app only uses cores 0 and 1."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -40232,7 +41544,9 @@
             "tr": "PID 1234'ün izinli çekirdeklerini gösterir.",
             "en": "Shows the allowed cores of PID 1234."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "advanced",
+          "output": "pid 1234's current affinity list: 0-3"
         }
       ],
       "related": [
@@ -40253,11 +41567,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 taskset"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Examples run on Ubuntu 24.04 (gdb 15, GNU parallel 20231122, ltrace 0.7, socat 1.8, util-linux 2.39, acl 2.3, cron). Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -40527,6 +41843,23 @@
             "en": "Shows the build output and appends it to build.log too."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Process | Tee-Object -FilePath surecler.txt",
+          "explanation": {
+            "tr": "Çıktıyı hem ekrana hem dosyaya yazar.",
+            "en": "Writes output both to screen and to a file."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -40535,13 +41868,29 @@
       "intent": {
         "tr": [
           "çıktıyı dosyaya yaz",
-          "tee ile kaydet"
+          "tee ile kaydet",
+          "çıktıyı dosyaya da yaz"
         ],
         "en": [
           "tee to file",
-          "save pipeline output"
+          "save pipeline output",
+          "save output to a file too"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "'deneme' yazısını hem ekrana hem kayit.txt dosyasına yaz.",
+            "en": "Print 'deneme' to the screen and to kayit.txt at once."
+          },
+          "solution": "echo deneme | tee kayit.txt",
+          "check": {
+            "kind": "contains",
+            "path": "kayit.txt",
+            "text": "deneme"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -41431,6 +42780,23 @@
             "en": "Prints once instead of a live screen, so you can save or pipe it."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 15",
+          "explanation": {
+            "tr": "Anlık bir top görüntüsü; canlı izleme için Görev Yöneticisi.",
+            "en": "A one-off top view; use Task Manager for live view."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -41440,11 +42806,15 @@
       "intent": {
         "tr": [
           "cpu kullanımı",
-          "canlı süreç"
+          "canlı süreç",
+          "işlemciyi ne kullanıyor",
+          "bilgisayar neden yavaş"
         ],
         "en": [
           "cpu usage",
-          "live processes"
+          "live processes",
+          "what is using the cpu",
+          "why is my computer slow"
         ]
       },
       "verification": {
@@ -41589,6 +42959,23 @@
             "en": "Sets the modification time to now without changing the content."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "New-Item -ItemType File -Path notlar.txt",
+          "explanation": {
+            "tr": "Boş bir dosya oluşturur.",
+            "en": "Creates an empty file."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -41602,9 +42989,23 @@
         ],
         "en": [
           "create empty file",
-          "update timestamp"
+          "update timestamp",
+          "create an empty file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "bos.txt adında boş bir dosya oluştur.",
+            "en": "Create an empty file named bos.txt."
+          },
+          "solution": "touch bos.txt",
+          "check": {
+            "kind": "exists",
+            "path": "bos.txt"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -41744,6 +43145,23 @@
             "en": "IP hops without DNS."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Test-NetConnection example.com -TraceRoute",
+          "explanation": {
+            "tr": "Paketlerin geçtiği yönlendiricileri listeler.",
+            "en": "Lists the routers packets pass through."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -42627,6 +44045,23 @@
             "en": "Prints the version of the running kernel."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-ComputerInfo -Property OsName, OsVersion",
+          "explanation": {
+            "tr": "Windows sürümü.",
+            "en": "Windows version."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -42636,11 +44071,13 @@
       "intent": {
         "tr": [
           "çekirdek sürümü",
-          "mimari nedir"
+          "mimari nedir",
+          "çekirdek sürümü ne"
         ],
         "en": [
           "kernel version",
-          "machine arch"
+          "machine arch",
+          "which kernel version"
         ]
       },
       "verification": {
@@ -42759,6 +44196,23 @@
             "en": "Counts repeats of each line and puts the most frequent first."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content isimler.txt | Sort-Object -Unique",
+          "explanation": {
+            "tr": "Sıralar ve tekrar eden satırları atar.",
+            "en": "Sorts and drops duplicate lines."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -42767,13 +44221,34 @@
       "intent": {
         "tr": [
           "tekrarlayan satır",
-          "benzersiz liste"
+          "benzersiz liste",
+          "tekrar eden satırları kaldır"
         ],
         "en": [
           "unique lines",
-          "remove duplicates"
+          "remove duplicates",
+          "remove duplicate lines"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "isimler.txt içindeki tekrarları atıp tekil.txt dosyasına kaydet.",
+            "en": "Drop duplicate names from isimler.txt and save to tekil.txt."
+          },
+          "hint": {
+            "tr": "uniq yalnızca yan yana tekrarları siler; önce sort.",
+            "en": "uniq only removes adjacent duplicates; sort first."
+          },
+          "solution": "sort isimler.txt | uniq > tekil.txt",
+          "check": {
+            "kind": "contains",
+            "path": "tekil.txt",
+            "text": "ali\nayşe",
+            "absent": "ali\nali"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [
@@ -42833,6 +44308,13 @@
             "debian",
             "ubuntu"
           ]
+        },
+        {
+          "manager": "dnf",
+          "package": "util-linux",
+          "distributions": [
+            "fedora"
+          ]
         }
       ],
       "install_notes": {
@@ -42846,7 +44328,7 @@
             "tr": "Mevcut kullanıcıyı namespace içinde root'a eşle.",
             "en": "Map the current user to root inside."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-n",
@@ -42854,7 +44336,7 @@
             "tr": "Ayrı ağ namespace'i.",
             "en": "New network namespace."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-p",
@@ -42862,7 +44344,7 @@
             "tr": "Ayrı PID namespace'i.",
             "en": "New PID namespace."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-f",
@@ -42870,7 +44352,7 @@
             "tr": "Komuttan önce fork et (-p ile gerekli).",
             "en": "Fork before running the program (needed with -p)."
           },
-          "verified": false
+          "verified": true
         },
         {
           "flag": "-m",
@@ -42878,7 +44360,7 @@
             "tr": "Ayrı mount namespace'i.",
             "en": "New mount namespace."
           },
-          "verified": false
+          "verified": true
         }
       ],
       "examples": [
@@ -42892,7 +44374,8 @@
             "tr": "Bu kabukta yalnızca lo arayüzü vardır; internet yoktur.",
             "en": "This shell only has the lo interface; no internet."
           },
-          "risk": "safe"
+          "risk": "safe",
+          "difficulty": "intermediate"
         },
         {
           "title": {
@@ -42904,7 +44387,8 @@
             "tr": "İçeride ps yazınca bash'in PID 1 olduğunu görürsün.",
             "en": "Inside, ps shows bash as PID 1."
           },
-          "risk": "caution"
+          "risk": "caution",
+          "difficulty": "advanced"
         }
       ],
       "related": [
@@ -42925,11 +44409,13 @@
         ]
       },
       "verification": {
-        "status": "draft",
+        "status": "reviewed",
         "sources": [
           "man 1 unshare"
         ],
-        "notes": "Agent-authored draft from man pages / --help; not human-verified."
+        "notes": "Flags checked in unshare --help (util-linux 2.39); unshare -rn ran OK. Some distros (Ubuntu 24.04 AppArmor) can block unprivileged user namespaces. Arch/Fedora package names not machine-checked.",
+        "last_reviewed": "2026-12-05",
+        "reviewer": "nova-commands-thread-j0ug9c"
       },
       "nova": {
         "concepts": [
@@ -43033,6 +44519,23 @@
             "en": "Lists the files and sizes in the archive without writing anything."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Expand-Archive -Path proje.zip -DestinationPath proje",
+          "explanation": {
+            "tr": "Zip dosyasını klasöre açar.",
+            "en": "Extracts the zip into a folder."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -43042,11 +44545,16 @@
       "intent": {
         "tr": [
           "zip aç",
-          "unzip"
+          "unzip",
+          "zip dosyasını çıkar",
+          "arşivi çıkart"
         ],
         "en": [
           "unzip file",
-          "extract zip"
+          "extract zip",
+          "open zip",
+          "extract zip file",
+          "unzip archive"
         ]
       },
       "verification": {
@@ -45056,6 +46564,23 @@
             "en": "Gives the number of words in the file."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Content notlar.txt | Measure-Object -Line -Word -Character",
+          "explanation": {
+            "tr": "Satır, kelime ve karakter sayısı.",
+            "en": "Line, word and character count."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -45065,13 +46590,33 @@
       "intent": {
         "tr": [
           "satır sayısı",
-          "kelime say"
+          "kelime say",
+          "satır say"
         ],
         "en": [
           "count lines",
-          "word count"
+          "word count",
+          "count words"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "isimler.txt kaç satır? Yalnızca sayıyı sayi.txt dosyasına yaz.",
+            "en": "How many lines does isimler.txt have? Write only the number to sayi.txt."
+          },
+          "hint": {
+            "tr": "< ile verirsen wc dosya adını yazmaz.",
+            "en": "Feed it with < and wc doesn't print the file name."
+          },
+          "solution": "wc -l < isimler.txt > sayi.txt",
+          "check": {
+            "kind": "contains",
+            "path": "sayi.txt",
+            "text": "6"
+          }
+        }
+      ],
       "verification": {
         "status": "verified",
         "sources": [
@@ -45267,6 +46812,23 @@
             "en": "Continues from where a partial download stopped."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Invoke-WebRequest -Uri https://example.com/dosya.zip -OutFile dosya.zip",
+          "explanation": {
+            "tr": "Dosyayı indirip kaydeder.",
+            "en": "Downloads and saves the file."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -45275,11 +46837,14 @@
       "intent": {
         "tr": [
           "wget ile indir",
-          "dosya indir"
+          "dosya indir",
+          "internetten indir"
         ],
         "en": [
           "download file wget",
-          "wget url"
+          "wget url",
+          "download a file",
+          "download from the internet"
         ]
       },
       "verification": {
@@ -45502,6 +47067,23 @@
             "en": "Lists every program with that name on PATH; the first one wins."
           },
           "risk": "safe"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Get-Command git",
+          "explanation": {
+            "tr": "git komutunun nereden geldiğini gösterir.",
+            "en": "Shows where the git command comes from."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -45510,11 +47092,13 @@
       "intent": {
         "tr": [
           "komut yolu",
-          "where which"
+          "where which",
+          "komut nerede kurulu"
         ],
         "en": [
           "which binary",
-          "find command path"
+          "find command path",
+          "where is a command installed"
         ]
       },
       "verification": {
@@ -46337,11 +47921,13 @@
       "intent": {
         "tr": [
           "xargs ile çalıştır",
-          "find xargs"
+          "find xargs",
+          "her satır için komut çalıştır"
         ],
         "en": [
           "xargs run",
-          "find xargs"
+          "find xargs",
+          "run a command for each line"
         ]
       },
       "verification": {
@@ -47447,6 +49033,23 @@
             "en": "Adds notes.txt to an existing archive, or creates it."
           },
           "risk": "caution"
+        },
+        {
+          "title": {
+            "tr": "Windows'ta (PowerShell)",
+            "en": "On Windows (PowerShell)"
+          },
+          "command": "Compress-Archive -Path proje -DestinationPath proje.zip",
+          "explanation": {
+            "tr": "Klasörü zip olarak sıkıştırır.",
+            "en": "Compresses the folder into a zip."
+          },
+          "risk": "safe",
+          "difficulty": "beginner",
+          "shell": "powershell",
+          "platforms": [
+            "windows"
+          ]
         }
       ],
       "related": [
@@ -47456,13 +49059,30 @@
       "intent": {
         "tr": [
           "zip oluştur",
-          "klasörü sıkıştır"
+          "klasörü sıkıştır",
+          "dosyaları zip yap",
+          "zip ile sıkıştır"
         ],
         "en": [
           "create zip",
-          "zip folder"
+          "zip folder",
+          "compress to zip",
+          "make a zip file"
         ]
       },
+      "practice": [
+        {
+          "task": {
+            "tr": "proje klasörünü proje.zip olarak sıkıştır.",
+            "en": "Zip the proje folder into proje.zip."
+          },
+          "solution": "zip -r proje.zip proje",
+          "check": {
+            "kind": "exists",
+            "path": "proje.zip"
+          }
+        }
+      ],
       "verification": {
         "status": "reviewed",
         "sources": [

@@ -250,11 +250,11 @@ mod tests {
             bank.command_count.unwrap_or(bank.commands.len()),
             bank.commands.len()
         );
-        // Canlı banka schema v2 + beklenen digest (Nova-Commands #47-#49 ikinci ve ileri örnekler @ a5b12986…).
+        // Canlı banka schema v2 + beklenen digest (Nova-Commands #50 PowerShell, niyet, pratik @ 3d206647…).
         assert_eq!(bank.schema_version, 2);
         assert_eq!(
             man.content_sha256,
-            "a5b12986cc92bb75bad4c0d13fcffe78834300df9a82f61e359f88ac19dd2956"
+            "3d206647cab84404b15eed704de7b4ff57e3e657aa3dc462ea77e99d809ad86a"
         );
         assert_eq!(bank.command_count, Some(333));
         assert_eq!(bank.concept_count, Some(31));

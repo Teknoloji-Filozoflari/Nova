@@ -7,7 +7,7 @@
 
 use super::truncate;
 use crate::app::form::{Field, ToolForm, FIELD_ORDER};
-use crate::app::modal::{ConfirmAction, Modal, UpdateStatus};
+use crate::app::modal::{ConfirmAction, Modal, PracticeSession, UpdateStatus};
 use crate::app::state::relative_time;
 use crate::app::App;
 use crate::file_picker::FilePickerState;
@@ -129,6 +129,8 @@ pub fn draw(f: &mut Frame, app: &App) {
             index,
         } => draw_tool_actions_menu(f, area, app, tool_id, name, *index),
         Modal::Onboarding { index } => draw_onboarding(f, area, app, *index),
+        Modal::Practice(session) => draw_practice(f, area, app, session),
+        Modal::CheatSheet { message } => draw_cheat_sheet(f, area, app, message.as_deref()),
         Modal::JobProgress {
             kind,
             title,
@@ -1688,6 +1690,298 @@ fn draw_settings(
 }
 
 /// Modalların küçük terminallerde genişlik sınırına uyduğunu doğrular.
+/// Etiketli tuş ipucu satırı: `Enter kabuk aç · c kontrol …`.
+fn key_hints_line(pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
+    let accent = Style::default()
+        .fg(modal_accent())
+        .add_modifier(Modifier::BOLD);
+    let muted = Style::default().fg(Color::Gray);
+    let mut out = Vec::new();
+    let mut spans: Vec<Span<'static>> = Vec::new();
+    let mut used = 0usize;
+    for (key, label) in pairs {
+        let w = key.chars().count() + label.chars().count() + 3;
+        if used > 0 && used + w > width {
+            out.push(Line::from(std::mem::take(&mut spans)));
+            used = 0;
+        }
+        spans.push(Span::styled(key.to_string(), accent));
+        spans.push(Span::styled(format!(" {label}   "), muted));
+        used += w;
+    }
+    if !spans.is_empty() {
+        out.push(Line::from(spans));
+    }
+    out
+}
+
+/// Pratik modu: görev, deneme klasörü, ipucu/çözüm ve kontrol sonucu.
+fn draw_practice(f: &mut Frame, screen: Rect, app: &App, session: &PracticeSession) {
+    let lang = app.ui_lang().id().to_string();
+    let en = lang.to_ascii_lowercase().starts_with("en");
+    let width = 78
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(40);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let white = Style::default().fg(Color::White);
+    let muted = Style::default().fg(Color::Gray);
+    let dim = Style::default().fg(Color::DarkGray);
+    let Some(cmd) = app.practice_command(session) else {
+        return;
+    };
+    let count = cmd.practice.len();
+    let Some(ex) = cmd.practice.get(session.index.min(count.saturating_sub(1))) else {
+        return;
+    };
+    let label = |tr: &'static str, en_s: &'static str| if en { en_s } else { tr };
+    let mut lines: Vec<Line> = Vec::new();
+    lines.push(Line::from(Span::styled(
+        label("GÖREV", "TASK"),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    for part in super::wrap_text(ex.task.pick(&lang), inner_w) {
+        lines.push(Line::from(Span::styled(
+            part,
+            white.add_modifier(Modifier::BOLD),
+        )));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(vec![
+        Span::styled(label("Deneme klasörü: ", "Practice folder: "), dim),
+        Span::styled(
+            truncate(
+                &session.sandbox.display().to_string(),
+                inner_w.saturating_sub(17),
+            ),
+            muted,
+        ),
+    ]));
+    let files = "notlar.txt  isimler.txt  app.log  veri.csv  a.txt  b.txt  eski.txt  script.sh  proje/  fotograflar/";
+    for part in super::wrap_text(files, inner_w) {
+        lines.push(Line::from(Span::styled(part, muted)));
+    }
+    if session.show_hint {
+        let hint = ex.hint.pick(&lang);
+        let hint = if hint.is_empty() {
+            label(
+                "Bu alıştırmanın ipucu yok; s ile çözüme bakabilirsin.",
+                "No hint here; press s to see the solution.",
+            )
+        } else {
+            hint
+        };
+        lines.push(Line::from(""));
+        for (i, part) in super::wrap_text(hint, inner_w.saturating_sub(8))
+            .into_iter()
+            .enumerate()
+        {
+            let head = if i == 0 {
+                label("İPUCU  ", "HINT   ")
+            } else {
+                "       "
+            };
+            lines.push(Line::from(vec![
+                Span::styled(
+                    head,
+                    Style::default()
+                        .fg(Color::Yellow)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(part, Style::default().fg(Color::Yellow)),
+            ]));
+        }
+    }
+    if session.show_solution {
+        lines.push(Line::from(""));
+        lines.push(Line::from(vec![
+            Span::styled(
+                label("ÇÖZÜM  ", "ANSWER "),
+                Style::default()
+                    .fg(Color::Magenta)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("$ ", dim),
+            Span::styled(
+                truncate(&ex.solution, inner_w.saturating_sub(9)),
+                Style::default().fg(accent),
+            ),
+        ]));
+    }
+    lines.push(Line::from(""));
+    match session.result {
+        Some(true) => lines.push(Line::from(Span::styled(
+            label("✓ Doğru! Kontrol geçti.", "✓ Correct! The check passed."),
+            Style::default().fg(Color::Green).add_modifier(Modifier::BOLD),
+        ))),
+        Some(false) => lines.push(Line::from(Span::styled(
+            truncate(
+                &if en {
+                    format!("✗ Not yet — {} doesn't look right. Try again (Enter) or press h.", ex.check.path)
+                } else {
+                    format!("✗ Henüz değil — {} beklendiği gibi değil. Yeniden dene (Enter) ya da h.", ex.check.path)
+                },
+                inner_w,
+            ),
+            Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+        ))),
+        None => {
+            for part in super::wrap_text(
+                label(
+                    "Enter ile bu klasörde bir kabuk açılır. Komutunu yaz, exit ile dön; Nova sonucu kontrol eder.",
+                    "Enter opens a shell in this folder. Type your command, exit to come back; Nova checks the result.",
+                ),
+                inner_w,
+            ) {
+                lines.push(Line::from(Span::styled(part, muted)));
+            }
+        }
+    }
+    lines.push(Line::from(""));
+    let mut keys: Vec<(&str, &str)> = vec![
+        ("Enter", label("kabuk aç", "open shell")),
+        ("c", label("kontrol", "check")),
+        ("h", label("ipucu", "hint")),
+        ("s", label("çözüm", "answer")),
+        ("r", label("sıfırla", "reset")),
+    ];
+    if count > 1 {
+        keys.push(("n", label("sonraki", "next")));
+    }
+    keys.push(("Esc", label("kapat", "close")));
+    lines.extend(key_hints_line(&keys, inner_w));
+
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let height = (lines.len() as u16).min(max_h.max(8));
+    let area = modal_area(screen, width, height);
+    f.render_widget(Clear, area);
+    let progress = if session.passed.is_empty() {
+        String::new()
+    } else {
+        format!(" · ✓{}", session.passed.len())
+    };
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(accent))
+        .title(format!(
+            " ◆ {} · {}  ({}/{}){progress} ",
+            label("Pratik", "Practice"),
+            cmd.name,
+            session.index + 1,
+            count
+        ));
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
+/// Kopya kâğıdı: seçilen komutlar ve dışa aktarma.
+fn draw_cheat_sheet(f: &mut Frame, screen: Rect, app: &App, message: Option<&str>) {
+    let lang = app.ui_lang().id().to_string();
+    let en = lang.to_ascii_lowercase().starts_with("en");
+    let label = |tr: &'static str, en_s: &'static str| if en { en_s } else { tr };
+    let width = 72
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(40);
+    let inner_w = width.saturating_sub(4) as usize;
+    let accent = modal_accent();
+    let muted = Style::default().fg(Color::Gray);
+    let cmds = app.cheat_sheet_commands();
+    let mut lines: Vec<Line> = Vec::new();
+    if cmds.is_empty() {
+        for part in super::wrap_text(
+            label(
+                "Henüz komut yok. Komut listesinde Space'e bas; seçtiklerin burada toplanır.",
+                "No commands yet. Press Space on a command; your picks gather here.",
+            ),
+            inner_w,
+        ) {
+            lines.push(Line::from(Span::styled(part, muted)));
+        }
+    } else {
+        let max_rows = screen.height.saturating_sub(16).max(4) as usize;
+        for (i, c) in cmds.iter().enumerate().take(max_rows) {
+            let summary = c.summary.pick(&lang);
+            let head = format!("{:>2}. ", i + 1);
+            let name_w = head.chars().count() + c.name.chars().count();
+            lines.push(Line::from(vec![
+                Span::styled(head, Style::default().fg(Color::DarkGray)),
+                Span::styled(
+                    c.name.clone(),
+                    Style::default().fg(accent).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!(
+                        "  {}",
+                        truncate(summary, inner_w.saturating_sub(name_w + 2))
+                    ),
+                    muted,
+                ),
+            ]));
+        }
+        if cmds.len() > max_rows {
+            lines.push(Line::from(Span::styled(
+                format!("   … +{}", cmds.len() - max_rows),
+                muted,
+            )));
+        }
+    }
+    lines.push(Line::from(""));
+    let dir = app.cheat_sheet_dir();
+    let home = app.home_dir.display().to_string();
+    let shown = dir.display().to_string().replacen(&home, "~", 1);
+    lines.push(Line::from(vec![
+        Span::styled(
+            label("Kaydedilecek yer: ", "Saves to: "),
+            Style::default().fg(Color::DarkGray),
+        ),
+        Span::styled(truncate(&shown, inner_w.saturating_sub(18)), muted),
+    ]));
+    if let Some(msg) = message {
+        lines.push(Line::from(""));
+        let ok = msg.starts_with('✓');
+        for part in super::wrap_text(msg, inner_w) {
+            lines.push(Line::from(Span::styled(
+                part,
+                Style::default()
+                    .fg(if ok { Color::Green } else { Color::Yellow })
+                    .add_modifier(Modifier::BOLD),
+            )));
+        }
+    }
+    lines.push(Line::from(""));
+    lines.extend(key_hints_line(
+        &[
+            ("m", label("Markdown kaydet", "save Markdown")),
+            ("p", label("PDF kaydet", "save PDF")),
+            ("x", label("listeyi temizle", "clear list")),
+            ("Esc", label("kapat", "close")),
+        ],
+        inner_w,
+    ));
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let height = (lines.len() as u16).min(max_h.max(8));
+    let area = modal_area(screen, width, height);
+    f.render_widget(Clear, area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(accent))
+        .title(format!(
+            " ◆ {} ({}) ",
+            label("Kopya kâğıdı", "Cheat sheet"),
+            cmds.len()
+        ));
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+    f.render_widget(Paragraph::new(lines), inner);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

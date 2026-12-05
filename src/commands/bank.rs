@@ -483,10 +483,35 @@ pub struct CommandEntry {
     pub security: CommandSecurity,
     #[serde(default)]
     pub intent: IntentPhrases,
+    /// Pratik modu alıştırmaları (Nova-Commands `practice`, isteğe bağlı).
+    #[serde(default)]
+    pub practice: Vec<PracticeExercise>,
     #[serde(default)]
     pub verification: VerificationInfo,
     #[serde(default)]
     pub nova: NovaHints,
+}
+
+/// Tek pratik alıştırması: görev, ipucu, örnek çözüm ve deneme klasöründe kontrol.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PracticeExercise {
+    pub task: LocalizedString,
+    #[serde(default)]
+    pub hint: LocalizedString,
+    pub solution: String,
+    pub check: PracticeCheck,
+}
+
+/// Alıştırma kontrolü — `path` deneme klasörüne göredir.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PracticeCheck {
+    /// `exists` | `dir` | `missing` | `contains` | `executable` | `symlink`
+    pub kind: String,
+    pub path: String,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub absent: Option<String>,
 }
 
 impl CommandEntry {

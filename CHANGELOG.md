@@ -5,6 +5,24 @@ All notable changes to Nova are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Commands: intent search. Sentences such as "dosya nasıl sıkıştırılır" or
+  "how to compress a folder" are scored against each command's intent phrases,
+  name, tags and summary (Turkish suffix-aware stems, a small synonym table);
+  best matches come first.
+- Command cards show the Windows (PowerShell) equivalent in its own short
+  section instead of mixing it with the Linux examples.
+- Practice mode (`d` on a command): a throwaway folder seeded with sample
+  files, `Enter` opens a shell there, Nova checks the result on `exit`.
+  Hint / answer / next / reset keys; the folder is removed on close.
+- Cheat sheet: `Space` adds a command (`▪` in the list), `w` exports the list
+  as Markdown or PDF (built-in PDF writer, no extra dependency).
+- Command bank vendored from Nova-Commands #50 (reviewed advanced commands,
+  PowerShell equivalents, intent phrases, practice exercises).
+
 ## [0.3.0] — 2026-12-05
 
 ### Added

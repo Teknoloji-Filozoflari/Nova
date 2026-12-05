@@ -44,6 +44,10 @@ fn main() {
     capture_quick_reference_card(&out);
     capture_onboarding(&out);
     capture_command_card(&out);
+    capture_intent_search(&out);
+    capture_windows_section(&out);
+    capture_practice(&out);
+    capture_cheat_sheet(&out);
 
     eprintln!("frames → {}", out.display());
 }
@@ -526,6 +530,72 @@ fn capture_command_card(out: &Path) {
     app.open_command_card("awk");
     app.status_message = "awk · örnekler kolaydan ileriye, her örneğin altında örnek çıktı.".into();
     dump(&mut app, 160, 44, out.join("17-command-card.json"));
+}
+
+fn key(app: &mut App, code: crossterm::event::KeyCode) {
+    let ev = crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE);
+    app.handle_key(ev).expect("tuş");
+}
+
+fn search(app: &mut App, q: &str) {
+    use crossterm::event::KeyCode;
+    key(app, KeyCode::Char('/'));
+    for c in q.chars() {
+        key(app, KeyCode::Char(c));
+    }
+    key(app, KeyCode::Enter);
+}
+
+/// Niyetle arama: "dosya nasıl sıkıştırılır" → gzip / tar / zip.
+fn capture_intent_search(out: &Path) {
+    let mut app = base_app();
+    app.select_commands_tab();
+    search(&mut app, "dosya nasıl sıkıştırılır");
+    app.commands_entry_index = 1; // tar
+    dump(&mut app, 160, 44, out.join("18-intent-search.json"));
+}
+
+/// Linux komut kartında "Windows'ta (PowerShell)" bölümü.
+fn capture_windows_section(out: &Path) {
+    let mut app = base_app();
+    app.open_command_card("tail");
+    app.status_message = "tail · Windows karşılığı kartın altında, ayrı bölümde.".into();
+    dump(&mut app, 160, 44, out.join("19-windows-section.json"));
+}
+
+/// Pratik modu modalı (ipucu açık).
+fn capture_practice(out: &Path) {
+    use crossterm::event::KeyCode;
+    let mut app = base_app();
+    app.open_command_card("grep");
+    key(&mut app, KeyCode::Char('d'));
+    key(&mut app, KeyCode::Char('h'));
+    let sandbox = match &mut app.modal {
+        nova::app::modal::Modal::Practice(s) => {
+            // Ekran görüntüsünde sabit yol.
+            let real = s.sandbox.clone();
+            s.sandbox = PathBuf::from("/tmp/nova-pratik-4821");
+            Some(real)
+        }
+        _ => None,
+    };
+    dump(&mut app, 160, 44, out.join("20-practice.json"));
+    if let Some(dir) = sandbox {
+        let _ = fs::remove_dir_all(dir);
+    }
+}
+
+/// Kopya kâğıdı modalı: üç komut seçili.
+fn capture_cheat_sheet(out: &Path) {
+    use crossterm::event::KeyCode;
+    let mut app = base_app();
+    app.state.file.cheat_sheet = vec!["tar".into(), "grep".into(), "find".into()];
+    app.open_command_card("grep");
+    key(&mut app, KeyCode::Char('w'));
+    if let nova::app::modal::Modal::CheatSheet { message } = &mut app.modal {
+        *message = Some("✓ Kaydedildi: ~/Belgeler/nova-kopya-kagidi.pdf".into());
+    }
+    dump(&mut app, 160, 44, out.join("21-cheat-sheet.json"));
 }
 
 fn dump(app: &mut App, width: u16, height: u16, path: PathBuf) {
