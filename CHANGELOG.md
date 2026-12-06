@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-06
+
+### Fixed (Windows)
+
+- Home directory is found via `USERPROFILE` when `HOME` is not set: settings,
+  favorites and the level answer are saved, and installed tools (e.g. Codex)
+  launch instead of failing with "ev dizini bulunamadı".
+- Tools launch in Windows Terminal (`wt`) or a new console window (`conhost`).
+- Links open with the platform opener (`rundll32` on Windows, `open` on macOS)
+  instead of `xdg-open`.
+- Package managers shipped as `.cmd` (npm, …) are found, so install, update
+  and uninstall work; a missing program gives a plain message.
+- Glyphs missing from the Windows console font (✓ ★ ⏎ ↗ ◆ …) are drawn with
+  safe look-alikes. `NOVA_SAFE_GLYPHS=0/1` turns this off/on.
+
+### Changed
+
+- The level question is asked once; the answer is saved and applied when
+  Komutlar is first opened. Nova always starts on Araçlarım.
+- Esc in Komutlar, Mağaza and Ayarlar steps back and finally returns to
+  Araçlarım instead of quitting. The header shows `Esc Araçlarım`, and the key
+  bar lists `←→ panel` and `Esc geri · Araçlarım` first.
+- Store detail shows `Enter Kur` instead of a `⏎` key cap.
+
 ## [0.3.1] — 2026-12-05
 
 ### Added
@@ -109,6 +133,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.3.2]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.2.0

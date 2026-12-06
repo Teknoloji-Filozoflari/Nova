@@ -108,7 +108,7 @@ pub fn run_command_streaming(
     envs: &[(&str, &str)],
     on_line: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
-    let mut cmd = Command::new(program);
+    let mut cmd = Command::new(crate::process::resolve_program(program));
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -121,7 +121,7 @@ pub fn run_command_streaming(
 
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("'{program}' başlatılamadı: {e}"))?;
+        .map_err(|e| crate::process::spawn_error_message(program, &e))?;
 
     let stdout = child
         .stdout

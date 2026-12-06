@@ -244,6 +244,9 @@ pub struct App {
     pub commands_quick_card: bool,
     /// Host OS/distro varsayılanı bir kez uygulandı mı? (kullanıcı `x` ile temizleyebilir).
     pub commands_host_filter_seeded: bool,
+    /// Kayıtlı seviye (`state.commands_level`) bu oturumda Komutlar'a
+    /// uygulandı mı? Yalnızca ilk açılışta uygulanır, sonra kullanıcı serbest.
+    pub commands_level_applied: bool,
     /// Sunucu güvenlik checklist ilerleme hedefi (`local`, host etiketi, …).
     ///
     /// Durum anahtarları hedefe göre ayrılır; varsayılan
@@ -480,6 +483,7 @@ impl App {
             commands_quick_category: None,
             commands_quick_card: false,
             commands_host_filter_seeded: false,
+            commands_level_applied: false,
             checklist_target,
             commands_detail_scroll: 0,
             commands_bank,
@@ -1089,6 +1093,10 @@ impl App {
                         self.prev_focus()
                     };
                     self.esc_quit_armed = false;
+                } else if self.commands_tab || self.store_tab || self.settings_tab {
+                    // Geri gidilecek adım kalmadı: uygulamadan çıkmak yerine
+                    // Araçlarım'a dön. Çıkış yalnızca Araçlarım'dan (Esc Esc / q).
+                    self.select_tools_tab();
                 } else if self.esc_quit_armed {
                     self.running = false;
                 } else {
@@ -1767,6 +1775,28 @@ impl App {
         }
     }
 
+    /// Araçlarım ekranına döner (Komutlar / Mağaza / Ayarlar'dan Esc).
+    pub fn select_tools_tab(&mut self) {
+        self.commands_tab = false;
+        self.store_tab = false;
+        self.settings_tab = false;
+        self.theme_picker_open = false;
+        self.language_picker_open = false;
+        self.esc_quit_armed = false;
+        let visible = self.visible_category_indices();
+        if !visible.contains(&self.category_index) {
+            self.category_index = visible.first().copied().unwrap_or(0);
+            self.tool_index = 0;
+        }
+        self.reset_tool_action_index();
+        self.focus = if self.narrow_mode {
+            PanelFocus::Tool
+        } else {
+            PanelFocus::Category
+        };
+        self.status_message = "Araçlarım. Çıkmak için Esc'ye iki kez veya q'ya bas.".into();
+    }
+
     /// Komut Rehberi sekmesine geçer (`g` kısayolu).
     ///
     /// Görev odaklı IA: Başlangıç → görev → bağlam → tüm komutlar → PATH.
@@ -1785,6 +1815,7 @@ impl App {
         self.seed_commands_host_filters_if_needed();
         self.refresh_local_commands_stub();
         self.focus = PanelFocus::CommandsList;
+        self.apply_saved_commands_level();
         let chips = self.commands_filters.summary_chips();
         if chips.is_empty() {
             self.status_message = self
@@ -1955,30 +1986,48 @@ impl App {
         }
     }
 
-    /// Seviye sorusunu kapatır; `choice` verilirse uygun komut rotasını açar.
+    /// Seviye sorusunu kapatır ve yanıtı kalıcı olarak kaydeder.
     ///
+    /// Ekran değişmez: Nova her zaman Araçlarım'da açılır. Kayıtlı seviye,
+    /// Komutlar ilk açıldığında uygulanır (bkz. [`Self::apply_saved_commands_level`]).
     /// 0 → Başlangıç rotası, 1 → Tüm komutlar + orta seviye,
     /// 2 → Tüm komutlar + ileri seviye. `None` (Esc) yalnızca geçer.
     pub fn finish_onboarding(&mut self, choice: Option<usize>) {
         self.modal = modal::Modal::None;
         self.state.file.onboarding_done = true;
-        if let Err(e) = self.persist_state() {
-            self.status_message = e;
+        if let Some(choice) = choice {
+            self.state.file.commands_level = Some(choice.min(2) as u8);
         }
-        let Some(choice) = choice else {
+        let saved = self.persist_state();
+        self.status_message = match (choice, saved) {
+            (_, Err(e)) => e,
+            (Some(_), Ok(())) => {
+                "Seviyen kaydedildi. Komutlar (G) bu seviyeden başlayacak; soru bir daha sorulmayacak."
+                    .into()
+            }
+            (None, Ok(())) => "Seviye sorusu geçildi; bir daha sorulmayacak.".into(),
+        };
+    }
+
+    /// Kayıtlı seviyeyi Komutlar'a uygular (oturumda bir kez).
+    fn apply_saved_commands_level(&mut self) {
+        if self.commands_level_applied {
+            return;
+        }
+        self.commands_level_applied = true;
+        let Some(level) = self.state.file.commands_level else {
             return;
         };
-        self.select_commands_tab();
         self.commands_filters.learning = commands::LearningLevelFilter::All;
-        match choice {
+        match level {
             0 => self.select_commands_route(0),
-            1 | 2 => {
+            _ => {
                 let idx = CommandsBrowseMode::ALL
                     .iter()
                     .position(|m| *m == CommandsBrowseMode::AllCommands)
                     .unwrap_or(0);
                 self.select_commands_route(idx);
-                self.commands_filters.learning = if choice == 1 {
+                self.commands_filters.learning = if level == 1 {
                     commands::LearningLevelFilter::Intermediate
                 } else {
                     commands::LearningLevelFilter::Advanced
@@ -1993,7 +2042,6 @@ impl App {
                 }
                 self.focus = PanelFocus::CommandsList;
             }
-            _ => {}
         }
     }
 
@@ -3262,7 +3310,7 @@ impl App {
             && w >= crate::ui::detail_side_min_width(panes.tabs, panes.secondary, 1)
     }
 
-    /// Seçili mağaza detay bağlantısını sistem tarayıcısında açar (`xdg-open`).
+    /// Seçili mağaza detay bağlantısını sistem tarayıcısında açar.
     pub fn open_selected_store_detail_link(&mut self) {
         let links = crate::ui::store_detail_links(self);
         if links.is_empty() {
@@ -3274,10 +3322,7 @@ impl App {
         let link = &links[idx];
         match crate::browser::open_https_url(&link.url) {
             Ok(()) => {
-                self.status_message = format!(
-                    "{} tarayıcıda açılıyor (xdg-open): {}",
-                    link.label, link.url
-                );
+                self.status_message = format!("{} tarayıcıda açılıyor: {}", link.label, link.url);
             }
             Err(e) => {
                 self.status_message = format!("Bağlantı açılamadı: {e}");
@@ -3339,10 +3384,7 @@ impl App {
         let link = &links[idx];
         match crate::browser::open_https_url(&link.url) {
             Ok(()) => {
-                self.status_message = format!(
-                    "{} tarayıcıda açılıyor (xdg-open): {}",
-                    link.label, link.url
-                );
+                self.status_message = format!("{} tarayıcıda açılıyor: {}", link.label, link.url);
             }
             Err(e) => {
                 self.status_message = format!("Bağlantı açılamadı: {e}");
@@ -6286,7 +6328,7 @@ impl App {
                                     match crate::browser::open_https_url(&opt.detail) {
                                         Ok(()) => {
                                             self.status_message = format!(
-                                                "{} tarayıcıda açılıyor (xdg-open): {}",
+                                                "{} tarayıcıda açılıyor: {}",
                                                 app_name, opt.detail
                                             );
                                         }
@@ -6349,7 +6391,7 @@ impl App {
                         match crate::browser::open_https_url(&url) {
                             Ok(()) => {
                                 self.status_message =
-                                    format!("{} tarayıcıda açılıyor (xdg-open): {url}", app_name);
+                                    format!("{} tarayıcıda açılıyor: {url}", app_name);
                             }
                             Err(e) => {
                                 self.status_message =
@@ -6943,10 +6985,7 @@ impl App {
 /// `HOME` yoksa boş yol döner; `WorkingDirectory` çözümlemesi bunu açık bir
 /// hata olarak bildirir (sessizce yanlış dizine düşmez).
 fn default_home_dir() -> PathBuf {
-    match std::env::var_os("HOME") {
-        Some(home) if !home.is_empty() => PathBuf::from(home),
-        _ => PathBuf::new(),
-    }
+    crate::config::home_dir().unwrap_or_default()
 }
 
 /// Şu anki UNIX zamanı (saniye).

@@ -231,8 +231,49 @@ pub struct UserConfig {
 /// kuralı gereği geçersiz sayılır.
 pub(crate) fn user_config_dir() -> Option<PathBuf> {
     let xdg = env::var_os("XDG_CONFIG_HOME");
-    let home = env::var_os("HOME");
+    let home = home_dir().map(PathBuf::into_os_string);
     user_config_dir_from(xdg.as_deref(), home.as_deref())
+}
+
+/// Kullanıcının ev dizini.
+///
+/// Sıra: `$HOME` → `%USERPROFILE%` → `%HOMEDRIVE%%HOMEPATH%`. Linux/macOS'ta
+/// `$HOME` her zaman vardır; Windows'ta ise genelde yalnızca `USERPROFILE`
+/// tanımlıdır (Git Bash gibi ortamlar `HOME` da verebilir, o zaman o kazanır).
+/// Boş değerler yok sayılır; hiçbiri yoksa `None`.
+pub fn home_dir() -> Option<PathBuf> {
+    home_dir_from(
+        env::var_os("HOME").as_deref(),
+        env::var_os("USERPROFILE").as_deref(),
+        env::var_os("HOMEDRIVE").as_deref(),
+        env::var_os("HOMEPATH").as_deref(),
+    )
+}
+
+/// [`home_dir`]'in test edilebilir çekirdeği.
+pub fn home_dir_from(
+    home: Option<&std::ffi::OsStr>,
+    userprofile: Option<&std::ffi::OsStr>,
+    homedrive: Option<&std::ffi::OsStr>,
+    homepath: Option<&std::ffi::OsStr>,
+) -> Option<PathBuf> {
+    fn non_empty(v: Option<&std::ffi::OsStr>) -> Option<&std::ffi::OsStr> {
+        v.filter(|v| !v.is_empty())
+    }
+    if let Some(h) = non_empty(home) {
+        return Some(PathBuf::from(h));
+    }
+    if let Some(u) = non_empty(userprofile) {
+        return Some(PathBuf::from(u));
+    }
+    match (non_empty(homedrive), non_empty(homepath)) {
+        (Some(drive), Some(path)) => {
+            let mut joined = drive.to_os_string();
+            joined.push(path);
+            Some(PathBuf::from(joined))
+        }
+        _ => None,
+    }
 }
 
 fn user_config_dir_from(
@@ -273,6 +314,25 @@ pub fn load_user_config(path: &Path) -> Result<UserConfig, Box<dyn std::error::E
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn home_dir_prefers_home_then_userprofile_then_drive_path() {
+        use std::ffi::OsStr;
+        let o = |s: &'static str| Some(OsStr::new(s));
+        assert_eq!(
+            home_dir_from(o("/h"), o("C:\\U"), None, None),
+            Some(PathBuf::from("/h"))
+        );
+        assert_eq!(
+            home_dir_from(None, o("C:\\Users\\pc"), None, None),
+            Some(PathBuf::from("C:\\Users\\pc"))
+        );
+        assert_eq!(
+            home_dir_from(o(""), None, o("C:"), o("\\Users\\x")),
+            Some(PathBuf::from("C:\\Users\\x"))
+        );
+        assert_eq!(home_dir_from(None, o(""), o("C:"), None), None);
+    }
 
     #[test]
     fn user_config_dir_prefers_absolute_xdg_and_rejects_relative_xdg() {

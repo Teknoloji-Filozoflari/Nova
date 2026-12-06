@@ -26,9 +26,9 @@ pub const INTERNAL_PAGER_ARGUMENT: &str = "--nova-internal-page";
 
 pub use request::{resolve_directory, DirectoryValidator, FsValidator, LaunchRequest};
 pub use terminal::{
-    find_adapter_by_name, select_adapter, supported_executables_list, Alacritty, Foot,
-    GnomeTerminal, Kitty, Konsole, TerminalAdapter, Tmux, Wezterm, XdgTerminalExec, Xterm,
-    TERMINALS,
+    find_adapter_by_name, select_adapter, supported_executables_list, Alacritty, Conhost, Foot,
+    GnomeTerminal, Kitty, Konsole, TerminalAdapter, Tmux, Wezterm, WindowsTerminal,
+    XdgTerminalExec, Xterm, TERMINALS,
 };
 
 use crate::catalog::{CatalogEntry, LaunchMode};

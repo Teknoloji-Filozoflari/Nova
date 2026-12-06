@@ -866,10 +866,7 @@ fn dirs_fallback_local_bin() -> PathBuf {
 }
 
 fn user_home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .or_else(|| std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()))
-        .map(PathBuf::from)
+    crate::config::home_dir()
 }
 
 fn is_nova_archive_member(name: &str) -> bool {

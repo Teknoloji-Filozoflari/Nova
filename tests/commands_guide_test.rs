@@ -2567,11 +2567,11 @@ fn press(app: &mut App, code: crossterm::event::KeyCode) {
 }
 
 #[test]
-fn onboarding_asks_level_once_and_opens_matching_route() {
+fn onboarding_saves_level_once_and_keeps_my_tools_open() {
     use crossterm::event::KeyCode;
     use nova::app::modal::Modal;
 
-    // Yeni: Başlangıç rotası.
+    // Yeni: seviye kaydedilir, ekran Araçlarım'da kalır.
     let mut app = app();
     app.open_onboarding_if_needed();
     assert!(matches!(app.modal, Modal::Onboarding { index: 0 }));
@@ -2581,18 +2581,25 @@ fn onboarding_asks_level_once_and_opens_matching_route() {
     assert!(text.contains("Her gün kullanıyorum"));
     press(&mut app, KeyCode::Enter);
     assert!(matches!(app.modal, Modal::None));
-    assert!(app.commands_tab);
-    assert_eq!(app.commands_mode, CommandsBrowseMode::Start);
+    assert!(!app.commands_tab, "açılış Araçlarım'da kalmalı");
+    assert!(!app.store_tab && !app.settings_tab);
+    assert_eq!(app.state.file.commands_level, Some(0));
     assert!(app.state.file.onboarding_done);
     // Bir kez sorulur.
     app.open_onboarding_if_needed();
     assert!(matches!(app.modal, Modal::None));
+    // Komutlar açılınca Başlangıç rotası.
+    press(&mut app, KeyCode::Char('g'));
+    assert_eq!(app.commands_mode, CommandsBrowseMode::Start);
 
-    // Biraz biliyorum: ↓ + Enter → tüm komutlar, orta seviye.
+    // Biraz biliyorum: ↓ + Enter → Komutlar açılınca tüm komutlar, orta seviye.
     let mut app = self::app();
     app.open_onboarding_if_needed();
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Enter);
+    assert!(!app.commands_tab);
+    assert_eq!(app.state.file.commands_level, Some(1));
+    press(&mut app, KeyCode::Char('g'));
     assert_eq!(app.commands_mode, CommandsBrowseMode::AllCommands);
     assert_eq!(
         app.commands_filters.learning,
@@ -2604,17 +2611,20 @@ fn onboarding_asks_level_once_and_opens_matching_route() {
     let mut app = self::app();
     app.open_onboarding_if_needed();
     press(&mut app, KeyCode::Char('3'));
+    assert_eq!(app.state.file.commands_level, Some(2));
+    press(&mut app, KeyCode::Char('g'));
     assert_eq!(app.commands_mode, CommandsBrowseMode::AllCommands);
     assert_eq!(app.commands_filters.learning, LearningLevelFilter::Advanced);
     assert!(app.commands_list_len() > 0, "seçili kategori boş kalmamalı");
 
-    // Esc: sekme değişmez, yine de bir daha sorulmaz.
+    // Esc: sekme değişmez, seviye yok, yine de bir daha sorulmaz.
     let mut app = self::app();
     app.open_onboarding_if_needed();
     press(&mut app, KeyCode::Esc);
     assert!(matches!(app.modal, Modal::None));
     assert!(!app.commands_tab);
     assert!(app.state.file.onboarding_done);
+    assert_eq!(app.state.file.commands_level, None);
 }
 
 #[test]

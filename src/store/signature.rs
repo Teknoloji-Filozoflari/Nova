@@ -191,7 +191,7 @@ fn verify_attestation(
 }
 
 fn run_verifier(program: &str, args: &[&std::ffi::OsStr]) -> Result<(), InstallError> {
-    let output = Command::new(program)
+    let output = Command::new(crate::process::resolve_program(program))
         .args(args)
         .output()
         .map_err(|e| InstallError::Security(format!("'{program}' çalıştırılamadı: {e}")))?;

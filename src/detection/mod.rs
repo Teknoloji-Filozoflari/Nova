@@ -53,21 +53,19 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
     // bir dosya yolu (`~/.minimax-code/bin/mcode` gibi) için de bu genişletme
     // gerekir; `~` yoksa veya `HOME` tanımlıysa orijinal hâl korunur.
     let expanded = if let Some(rest) = trimmed.strip_prefix("~/") {
-        match std::env::var_os("HOME") {
-            Some(home) if !home.is_empty() => PathBuf::from(home).join(rest),
-            _ => PathBuf::from(rest),
+        match crate::config::home_dir() {
+            Some(home) => home.join(rest),
+            None => PathBuf::from(rest),
         }
     } else if trimmed == "~" {
-        std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_default()
+        crate::config::home_dir().unwrap_or_default()
     } else {
         PathBuf::from(trimmed)
     };
 
     // Komut doğrudan bir yol ise (içinde '/' var) varlığına bak.
-    if expanded.as_os_str().to_string_lossy().contains('/') {
+    let expanded_text = expanded.as_os_str().to_string_lossy();
+    if expanded_text.contains('/') || (cfg!(windows) && expanded_text.contains('\\')) {
         let path = &expanded;
         return match std::fs::metadata(path) {
             Ok(meta) if is_executable(&meta) => {
@@ -147,8 +145,7 @@ fn resolve_in_store(cmd: &str) -> Option<PathBuf> {
 /// Bu dizinler bazen oturum PATH'ine eklenmez; kurulum sonrası "kurulu
 /// değil" göstermemek için doğrudan kontrol edilir.
 fn resolve_in_user_bins(cmd: &str) -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").filter(|h| !h.is_empty())?;
-    let home = PathBuf::from(home);
+    let home = crate::config::home_dir()?;
     // ~/.local/bin gerçek native shim’i npm-global yer tutucusundan önce gelir.
     let candidates = [
         home.join(".local").join("bin").join(cmd),

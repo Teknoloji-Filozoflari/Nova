@@ -235,10 +235,8 @@ pub fn normalize_project_path(raw: &str) -> Result<PathBuf, String> {
     if trimmed.is_empty() {
         return Err("Dizin yolu boş olamaz.".into());
     }
-    let home = std::env::var_os("HOME")
-        .filter(|h| !h.is_empty())
-        .map(PathBuf::from)
-        .ok_or("$HOME tanımlı değil; göreli yol çözülemez.")?;
+    let home = crate::config::home_dir()
+        .ok_or("Ev dizini bulunamadı (HOME / USERPROFILE); göreli yol çözülemez.")?;
     let expanded = if let Some(rest) = trimmed.strip_prefix("~/") {
         home.join(rest)
     } else if trimmed == "~" {
