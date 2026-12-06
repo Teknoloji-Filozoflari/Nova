@@ -649,9 +649,8 @@ pub fn store_install_dir() -> Option<PathBuf> {
         return Some(PathBuf::from(dir));
     }
     let xdg_data = std::env::var_os("XDG_DATA_HOME");
-    let home = std::env::var_os("HOME");
+    let home = crate::config::home_dir().map(PathBuf::into_os_string);
     let xdg = xdg_data.filter(|v| !v.is_empty());
-    let home = home.filter(|v| !v.is_empty());
     let base = match (xdg, home) {
         (Some(xdg), _) => Path::new(xdg.as_os_str()).join("nova"),
         (None, Some(h)) => PathBuf::from(h.as_os_str())

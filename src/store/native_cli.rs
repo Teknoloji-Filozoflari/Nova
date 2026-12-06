@@ -224,10 +224,9 @@ pub fn purge_broken_cli_residuals(exe_name: &str) -> usize {
 
 fn residual_cli_candidates(exe_name: &str) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) else {
+    let Some(home) = crate::config::home_dir() else {
         return out;
     };
-    let home = PathBuf::from(home);
     out.push(home.join(".local").join("bin").join(exe_name));
     out.push(home.join(".npm-global").join("bin").join(exe_name));
     out.push(home.join("bin").join(exe_name));

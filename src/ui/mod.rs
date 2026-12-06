@@ -14,6 +14,7 @@
 //! Hiçbir metin bayt indeksiyle kesilmez; `truncate` karakter sayarak çalıştığı
 //! için Türkçe karakterlerde panik oluşmaz.
 
+pub mod glyphs;
 pub mod guide_detail;
 pub mod modal;
 pub mod quick_reference;
@@ -894,6 +895,14 @@ fn status_color(status: InstalledStatus) -> Color {
 
 /// TUI ekranını çizer.
 pub fn draw(f: &mut Frame, app: &App) {
+    draw_screen(f, app);
+    // Windows konsolunda kutu görünen simgeleri güvenli karşılıklarına çevir.
+    if glyphs::enabled() {
+        glyphs::apply(f.buffer_mut());
+    }
+}
+
+fn draw_screen(f: &mut Frame, app: &App) {
     let area = f.area();
     if area.width == 0 || area.height == 0 {
         return;
@@ -1023,8 +1032,10 @@ pub fn draw(f: &mut Frame, app: &App) {
 fn draw_header(f: &mut Frame, app: &App, area: Rect) {
     let pal = palette(app);
     let tools_tab = !app.store_tab && !app.settings_tab && !app.commands_tab;
+    // Araçlarım'a dönüş tuşu Esc'dir; başka sekmedeyken bunu göster.
+    let tools_key = if tools_tab { "" } else { "Esc" };
     let tabs: [(&str, &str, bool); 4] = [
-        ("", "Araçlarım", tools_tab),
+        (tools_key, "Araçlarım", tools_tab),
         ("M", "Mağaza", app.store_tab),
         ("G", "Komutlar", app.commands_tab),
         ("S", "Ayarlar", app.settings_tab),
@@ -3435,13 +3446,13 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     };
     let mut actions: Vec<Span> = Vec::new();
     if has_update {
-        actions.extend(key("⏎", "Güncelle", pal.accent));
+        actions.extend(key("Enter", "Güncelle", pal.accent));
     } else if installed {
-        actions.extend(key("⏎", "Seçenekler", pal.accent));
+        actions.extend(key("Enter", "Seçenekler", pal.accent));
     } else if entry.install_method.is_installable() {
-        actions.extend(key("⏎", "Kur", pal.accent));
+        actions.extend(key("Enter", "Kur", pal.accent));
     } else {
-        actions.extend(key("⏎", "Kurulum yönergesi", pal.accent));
+        actions.extend(key("Enter", "Kurulum yönergesi", pal.accent));
     }
     if !installed && app.store_try_argv().is_some() {
         actions.extend(key("d", "Dene", pal.success));
@@ -3984,7 +3995,9 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         vec![help_line_themed(
             &[
                 ("↑↓", "seç"),
+                ("←→", "panel"),
                 ("Enter", "kur / seçenekler"),
+                ("Esc", "geri · Araçlarım"),
                 ("1-9", "ekstra komut"),
                 ("d", "dene"),
                 ("w", "kaynak"),
@@ -3993,8 +4006,6 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                 ("t", "hazır takımlar"),
                 ("y", "popülere göre sırala"),
                 ("i", "ayrıntılar"),
-                ("Tab", "panel"),
-                ("Esc", "geri"),
                 ("?", "yardım"),
             ],
             Some(pal),
@@ -4002,9 +4013,11 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
     } else if app.commands_tab {
         vec![help_line_themed(
             &[
-                ("1-7", "rota"),
                 ("↑↓", "seç"),
+                ("←→", "panel"),
                 ("Enter", enter_desc),
+                ("Esc", "geri · Araçlarım"),
+                ("1-7", "rota"),
                 ("/", "ara"),
                 ("d", "pratik"),
                 ("Space/w", "kopya kâğıdı"),
@@ -4016,8 +4029,6 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                         "tüm ayrıntı"
                     },
                 ),
-                ("Tab", "panel"),
-                ("Esc", "geri"),
                 ("?", "yardım"),
             ],
             Some(pal),

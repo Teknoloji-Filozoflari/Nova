@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 
 /// `$HOME/.local/bin` — kullanıcı alanı PATH hedefi.
 pub fn user_local_bin_dir() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").filter(|h| !h.is_empty())?;
-    Some(PathBuf::from(home).join(".local").join("bin"))
+    let home = crate::config::home_dir()?;
+    Some(home.join(".local").join("bin"))
 }
 
 /// Mevcut süreç PATH’ine `~/.local/bin` ekler (yoksa öne koyar).
@@ -25,21 +25,16 @@ pub fn ensure_local_bin_on_process_path() {
     let Some(dir) = user_local_bin_dir() else {
         return;
     };
-    let Some(dir_s) = dir.to_str().map(str::to_owned) else {
-        return;
-    };
     let current = std::env::var_os("PATH").unwrap_or_default();
     let already = std::env::split_paths(&current).any(|p| p == dir);
     if already {
         return;
     }
-    let current_s = current.to_string_lossy();
-    let new_path = if current_s.is_empty() {
-        dir_s
-    } else {
-        format!("{dir_s}:{current_s}")
-    };
-    std::env::set_var("PATH", new_path);
+    // Ayırıcı platforma göre (`:` / Windows'ta `;`): `join_paths` seçer.
+    let parts = std::iter::once(dir).chain(std::env::split_paths(&current));
+    if let Ok(new_path) = std::env::join_paths(parts) {
+        std::env::set_var("PATH", new_path);
+    }
 }
 
 /// `source` ikilisini `~/.local/bin/<exe_name>` altına bağlar.

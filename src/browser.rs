@@ -1,11 +1,27 @@
-//! Sistem tarayıcısında HTTPS URL açma (`xdg-open`).
+//! Sistem tarayıcısında HTTPS URL açma.
 //!
-//! Kabuk kullanılmaz; `xdg-open` ve URL ayrı argüman olarak verilir.
+//! Platforma göre açıcı: Linux `xdg-open`, macOS `open`, Windows
+//! `rundll32 url.dll,FileProtocolHandler`. Kabuk kullanılmaz (`cmd /C start`
+//! gibi): URL içindeki `&` bölünmez; program ve URL ayrı argümandır.
 //! Nova yalnızca sürecin başlatıldığını doğrular.
 
 use std::process::{Command, Stdio};
 
-/// `url` adresini varsayılan tarayıcıda açmayı dener (`xdg-open`).
+/// Bu platformda URL açacak program ve argümanları (URL en sonda).
+pub fn opener_command(url: &str) -> (&'static str, Vec<String>) {
+    if cfg!(windows) {
+        (
+            "rundll32",
+            vec!["url.dll,FileProtocolHandler".into(), url.into()],
+        )
+    } else if cfg!(target_os = "macos") {
+        ("open", vec![url.into()])
+    } else {
+        ("xdg-open", vec![url.into()])
+    }
+}
+
+/// `url` adresini varsayılan tarayıcıda açmayı dener.
 ///
 /// Yalnızca `https://` kabul edilir (Nova'nın ağ güven sınırıyla uyumlu).
 pub fn open_https_url(url: &str) -> Result<(), String> {
@@ -19,13 +35,14 @@ pub fn open_https_url(url: &str) -> Result<(), String> {
             truncate_for_err(url, 48)
         ));
     }
-    Command::new("xdg-open")
-        .arg(url)
+    let (program, args) = opener_command(url);
+    Command::new(crate::process::resolve_program(program))
+        .args(&args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("xdg-open başlatılamadı: {e}"))?;
+        .map_err(|e| format!("tarayıcı açılamadı ({program}): {e}"))?;
     Ok(())
 }
 
@@ -66,6 +83,21 @@ mod tests {
         assert!(open_https_url("http://example.com").is_err());
         assert!(open_https_url("ftp://example.com").is_err());
         assert!(open_https_url("").is_err());
+    }
+
+    #[test]
+    fn opener_keeps_url_as_one_last_argument() {
+        let url = "https://example.com/a?x=1&y=2";
+        let (program, args) = opener_command(url);
+        assert_eq!(args.last().map(String::as_str), Some(url));
+        if cfg!(windows) {
+            assert_eq!(program, "rundll32");
+            assert_eq!(args[0], "url.dll,FileProtocolHandler");
+        } else if cfg!(target_os = "macos") {
+            assert_eq!(program, "open");
+        } else {
+            assert_eq!(program, "xdg-open");
+        }
     }
 
     #[test]

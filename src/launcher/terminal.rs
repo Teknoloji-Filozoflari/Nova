@@ -12,7 +12,8 @@
 //! Otomatik seçim sırası (`preferred` boşken):
 //! 1. `$TERMINAL` ortam değişkeni (bilinen bir emülatör adına çözülürse)
 //! 2. [`TERMINALS`] listesi: xdg-terminal-exec, kitty, alacritty, wezterm,
-//!    gnome-terminal, konsole, foot, xterm, tmux
+//!    gnome-terminal, konsole, foot, xterm, tmux; Windows'ta wt (Windows
+//!    Terminal) ve conhost (klasik konsol penceresi)
 
 use crate::error::NovaError;
 use crate::launcher::request::LaunchRequest;
@@ -274,6 +275,68 @@ impl TerminalAdapter for Tmux {
     }
 }
 
+/// Windows Terminal adapteri (`wt.exe`).
+///
+/// `wt -w 0 new-tab -d <dizin> <program> <argümanlar>`: açık bir Windows
+/// Terminal penceresi varsa yeni sekme, yoksa yeni pencere açar. `wt`
+/// argümanlardaki `;` karakterini komut ayırıcı sayar; bu yüzden `\;`
+/// olarak kaçırılır.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct WindowsTerminal;
+
+impl TerminalAdapter for WindowsTerminal {
+    fn name(&self) -> &'static str {
+        "Windows Terminal"
+    }
+
+    fn executable(&self) -> &'static str {
+        "wt"
+    }
+
+    fn build_args(&self, _emulator: &Path, request: &LaunchRequest) -> Vec<OsString> {
+        let mut args: Vec<OsString> = vec![
+            "-w".into(),
+            "0".into(),
+            "new-tab".into(),
+            "-d".into(),
+            request.working_directory.as_os_str().to_owned(),
+        ];
+        let mut command = Vec::new();
+        push_command(&mut command, request);
+        args.extend(command.into_iter().map(escape_wt_separator));
+        args
+    }
+}
+
+fn escape_wt_separator(arg: OsString) -> OsString {
+    match arg.to_str() {
+        Some(text) if text.contains(';') => OsString::from(text.replace(';', "\\;")),
+        _ => arg,
+    }
+}
+
+/// Klasik Windows konsolu (`conhost.exe`): yeni bir konsol penceresinde
+/// programı çalıştırır. Windows Terminal yoksa son çaredir. Çalışma dizini
+/// `spawn_in` ile verilir (konsol ve program onu devralır).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Conhost;
+
+impl TerminalAdapter for Conhost {
+    fn name(&self) -> &'static str {
+        "Windows konsolu"
+    }
+
+    fn executable(&self) -> &'static str {
+        "conhost"
+    }
+
+    fn build_args(&self, _emulator: &Path, request: &LaunchRequest) -> Vec<OsString> {
+        let mut args = Vec::new();
+        push_command(&mut args, request);
+        args
+    }
+}
+
 /// Bilinen emülatörler, otomatik tercih sırasına göre.
 ///
 /// `$TERMINAL` bu listeden önce ayrıca denenir (bkz. [`select_adapter`]).
@@ -287,6 +350,9 @@ pub const TERMINALS: &[&dyn TerminalAdapter] = &[
     &Foot,
     &Xterm,
     &Tmux,
+    // Windows: önce Windows Terminal, yoksa klasik konsol penceresi.
+    &WindowsTerminal,
+    &Conhost,
 ];
 
 /// Desteklenen emülatörlerin çalıştırılabilir adlarını virgülle birleştirir.
@@ -404,6 +470,29 @@ mod tests {
             stdin_data: None,
             stdin_file_path: None,
         }
+    }
+
+    #[test]
+    fn windows_terminal_opens_tab_in_workdir_and_escapes_semicolon() {
+        let mut req = sample_request();
+        req.args = vec!["a;b".into()];
+        let args = WindowsTerminal.build_args(Path::new("wt.exe"), &req);
+        let text: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(&text[..4], &["-w", "0", "new-tab", "-d"]);
+        assert_eq!(text[4], req.working_directory.to_string_lossy());
+        assert_eq!(text[5], req.program.to_string_lossy());
+        assert_eq!(text[6], "a\\;b");
+    }
+
+    #[test]
+    fn conhost_runs_program_with_its_args() {
+        let req = sample_request();
+        let args = Conhost.build_args(Path::new("conhost.exe"), &req);
+        assert_eq!(args[0], req.program.as_os_str());
+        assert_eq!(args.len(), 1 + req.args.len());
     }
 
     #[test]
@@ -559,6 +648,8 @@ mod tests {
                 "foot",
                 "xterm",
                 "tmux",
+                "wt",
+                "conhost",
             ]
         );
     }

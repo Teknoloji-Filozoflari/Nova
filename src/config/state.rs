@@ -109,6 +109,10 @@ pub struct StateFile {
     /// geçildi mi? Bir kez gösterilir.
     #[serde(default)]
     pub onboarding_done: bool,
+    /// Seviye sorusunun yanıtı: 0 yeni, 1 orta, 2 ileri. Komutlar ilk
+    /// açıldığında bu seviyeye göre başlar; soru bir daha sorulmaz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commands_level: Option<u8>,
 }
 
 /// Kullanıcının adlandırdığı checklist hedefi (manuel izleme).

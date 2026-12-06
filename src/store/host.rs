@@ -1023,7 +1023,7 @@ fn split_command_line(cmd: &str) -> Vec<String> {
 }
 
 fn run_capture(program: &str, args: &[&str]) -> Result<String, String> {
-    let output = Command::new(program)
+    let output = Command::new(crate::process::resolve_program(program))
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

@@ -63,7 +63,7 @@ fn run() -> Result<(), NovaError> {
         None => nova::config::state::StateLoad {
             state: Default::default(),
             warning: Some(
-                "Ev dizini ($HOME) bulunamadı; favoriler ve geçmiş bu oturumda \
+                "Ev dizini (HOME / USERPROFILE) bulunamadı; favoriler ve geçmiş bu oturumda \
                  yalnızca bellekte tutulacak."
                     .into(),
             ),

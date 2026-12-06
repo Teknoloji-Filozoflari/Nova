@@ -532,10 +532,10 @@ pub fn find_executable(root: &Path, name: &str) -> Option<PathBuf> {
 /// sözlü olarak normalleştirilir, ardından var olan en derin atası
 /// çözümlenerek hedefin gerçek konumu belirlenir.
 pub fn is_user_area(dest: &Path) -> bool {
-    let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) else {
+    let Some(home) = crate::config::home_dir() else {
         return false;
     };
-    let Ok(home) = PathBuf::from(home).canonicalize() else {
+    let Ok(home) = home.canonicalize() else {
         return false;
     };
     let Some(full) = resolve_existing_prefix(dest) else {
@@ -897,7 +897,7 @@ pub fn run_package_manager_argv_with_progress(
     }
 
     let rendered = format_install_command(argv);
-    let mut cmd = Command::new(program);
+    let mut cmd = Command::new(crate::process::resolve_program(program));
     cmd.args(args);
     // npm native CLI paketleri optionalDeps + postinstall ister; kullanıcının
     // --omit=optional / ignore-scripts ortamını ezmemek için yalnızca
