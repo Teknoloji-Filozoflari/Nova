@@ -958,6 +958,36 @@ fn beginner_example<'a>(
 
 /// Konu rehberi görünümü (Başlangıç kavramları).
 pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Vec<Line<'static>> {
+    let (mut main, side) = topic_guide_sections(app, concept, wrap_w, wrap_w, false);
+    main.extend(side);
+    main
+}
+
+/// Geniş ekran için iki sütun: (anlatım + komut tablosu, örnekler + ipuçları…).
+pub fn topic_guide_columns(
+    app: &App,
+    concept: &ConceptEntry,
+    main_w: usize,
+    side_w: usize,
+) -> (Vec<Line<'static>>, Vec<Line<'static>>) {
+    let (main, mut side) = topic_guide_sections(app, concept, main_w, side_w, true);
+    // Sağ sütun başlığı üst satırla hizalansın: baştaki boş satırları at.
+    while side
+        .first()
+        .is_some_and(|l| l.spans.iter().all(|s| s.content.trim().is_empty()))
+    {
+        side.remove(0);
+    }
+    (main, side)
+}
+
+fn topic_guide_sections(
+    app: &App,
+    concept: &ConceptEntry,
+    wrap_w: usize,
+    side_w: usize,
+    reorder_for_columns: bool,
+) -> (Vec<Line<'static>>, Vec<Line<'static>>) {
     let lang = app.ui_lang();
     let lang_id = lang.id();
     let pal = app.ui_theme().palette();
@@ -997,6 +1027,7 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
         push_learning_paragraphs(&mut lines, intro_body, wrap_w, text, accent, Some(pal));
     }
 
+    let head_end = lines.len();
     // Order — `learning_path` (ref → komut/konu başlığı)
     if !concept.learning_path.is_empty() {
         push_heading(&mut lines, lang.t(Msg::CommandsTopicOrder), pal);
@@ -1080,6 +1111,7 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
         );
     }
 
+    let table_start = lines.len();
     // Command table — cyan ad · renkli risk pill · muted amaç · ince ayırıcı
     if !concept.command_table.is_empty() {
         push_heading(&mut lines, lang.t(Msg::CommandsTopicCmdTable), pal);
@@ -1139,6 +1171,7 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
         }
     }
 
+    let table_end = lines.len();
     // Learning body — paragraflı; `` `snippet` `` sözdizimi renkli
     let body = concept.body.pick(lang_id);
     if !body.is_empty() {
@@ -1146,6 +1179,9 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
         push_learning_paragraphs(&mut lines, body, wrap_w, text, accent, Some(pal));
     }
 
+    // Buradan sonrası (örnekler, ipuçları, alıştırmalar…) yan sütundur.
+    let main_len = lines.len();
+    let wrap_w = side_w.max(12);
     // Examples — graded_examples, else related beginner
     let mut shown_examples = 0usize;
     if !concept.graded_examples.is_empty() {
@@ -1352,7 +1388,20 @@ pub fn topic_guide_lines(app: &App, concept: &ConceptEntry, wrap_w: usize) -> Ve
         lang.t(Msg::CommandsNeverAutorun).to_string(),
         muted,
     )));
-    lines
+    let side = lines.split_off(main_len);
+    let main = if reorder_for_columns {
+        // İki sütunda komut tablosu en üste (girişin altına) çıkar: sağdaki
+        // örneklerle yan yana okunur. Öğrenme sırası / alt konular aşağı iner.
+        let mut out = Vec::with_capacity(lines.len());
+        out.extend_from_slice(&lines[..head_end]);
+        out.extend_from_slice(&lines[table_start..table_end]);
+        out.extend_from_slice(&lines[table_end..]);
+        out.extend_from_slice(&lines[head_end..table_start]);
+        out
+    } else {
+        lines
+    };
+    (main, side)
 }
 
 /// `e  açıklama` biçiminde tuş ipucu satırı.

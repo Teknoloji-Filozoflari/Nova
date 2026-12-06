@@ -254,6 +254,8 @@ pub struct App {
     pub checklist_target: String,
     /// Detay paneli dikey kaydırma (satır ofseti).
     pub commands_detail_scroll: u16,
+    /// Son çizimde ölçülen en büyük kaydırma (içerik sonu); çizim günceller.
+    pub commands_detail_scroll_max: std::cell::Cell<u16>,
     /// Gömülü Nova-Commands bankası (`nova-commands-bank`).
     pub commands_bank: CommandBank,
     /// Gömülü arama indeksi (`nova-commands-search-index`) — banka ile ayrı kind.
@@ -486,6 +488,7 @@ impl App {
             commands_level_applied: false,
             checklist_target,
             commands_detail_scroll: 0,
+            commands_detail_scroll_max: std::cell::Cell::new(u16::MAX),
             commands_bank,
             commands_search_index,
             commands_local: LocalCommandsSnapshot::empty_stub(),
@@ -1148,10 +1151,13 @@ impl App {
                 self.open_checklist_target_picker();
             }
             KeyCode::PageUp if self.commands_tab && self.focus == PanelFocus::CommandsDetail => {
-                self.commands_detail_scroll = self.commands_detail_scroll.saturating_sub(3);
+                self.commands_detail_scroll = self
+                    .commands_detail_scroll
+                    .min(self.commands_detail_scroll_max.get())
+                    .saturating_sub(3);
             }
             KeyCode::PageDown if self.commands_tab && self.focus == PanelFocus::CommandsDetail => {
-                self.commands_detail_scroll = self.commands_detail_scroll.saturating_add(3);
+                self.scroll_commands_detail_down(3);
             }
             KeyCode::Char('e') | KeyCode::Char('E') if self.commands_tab => {
                 // Kısa kart ↔ tüm bölümler (sözdizimi, seçenekler, platform…).
@@ -1568,7 +1574,7 @@ impl App {
             }
             PanelFocus::ToolDetail => self.move_tool_detail_focus(1),
             PanelFocus::CommandsDetail => {
-                self.commands_detail_scroll = self.commands_detail_scroll.saturating_add(1);
+                self.scroll_commands_detail_down(1);
             }
             PanelFocus::ToolActions => {
                 let max = self.selected_tool_actions_len().saturating_sub(1);
@@ -1643,7 +1649,10 @@ impl App {
             }
             PanelFocus::ToolDetail => self.move_tool_detail_focus(-1),
             PanelFocus::CommandsDetail => {
-                self.commands_detail_scroll = self.commands_detail_scroll.saturating_sub(1);
+                self.commands_detail_scroll = self
+                    .commands_detail_scroll
+                    .min(self.commands_detail_scroll_max.get())
+                    .saturating_sub(1);
             }
             PanelFocus::ToolActions => {
                 // ↑ ilk aksiyondayken araç listesine döner.
@@ -2639,15 +2648,7 @@ impl App {
                 {
                     return false;
                 }
-                if self.command_favorite_only && !self.is_command_favorite(&c.id) {
-                    return false;
-                }
-                if self.hide_command_drafts()
-                    && c.verification.status == commands::VerificationStatus::Draft
-                {
-                    return false;
-                }
-                if !self.commands_filters.matches(c) {
+                if !self.bank_command_passes_filters(c) {
                     return false;
                 }
                 if !profile_filter_ids.is_empty()
@@ -4283,6 +4284,27 @@ impl App {
     }
 
     /// Draft banka kayıtları gizlensin mi?
+    /// Favori / taslak / OS-distro-seviye süzgeçlerinden geçer mi?
+    ///
+    /// Tüm komutlar kategori sayıları ile liste aynı kuralı kullanır.
+    pub fn bank_command_passes_filters(&self, c: &commands::CommandEntry) -> bool {
+        if self.command_favorite_only && !self.is_command_favorite(&c.id) {
+            return false;
+        }
+        if self.hide_command_drafts()
+            && c.verification.status == commands::VerificationStatus::Draft
+        {
+            return false;
+        }
+        self.commands_filters.matches(c)
+    }
+
+    /// Detayı aşağı kaydırır; içerik bitince durur (son çizimdeki ölçüye göre).
+    pub fn scroll_commands_detail_down(&mut self, step: u16) {
+        let max = self.commands_detail_scroll_max.get();
+        self.commands_detail_scroll = self.commands_detail_scroll.saturating_add(step).min(max);
+    }
+
     pub fn hide_command_drafts(&self) -> bool {
         self.state.file.prefs.hide_command_drafts
     }
@@ -5633,6 +5655,55 @@ impl App {
             "Mağaza kataloğu (imza), sürümler ve PM güncellemeleri denetleniyor...".into();
     }
 
+    /// `u` denetiminin sonucunu kullanıcının anlayacağı tek cümleye çevirir.
+    ///
+    /// Sayı, Güncelleme merkezinin (`v`) gösterdiği listeyle aynıdır: yalnız
+    /// **kurulu** uygulamalar. Adlar yazılır, nereye bakılacağı söylenir.
+    pub fn update_check_summary(&self) -> String {
+        let items = self.update_center_items();
+        // Yalnız kurulu uygulamaların hataları: katalogdaki yüzlerce kurulmamış
+        // uygulamanın GitHub sınırı kullanıcıyı ilgilendirmez.
+        let failed = self
+            .store_check_errors
+            .keys()
+            .filter(|id| self.store_status(id) == crate::detection::InstalledStatus::Installed)
+            .count();
+        let mut msg = if items.is_empty() {
+            "Denetim bitti: kurulu Mağaza uygulamalarınızın tümü güncel.".to_string()
+        } else {
+            let names: Vec<String> = items
+                .iter()
+                .take(3)
+                .map(|i| {
+                    if i.via_pm {
+                        format!("{}: paket yöneticisiyle", i.name)
+                    } else if i.from.is_empty() {
+                        format!("{} → {}", i.name, i.to)
+                    } else {
+                        format!("{} {} → {}", i.name, i.from, i.to)
+                    }
+                })
+                .collect();
+            let more = items.len().saturating_sub(names.len());
+            let list = if more > 0 {
+                format!("{} ve {more} tane daha", names.join(", "))
+            } else {
+                names.join(", ")
+            };
+            format!(
+                "Denetim bitti: kurulu {} uygulamanın güncellemesi var ({list}). \
+                 Görmek ve güncellemek için v (Güncelleme merkezi).",
+                items.len()
+            )
+        };
+        if failed > 0 {
+            msg.push_str(&format!(
+                " {failed} uygulamanın sürümü öğrenilemedi (ağ / GitHub sınırı)."
+            ));
+        }
+        msg
+    }
+
     /// Arka plandaki sürüm denetimini kontrol eder.
     ///
     /// Sonuç geldiğinde [`App::store_updates`] ve [`App::store_pm_updates`]
@@ -5685,20 +5756,8 @@ impl App {
                 self.store_pm_updates = outcome.pm_updates;
                 self.store_check_errors = errors;
                 self.update_check_ran = true;
-                let mut status = match (newer, pm_count) {
-                    (0, 0) if self.store_check_errors.is_empty() => {
-                        "Mağaza uygulamalarının tümü güncel.".into()
-                    }
-                    (0, 0) => format!(
-                        "{} uygulama denetlenemedi; diğerleri güncel.",
-                        self.store_check_errors.len()
-                    ),
-                    (n, 0) => format!("{n} mağaza uygulaması için yeni sürüm bulundu."),
-                    (0, p) => format!("{p} paket yöneticisi güncellemesi bulundu."),
-                    (n, p) => {
-                        format!("{n} yeni sürüm, {p} paket yöneticisi güncellemesi bulundu.")
-                    }
-                };
+                let _ = (newer, pm_count);
+                let mut status = self.update_check_summary();
                 if let Some(note) = outcome.catalog_note {
                     // Uzak katalog henüz yokken (404) gürültüyü kıs: yalnızca
                     // başarılı güncellemede veya açık hata dışı kısa not.
@@ -7048,6 +7107,33 @@ mod tests {
     ///
     /// Kullanıcının kendi `config.toml` dosyası okunmaz; testler makineye
     /// göre değişmemeli. Nova self-update ağına çıkmaz (sahte sağlayıcı).
+    #[test]
+    fn commands_detail_scroll_stops_at_content_end() {
+        let mut app = sample_app();
+        app.select_commands_tab();
+        app.commands_detail_scroll_max.set(5);
+        app.focus = PanelFocus::CommandsDetail;
+        for _ in 0..20 {
+            app.scroll_commands_detail_down(3);
+        }
+        assert_eq!(app.commands_detail_scroll, 5);
+        // Yukarı ilk basışta hemen içerik görünür (boş ofset birikmez).
+        app.commands_detail_scroll = 40;
+        app.handle_key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::PageUp,
+            crossterm::event::KeyModifiers::NONE,
+        ))
+        .ok();
+        assert_eq!(app.commands_detail_scroll, 2);
+    }
+
+    #[test]
+    fn update_summary_names_apps_and_points_to_update_center() {
+        let app = sample_app();
+        let msg = app.update_check_summary();
+        assert!(msg.contains("güncel"), "{msg}");
+    }
+
     fn sample_app() -> App {
         sample_app_with_category("Sistem ve Kaynak Kullanımı")
     }
@@ -8552,7 +8638,9 @@ mod tests {
         let release = app.store_update_for("ripgrep").expect("çözüm bulunmalı");
         assert_eq!(release.version, "99.0.0");
         assert!(
-            app.status_message.contains("yeni sürüm"),
+            app.status_message.contains("güncellemesi var")
+                && app.status_message.contains("99.0.0")
+                && app.status_message.contains("Güncelleme merkezi"),
             "mesaj: {}",
             app.status_message
         );
@@ -8584,7 +8672,7 @@ mod tests {
             "hata kaydedilmeli"
         );
         assert!(
-            app.status_message.contains("denetlenemedi"),
+            app.status_message.contains("öğrenilemedi"),
             "mesaj: {}",
             app.status_message
         );

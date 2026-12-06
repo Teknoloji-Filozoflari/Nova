@@ -1,13 +1,160 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-bank",
-  "generated_at": "2026-12-05T18:55:04Z",
-  "content_sha256": "404288bd50b27a8e5fffd6758165948cdfa46ac9cd21a26fb8c18388a7c42a87",
-  "command_count": 333,
+  "generated_at": "2026-12-06T13:12:05Z",
+  "content_sha256": "891d971e18ea638fe58fd008b89342205a2db52f8e8fc544f77a48b4549d8411",
+  "command_count": 348,
   "concept_count": 31,
   "task_count": 36,
   "profile_count": 14,
   "commands": [
+    {
+      "schema_version": 2,
+      "id": "add-apt-repository",
+      "name": "add-apt-repository",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Ubuntu’ya depo / PPA ekler.",
+        "en": "Adds a repository or PPA on Ubuntu."
+      },
+      "description": {
+        "tr": "Kaynak listesine depo veya PPA ekler ve anahtarını alır. Üçüncü parti depo sisteminize kök yetkili paket kurabilir; yalnız güvendiklerinizi ekleyin.",
+        "en": "Adds a repository or PPA to apt sources and fetches its key. A third-party repo can install root-level packages; add only ones you trust."
+      },
+      "tags": [
+        "packages",
+        "ubuntu",
+        "ppa"
+      ],
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "software-properties-common",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Ubuntu’da software-properties-common paketiyle gelir; Debian’da ayrıca kurulmalı.",
+        "en": "From software-properties-common on Ubuntu; install it separately on Debian."
+      },
+      "flags": [
+        {
+          "flag": "ppa:USER/NAME",
+          "meaning": {
+            "tr": "Launchpad PPA ekle.",
+            "en": "Add a Launchpad PPA."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--remove",
+          "meaning": {
+            "tr": "Depoyu kaldır.",
+            "en": "Remove the repository."
+          },
+          "verified": false
+        },
+        {
+          "flag": "universe",
+          "meaning": {
+            "tr": "Ubuntu universe bileşenini aç.",
+            "en": "Enable the Ubuntu universe component."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "universe aç",
+            "en": "Enable universe"
+          },
+          "command": "sudo add-apt-repository universe",
+          "explanation": {
+            "tr": "Topluluk paketlerinin bulunduğu bileşeni açar.",
+            "en": "Enables the community package component."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "PPA kaldır",
+            "en": "Remove a PPA"
+          },
+          "command": "sudo add-apt-repository --remove ppa:deadsnakes/ppa",
+          "explanation": {
+            "tr": "PPA’yı kaynaklardan çıkarır; kurulu paketler kalır.",
+            "en": "Removes the PPA from sources; installed packages stay."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "apt",
+        "apt-get",
+        "apt-cache"
+      ],
+      "intent": {
+        "tr": [
+          "ppa ekle",
+          "depo ekle ubuntu",
+          "universe aç"
+        ],
+        "en": [
+          "add ppa",
+          "add ubuntu repository",
+          "enable universe"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 add-apt-repository"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Ubuntu’ya ek yazılım deposu eklemek.",
+        "en": "Add extra software sources on Ubuntu."
+      },
+      "when_to_use": {
+        "tr": "Resmî depoda olmayan bir sürüm gerekiyorsa ve kaynağa güveniyorsanız.",
+        "en": "When you need a version not in the official repos and trust the source."
+      },
+      "syntax": "add-apt-repository [options] REPOSITORY",
+      "common_mistakes": [
+        {
+          "tr": "Güvenilmeyen PPA eklemek; kaldırsanız da kurulan paketler kalır.",
+          "en": "Adding untrusted PPAs; removing them leaves installed packages behind."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
     {
       "schema_version": 2,
       "id": "ansible",
@@ -485,6 +632,560 @@
         {
           "tr": "apt update ile upgrade’i aynı sanmak.",
           "en": "Treating apt update as the same as upgrade."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "id": "apt-cache",
+      "name": "apt-cache",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Debian/Ubuntu paket bilgisini sorgular.",
+        "en": "Queries Debian/Ubuntu package metadata."
+      },
+      "description": {
+        "tr": "Yerel apt önbelleğinden paket arar, sürümleri ve bağımlılıkları gösterir. Sistemi değiştirmez.",
+        "en": "Searches the local apt cache and shows versions and dependencies. Changes nothing."
+      },
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu",
+        "search"
+      ],
+      "risk": "safe",
+      "learning_level": "beginner",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "apt",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "apt paketiyle gelir. Önce `apt update` ile liste güncel olmalı.",
+        "en": "Ships with apt. Run `apt update` first so the cache is current."
+      },
+      "flags": [
+        {
+          "flag": "search",
+          "meaning": {
+            "tr": "Ad ve açıklamada ara.",
+            "en": "Search names and descriptions."
+          },
+          "verified": false
+        },
+        {
+          "flag": "show",
+          "meaning": {
+            "tr": "Paket ayrıntıları.",
+            "en": "Package details."
+          },
+          "verified": false
+        },
+        {
+          "flag": "policy",
+          "meaning": {
+            "tr": "Kurulu ve aday sürüm, hangi depodan.",
+            "en": "Installed vs candidate version and source repo."
+          },
+          "verified": false
+        },
+        {
+          "flag": "depends",
+          "meaning": {
+            "tr": "Bağımlılıklar.",
+            "en": "Dependencies."
+          },
+          "verified": false
+        },
+        {
+          "flag": "rdepends",
+          "meaning": {
+            "tr": "Bu pakete bağımlı olanlar.",
+            "en": "Reverse dependencies."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Paket ara",
+            "en": "Search"
+          },
+          "command": "apt-cache search json",
+          "explanation": {
+            "tr": "Adında veya açıklamasında json geçen paketler.",
+            "en": "Packages with json in name or description."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Hangi sürüm gelir?",
+            "en": "Which version?"
+          },
+          "command": "apt-cache policy nginx",
+          "explanation": {
+            "tr": "Kurulu sürüm, kurulacak aday sürüm ve depo önceliği.",
+            "en": "Installed version, candidate version and repo priority."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Bağımlılıklar",
+            "en": "Dependencies"
+          },
+          "command": "apt-cache depends curl",
+          "explanation": {
+            "tr": "curl’ün ihtiyaç duyduğu paketler.",
+            "en": "Packages curl needs."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "apt",
+        "apt-get",
+        "dpkg"
+      ],
+      "intent": {
+        "tr": [
+          "debian paket ara",
+          "paket sürümünü öğren",
+          "hangi depo",
+          "bağımlılıkları göster"
+        ],
+        "en": [
+          "search debian package",
+          "package version policy",
+          "show dependencies"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 apt-cache"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Kurmadan önce paketi bulmak ve sürümünü görmek.",
+        "en": "Find a package and its version before installing."
+      },
+      "when_to_use": {
+        "tr": "Paket adı, sürüm veya bağımlılık sorusu olduğunda.",
+        "en": "When you have a package name, version or dependency question."
+      },
+      "syntax": "apt-cache [options] command",
+      "common_mistakes": [
+        {
+          "tr": "apt update yapmadan eski sürümü görmek.",
+          "en": "Seeing stale versions without running apt update."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "id": "apt-get",
+      "name": "apt-get",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Debian/Ubuntu betik dostu paket aracı.",
+        "en": "Script-friendly Debian/Ubuntu package tool."
+      },
+      "description": {
+        "tr": "apt-get, apt ile aynı işleri yapar ama çıktısı sabittir; betiklerde ve Dockerfile içinde apt yerine bu kullanılır.",
+        "en": "apt-get does the same jobs as apt with a stable output format; use it instead of apt in scripts and Dockerfiles."
+      },
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "apt",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Debian/Ubuntu tabanında apt paketiyle gelir. Arch’ta pacman kullanın.",
+        "en": "Ships with the apt package on Debian/Ubuntu. On Arch use pacman."
+      },
+      "flags": [
+        {
+          "flag": "update",
+          "meaning": {
+            "tr": "Paket listelerini yenile.",
+            "en": "Refresh package lists."
+          },
+          "verified": false
+        },
+        {
+          "flag": "install",
+          "meaning": {
+            "tr": "Paket kur.",
+            "en": "Install packages."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-y",
+          "meaning": {
+            "tr": "Soruları evet say (betikler).",
+            "en": "Assume yes (scripts)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--no-install-recommends",
+          "meaning": {
+            "tr": "Önerilen paketleri kurma (küçük imaj).",
+            "en": "Skip recommended packages (smaller image)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "remove",
+          "meaning": {
+            "tr": "Paketi kaldır, ayarları bırak.",
+            "en": "Remove package, keep config."
+          },
+          "verified": false
+        },
+        {
+          "flag": "purge",
+          "meaning": {
+            "tr": "Paketi ayarlarıyla birlikte kaldır.",
+            "en": "Remove package and its config."
+          },
+          "verified": false
+        },
+        {
+          "flag": "autoremove",
+          "meaning": {
+            "tr": "Artık gerekmeyen bağımlılıkları kaldır.",
+            "en": "Remove no-longer-needed dependencies."
+          },
+          "verified": false
+        },
+        {
+          "flag": "dist-upgrade",
+          "meaning": {
+            "tr": "Bağımlılık değişikliğiyle tam yükseltme.",
+            "en": "Full upgrade allowing dependency changes."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Listeyi yenile",
+            "en": "Refresh lists"
+          },
+          "command": "sudo apt-get update",
+          "explanation": {
+            "tr": "Depo indekslerini indirir; paket değiştirmez.",
+            "en": "Downloads repository indexes; changes no packages."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Betikte kur",
+            "en": "Install in a script"
+          },
+          "command": "sudo apt-get install -y --no-install-recommends curl",
+          "explanation": {
+            "tr": "Soru sormadan, önerilen ek paketler olmadan curl kurar.",
+            "en": "Installs curl without prompts or recommended extras."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Artıkları temizle",
+            "en": "Clean leftovers"
+          },
+          "command": "sudo apt-get autoremove --purge",
+          "explanation": {
+            "tr": "Artık gerekmeyen bağımlılıkları ayarlarıyla siler; listeyi okuyup onaylayın.",
+            "en": "Removes unneeded dependencies with their config; read the list before confirming."
+          },
+          "risk": "dangerous",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "apt",
+        "apt-cache",
+        "apt-mark",
+        "dpkg"
+      ],
+      "intent": {
+        "tr": [
+          "betikte paket kur",
+          "dockerfile apt",
+          "apt-get install",
+          "gereksiz paketleri sil"
+        ],
+        "en": [
+          "apt-get install in script",
+          "dockerfile apt",
+          "autoremove packages"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 apt-get"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Betik ve Dockerfile içinde Debian/Ubuntu paket işlemleri.",
+        "en": "Debian/Ubuntu package operations in scripts and Dockerfiles."
+      },
+      "when_to_use": {
+        "tr": "Çıktısı değişmeyen, otomasyona uygun apt komutu gerektiğinde.",
+        "en": "When you need a stable, automation-safe apt command."
+      },
+      "syntax": "apt-get [options] command [package...]",
+      "common_mistakes": [
+        {
+          "tr": "Dockerfile’da update ile install’ı ayrı RUN satırlarına koymak (eski önbellek).",
+          "en": "Splitting update and install into separate Dockerfile RUN lines (stale cache)."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "id": "apt-mark",
+      "name": "apt-mark",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Paketleri sabitler veya elle kurulu işaretler.",
+        "en": "Holds packages or marks them manual/auto."
+      },
+      "description": {
+        "tr": "apt-mark hold bir paketin yükseltilmesini durdurur; manual/auto işaretleri autoremove’un neyi sileceğini belirler.",
+        "en": "apt-mark hold stops a package from upgrading; manual/auto marks decide what autoremove may delete."
+      },
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "apt",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "apt paketiyle gelir.",
+        "en": "Ships with apt."
+      },
+      "flags": [
+        {
+          "flag": "hold",
+          "meaning": {
+            "tr": "Yükseltmeyi durdur.",
+            "en": "Prevent upgrades."
+          },
+          "verified": false
+        },
+        {
+          "flag": "unhold",
+          "meaning": {
+            "tr": "Sabitlemeyi kaldır.",
+            "en": "Remove the hold."
+          },
+          "verified": false
+        },
+        {
+          "flag": "showhold",
+          "meaning": {
+            "tr": "Sabitlenenleri listele.",
+            "en": "List held packages."
+          },
+          "verified": false
+        },
+        {
+          "flag": "manual",
+          "meaning": {
+            "tr": "Elle kurulu işaretle (autoremove silmez).",
+            "en": "Mark manual (autoremove keeps it)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "showmanual",
+          "meaning": {
+            "tr": "Elle kurulanları listele.",
+            "en": "List manually installed packages."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Sabitle",
+            "en": "Hold"
+          },
+          "command": "sudo apt-mark hold docker-ce",
+          "explanation": {
+            "tr": "docker-ce bir sonraki yükseltmede yerinde kalır.",
+            "en": "docker-ce stays at its version on the next upgrade."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Sabitlenenler",
+            "en": "Held packages"
+          },
+          "command": "apt-mark showhold",
+          "explanation": {
+            "tr": "Yükseltilmeyen paketlerin listesi.",
+            "en": "List of packages kept back."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Elle kurulanlar",
+            "en": "Manual installs"
+          },
+          "command": "apt-mark showmanual",
+          "explanation": {
+            "tr": "Sizin (veya kurulumun) açıkça kurduğu paketler.",
+            "en": "Packages explicitly installed by you or the installer."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "apt",
+        "apt-get",
+        "dpkg"
+      ],
+      "intent": {
+        "tr": [
+          "paketi sabitle",
+          "güncellemeyi engelle",
+          "apt hold"
+        ],
+        "en": [
+          "hold package",
+          "prevent package upgrade",
+          "apt hold"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 apt-mark"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Belirli paket sürümünü korumak.",
+        "en": "Keep a specific package version."
+      },
+      "when_to_use": {
+        "tr": "Bir yükseltme bir şeyi bozduğunda geçici olarak durdurmak için.",
+        "en": "To pause an upgrade that breaks something."
+      },
+      "syntax": "apt-mark [options] {hold|unhold|manual|auto|showhold|showmanual} [package...]",
+      "common_mistakes": [
+        {
+          "tr": "Sabitlemeyi unutup güvenlik güncellemelerini kaçırmak.",
+          "en": "Forgetting a hold and missing security updates."
         }
       ],
       "related_topics": [
@@ -2725,6 +3426,119 @@
       "related_topics": [
         "terminal-basics",
         "path"
+      ]
+    },
+    {
+      "schema_version": 2,
+      "id": "checkupdates",
+      "name": "checkupdates",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Arch’ta bekleyen güncellemeleri güvenle listeler.",
+        "en": "Safely lists pending Arch updates."
+      },
+      "description": {
+        "tr": "Geçici veritabanı kopyasıyla çalışır; sistemi yarım güncelleme (pacman -Sy) riskine sokmadan hangi paketlerin yükseleceğini gösterir.",
+        "en": "Uses a temporary database copy, so it lists upgradable packages without the partial-upgrade risk of pacman -Sy."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "updates"
+      ],
+      "risk": "safe",
+      "learning_level": "beginner",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "pacman-contrib",
+          "distributions": [
+            "arch"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "pacman-contrib paketinde.",
+        "en": "In the pacman-contrib package."
+      },
+      "flags": [
+        {
+          "flag": "-d",
+          "meaning": {
+            "tr": "Paketleri de indir (kurmadan).",
+            "en": "Also download packages (no install)."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Bekleyenler",
+            "en": "Pending"
+          },
+          "command": "checkupdates",
+          "explanation": {
+            "tr": "Her satır: paket eski → yeni sürüm. Çıktı yoksa sistem güncel.",
+            "en": "Each line: package old → new. No output means up to date."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        }
+      ],
+      "related": [
+        "pacman",
+        "yay"
+      ],
+      "intent": {
+        "tr": [
+          "güncelleme var mı arch",
+          "bekleyen güncellemeler",
+          "yükseltilecek paketler"
+        ],
+        "en": [
+          "pending updates arch",
+          "list upgradable packages"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 checkupdates"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Güncellemeden önce neyin değişeceğini görmek.",
+        "en": "See what will change before upgrading."
+      },
+      "when_to_use": {
+        "tr": "Durum çubuğu betiklerinde veya yükseltmeden önce.",
+        "en": "In status bar scripts or before upgrading."
+      },
+      "syntax": "checkupdates [options]",
+      "common_mistakes": [
+        {
+          "tr": "Bunun yerine pacman -Sy kullanmak (yarım güncelleme riski).",
+          "en": "Using pacman -Sy instead (partial upgrade risk)."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
       ]
     },
     {
@@ -7928,6 +8742,146 @@
     },
     {
       "schema_version": 2,
+      "id": "dpkg-reconfigure",
+      "name": "dpkg-reconfigure",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Kurulu paketin ayar sorularını yeniden sorar.",
+        "en": "Re-asks a package’s configuration questions."
+      },
+      "description": {
+        "tr": "Kurulumda sorulan debconf sorularını tekrar açar: saat dilimi, yerel ayar, klavye gibi sistem ayarları için kullanılır.",
+        "en": "Reopens the debconf questions asked at install time: used for timezone, locale, keyboard and similar settings."
+      },
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu",
+        "config"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "debconf",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "debconf paketiyle gelir (Debian/Ubuntu’da hazır).",
+        "en": "From the debconf package (preinstalled on Debian/Ubuntu)."
+      },
+      "flags": [
+        {
+          "flag": "-plow",
+          "meaning": {
+            "tr": "Tüm soruları göster (düşük öncelik).",
+            "en": "Show all questions (low priority)."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-f noninteractive",
+          "meaning": {
+            "tr": "Soru sormadan varsayılanlarla.",
+            "en": "Use defaults without asking."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Saat dilimi",
+            "en": "Timezone"
+          },
+          "command": "sudo dpkg-reconfigure tzdata",
+          "explanation": {
+            "tr": "Bölge ve şehir seçtirir, saat dilimini ayarlar.",
+            "en": "Asks region and city, sets the timezone."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Yerel ayar",
+            "en": "Locales"
+          },
+          "command": "sudo dpkg-reconfigure locales",
+          "explanation": {
+            "tr": "Dil/yerel ayarları üretir ve varsayılanı seçtirir.",
+            "en": "Generates locales and asks for the default."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "dpkg",
+        "apt",
+        "timedatectl"
+      ],
+      "intent": {
+        "tr": [
+          "saat dilimi ayarla debian",
+          "locale ayarla",
+          "paketi yeniden yapılandır"
+        ],
+        "en": [
+          "reconfigure package",
+          "set timezone debian",
+          "configure locales"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 dpkg-reconfigure"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Kurulumdan sonra paket ayarını değiştirmek.",
+        "en": "Change a package’s setup after install."
+      },
+      "when_to_use": {
+        "tr": "Saat dilimi, locale veya bir servisin ilk kurulum sorularını yeniden yanıtlamak için.",
+        "en": "To re-answer timezone, locale or a service’s first-run questions."
+      },
+      "syntax": "dpkg-reconfigure [options] PACKAGE",
+      "common_mistakes": [
+        {
+          "tr": "Ayar dosyasını elle düzenleyip sonra reconfigure ile ezmek.",
+          "en": "Hand-editing a config file and then overwriting it with reconfigure."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
       "id": "dscl",
       "name": "dscl",
       "kind": "administrative_tool",
@@ -8533,6 +9487,7 @@
         "portage"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -8691,8 +9646,7 @@
           "package-managers-comparison",
           "nix-guix"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -8848,6 +9802,7 @@
         "solus"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -8980,8 +9935,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -15167,6 +16121,7 @@
         "declarative"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -15343,8 +16298,7 @@
         ],
         "ui_priority": 65,
         "favorite_eligible": true
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -16906,6 +17860,7 @@
         "slackware"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -16988,8 +17943,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -21612,6 +22566,160 @@
     },
     {
       "schema_version": 2,
+      "id": "makepkg",
+      "name": "makepkg",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "PKGBUILD’den Arch paketi derler.",
+        "en": "Builds an Arch package from a PKGBUILD."
+      },
+      "description": {
+        "tr": "AUR’dan indirilen veya yazdığınız PKGBUILD’i okuyup .pkg.tar.zst paketi üretir; -si ile bağımlılıkları kurup paketi yükler.",
+        "en": "Reads a PKGBUILD (from the AUR or your own) and builds a .pkg.tar.zst; -si installs dependencies and the package."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "aur",
+        "build"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "pacman",
+          "distributions": [
+            "arch"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "pacman paketiyle gelir; derleme için base-devel grubu gerekir.",
+        "en": "Ships with pacman; needs the base-devel group to build."
+      },
+      "flags": [
+        {
+          "flag": "-s",
+          "meaning": {
+            "tr": "Eksik bağımlılıkları pacman ile kur.",
+            "en": "Install missing dependencies with pacman."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-i",
+          "meaning": {
+            "tr": "Derledikten sonra kur.",
+            "en": "Install after building."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-c",
+          "meaning": {
+            "tr": "Derleme artıklarını temizle.",
+            "en": "Clean build leftovers."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--nobuild",
+          "meaning": {
+            "tr": "Yalnız kaynakları indir/çıkar.",
+            "en": "Only download/extract sources."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "AUR paketini derle ve kur",
+            "en": "Build and install an AUR package"
+          },
+          "command": "makepkg -si",
+          "explanation": {
+            "tr": "Klasördeki PKGBUILD’i derler, bağımlılıkları ve paketi kurar (root olmadan çalıştırın).",
+            "en": "Builds the PKGBUILD in this folder, installs deps and the package (run as a normal user)."
+          },
+          "risk": "caution",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Önce oku",
+            "en": "Read first"
+          },
+          "command": "less PKGBUILD",
+          "explanation": {
+            "tr": "Derlemeden önce ne indirildiğini ve çalıştırıldığını okuyun.",
+            "en": "Read what gets downloaded and run before building."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        }
+      ],
+      "related": [
+        "pacman",
+        "yay",
+        "paru"
+      ],
+      "intent": {
+        "tr": [
+          "pkgbuild derle",
+          "aur elle kur",
+          "makepkg"
+        ],
+        "en": [
+          "build pkgbuild",
+          "install aur manually",
+          "makepkg"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 makepkg",
+          "https://wiki.archlinux.org/title/Makepkg"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "AUR paketini yardımcı olmadan kurmak.",
+        "en": "Install an AUR package without a helper."
+      },
+      "when_to_use": {
+        "tr": "AUR yardımcısı kurmadan önce veya kendi paketinizi yaparken.",
+        "en": "Before you have an AUR helper or when packaging your own tool."
+      },
+      "syntax": "makepkg [options]",
+      "common_mistakes": [
+        {
+          "tr": "makepkg’ı root olarak çalıştırmak (reddeder).",
+          "en": "Running makepkg as root (it refuses)."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
       "id": "minikube",
       "name": "minikube",
       "kind": "executable",
@@ -25279,6 +26387,7 @@
         "declarative"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux",
@@ -25459,8 +26568,160 @@
       "purpose": {
         "tr": "Nix paket yöneticisi — NixOS değildir; macOS/Linux’ta da çalışır.",
         "en": "Nix package manager — not NixOS; also runs on other Linux and macOS."
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "nix-channel",
+      "name": "nix-channel",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Nix kanallarını (paket kaynakları) yönetir.",
+        "en": "Manages Nix channels (package sources)."
       },
-      "learning_level": "unspecified"
+      "description": {
+        "tr": "Kanal, nixpkgs’in bir sürümünü gösteren adrestir. Flakes kullanmıyorsanız güncellemeler kanallar üzerinden gelir.",
+        "en": "A channel points to a nixpkgs release. Without flakes, updates come through channels."
+      },
+      "tags": [
+        "packages",
+        "nix",
+        "nixos"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": false,
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "operating_systems": [
+        "linux",
+        "macos"
+      ],
+      "package_refs": [
+        {
+          "manager": "nix",
+          "package": "nix",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Nix ile gelir (NixOS’ta hazır; diğer Linux/macOS’ta resmî kurulum betiği).",
+        "en": "Ships with Nix (built into NixOS; elsewhere via the official installer)."
+      },
+      "flags": [
+        {
+          "flag": "--list",
+          "meaning": {
+            "tr": "Kanalları listele.",
+            "en": "List channels."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--add URL NAME",
+          "meaning": {
+            "tr": "Kanal ekle.",
+            "en": "Add a channel."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--update",
+          "meaning": {
+            "tr": "Kanalları indir/güncelle.",
+            "en": "Download/update channels."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--rollback",
+          "meaning": {
+            "tr": "Önceki kanal sürümüne dön.",
+            "en": "Roll back to the previous channel generation."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Kanallar",
+            "en": "Channels"
+          },
+          "command": "nix-channel --list",
+          "explanation": {
+            "tr": "Tanımlı kanallar ve adresleri.",
+            "en": "Defined channels and URLs."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Güncelle",
+            "en": "Update"
+          },
+          "command": "nix-channel --update",
+          "explanation": {
+            "tr": "nixpkgs’in en son sürümünü indirir; paketleri yükseltmek ayrı adımdır.",
+            "en": "Fetches the latest nixpkgs; upgrading packages is a separate step."
+          },
+          "risk": "caution",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "nix",
+        "nix-env",
+        "nixos-rebuild"
+      ],
+      "intent": {
+        "tr": [
+          "nix kanal ekle",
+          "nixpkgs güncelle",
+          "nix channel"
+        ],
+        "en": [
+          "add nix channel",
+          "update nixpkgs channel"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "https://nix.dev/manual/nix/stable/command-ref/nix-channel"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Nix paket kaynağını seçmek ve güncellemek.",
+        "en": "Choose and update the Nix package source."
+      },
+      "when_to_use": {
+        "tr": "Flakes olmadan Nix/NixOS kullanırken.",
+        "en": "When using Nix/NixOS without flakes."
+      },
+      "syntax": "nix-channel [--add URL [NAME] | --remove NAME | --list | --update [NAMES...] | --rollback]",
+      "common_mistakes": [
+        {
+          "tr": "NixOS’ta kullanıcı yerine root kanalını güncellemeyi unutmak.",
+          "en": "On NixOS, forgetting the system channel belongs to root."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
     },
     {
       "schema_version": 2,
@@ -25481,6 +26742,7 @@
         "nix"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": false,
       "platforms": [
         "linux",
@@ -25578,8 +26840,7 @@
           "package-managers-comparison",
           "nix-guix"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -25601,6 +26862,7 @@
         "legacy"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": false,
       "platforms": [
         "linux",
@@ -25715,8 +26977,7 @@
           "package-managers-comparison",
           "nix-guix"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -25738,6 +26999,7 @@
         "legacy"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": false,
       "platforms": [
         "linux",
@@ -25847,8 +27109,168 @@
           "package-managers-comparison",
           "nix-guix"
         ]
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "nix-store",
+      "name": "nix-store",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Nix deposunu (/nix/store) sorgular ve temizler.",
+        "en": "Queries and cleans the Nix store (/nix/store)."
       },
-      "learning_level": "unspecified"
+      "description": {
+        "tr": "Klasik Nix aracı: depo yollarının bağımlılıklarını, ağaçlarını ve çöp toplamayı yönetir. Modern CLI’da `nix store` alt komutlarıyla da yapılır.",
+        "en": "Classic Nix tool for store path dependencies, trees and garbage collection. The modern CLI offers `nix store` subcommands too."
+      },
+      "tags": [
+        "packages",
+        "nix",
+        "nixos"
+      ],
+      "risk": "caution",
+      "learning_level": "advanced",
+      "requires_elevated": false,
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "operating_systems": [
+        "linux",
+        "macos"
+      ],
+      "package_refs": [
+        {
+          "manager": "nix",
+          "package": "nix",
+          "distributions": [
+            "nixos"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Nix ile gelir (NixOS’ta hazır; diğer Linux/macOS’ta resmî kurulum betiği).",
+        "en": "Ships with Nix (built into NixOS; elsewhere via the official installer)."
+      },
+      "flags": [
+        {
+          "flag": "--gc",
+          "meaning": {
+            "tr": "Kullanılmayan yolları sil.",
+            "en": "Delete unused paths."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-q --tree",
+          "meaning": {
+            "tr": "Bağımlılık ağacı.",
+            "en": "Dependency tree."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-q --references",
+          "meaning": {
+            "tr": "Doğrudan bağımlılıklar.",
+            "en": "Direct references."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--optimise",
+          "meaning": {
+            "tr": "Aynı dosyaları sabit bağla birleştir.",
+            "en": "Hard-link identical files."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--verify --check-contents",
+          "meaning": {
+            "tr": "Depo bütünlüğünü denetle.",
+            "en": "Verify store integrity."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Ağaç",
+            "en": "Tree"
+          },
+          "command": "nix-store -q --tree $(which git)",
+          "explanation": {
+            "tr": "git’in depodaki bağımlılık ağacı.",
+            "en": "git’s dependency tree in the store."
+          },
+          "risk": "safe",
+          "difficulty": "advanced"
+        },
+        {
+          "title": {
+            "tr": "Yer aç",
+            "en": "Free space"
+          },
+          "command": "nix-store --gc",
+          "explanation": {
+            "tr": "Hiçbir köke bağlı olmayan yolları siler.",
+            "en": "Deletes paths not reachable from any root."
+          },
+          "risk": "caution",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "nix",
+        "nix-collect-garbage",
+        "nix-env"
+      ],
+      "intent": {
+        "tr": [
+          "nix depo temizle",
+          "nix bağımlılık ağacı",
+          "nix store"
+        ],
+        "en": [
+          "nix store gc",
+          "nix dependency tree"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "https://nix.dev/manual/nix/stable/command-ref/nix-store"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Nix deposunu incelemek ve küçültmek.",
+        "en": "Inspect and shrink the Nix store."
+      },
+      "when_to_use": {
+        "tr": "/nix/store büyüdüğünde veya bir yolun neden tutulduğunu merak ettiğinizde.",
+        "en": "When /nix/store grows or you wonder why a path is kept."
+      },
+      "syntax": "nix-store OPERATION [options] [paths...]",
+      "common_mistakes": [
+        {
+          "tr": "/nix/store içinden elle dosya silmek.",
+          "en": "Deleting files inside /nix/store by hand."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
     },
     {
       "schema_version": 2,
@@ -25870,6 +27292,7 @@
         "declarative"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -25990,8 +27413,7 @@
           "package-managers-comparison",
           "nix-guix"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -27555,6 +28977,7 @@
         "embedded"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -27687,8 +29110,161 @@
           "package-managers",
           "package-managers-comparison"
         ]
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "paccache",
+      "name": "paccache",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "pacman paket önbelleğini temizler.",
+        "en": "Cleans the pacman package cache."
       },
-      "learning_level": "unspecified"
+      "description": {
+        "tr": "/var/cache/pacman/pkg altındaki eski paket sürümlerini siler; varsayılan olarak her paketin son 3 sürümünü bırakır.",
+        "en": "Removes old package versions from /var/cache/pacman/pkg; keeps the last 3 versions of each by default."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "disk",
+        "cleanup"
+      ],
+      "risk": "caution",
+      "learning_level": "beginner",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "pacman-contrib",
+          "distributions": [
+            "arch"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "pacman-contrib paketinde.",
+        "en": "In the pacman-contrib package."
+      },
+      "flags": [
+        {
+          "flag": "-d",
+          "meaning": {
+            "tr": "Kuru çalıştırma: silinecekleri göster.",
+            "en": "Dry run: show what would be removed."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-r",
+          "meaning": {
+            "tr": "Sil.",
+            "en": "Remove."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-k N",
+          "meaning": {
+            "tr": "Her paketten N sürüm bırak.",
+            "en": "Keep N versions of each package."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-u",
+          "meaning": {
+            "tr": "Yalnız kaldırılmış paketlerin önbelleği.",
+            "en": "Only packages no longer installed."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Önce bak",
+            "en": "Dry run"
+          },
+          "command": "paccache -d",
+          "explanation": {
+            "tr": "Ne kadar yer açılacağını ve silinecek dosyaları gösterir.",
+            "en": "Shows files that would go and space freed."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Temizle",
+            "en": "Clean"
+          },
+          "command": "sudo paccache -rk1",
+          "explanation": {
+            "tr": "Her paketin yalnız son sürümünü bırakır.",
+            "en": "Keeps only the latest version of each package."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "beginner"
+        }
+      ],
+      "related": [
+        "pacman",
+        "du",
+        "df"
+      ],
+      "intent": {
+        "tr": [
+          "pacman önbellek temizle",
+          "disk yer aç arch",
+          "eski paketleri sil"
+        ],
+        "en": [
+          "clean pacman cache",
+          "free disk arch",
+          "remove old packages"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 paccache"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Disk dolduğunda pacman önbelleğini küçültmek.",
+        "en": "Shrink the pacman cache when disk is full."
+      },
+      "when_to_use": {
+        "tr": "/var/cache/pacman/pkg büyüdüğünde.",
+        "en": "When /var/cache/pacman/pkg grows large."
+      },
+      "syntax": "paccache [options]",
+      "common_mistakes": [
+        {
+          "tr": "-k0 ile tüm önbelleği silip sürüm geri alma şansını kaybetmek.",
+          "en": "Using -k0 and losing the chance to downgrade."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
     },
     {
       "schema_version": 2,
@@ -28059,6 +29635,148 @@
     },
     {
       "schema_version": 2,
+      "id": "pactree",
+      "name": "pactree",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Paket bağımlılık ağacını çizer.",
+        "en": "Draws a package dependency tree."
+      },
+      "description": {
+        "tr": "Bir paketin neye bağlı olduğunu veya -r ile ona nelerin bağlı olduğunu ağaç olarak gösterir.",
+        "en": "Shows what a package depends on, or with -r what depends on it, as a tree."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "dependencies"
+      ],
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "requires_elevated": false,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "pacman-contrib",
+          "distributions": [
+            "arch"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "pacman-contrib paketinde.",
+        "en": "In the pacman-contrib package."
+      },
+      "flags": [
+        {
+          "flag": "-r",
+          "meaning": {
+            "tr": "Ters: bu pakete kim bağlı.",
+            "en": "Reverse: who depends on it."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-d N",
+          "meaning": {
+            "tr": "Derinlik sınırı.",
+            "en": "Depth limit."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-u",
+          "meaning": {
+            "tr": "Tekrarsız düz liste.",
+            "en": "Unique flat list."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Bağımlılıklar",
+            "en": "Dependencies"
+          },
+          "command": "pactree -d 1 git",
+          "explanation": {
+            "tr": "git’in doğrudan bağımlılıkları.",
+            "en": "git’s direct dependencies."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Kim kullanıyor?",
+            "en": "Who uses it?"
+          },
+          "command": "pactree -r openssl",
+          "explanation": {
+            "tr": "Silmeden önce openssl’e bağlı paketleri görün.",
+            "en": "See packages needing openssl before removing it."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "pacman",
+        "apt-cache"
+      ],
+      "intent": {
+        "tr": [
+          "bağımlılık ağacı",
+          "bu paketi kim kullanıyor",
+          "paket silinir mi"
+        ],
+        "en": [
+          "dependency tree",
+          "reverse dependencies arch"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 8 pactree"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Paket ilişkilerini anlamak.",
+        "en": "Understand package relationships."
+      },
+      "when_to_use": {
+        "tr": "Bir paketi kaldırmadan önce etkisini görmek için.",
+        "en": "To see the impact before removing a package."
+      },
+      "syntax": "pactree [options] PACKAGE",
+      "common_mistakes": [
+        {
+          "tr": "-r olmadan ters bağımlılık beklemek.",
+          "en": "Expecting reverse deps without -r."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
       "id": "parallel",
       "name": "parallel",
       "kind": "executable",
@@ -28422,6 +30140,7 @@
         "aur"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -28505,8 +30224,7 @@
           "arch",
           "package-managers"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -30108,6 +31826,7 @@
         "packages"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "bsd",
@@ -30217,8 +31936,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -30241,6 +31959,7 @@
         "pkgsrc"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "bsd",
@@ -30365,8 +32084,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -30389,6 +32107,7 @@
         "packages"
       ],
       "risk": "caution",
+      "learning_level": "advanced",
       "requires_elevated": false,
       "platforms": [
         "bsd",
@@ -30470,8 +32189,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -31296,6 +33014,7 @@
         "macports"
       ],
       "risk": "caution",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "macos"
@@ -31378,8 +33097,7 @@
           "packages",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -31402,6 +33120,7 @@
         "packages"
       ],
       "risk": "caution",
+      "learning_level": "advanced",
       "requires_elevated": false,
       "platforms": [
         "bsd",
@@ -31506,8 +33225,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -33338,6 +35056,168 @@
     },
     {
       "schema_version": 2,
+      "id": "reflector",
+      "name": "reflector",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Arch ayna listesini hıza göre seçer.",
+        "en": "Picks fast Arch mirrors."
+      },
+      "description": {
+        "tr": "Arch ayna durumunu indirip ülke, protokol ve hıza göre süzer; sonucu mirrorlist dosyasına yazabilir.",
+        "en": "Fetches Arch mirror status, filters by country, protocol and speed, and can write the result to the mirrorlist."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "mirrors",
+        "network"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "pacman",
+          "package": "reflector",
+          "distributions": [
+            "arch"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Arch’ta reflector paketi.",
+        "en": "The reflector package on Arch."
+      },
+      "flags": [
+        {
+          "flag": "--country",
+          "meaning": {
+            "tr": "Ülke(ler) ile süz.",
+            "en": "Filter by country."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--latest N",
+          "meaning": {
+            "tr": "En son eşitlenen N ayna.",
+            "en": "N most recently synced mirrors."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--protocol https",
+          "meaning": {
+            "tr": "Yalnız HTTPS.",
+            "en": "HTTPS only."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--sort rate",
+          "meaning": {
+            "tr": "İndirme hızına göre sırala.",
+            "en": "Sort by download rate."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--save FILE",
+          "meaning": {
+            "tr": "Sonucu dosyaya yaz.",
+            "en": "Write result to a file."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Önce ekrana",
+            "en": "Preview"
+          },
+          "command": "reflector --country Turkey,Germany --latest 10 --protocol https --sort rate",
+          "explanation": {
+            "tr": "Seçilen aynaları ekrana yazar; dosyayı değiştirmez.",
+            "en": "Prints the chosen mirrors; changes no file."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        },
+        {
+          "title": {
+            "tr": "Kaydet",
+            "en": "Save"
+          },
+          "command": "sudo reflector --latest 10 --protocol https --sort rate --save /etc/pacman.d/mirrorlist",
+          "explanation": {
+            "tr": "Ayna listesini değiştirir; önce yedek alın.",
+            "en": "Overwrites the mirrorlist; back it up first."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "pacman",
+        "curl"
+      ],
+      "intent": {
+        "tr": [
+          "arch ayna hızlandır",
+          "mirrorlist güncelle",
+          "pacman yavaş"
+        ],
+        "en": [
+          "update mirrorlist",
+          "fastest arch mirrors",
+          "pacman slow"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 reflector",
+          "https://wiki.archlinux.org/title/Reflector"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "pacman indirmelerini hızlandırmak.",
+        "en": "Speed up pacman downloads."
+      },
+      "when_to_use": {
+        "tr": "İndirmeler yavaş veya ayna hata verdiğinde.",
+        "en": "When downloads are slow or a mirror fails."
+      },
+      "syntax": "reflector [options]",
+      "common_mistakes": [
+        {
+          "tr": "--save ile yedeksiz üzerine yazmak.",
+          "en": "Overwriting with --save without a backup."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
       "id": "removepkg",
       "name": "removepkg",
       "kind": "package_manager",
@@ -33355,6 +35235,7 @@
         "slackware"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -33437,8 +35318,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -34863,6 +36743,7 @@
         "immutable"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -35002,8 +36883,7 @@
           "package-managers-comparison",
           "nix-guix"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -37051,6 +38931,7 @@
         "slackware"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -37184,8 +39065,198 @@
           "package-managers",
           "package-managers-comparison"
         ]
+      }
+    },
+    {
+      "schema_version": 2,
+      "id": "snap",
+      "name": "snap",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "Snap paketlerini kurar ve yönetir (Canonical).",
+        "en": "Installs and manages Snap packages (Canonical)."
       },
-      "learning_level": "unspecified"
+      "description": {
+        "tr": "Bağımlılıklarıyla paketlenmiş, otomatik güncellenen uygulamalar. Ubuntu’da hazır gelir; diğer dağıtımlarda snapd kurulmalıdır.",
+        "en": "Self-contained, auto-updating app packages. Preinstalled on Ubuntu; other distros need snapd."
+      },
+      "tags": [
+        "packages",
+        "ubuntu",
+        "snap",
+        "sandbox"
+      ],
+      "risk": "caution",
+      "learning_level": "beginner",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "snapd",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        },
+        {
+          "manager": "dnf",
+          "package": "snapd",
+          "distributions": [
+            "fedora"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "Ubuntu’da hazır. Debian/Fedora’da snapd paketini kurun; Arch’ta AUR (snapd).",
+        "en": "Preinstalled on Ubuntu. Install snapd on Debian/Fedora; AUR (snapd) on Arch."
+      },
+      "flags": [
+        {
+          "flag": "find",
+          "meaning": {
+            "tr": "Mağazada ara.",
+            "en": "Search the store."
+          },
+          "verified": false
+        },
+        {
+          "flag": "install",
+          "meaning": {
+            "tr": "Kur.",
+            "en": "Install."
+          },
+          "verified": false
+        },
+        {
+          "flag": "list",
+          "meaning": {
+            "tr": "Kurulu snap’ler.",
+            "en": "Installed snaps."
+          },
+          "verified": false
+        },
+        {
+          "flag": "refresh",
+          "meaning": {
+            "tr": "Güncelle.",
+            "en": "Update."
+          },
+          "verified": false
+        },
+        {
+          "flag": "remove",
+          "meaning": {
+            "tr": "Kaldır.",
+            "en": "Remove."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--classic",
+          "meaning": {
+            "tr": "Sandbox dışı (klasik) kurulum.",
+            "en": "Classic (unconfined) install."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Ara",
+            "en": "Search"
+          },
+          "command": "snap find spotify",
+          "explanation": {
+            "tr": "Snap mağazasında arar.",
+            "en": "Searches the Snap store."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Kurulu olanlar",
+            "en": "Installed"
+          },
+          "command": "snap list",
+          "explanation": {
+            "tr": "Kurulu snap’leri sürüm ve kanalıyla listeler.",
+            "en": "Lists installed snaps with version and channel."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Klasik kur",
+            "en": "Classic install"
+          },
+          "command": "sudo snap install code --classic",
+          "explanation": {
+            "tr": "VS Code’u sandbox dışı kurar (editörler dosyalara erişsin diye).",
+            "en": "Installs VS Code unconfined (editors need file access)."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "apt",
+        "flatpak"
+      ],
+      "intent": {
+        "tr": [
+          "snap kur",
+          "snap ara",
+          "snap güncelle",
+          "ubuntu uygulama kur"
+        ],
+        "en": [
+          "snap install",
+          "search snap",
+          "update snaps"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "https://snapcraft.io/docs"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Dağıtımdan bağımsız uygulama kurmak.",
+        "en": "Install distro-independent apps."
+      },
+      "when_to_use": {
+        "tr": "Depoda olmayan veya daha yeni masaüstü uygulaması gerektiğinde.",
+        "en": "When an app is missing from the repos or you need a newer one."
+      },
+      "syntax": "snap <command> [options] [snap...]",
+      "common_mistakes": [
+        {
+          "tr": "--classic’in sandbox’ı kapattığını bilmemek.",
+          "en": "Not knowing --classic turns off the sandbox."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
     },
     {
       "schema_version": 2,
@@ -44573,6 +46644,152 @@
     },
     {
       "schema_version": 2,
+      "id": "update-alternatives",
+      "name": "update-alternatives",
+      "kind": "administrative_tool",
+      "category": "packages",
+      "summary": {
+        "tr": "Aynı işi yapan programlar arasında varsayılanı seçer.",
+        "en": "Chooses the default among programs that do the same job."
+      },
+      "description": {
+        "tr": "Debian alternatifler sistemi: editor, java, python gibi birden fazla sürüm kurulu olduğunda hangi yolun kullanılacağını sembolik bağlarla yönetir.",
+        "en": "Debian alternatives system: manages which program a generic name like editor or java points to when several are installed."
+      },
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "package_refs": [
+        {
+          "manager": "apt",
+          "package": "dpkg",
+          "distributions": [
+            "debian",
+            "ubuntu"
+          ]
+        }
+      ],
+      "install_notes": {
+        "tr": "dpkg ile gelir. Fedora’da benzeri `alternatives` komutudur.",
+        "en": "Ships with dpkg. Fedora’s equivalent is `alternatives`."
+      },
+      "flags": [
+        {
+          "flag": "--config",
+          "meaning": {
+            "tr": "Seçenekleri listele ve seçtir.",
+            "en": "List choices and pick one."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--display",
+          "meaning": {
+            "tr": "Mevcut seçimi göster.",
+            "en": "Show the current choice."
+          },
+          "verified": false
+        },
+        {
+          "flag": "--list",
+          "meaning": {
+            "tr": "Seçenek yollarını listele.",
+            "en": "List alternative paths."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Varsayılan editör",
+            "en": "Default editor"
+          },
+          "command": "sudo update-alternatives --config editor",
+          "explanation": {
+            "tr": "Kurulu editörleri numarayla listeler, seçtiğiniz varsayılan olur.",
+            "en": "Lists installed editors by number; your pick becomes the default."
+          },
+          "risk": "caution",
+          "requires_elevated": true,
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Java sürümü",
+            "en": "Java version"
+          },
+          "command": "update-alternatives --display java",
+          "explanation": {
+            "tr": "java adının hangi JDK’ya bağlı olduğunu gösterir.",
+            "en": "Shows which JDK the java name points to."
+          },
+          "risk": "safe",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "dpkg",
+        "apt",
+        "which"
+      ],
+      "intent": {
+        "tr": [
+          "varsayılan editör değiştir",
+          "java sürümü seç",
+          "alternatif seç"
+        ],
+        "en": [
+          "change default editor",
+          "switch java version",
+          "select alternative"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "man 1 update-alternatives"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "Birden fazla sürüm kuruluyken varsayılanı seçmek.",
+        "en": "Pick the default when several versions are installed."
+      },
+      "when_to_use": {
+        "tr": "java, python, editor gibi adlar yanlış programı açtığında.",
+        "en": "When names like java, python or editor open the wrong program."
+      },
+      "syntax": "update-alternatives [options] --config NAME",
+      "common_mistakes": [
+        {
+          "tr": "/usr/bin içindeki bağı elle değiştirmek; sonraki paket güncellemesi geri alır.",
+          "en": "Changing the /usr/bin link by hand; the next package update reverts it."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
+    },
+    {
+      "schema_version": 2,
       "id": "upgradepkg",
       "name": "upgradepkg",
       "kind": "package_manager",
@@ -44590,6 +46807,7 @@
         "slackware"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -44672,8 +46890,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -47965,6 +50182,7 @@
         "xbps"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -48079,8 +50297,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -48102,6 +50319,7 @@
         "xbps"
       ],
       "risk": "safe",
+      "learning_level": "intermediate",
       "requires_elevated": false,
       "platforms": [
         "linux"
@@ -48222,8 +50440,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -48245,6 +50462,7 @@
         "xbps"
       ],
       "risk": "dangerous",
+      "learning_level": "intermediate",
       "requires_elevated": true,
       "platforms": [
         "linux"
@@ -48348,8 +50566,7 @@
           "package-managers",
           "package-managers-comparison"
         ]
-      },
-      "learning_level": "unspecified"
+      }
     },
     {
       "schema_version": 2,
@@ -48814,6 +51031,149 @@
         ],
         "ui_priority": 70
       }
+    },
+    {
+      "schema_version": 2,
+      "id": "yay",
+      "name": "yay",
+      "kind": "package_manager",
+      "category": "packages",
+      "summary": {
+        "tr": "AUR yardımcısı; pacman sözdizimini kullanır.",
+        "en": "AUR helper using pacman syntax."
+      },
+      "description": {
+        "tr": "pacman’ın yaptığına ek olarak AUR paketlerini derleyip kurar. Üçüncü parti araçtır; AUR paketleri incelenmeden kurulmamalıdır.",
+        "en": "Does what pacman does and also builds AUR packages. Third-party tool; do not install AUR packages without reviewing them."
+      },
+      "tags": [
+        "packages",
+        "arch",
+        "aur"
+      ],
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "requires_elevated": true,
+      "platforms": [
+        "linux"
+      ],
+      "operating_systems": [
+        "linux"
+      ],
+      "install_notes": {
+        "tr": "Resmî depoda yok; AUR’dan kurulur. PKGBUILD’i okuyun.",
+        "en": "Not in official repos; installed from the AUR. Read PKGBUILDs."
+      },
+      "flags": [
+        {
+          "flag": "-S",
+          "meaning": {
+            "tr": "Depo veya AUR’dan kur.",
+            "en": "Install from repos or AUR."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-Syu",
+          "meaning": {
+            "tr": "Sistemi ve AUR paketlerini yükselt.",
+            "en": "Upgrade system and AUR packages."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-Ss",
+          "meaning": {
+            "tr": "Depo + AUR’da ara.",
+            "en": "Search repos + AUR."
+          },
+          "verified": false
+        },
+        {
+          "flag": "-Yc",
+          "meaning": {
+            "tr": "Gereksiz bağımlılıkları temizle.",
+            "en": "Clean unneeded dependencies."
+          },
+          "verified": false
+        }
+      ],
+      "examples": [
+        {
+          "title": {
+            "tr": "Ara",
+            "en": "Search"
+          },
+          "command": "yay -Ss visual-studio-code",
+          "explanation": {
+            "tr": "Resmî depo ve AUR’da arar.",
+            "en": "Searches official repos and the AUR."
+          },
+          "risk": "safe",
+          "difficulty": "beginner"
+        },
+        {
+          "title": {
+            "tr": "Tam yükseltme",
+            "en": "Full upgrade"
+          },
+          "command": "yay -Syu",
+          "explanation": {
+            "tr": "pacman yükseltmesi + AUR paketleri; sudo’yu kendisi ister.",
+            "en": "pacman upgrade plus AUR packages; asks for sudo itself."
+          },
+          "risk": "dangerous",
+          "difficulty": "intermediate"
+        }
+      ],
+      "related": [
+        "pacman",
+        "paru",
+        "makepkg"
+      ],
+      "intent": {
+        "tr": [
+          "aur paket kur",
+          "yay ile kur",
+          "aur ara"
+        ],
+        "en": [
+          "install aur package",
+          "yay install",
+          "search aur"
+        ]
+      },
+      "verification": {
+        "status": "draft",
+        "sources": [
+          "https://github.com/Jguer/yay"
+        ],
+        "notes": "Agent-authored draft (2026-12-06); flags from man pages, not run-tested."
+      },
+      "nova": {
+        "concepts": [
+          "packages",
+          "package-managers"
+        ]
+      },
+      "purpose": {
+        "tr": "AUR paketlerini pacman tarzı yönetmek.",
+        "en": "Manage AUR packages pacman-style."
+      },
+      "when_to_use": {
+        "tr": "Arch’ta resmî depoda olmayan bir paket gerektiğinde.",
+        "en": "When an Arch package is only in the AUR."
+      },
+      "syntax": "yay [options] [package...]",
+      "common_mistakes": [
+        {
+          "tr": "yay’i sudo ile çalıştırmak (derleme root olarak yapılmamalı).",
+          "en": "Running yay with sudo (builds must not run as root)."
+        }
+      ],
+      "related_topics": [
+        "package-managers"
+      ]
     },
     {
       "schema_version": 2,
@@ -65883,7 +68243,25 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "paru",
+        "yay",
+        "makepkg",
+        "paccache",
+        "checkupdates",
+        "reflector",
+        "pactree",
+        "systemd-analyze",
+        "timedatectl",
+        "hostnamectl",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "find"
       ],
       "related_tasks": [
         "update-system",
@@ -65929,7 +68307,19 @@
         "redis-cli",
         "sqlite3",
         "systemctl",
-        "ss"
+        "ss",
+        "mongosh",
+        "journalctl",
+        "df",
+        "du",
+        "iostat",
+        "free",
+        "top",
+        "rsync",
+        "restic",
+        "crontab",
+        "ufw",
+        "ssh"
       ],
       "related_tasks": [
         "list-running-services",
@@ -65990,7 +68380,24 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "apt-get",
+        "apt-cache",
+        "apt-mark",
+        "dpkg",
+        "add-apt-repository",
+        "dpkg-reconfigure",
+        "update-alternatives",
+        "snap",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "timedatectl",
+        "hostnamectl"
       ],
       "related_tasks": [
         "update-system",
@@ -66040,7 +68447,22 @@
         "nerdctl",
         "systemctl",
         "df",
-        "ss"
+        "ss",
+        "journalctl",
+        "du",
+        "ip",
+        "iptables",
+        "nft",
+        "ps",
+        "top",
+        "lsof",
+        "nsenter",
+        "unshare",
+        "crictl",
+        "kind",
+        "ufw",
+        "curl",
+        "tar"
       ],
       "related_tasks": [
         "inspect-container",
@@ -66101,7 +68523,20 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "rpm",
+        "rpm-ostree",
+        "flatpak",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "timedatectl",
+        "hostnamectl",
+        "sudo"
       ],
       "related_tasks": [
         "update-system",
@@ -66166,7 +68601,16 @@
         "route",
         "netstat-bsd",
         "netsh",
-        "wget"
+        "wget",
+        "zfs",
+        "zpool",
+        "jls",
+        "jexec",
+        "top",
+        "ps",
+        "df",
+        "du",
+        "newsyslog"
       ],
       "related_tasks": [
         "update-system",
@@ -66240,7 +68684,19 @@
         "find",
         "lscpu",
         "lspci",
-        "lsusb"
+        "lsusb",
+        "zfs",
+        "zpool",
+        "lsblk",
+        "tmux",
+        "htop",
+        "journalctl",
+        "rclone",
+        "borg",
+        "podman",
+        "df",
+        "du",
+        "free"
       ],
       "related_tasks": [
         "inspect-container",
@@ -66307,7 +68763,18 @@
         "helm",
         "crictl",
         "nerdctl",
-        "ssh"
+        "ssh",
+        "kind",
+        "minikube",
+        "docker",
+        "podman",
+        "journalctl",
+        "systemctl",
+        "ss",
+        "ip",
+        "curl",
+        "dig",
+        "openssl"
       ],
       "related_tasks": [
         "inspect-container",
@@ -66385,7 +68852,19 @@
         "find",
         "lscpu",
         "lspci",
-        "lsusb"
+        "lsusb",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "top",
+        "ps",
+        "uptime",
+        "crontab",
+        "useradd",
+        "sudo",
+        "tar",
+        "tmux"
       ],
       "related_tasks": [
         "show-local-ip",
@@ -66454,7 +68933,15 @@
         "tar",
         "gzip",
         "unzip",
-        "find"
+        "find",
+        "zpool",
+        "findmnt",
+        "umount",
+        "blkid",
+        "fsck",
+        "iostat",
+        "ssh",
+        "systemctl"
       ],
       "related_tasks": [
         "check-disk-space",
@@ -66589,7 +69076,16 @@
         "systemctl",
         "ip",
         "ss",
-        "df"
+        "df",
+        "lscpu",
+        "free",
+        "lsblk",
+        "journalctl",
+        "nmcli",
+        "du",
+        "top",
+        "htop",
+        "dmesg"
       ],
       "related_tasks": [
         "list-running-services",
@@ -66630,7 +69126,19 @@
         "caddy",
         "systemctl",
         "ss",
-        "ufw"
+        "ufw",
+        "journalctl",
+        "curl",
+        "openssl",
+        "dig",
+        "tail",
+        "less",
+        "grep",
+        "firewall-cmd",
+        "rsync",
+        "ssh",
+        "tar",
+        "df"
       ],
       "related_tasks": [
         "list-running-services",
@@ -66693,7 +69201,20 @@
         "route",
         "netstat-bsd",
         "curl",
-        "wget"
+        "wget",
+        "get-computerinfo",
+        "restart-service",
+        "start-service",
+        "stop-service",
+        "set-service",
+        "get-help",
+        "get-command",
+        "robocopy",
+        "schtasks",
+        "get-scheduledtask",
+        "sfc",
+        "dism",
+        "icacls"
       ],
       "related_tasks": [
         "show-local-ip",

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Komut Rehberi detail stops scrolling at the end of the content instead of
+  scrolling into empty space.
+- Konu Rehberi uses two columns on wide terminals: command table and
+  explanation on the left, examples and tips on the right.
+- Store: on wide screens the app list gets the spare width (descriptions are
+  no longer cut), the detail panel keeps what the short card needs. A list
+  width set with `-`/`=` is kept as is.
+- `u` (Denetle) result names the installed apps that have an update and points
+  to the update center (`v`); the count no longer includes apps that are not
+  installed.
+- Komutlar on Arch no longer applies a hidden `arch` distro filter, so apt,
+  dpkg, nix and other distros' commands are listed. Tüm komutlar category
+  counts show `shown/total` when a filter hides commands.
+- Command bank refreshed: 15 new package commands (apt-get, apt-cache,
+  apt-mark, snap, yay, makepkg, paccache, checkupdates, reflector, pactree,
+  nix-store, nix-channel, …) and richer Bağlam profiles.
+
 ## [0.3.2] — 2026-12-06
 
 ### Fixed (Windows)
