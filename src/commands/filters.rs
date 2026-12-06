@@ -391,7 +391,10 @@ pub fn host_os_bank_id() -> &'static str {
 pub fn host_filter_defaults(bank_distros: &[String]) -> (Option<String>, Option<String>) {
     let _ = bank_distros;
     match detect_host_os() {
-        HostOs::Arch => (Some("linux".into()), Some("arch".into())),
+        // Arch'ta da yalnız OS: distro süzgeci apt/dpkg/nix gibi başka dağıtım
+        // komutlarını gizliyordu ("Paketler (34)" ama listede 4). Öğrenme için
+        // hepsi görünür; kurulum satırı zaten bu bilgisayarın dağıtımını seçer.
+        HostOs::Arch => (Some("linux".into()), None),
         HostOs::MacOs => (Some("macos".into()), None),
         HostOs::Linux => (Some("linux".into()), None),
         HostOs::Other => {
@@ -830,13 +833,13 @@ mod tests {
 
     #[test]
     fn host_filter_defaults_arch_keeps_os_and_distro_separate() {
-        // Sözleşme: Arch → linux + arch (Arch ≠ tüm Linux sessiz çökertmesi yok).
+        // Sözleşme: Arch → yalnız linux; distro süzgeci kullanıcı seçimidir.
         let bank = vec!["arch".into(), "debian".into()];
         let (os, distro) = host_filter_defaults(&bank);
         match crate::store::host::detect_host_os() {
             crate::store::host::HostOs::Arch => {
                 assert_eq!(os.as_deref(), Some("linux"));
-                assert_eq!(distro.as_deref(), Some("arch"));
+                assert!(distro.is_none(), "Arch distro dayatmaz: {distro:?}");
             }
             crate::store::host::HostOs::Linux => {
                 assert_eq!(os.as_deref(), Some("linux"));

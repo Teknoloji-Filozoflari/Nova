@@ -1,8 +1,46 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-search-index",
-  "entry_count": 414,
+  "entry_count": 429,
   "entries": [
+    {
+      "type": "command",
+      "id": "add-apt-repository",
+      "name": "add-apt-repository",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "ubuntu",
+        "ppa"
+      ],
+      "summary": {
+        "tr": "Ubuntu’ya depo / PPA ekler.",
+        "en": "Adds a repository or PPA on Ubuntu."
+      },
+      "intent": {
+        "tr": [
+          "ppa ekle",
+          "depo ekle ubuntu",
+          "universe aç"
+        ],
+        "en": [
+          "add ppa",
+          "add ubuntu repository",
+          "enable universe"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
     {
       "type": "command",
       "id": "ansible",
@@ -121,6 +159,123 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "apt-cache",
+      "name": "apt-cache",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu",
+        "search"
+      ],
+      "summary": {
+        "tr": "Debian/Ubuntu paket bilgisini sorgular.",
+        "en": "Queries Debian/Ubuntu package metadata."
+      },
+      "intent": {
+        "tr": [
+          "debian paket ara",
+          "paket sürümünü öğren",
+          "hangi depo",
+          "bağımlılıkları göster"
+        ],
+        "en": [
+          "search debian package",
+          "package version policy",
+          "show dependencies"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "apt-get",
+      "name": "apt-get",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "summary": {
+        "tr": "Debian/Ubuntu betik dostu paket aracı.",
+        "en": "Script-friendly Debian/Ubuntu package tool."
+      },
+      "intent": {
+        "tr": [
+          "betikte paket kur",
+          "dockerfile apt",
+          "apt-get install",
+          "gereksiz paketleri sil"
+        ],
+        "en": [
+          "apt-get install in script",
+          "dockerfile apt",
+          "autoremove packages"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "apt-mark",
+      "name": "apt-mark",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "summary": {
+        "tr": "Paketleri sabitler veya elle kurulu işaretler.",
+        "en": "Holds packages or marks them manual/auto."
+      },
+      "intent": {
+        "tr": [
+          "paketi sabitle",
+          "güncellemeyi engelle",
+          "apt hold"
+        ],
+        "en": [
+          "hold package",
+          "prevent package upgrade",
+          "apt hold"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
       ]
     },
     {
@@ -705,6 +860,43 @@
         "shell-builtin",
         "terminal-basics",
         "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "checkupdates",
+      "name": "checkupdates",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "updates"
+      ],
+      "summary": {
+        "tr": "Arch’ta bekleyen güncellemeleri güvenle listeler.",
+        "en": "Safely lists pending Arch updates."
+      },
+      "intent": {
+        "tr": [
+          "güncelleme var mı arch",
+          "bekleyen güncellemeler",
+          "yükseltilecek paketler"
+        ],
+        "en": [
+          "pending updates arch",
+          "list upgradable packages"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
       ]
     },
     {
@@ -1975,6 +2167,45 @@
     },
     {
       "type": "command",
+      "id": "dpkg-reconfigure",
+      "name": "dpkg-reconfigure",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu",
+        "config"
+      ],
+      "summary": {
+        "tr": "Kurulu paketin ayar sorularını yeniden sorar.",
+        "en": "Re-asks a package’s configuration questions."
+      },
+      "intent": {
+        "tr": [
+          "saat dilimi ayarla debian",
+          "locale ayarla",
+          "paketi yeniden yapılandır"
+        ],
+        "en": [
+          "reconfigure package",
+          "set timezone debian",
+          "configure locales"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "dscl",
       "name": "dscl",
       "category": "users",
@@ -2130,7 +2361,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -2208,7 +2439,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -3918,7 +4149,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -4417,7 +4648,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -5582,6 +5813,45 @@
     },
     {
       "type": "command",
+      "id": "makepkg",
+      "name": "makepkg",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "aur",
+        "build"
+      ],
+      "summary": {
+        "tr": "PKGBUILD’den Arch paketi derler.",
+        "en": "Builds an Arch package from a PKGBUILD."
+      },
+      "intent": {
+        "tr": [
+          "pkgbuild derle",
+          "aur elle kur",
+          "makepkg"
+        ],
+        "en": [
+          "build pkgbuild",
+          "install aur manually",
+          "makepkg"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "minikube",
       "name": "minikube",
       "category": "containers",
@@ -6508,7 +6778,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux",
         "macos"
@@ -6549,12 +6819,50 @@
     },
     {
       "type": "command",
+      "id": "nix-channel",
+      "name": "nix-channel",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "nix",
+        "nixos"
+      ],
+      "summary": {
+        "tr": "Nix kanallarını (paket kaynakları) yönetir.",
+        "en": "Manages Nix channels (package sources)."
+      },
+      "intent": {
+        "tr": [
+          "nix kanal ekle",
+          "nixpkgs güncelle",
+          "nix channel"
+        ],
+        "en": [
+          "add nix channel",
+          "update nixpkgs channel"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nix-collect-garbage",
       "name": "nix-collect-garbage",
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux",
         "macos"
@@ -6592,7 +6900,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux",
         "macos"
@@ -6631,7 +6939,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux",
         "macos"
@@ -6665,12 +6973,50 @@
     },
     {
       "type": "command",
+      "id": "nix-store",
+      "name": "nix-store",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "nix",
+        "nixos"
+      ],
+      "summary": {
+        "tr": "Nix deposunu (/nix/store) sorgular ve temizler.",
+        "en": "Queries and cleans the Nix store (/nix/store)."
+      },
+      "intent": {
+        "tr": [
+          "nix depo temizle",
+          "nix bağımlılık ağacı",
+          "nix store"
+        ],
+        "en": [
+          "nix store gc",
+          "nix dependency tree"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nixos-rebuild",
       "name": "nixos-rebuild",
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -7040,7 +7386,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -7068,6 +7414,45 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "paccache",
+      "name": "paccache",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "disk",
+        "cleanup"
+      ],
+      "summary": {
+        "tr": "pacman paket önbelleğini temizler.",
+        "en": "Cleans the pacman package cache."
+      },
+      "intent": {
+        "tr": [
+          "pacman önbellek temizle",
+          "disk yer aç arch",
+          "eski paketleri sil"
+        ],
+        "en": [
+          "clean pacman cache",
+          "free disk arch",
+          "remove old packages"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
       ]
     },
     {
@@ -7152,6 +7537,43 @@
     },
     {
       "type": "command",
+      "id": "pactree",
+      "name": "pactree",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "dependencies"
+      ],
+      "summary": {
+        "tr": "Paket bağımlılık ağacını çizer.",
+        "en": "Draws a package dependency tree."
+      },
+      "intent": {
+        "tr": [
+          "bağımlılık ağacı",
+          "bu paketi kim kullanıyor",
+          "paket silinir mi"
+        ],
+        "en": [
+          "dependency tree",
+          "reverse dependencies arch"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "parallel",
       "name": "parallel",
       "category": "shell",
@@ -7232,7 +7654,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -7652,7 +8074,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "bsd",
         "openbsd"
@@ -7692,7 +8114,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "bsd",
         "netbsd"
@@ -7733,7 +8155,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "advanced",
       "platforms": [
         "bsd",
         "netbsd"
@@ -7990,7 +8412,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "macos"
       ],
@@ -8026,7 +8448,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "caution",
-      "learning_level": "unspecified",
+      "learning_level": "advanced",
       "platforms": [
         "bsd",
         "freebsd"
@@ -8568,12 +8990,51 @@
     },
     {
       "type": "command",
+      "id": "reflector",
+      "name": "reflector",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "mirrors",
+        "network"
+      ],
+      "summary": {
+        "tr": "Arch ayna listesini hıza göre seçer.",
+        "en": "Picks fast Arch mirrors."
+      },
+      "intent": {
+        "tr": [
+          "arch ayna hızlandır",
+          "mirrorlist güncelle",
+          "pacman yavaş"
+        ],
+        "en": [
+          "update mirrorlist",
+          "fastest arch mirrors",
+          "pacman slow"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "removepkg",
       "name": "removepkg",
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -8947,7 +9408,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -9548,7 +10009,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -9575,6 +10036,46 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "snap",
+      "name": "snap",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "ubuntu",
+        "snap",
+        "sandbox"
+      ],
+      "summary": {
+        "tr": "Snap paketlerini kurar ve yönetir (Canonical).",
+        "en": "Installs and manages Snap packages (Canonical)."
+      },
+      "intent": {
+        "tr": [
+          "snap kur",
+          "snap ara",
+          "snap güncelle",
+          "ubuntu uygulama kur"
+        ],
+        "en": [
+          "snap install",
+          "search snap",
+          "update snaps"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
       ]
     },
     {
@@ -11377,12 +11878,50 @@
     },
     {
       "type": "command",
+      "id": "update-alternatives",
+      "name": "update-alternatives",
+      "category": "packages",
+      "kind": "administrative_tool",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "debian",
+        "ubuntu"
+      ],
+      "summary": {
+        "tr": "Aynı işi yapan programlar arasında varsayılanı seçer.",
+        "en": "Chooses the default among programs that do the same job."
+      },
+      "intent": {
+        "tr": [
+          "varsayılan editör değiştir",
+          "java sürümü seç",
+          "alternatif seç"
+        ],
+        "en": [
+          "change default editor",
+          "switch java version",
+          "select alternative"
+        ]
+      },
+      "concepts": [
+        "packages",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
       "id": "upgradepkg",
       "name": "upgradepkg",
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -12227,7 +12766,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -12266,7 +12805,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "safe",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -12303,7 +12842,7 @@
       "category": "packages",
       "kind": "package_manager",
       "risk": "dangerous",
-      "learning_level": "unspecified",
+      "learning_level": "intermediate",
       "platforms": [
         "linux"
       ],
@@ -12474,6 +13013,44 @@
       },
       "concepts": [
         "software",
+        "package-managers"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "yay",
+      "name": "yay",
+      "category": "packages",
+      "kind": "package_manager",
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "packages",
+        "arch",
+        "aur"
+      ],
+      "summary": {
+        "tr": "AUR yardımcısı; pacman sözdizimini kullanır.",
+        "en": "AUR helper using pacman syntax."
+      },
+      "intent": {
+        "tr": [
+          "aur paket kur",
+          "yay ile kur",
+          "aur ara"
+        ],
+        "en": [
+          "install aur package",
+          "yay install",
+          "search aur"
+        ]
+      },
+      "concepts": [
+        "packages",
         "package-managers"
       ]
     },
@@ -13982,7 +14559,25 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "paru",
+        "yay",
+        "makepkg",
+        "paccache",
+        "checkupdates",
+        "reflector",
+        "pactree",
+        "systemd-analyze",
+        "timedatectl",
+        "hostnamectl",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "find"
       ],
       "related_tasks": [
         "update-system",
@@ -14022,7 +14617,19 @@
         "redis-cli",
         "sqlite3",
         "systemctl",
-        "ss"
+        "ss",
+        "mongosh",
+        "journalctl",
+        "df",
+        "du",
+        "iostat",
+        "free",
+        "top",
+        "rsync",
+        "restic",
+        "crontab",
+        "ufw",
+        "ssh"
       ],
       "related_tasks": [
         "list-running-services",
@@ -14077,7 +14684,24 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "apt-get",
+        "apt-cache",
+        "apt-mark",
+        "dpkg",
+        "add-apt-repository",
+        "dpkg-reconfigure",
+        "update-alternatives",
+        "snap",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "timedatectl",
+        "hostnamectl"
       ],
       "related_tasks": [
         "update-system",
@@ -14120,7 +14744,22 @@
         "nerdctl",
         "systemctl",
         "df",
-        "ss"
+        "ss",
+        "journalctl",
+        "du",
+        "ip",
+        "iptables",
+        "nft",
+        "ps",
+        "top",
+        "lsof",
+        "nsenter",
+        "unshare",
+        "crictl",
+        "kind",
+        "ufw",
+        "curl",
+        "tar"
       ],
       "related_tasks": [
         "inspect-container",
@@ -14175,7 +14814,20 @@
         "ifconfig",
         "networksetup",
         "ipconfig",
-        "nmcli"
+        "nmcli",
+        "rpm",
+        "rpm-ostree",
+        "flatpak",
+        "df",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "ps",
+        "rsync",
+        "timedatectl",
+        "hostnamectl",
+        "sudo"
       ],
       "related_tasks": [
         "update-system",
@@ -14234,7 +14886,16 @@
         "route",
         "netstat-bsd",
         "netsh",
-        "wget"
+        "wget",
+        "zfs",
+        "zpool",
+        "jls",
+        "jexec",
+        "top",
+        "ps",
+        "df",
+        "du",
+        "newsyslog"
       ],
       "related_tasks": [
         "update-system",
@@ -14303,7 +14964,19 @@
         "find",
         "lscpu",
         "lspci",
-        "lsusb"
+        "lsusb",
+        "zfs",
+        "zpool",
+        "lsblk",
+        "tmux",
+        "htop",
+        "journalctl",
+        "rclone",
+        "borg",
+        "podman",
+        "df",
+        "du",
+        "free"
       ],
       "related_tasks": [
         "inspect-container",
@@ -14362,7 +15035,18 @@
         "helm",
         "crictl",
         "nerdctl",
-        "ssh"
+        "ssh",
+        "kind",
+        "minikube",
+        "docker",
+        "podman",
+        "journalctl",
+        "systemctl",
+        "ss",
+        "ip",
+        "curl",
+        "dig",
+        "openssl"
       ],
       "related_tasks": [
         "inspect-container",
@@ -14429,7 +15113,19 @@
         "find",
         "lscpu",
         "lspci",
-        "lsusb"
+        "lsusb",
+        "du",
+        "lsblk",
+        "free",
+        "htop",
+        "top",
+        "ps",
+        "uptime",
+        "crontab",
+        "useradd",
+        "sudo",
+        "tar",
+        "tmux"
       ],
       "related_tasks": [
         "show-local-ip",
@@ -14493,7 +15189,15 @@
         "tar",
         "gzip",
         "unzip",
-        "find"
+        "find",
+        "zpool",
+        "findmnt",
+        "umount",
+        "blkid",
+        "fsck",
+        "iostat",
+        "ssh",
+        "systemctl"
       ],
       "related_tasks": [
         "check-disk-space",
@@ -14608,7 +15312,16 @@
         "systemctl",
         "ip",
         "ss",
-        "df"
+        "df",
+        "lscpu",
+        "free",
+        "lsblk",
+        "journalctl",
+        "nmcli",
+        "du",
+        "top",
+        "htop",
+        "dmesg"
       ],
       "related_tasks": [
         "list-running-services",
@@ -14644,7 +15357,19 @@
         "caddy",
         "systemctl",
         "ss",
-        "ufw"
+        "ufw",
+        "journalctl",
+        "curl",
+        "openssl",
+        "dig",
+        "tail",
+        "less",
+        "grep",
+        "firewall-cmd",
+        "rsync",
+        "ssh",
+        "tar",
+        "df"
       ],
       "related_tasks": [
         "list-running-services",
@@ -14700,7 +15425,20 @@
         "route",
         "netstat-bsd",
         "curl",
-        "wget"
+        "wget",
+        "get-computerinfo",
+        "restart-service",
+        "start-service",
+        "stop-service",
+        "set-service",
+        "get-help",
+        "get-command",
+        "robocopy",
+        "schtasks",
+        "get-scheduledtask",
+        "sfc",
+        "dism",
+        "icacls"
       ],
       "related_tasks": [
         "show-local-ip",
@@ -16264,9 +17002,9 @@
       ]
     }
   ],
-  "content_sha256": "404288bd50b27a8e5fffd6758165948cdfa46ac9cd21a26fb8c18388a7c42a87",
-  "generated_at": "2026-12-05T18:55:04Z",
-  "command_count": 333,
+  "content_sha256": "891d971e18ea638fe58fd008b89342205a2db52f8e8fc544f77a48b4549d8411",
+  "generated_at": "2026-12-06T13:12:05Z",
+  "command_count": 348,
   "concept_count": 31,
   "task_count": 36,
   "profile_count": 14

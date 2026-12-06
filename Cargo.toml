@@ -29,7 +29,7 @@ assets = [
 ]
 
 [dependencies]
-ratatui = "0.28"
+ratatui = { version = "0.28", features = ["unstable-rendered-line-info"] }
 crossterm = "0.28"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"

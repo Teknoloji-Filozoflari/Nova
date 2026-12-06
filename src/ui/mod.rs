@@ -143,6 +143,9 @@ pub struct PaneWidths {
     pub actions_height: u16,
     /// Dar Mağaza üst kategori yüksekliği.
     pub secondary_height: u16,
+    /// Liste genişliğini kullanıcı ayarlamadı mı? (`true` = boş alan listeye
+    /// verilebilir; `-` / `=` ile ayarlanınca tercih aynen korunur.)
+    pub list_auto: bool,
 }
 
 impl Default for PaneWidths {
@@ -157,6 +160,7 @@ impl Default for PaneWidths {
             detail_height: DETAIL_ROWS,
             actions_height: 0,
             secondary_height: STORE_CAT_HEIGHT_DEFAULT,
+            list_auto: true,
         }
     }
 }
@@ -209,6 +213,7 @@ impl PaneWidths {
             secondary_height: clamp_secondary_height(
                 s.secondary_height.unwrap_or(STORE_CAT_HEIGHT_DEFAULT),
             ),
+            list_auto: s.list.or(legacy_list).is_none(),
         }
     }
 }
@@ -333,6 +338,30 @@ pub fn fit_list_width(available_for_list_and_detail: u16, list_pref: u16) -> u16
     clamp_list_width(list_pref)
         .min(max_list)
         .max(LIST_PANEL_MIN_WIDTH.min(max_list))
+}
+
+/// Mağaza yan-detay düzeninde detayın kısa kart için yeterli genişliği.
+///
+/// Kısa kart (ad, durum, Kur/Kaynak, kaynak bağlantısı) ~56 sütuna sığar;
+/// bundan fazlası boş kalır. `i` ayrıntıları uzun satırları sarar.
+pub const STORE_DETAIL_COMPACT_WIDTH: u16 = 60;
+
+/// Mağaza yan-detay düzeninde uygulama listesi genişliği.
+///
+/// Tercih genişliğinden başlar; liste genişliği elle ayarlanmadıysa detayın
+/// [`STORE_DETAIL_COMPACT_WIDTH`] üstündeki boş alanı listeye verilir
+/// (en çok [`LIST_PANEL_WIDTH_MAX`]): açıklamalar kesilmeden okunur.
+pub fn store_list_width(after_fixed: u16, panes: &PaneWidths) -> u16 {
+    let base = fit_list_width(after_fixed, panes.list);
+    if !panes.list_auto {
+        return base;
+    }
+    let detail_target = STORE_DETAIL_COMPACT_WIDTH.min(panes.detail_width);
+    let spare = after_fixed
+        .saturating_sub(base)
+        .saturating_sub(detail_target);
+    base.saturating_add(spare)
+        .min(LIST_PANEL_WIDTH_MAX.max(base))
 }
 
 /// Yan detay yokken liste sütunu genişliği (`-` / `=` görünür etki).
@@ -600,9 +629,9 @@ pub fn click_areas_ex(input: ClickAreasInput) -> ClickAreas {
     };
     let store_category_end_x = tabs_w.saturating_add(panes.secondary);
     let store_list_w = if store_detail_side {
-        fit_list_width(
+        store_list_width(
             w.saturating_sub(tabs_w).saturating_sub(panes.secondary),
-            panes.list,
+            &panes,
         )
     } else {
         panes.list
@@ -1505,7 +1534,19 @@ fn draw_commands_group(f: &mut Frame, app: &App, area: Rect) {
                 .iter()
                 .enumerate()
                 .map(|(i, cat)| {
-                    let count = app.commands_bank.by_category(cat).len();
+                    let all = app.commands_bank.by_category(cat);
+                    let total = all.len();
+                    // Süzgeçler (OS/distro/seviye…) listeyi daraltıyorsa sayı
+                    // bunu söylesin: "(4/34)" — liste ile sayı çelişmesin.
+                    let shown = all
+                        .iter()
+                        .filter(|c| app.bank_command_passes_filters(c))
+                        .count();
+                    let count = if shown == total {
+                        total.to_string()
+                    } else {
+                        format!("{shown}/{total}")
+                    };
                     let selected = i == app.commands_category_index;
                     let focused = selected && app.focus == PanelFocus::CommandsCategory;
                     let style = row_style(pal, selected, focused);
@@ -1843,9 +1884,10 @@ fn draw_store_content(f: &mut Frame, app: &App, area: Rect, wide: bool, panes: P
     let tabs = panes.tabs;
     let secondary = panes.secondary;
     if wide && area.width >= detail_side_min_width(tabs, secondary, 1) {
-        // Liste tercih genişliğinde; artan alan detaya (`Min`) gider.
+        // Detay kısa kart için yeterli genişlikte; boş alan önce listeye
+        // (açıklamalar kesilmesin), sonra detaya (`Min`) gider.
         let after_fixed = area.width.saturating_sub(tabs).saturating_sub(secondary);
-        let list_w = fit_list_width(after_fixed, panes.list);
+        let list_w = store_list_width(after_fixed, &panes);
         let panels = Layout::default()
             .direction(Direction::Horizontal)
             .constraints([
@@ -2485,18 +2527,91 @@ fn draw_commands_detail_panel(f: &mut Frame, app: &App, area: Rect) {
     let pal = palette(app);
     let focused = app.focus == PanelFocus::CommandsDetail;
     let border = pal.border_style(focused);
-    let wrap_w = area.width.saturating_sub(4).max(12) as usize;
-    let lines = commands_detail_lines(app, wrap_w);
-    let detail = Paragraph::new(lines)
-        .wrap(Wrap { trim: false })
-        .scroll((app.commands_detail_scroll, 0))
-        .block(
-            Block::default()
-                .borders(Borders::ALL)
-                .border_style(border)
-                .title(guide_detail::detail_panel_title(app)),
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(border)
+        .title(guide_detail::detail_panel_title(app));
+    render_commands_detail(f, app, area, block);
+}
+
+/// Konu Rehberi iki sütuna bölünür mü? (iç genişlik eşiği)
+pub const TOPIC_TWO_COLUMN_MIN_WIDTH: u16 = 120;
+
+/// Seçili Konu Rehberi konusu (konu listesi görünürken).
+fn selected_topic_concept(app: &App) -> Option<&crate::commands::ConceptEntry> {
+    if app.commands_mode == CommandsBrowseMode::ServerSecurity
+        || !app.commands_list_shows_concepts()
+    {
+        return None;
+    }
+    let concepts = app.filtered_concepts();
+    concepts
+        .get(
+            app.commands_entry_index
+                .min(concepts.len().saturating_sub(1)),
+        )
+        .copied()
+}
+
+/// Komut / konu detayını çizer; kaydırmayı içerik sonunda durdurur.
+///
+/// Geniş alanda Konu Rehberi iki sütundur: solda anlatım + komut tablosu,
+/// sağda örnekler + ipuçları. İki sütun aynı ofsetle kayar.
+fn render_commands_detail(f: &mut Frame, app: &App, area: Rect, block: Block<'_>) {
+    let inner = block.inner(area);
+    f.render_widget(block, area);
+    if inner.width == 0 || inner.height == 0 {
+        app.commands_detail_scroll_max.set(0);
+        return;
+    }
+    let two_col = inner.width >= TOPIC_TWO_COLUMN_MIN_WIDTH;
+    if let (true, Some(concept)) = (two_col, selected_topic_concept(app)) {
+        let cols = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([
+                Constraint::Percentage(52),
+                Constraint::Length(3),
+                Constraint::Min(10),
+            ])
+            .split(inner);
+        let (main, side) = guide_detail::topic_guide_columns(
+            app,
+            concept,
+            cols[0].width.saturating_sub(1).max(12) as usize,
+            cols[2].width.saturating_sub(1).max(12) as usize,
         );
-    f.render_widget(detail, area);
+        let left = Paragraph::new(main).wrap(Wrap { trim: false });
+        let right = Paragraph::new(side).wrap(Wrap { trim: false });
+        let total = left
+            .line_count(cols[0].width)
+            .max(right.line_count(cols[2].width));
+        let max = total
+            .saturating_sub(inner.height as usize)
+            .min(u16::MAX as usize) as u16;
+        app.commands_detail_scroll_max.set(max);
+        let scroll = app.commands_detail_scroll.min(max);
+        f.render_widget(left.scroll((scroll, 0)), cols[0]);
+        f.render_widget(right.scroll((scroll, 0)), cols[2]);
+        let pal = palette(app);
+        let divider = Block::default()
+            .borders(Borders::LEFT)
+            .border_style(Style::default().fg(pal.muted));
+        let mut div_area = cols[1];
+        div_area.x = div_area.x.saturating_add(1);
+        div_area.width = 1;
+        f.render_widget(divider, div_area);
+        return;
+    }
+    let wrap_w = inner.width.saturating_sub(2).max(12) as usize;
+    let lines = commands_detail_lines(app, wrap_w);
+    let para = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let total = para.line_count(inner.width);
+    let max = total
+        .saturating_sub(inner.height as usize)
+        .min(u16::MAX as usize) as u16;
+    app.commands_detail_scroll_max.set(max);
+    let scroll = app.commands_detail_scroll.min(max);
+    f.render_widget(para.scroll((scroll, 0)), inner);
 }
 
 fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
@@ -2506,17 +2621,10 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
     }
     let lang = app.ui_lang();
     if app.commands_tab {
-        let wrap_w = area.width.saturating_sub(2).max(12) as usize;
-        let lines = commands_detail_lines(app, wrap_w);
-        let detail = Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .scroll((app.commands_detail_scroll, 0))
-            .block(
-                Block::default()
-                    .borders(Borders::TOP)
-                    .title(guide_detail::detail_panel_title(app)),
-            );
-        f.render_widget(detail, area);
+        let block = Block::default()
+            .borders(Borders::TOP)
+            .title(guide_detail::detail_panel_title(app));
+        render_commands_detail(f, app, area, block);
         return;
     }
     if app.store_tab {
@@ -4430,6 +4538,24 @@ mod tests {
             commands_grouped: false,
         });
         assert_eq!(store.category_end_x, CATEGORY_PANEL_WIDTH);
+    }
+
+    #[test]
+    fn store_list_takes_spare_width_until_user_resizes() {
+        let mut panes = PaneWidths::default();
+        // 160 sütun: 26 + 30 sabit → 104 liste + detay.
+        let w = store_list_width(104, &panes);
+        assert_eq!(w, 104 - STORE_DETAIL_COMPACT_WIDTH);
+        // Çok geniş: liste üst sınırda durur, kalan detaya gider.
+        assert_eq!(store_list_width(300, &panes), LIST_PANEL_WIDTH_MAX);
+        // Dar: tercih genişliği (detay en az yumuşak alt sınırda).
+        assert_eq!(store_list_width(80, &panes), fit_list_width(80, panes.list));
+        // Kullanıcı `-`/`=` ile ayarladıysa tercih aynen korunur.
+        panes.list_auto = false;
+        assert_eq!(
+            store_list_width(104, &panes),
+            fit_list_width(104, panes.list)
+        );
     }
 
     #[test]
