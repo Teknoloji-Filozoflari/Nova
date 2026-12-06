@@ -8626,6 +8626,11 @@ mod tests {
         let cache_path = test_cache_path("yeni");
         let mut app = sample_app();
         quiet_pm_probe(&mut app);
+        // Mesaj yalnız kurulu uygulamaları sayar: CI'da rg kurulu olmayabilir.
+        app.store_status.insert(
+            "ripgrep".into(),
+            crate::detection::InstalledStatus::Installed,
+        );
         app.store_cache_path = Some(cache_path.clone());
         app.store_release_provider = Arc::new(FakeProvider::new(vec![(
             "BurntSushi/ripgrep".into(),
@@ -8657,6 +8662,11 @@ mod tests {
         let cache_path = test_cache_path("hata");
         let mut app = sample_app();
         quiet_pm_probe(&mut app);
+        // Mesaj yalnız kurulu uygulamaları sayar: CI'da rg kurulu olmayabilir.
+        app.store_status.insert(
+            "ripgrep".into(),
+            crate::detection::InstalledStatus::Installed,
+        );
         app.store_cache_path = Some(cache_path.clone());
         app.store_release_provider = Arc::new(FakeProvider::new(vec![(
             "BurntSushi/ripgrep".into(),
