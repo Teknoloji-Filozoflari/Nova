@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.4] — 2026-12-08
+
 ### Düzeltildi
 - Mağaza: gömülü katalog Nova-Store'un doğrulanmış paket adlarıyla yenilendi.
   v0.3.3'teki kopya, paket adı denetimi gelmeden önce alınmıştı; ~60 uygulamada
@@ -17,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   olarak gösterilmiyor ve kurulum başlatılmıyor; "AUR · topluluk" rozeti ve
   `paru -S AD` komutu gösteriliyor. Paket yöneticisi "hedef bulunamadı" derse
   hata satırı nedenini ve varsa AUR komutunu söylüyor.
+- Mağaza: Fedora desteği. 332 araçta gerçek Fedora deposundan doğrulanmış
+  `dnf` satırı var (önce 3); eksik `apt`/`pacman` satırları da eklendi.
+  cargo / PyPI / npm adları kayıt defterlerine karşı denetleniyor
+  (watson → `td-watson`, termframe git'ten).
 
 ### Eklendi
 - CI ve sürüm iş akışı: `tools/check_store_drift.py` gömülü kataloğun kurulum
@@ -173,6 +179,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.3.4]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.4
 [0.3.3]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.1
