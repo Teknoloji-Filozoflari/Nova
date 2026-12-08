@@ -114,6 +114,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dbmate"]
 install_notes = """
+pacman: sudo pacman -S dbmate
 brew: brew install dbmate
 npm: npm install -g dbmate
 nix: nix profile install nixpkgs#dbmate
@@ -158,6 +159,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "duckdb"]
 install_notes = """
+pacman: sudo pacman -S duckdb
 brew: brew install duckdb
 nix: nix profile install nixpkgs#duckdb
 Resmî: https://duckdb.org/
@@ -177,6 +179,7 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "etcd-client"]
 install_notes = """
+pacman: sudo pacman -S etcd
 apt: sudo apt install etcd-client
 brew: brew install etcd
 Resmî: https://etcd.io/
@@ -252,6 +255,7 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "iredis"]
 install_notes = """
+apt: sudo apt install iredis
 pipx: pipx install iredis
 uv: uv tool install iredis
 nix: nix profile install nixpkgs#iredis
@@ -290,6 +294,8 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "litecli"]
 install_notes = """
+apt: sudo apt install litecli
+dnf: sudo dnf install litecli
 pipx: pipx install litecli
 nix: nix profile install nixpkgs#litecli
 Resmî: https://litecli.com/
@@ -310,6 +316,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mariadb-clients"]
 install_notes = """
 pacman: sudo pacman -S mariadb-clients
 apt: sudo apt install mariadb-client
+dnf: sudo dnf install mariadb
 brew: brew install mariadb
 Resmî: https://mariadb.org/
 
@@ -347,6 +354,8 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "mycli"]
 install_notes = """
+apt: sudo apt install mycli
+dnf: sudo dnf install mycli
 pipx: pipx install mycli
 brew: brew install mycli
 nix: nix profile install nixpkgs#mycli
@@ -370,6 +379,7 @@ install_command = ["pipx", "install", "pg_activity[psycopg]"]
 install_notes = """
 pipx: pipx install "pg_activity[psycopg]"
 apt: sudo apt install pg-activity
+dnf: sudo dnf install pg_activity
 nix: nix profile install nixpkgs#pg_activity
 psycopg extra'sı PostgreSQL sürücüsünü birlikte kurar; ek olarak PostgreSQL sunucusu çalışıyor olmalıdır.
 Sistem bilgisi için postgres kullanıcısıyla çalıştırın: sudo -u postgres pg_activity -U postgres
@@ -390,6 +400,9 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "pgcli"]
 install_notes = """
+pacman: sudo pacman -S pgcli
+apt: sudo apt install pgcli
+dnf: sudo dnf install pgcli
 pipx: pipx install pgcli
 brew: brew install pgcli
 nix: nix profile install nixpkgs#pgcli
@@ -413,6 +426,7 @@ install_command = ["sudo", "apt", "install", "-y", "pspg"]
 install_notes = """
 AUR: paru -S pspg
 apt: sudo apt install pspg
+dnf: sudo dnf install pspg
 brew: brew install pspg
 nix: nix profile install nixpkgs#pspg
 Resmî: https://github.com/okbob/pspg
@@ -435,6 +449,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "postgresql"]
 install_notes = """
 pacman: sudo pacman -S postgresql
 apt: sudo apt install postgresql-client
+dnf: sudo dnf install postgresql
 brew: brew install libpq
 
 """
@@ -452,6 +467,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "rainfrog"]
 install_notes = """
+pacman: sudo pacman -S rainfrog
 cargo: cargo install rainfrog
 brew: brew install rainfrog
 nix: nix profile install nixpkgs#rainfrog
@@ -493,6 +509,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "sqlfluff"]
 install_notes = """
+pacman: sudo pacman -S sqlfluff
+apt: sudo apt install sqlfluff
 brew: brew install sqlfluff
 pipx: pipx install sqlfluff
 nix: nix profile install nixpkgs#sqlfluff
@@ -513,6 +531,7 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "sqlite-utils"]
 install_notes = """
+apt: sudo apt install sqlite-utils
 pipx: pipx install sqlite-utils
 uv: uv tool install sqlite-utils
 nix: nix profile install nixpkgs#sqlite-utils
@@ -535,6 +554,7 @@ install_notes = """
 apt: sudo apt install sqlite3
 brew: brew install sqlite
 pacman: sudo pacman -S sqlite
+dnf: sudo dnf install sqlite
 nix: nix profile install nixpkgs#sqlite
 Resmî: https://www.sqlite.org/download.html
 
@@ -573,6 +593,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "valkey"]
 install_notes = """
 pacman: sudo pacman -S valkey
 apt: sudo apt install valkey-tools
+dnf: sudo dnf install valkey
 brew: brew install valkey
 nix: nix profile install nixpkgs#valkey
 Resmî: https://valkey.io/

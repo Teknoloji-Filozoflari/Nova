@@ -23,6 +23,7 @@ brew: brew install age
 nix: nix profile install nixpkgs#age
 go: go install filippo.io/age/cmd/...@latest
 pacman: sudo pacman -S age
+dnf: sudo dnf install age
 Resmî: https://github.com/FiloSottile/age#installation
 
 """
@@ -41,6 +42,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "binsider"]
 install_notes = """
+pacman: sudo pacman -S binsider
 cargo: cargo install binsider
 nix: nix profile install nixpkgs#binsider
 Resmî: https://binsider.dev/
@@ -62,6 +64,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "binwalk"]
 install_notes = """
 pacman: sudo pacman -S binwalk
 apt: sudo apt install binwalk
+dnf: sudo dnf install binwalk
 brew: brew install binwalk
 nix: nix profile install nixpkgs#binwalk
 Resmî: https://github.com/ReFirmLabs/binwalk
@@ -125,6 +128,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "clamav"]
 install_notes = """
 pacman: sudo pacman -S clamav
 apt: sudo apt install clamav
+dnf: sudo dnf install clamav
 brew: brew install clamav
 nix: nix profile install nixpkgs#clamav
 Resmî: https://www.clamav.net/
@@ -187,6 +191,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fail2ban"]
 install_notes = """
 pacman: sudo pacman -S fail2ban
 apt: sudo apt install fail2ban
+dnf: sudo dnf install fail2ban
 nix: nix profile install nixpkgs#fail2ban
 Resmî: https://github.com/fail2ban/fail2ban
 
@@ -227,6 +232,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "ffuf"]
 install_notes = """
 apt: sudo apt install ffuf
+dnf: sudo dnf install ffuf
 brew: brew install ffuf
 nix: nix profile install nixpkgs#ffuf
 Resmî: https://github.com/ffuf/ffuf
@@ -248,6 +254,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "gitleaks"]
 install_notes = """
 pacman: sudo pacman -S gitleaks
+apt: sudo apt install gitleaks
+dnf: sudo dnf install gitleaks
 brew: brew install gitleaks
 nix: nix profile install nixpkgs#gitleaks
 Resmî: https://github.com/gitleaks/gitleaks
@@ -268,7 +276,9 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "gobuster"]
 install_notes = """
+pacman: sudo pacman -S gobuster
 apt: sudo apt install gobuster
+dnf: sudo dnf install gobuster
 brew: brew install gobuster
 nix: nix profile install nixpkgs#gobuster
 Resmî: https://github.com/OJ/gobuster
@@ -290,6 +300,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "gopass"]
 install_notes = """
 pacman: sudo pacman -S gopass
+apt: sudo apt install gopass
+dnf: sudo dnf install gopass
 brew: brew install gopass
 nix: nix profile install nixpkgs#gopass
 Resmî: https://github.com/gopasspw/gopass
@@ -313,6 +325,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "gpg-tui"]
 install_notes = """
+pacman: sudo pacman -S gpg-tui
 cargo: cargo install gpg-tui
 brew: brew install gpg-tui
 nix: nix profile install nixpkgs#gpg-tui
@@ -335,6 +348,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "grype"]
 install_notes = """
 AUR: paru -S grype
+dnf: sudo dnf install grype
 brew: brew install grype
 nix: nix profile install nixpkgs#grype
 Resmî: https://github.com/anchore/grype
@@ -357,6 +371,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hashcat"]
 install_notes = """
 pacman: sudo pacman -S hashcat
 apt: sudo apt install hashcat
+dnf: sudo dnf install hashcat
 nix: nix profile install nixpkgs#hashcat
 Resmî: https://hashcat.net/hashcat/
 
@@ -395,6 +410,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hydra"]
 install_notes = """
 pacman: sudo pacman -S hydra
 apt: sudo apt install hydra
+dnf: sudo dnf install hydra
 nix: nix profile install nixpkgs#thc-hydra
 
 """
@@ -414,6 +430,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "john"]
 install_notes = """
 pacman: sudo pacman -S john
 apt: sudo apt install john
+dnf: sudo dnf install john
 nix: nix profile install nixpkgs#john
 Resmî: https://www.openwall.com/john/
 
@@ -433,6 +450,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "keepassxc"]
 install_notes = """
 pacman: sudo pacman -S keepassxc
 apt: sudo apt install keepassxc
+dnf: sudo dnf install keepassxc
 Resmî: https://keepassxc.org/
 
 """
@@ -451,6 +469,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lynis"]
 install_notes = """
 pacman: sudo pacman -S lynis
 apt: sudo apt install lynis
+dnf: sudo dnf install lynis
 brew: brew install lynis
 nix: nix profile install nixpkgs#lynis
 Resmî: https://cisofy.com/lynis/
@@ -472,6 +491,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "masscan"]
 install_notes = """
 pacman: sudo pacman -S masscan
 apt: sudo apt install masscan
+dnf: sudo dnf install masscan
 nix: nix profile install nixpkgs#masscan
 Resmî: https://github.com/robertdavidgraham/masscan
 
@@ -509,6 +529,7 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "3.11.1"
 install_notes = """
+dnf: sudo dnf install nuclei
 nix: nix profile install nixpkgs#nuclei
 Yayın arşivi upstream nuclei_3.11.1_checksums.txt dosyasındaki SHA-256 değerleriyle doğrulanır.
 Şablonları güncelleyin: nuclei -update-templates (şablon deposu: https://github.com/projectdiscovery/nuclei-templates)
@@ -576,6 +597,7 @@ install_notes = """
 apt: sudo apt install pass
 brew: brew install pass
 pacman: sudo pacman -S pass
+dnf: sudo dnf install pass
 nix: nix profile install nixpkgs#pass
 Resmî: https://www.passwordstore.org/
 
@@ -619,6 +641,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "radare2"]
 install_notes = """
 pacman: sudo pacman -S radare2
 apt: sudo apt install radare2
+dnf: sudo dnf install radare2
 brew: brew install radare2
 nix: nix profile install nixpkgs#radare2
 Resmî: https://www.radare.org/
@@ -639,6 +662,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "rbw"]
 install_notes = """
 pacman: sudo pacman -S rbw
+dnf: sudo dnf install rbw
 brew: brew install rbw
 nix: nix profile install nixpkgs#rbw
 Resmî: https://github.com/doy/rbw
@@ -662,7 +686,9 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "rkhunter"]
 install_notes = """
+pacman: sudo pacman -S rkhunter
 apt: sudo apt install rkhunter
+dnf: sudo dnf install rkhunter
 Resmî: https://rkhunter.sourceforge.net/
 
 """
@@ -702,6 +728,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "sops"]
 install_notes = """
+pacman: sudo pacman -S sops
 brew: brew install sops
 nix: nix profile install nixpkgs#sops
 Resmî: https://github.com/getsops/sops#install
@@ -743,6 +770,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ssh-audit"]
 install_notes = """
 pacman: sudo pacman -S ssh-audit
 apt: sudo apt install ssh-audit
+dnf: sudo dnf install ssh-audit
 brew: brew install ssh-audit
 pipx: pipx install ssh-audit
 nix: nix profile install nixpkgs#ssh-audit
@@ -764,6 +792,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "subfinder"]
 install_notes = """
+dnf: sudo dnf install subfinder
 brew: brew install subfinder
 nix: nix profile install nixpkgs#subfinder
 Resmî: https://github.com/projectdiscovery/subfinder
@@ -807,6 +836,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "testssl.sh"]
 install_notes = """
 pacman: sudo pacman -S testssl.sh
 apt: sudo apt install testssl.sh
+dnf: sudo dnf install testssl
 brew: brew install testssl
 Resmî: https://testssl.sh/
 
@@ -825,6 +855,9 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "trivy"]
 install_notes = """
+pacman: sudo pacman -S trivy
+apt: sudo apt install trivy
+dnf: sudo dnf install trivy
 brew: brew install trivy
 nix: nix profile install nixpkgs#trivy
 Resmî: https://trivy.dev/latest/getting-started/installation/
@@ -864,6 +897,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hashicorp/tap/vault"]
 install_notes = """
+pacman: sudo pacman -S vault
 brew: brew install hashicorp/tap/vault
 nix: nix profile install nixpkgs#vault
 Resmî: https://developer.hashicorp.com/vault/install
@@ -885,6 +919,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "wireshark-cli"]
 install_notes = """
 pacman: sudo pacman -S wireshark-cli
 apt: sudo apt install tshark
+dnf: sudo dnf install wireshark-cli
 nix: nix profile install nixpkgs#wireshark-cli
 Resmî: https://www.wireshark.org/
 
@@ -904,6 +939,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "yubikey-manager"]
 install_notes = """
 pacman: sudo pacman -S yubikey-manager
 apt: sudo apt install yubikey-manager
+dnf: sudo dnf install yubikey-manager
 brew: brew install ykman
 pipx: pipx install yubikey-manager
 nix: nix profile install nixpkgs#yubikey-manager

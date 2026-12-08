@@ -54,6 +54,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "angband"]
 install_notes = """
 pacman: sudo pacman -S angband
 apt: sudo apt install angband
+dnf: sudo dnf install angband
 nix: nix profile install nixpkgs#angband
 Resmî: https://rephial.org/
 
@@ -73,6 +74,7 @@ install_command = ["sudo", "apt", "install", "-y", "bastet"]
 install_notes = """
 AUR: paru -S bastet
 apt: sudo apt install bastet
+dnf: sudo dnf install bastet
 nix: nix profile install nixpkgs#bastet
 Resmî: https://fph.altervista.org/prog/bastet.html
 
@@ -109,6 +111,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bsd-games"]
 install_notes = """
 pacman: sudo pacman -S bsd-games
 apt: sudo apt install bsdgames
+dnf: sudo dnf install bsd-games
 Resmî: bsd-games paketi
 
 """
@@ -128,6 +131,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cataclysm-dda"]
 install_notes = """
 pacman: sudo pacman -S cataclysm-dda
 apt: sudo apt install cataclysm-dda-curses
+dnf: sudo dnf install cataclysm-dda
 Resmî: https://cataclysmdda.org/
 
 """
@@ -137,16 +141,17 @@ id = "chess-tui"
 name = "chess-tui"
 category = "Oyunlar"
 description = "Terminal satranç arayüzü."
-source = "https://github.com/thomas-daniels/chess-tui"
+source = "https://github.com/thomas-mauran/chess-tui"
 license = "MIT"
 executable = "chess-tui"
 install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "chess-tui"]
 install_notes = """
+pacman: sudo pacman -S chess-tui
 cargo: cargo install chess-tui
 nix: nix profile install nixpkgs#chess-tui
-Resmî: https://github.com/thomas-daniels/chess-tui
+Resmî: https://github.com/thomas-mauran/chess-tui
 
 """
 
@@ -164,6 +169,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cowsay"]
 install_notes = """
 pacman: sudo pacman -S cowsay
 apt: sudo apt install cowsay
+dnf: sudo dnf install cowsay
 brew: brew install cowsay
 nix: nix profile install nixpkgs#cowsay
 
@@ -184,6 +190,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "crawl"]
 install_notes = """
 apt: sudo apt install crawl
+dnf: sudo dnf install crawl
 nix: nix profile install nixpkgs#crawl
 Resmî: https://crawl.develz.org/
 
@@ -203,6 +210,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fortune-mod"]
 install_notes = """
 pacman: sudo pacman -S fortune-mod
 apt: sudo apt install fortune-mod
+dnf: sudo dnf install fortune-mod
 nix: nix profile install nixpkgs#fortune
 Resmî: fortune-mod paketi
 
@@ -221,6 +229,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "frotz"]
 install_notes = """
 apt: sudo apt install frotz
+dnf: sudo dnf install frotz
 brew: brew install frotz
 nix: nix profile install nixpkgs#frotz
 Resmî: https://gitlab.com/DavidGriffith/frotz
@@ -242,6 +251,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gnuchess"]
 install_notes = """
 pacman: sudo pacman -S gnuchess
 apt: sudo apt install gnuchess
+dnf: sudo dnf install gnuchess
 brew: brew install gnu-chess
 nix: nix profile install nixpkgs#gnuchess
 Resmî: https://www.gnu.org/software/chess/
@@ -282,6 +292,7 @@ pacman: sudo pacman -S lolcat
 nix: nix profile install nixpkgs#lolcat
 gem: gem install lolcat
 apt: sudo apt install lolcat
+dnf: sudo dnf install lolcat
 
 """
 stars = 6603
@@ -319,6 +330,7 @@ install_command = ["sudo", "apt", "install", "-y", "moon-buggy"]
 install_notes = """
 AUR: paru -S moon-buggy
 apt: sudo apt install moon-buggy
+dnf: sudo dnf install moon-buggy
 nix: nix profile install nixpkgs#moon-buggy
 
 """
@@ -338,6 +350,7 @@ install_notes = """
 apt: sudo apt install nethack-console
 brew: brew install nethack
 pacman: sudo pacman -S nethack
+dnf: sudo dnf install nethack
 nix: nix profile install nixpkgs#nethack
 Resmî: https://www.nethack.org/
 
@@ -376,6 +389,7 @@ install_command = ["sudo", "apt", "install", "-y", "nsnake"]
 install_notes = """
 AUR: paru -S nsnake
 apt: sudo apt install nsnake
+dnf: sudo dnf install nsnake
 nix: nix profile install nixpkgs#nsnake
 Resmî: https://github.com/alexdantas/nSnake
 
@@ -394,6 +408,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64"]
 install_command = ["brew", "install", "nudoku"]
 install_notes = """
+apt: sudo apt install nudoku
+dnf: sudo dnf install nudoku
 brew: brew install nudoku
 nix: nix profile install nixpkgs#nudoku
 Resmî: https://github.com/jubalh/nudoku
@@ -451,6 +467,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "robotfindskitten"]
 install_notes = """
 pacman: sudo pacman -S robotfindskitten
 apt: sudo apt install robotfindskitten
+dnf: sudo dnf install robotfindskitten
 nix: nix profile install nixpkgs#robotfindskitten
 
 """
@@ -469,6 +486,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "sl"]
 install_notes = """
 pacman: sudo pacman -S sl
 apt: sudo apt install sl
+dnf: sudo dnf install sl
 brew: brew install sl
 nix: nix profile install nixpkgs#sl
 
@@ -490,6 +508,7 @@ install_command = ["sudo", "apt", "install", "-y", "stockfish"]
 install_notes = """
 AUR: paru -S stockfish
 apt: sudo apt install stockfish
+dnf: sudo dnf install stockfish
 brew: brew install stockfish
 nix: nix profile install nixpkgs#stockfish
 Resmî: https://stockfishchess.org/
@@ -529,6 +548,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "tty-solitaire"]
 install_notes = """
 pacman: sudo pacman -S tty-solitaire
+apt: sudo apt install tty-solitaire
 brew: brew install tty-solitaire
 nix: nix profile install nixpkgs#tty-solitaire
 
@@ -548,6 +568,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "ttyper"]
 install_notes = """
+pacman: sudo pacman -S ttyper
 cargo: cargo install ttyper
 nix: nix profile install nixpkgs#ttyper
 Resmî: https://github.com/max-niederman/ttyper
@@ -569,6 +590,7 @@ install_command = ["sudo", "apt", "install", "-y", "typespeed"]
 install_notes = """
 AUR: paru -S typespeed
 apt: sudo apt install typespeed
+dnf: sudo dnf install typespeed
 nix: nix profile install nixpkgs#typespeed
 
 """

@@ -241,6 +241,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@google/gemini-cli"]
 install_notes = """
+pacman: sudo pacman -S gemini-cli
 npm: npm install -g @google/gemini-cli
 nix: nix profile install nixpkgs#gemini-cli
 Resmî: https://github.com/google-gemini/gemini-cli
@@ -294,6 +295,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "llama.cpp"]
 install_notes = """
+pacman: sudo pacman -S llama-cpp
+dnf: sudo dnf install llama-cpp
 brew: brew install llama.cpp
 Resmî: https://github.com/ggml-org/llama.cpp
 
@@ -402,6 +405,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ollama"]
 install_notes = """
 pacman: sudo pacman -S ollama
+dnf: sudo dnf install ollama
 nix: nix profile install nixpkgs#ollama
 curl: https://ollama.com/install.sh
 Resmî: https://ollama.com/
@@ -420,6 +424,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "opencode-ai"]
 install_notes = """
+pacman: sudo pacman -S opencode
 npm: npm install -g opencode-ai
 nix: nix profile install nixpkgs#opencode
 curl: curl -fsSL https://opencode.ai/install | bash
@@ -515,6 +520,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@qwen-code/qwen-code"]
 install_notes = """
+pacman: sudo pacman -S qwen-code
 npm: npm install -g @qwen-code/qwen-code
 nix: nix profile install nixpkgs#qwen-code
 Resmî: https://github.com/QwenLM/qwen-code
@@ -534,6 +540,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "ramalama"]
 install_notes = """
+pacman: sudo pacman -S ramalama
+dnf: sudo dnf install ramalama
 brew: brew install ramalama
 pipx: pipx install ramalama
 nix: nix profile install nixpkgs#ramalama

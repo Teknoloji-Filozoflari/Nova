@@ -37,6 +37,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "asciinema"]
 install_notes = """
 pacman: sudo pacman -S asciinema
 apt: sudo apt install asciinema
+dnf: sudo dnf install asciinema
 brew: brew install asciinema
 nix: nix profile install nixpkgs#asciinema
 
@@ -57,6 +58,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bc"]
 install_notes = """
 pacman: sudo pacman -S bc
 apt: sudo apt install bc
+dnf: sudo dnf install bc
 brew: brew install bc
 nix: nix profile install nixpkgs#bc
 Resmî: https://www.gnu.org/software/bc/
@@ -115,6 +117,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "borgmatic"]
 install_notes = """
 pacman: sudo pacman -S borgmatic
 apt: sudo apt install borgmatic
+dnf: sudo dnf install borgmatic
 pipx: pipx install borgmatic
 nix: nix profile install nixpkgs#borgmatic
 Resmî: https://torsion.org/borgmatic/
@@ -133,6 +136,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "choose"]
 install_notes = """
+pacman: sudo pacman -S choose
 cargo: cargo install choose
 brew: brew install choose-rust
 nix: nix profile install nixpkgs#choose
@@ -154,6 +158,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "csvlens"]
 install_notes = """
+pacman: sudo pacman -S csvlens
 cargo: cargo install csvlens
 brew: brew install csvlens
 nix: nix profile install nixpkgs#csvlens
@@ -194,6 +199,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "diskonaut"]
 install_notes = """
 pacman: sudo pacman -S diskonaut
+dnf: sudo dnf install diskonaut
 cargo: cargo install diskonaut
 Resmî: https://github.com/imsnif/diskonaut
 
@@ -213,6 +219,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "dua-cli"]
 install_notes = """
 pacman: sudo pacman -S dua-cli
+dnf: sudo dnf install dua-cli
 cargo: cargo install dua-cli
 nix: nix profile install nixpkgs#dua
 Resmî: https://github.com/Byron/dua-cli
@@ -234,6 +241,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "entr"]
 install_notes = """
 pacman: sudo pacman -S entr
 apt: sudo apt install entr
+dnf: sudo dnf install entr
 brew: brew install entr
 nix: nix profile install nixpkgs#entr
 
@@ -310,6 +318,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "figlet"]
 install_notes = """
 pacman: sudo pacman -S figlet
 apt: sudo apt install figlet
+dnf: sudo dnf install figlet
 brew: brew install figlet
 nix: nix profile install nixpkgs#figlet
 
@@ -329,6 +338,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "hledger"]
 install_notes = """
 pacman: sudo pacman -S hledger
+apt: sudo apt install hledger
+dnf: sudo dnf install hledger
 brew: brew install hledger
 nix: nix profile install nixpkgs#hledger
 Resmî: https://hledger.org/
@@ -407,6 +418,7 @@ install_notes = """
 apt: sudo apt install jq
 brew: brew install jq
 pacman: sudo pacman -S jq
+dnf: sudo dnf install jq
 nix: nix profile install nixpkgs#jq
 Resmî: https://jqlang.github.io/jq/download/
 
@@ -428,6 +440,7 @@ install_command = ["pipx", "install", "jrnl"]
 install_notes = """
 pipx: pipx install jrnl
 pacman: sudo pacman -S jrnl
+dnf: sudo dnf install jrnl
 nix: nix profile install nixpkgs#jrnl
 Resmî: https://jrnl.sh/
 
@@ -466,6 +479,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ledger"]
 install_notes = """
 pacman: sudo pacman -S ledger
 apt: sudo apt install ledger
+dnf: sudo dnf install ledger
 brew: brew install ledger
 nix: nix profile install nixpkgs#ledger
 
@@ -486,6 +500,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lnav"]
 install_notes = """
 pacman: sudo pacman -S lnav
 apt: sudo apt install lnav
+dnf: sudo dnf install lnav
 brew: brew install lnav
 nix: nix profile install nixpkgs#lnav
 Resmî: https://lnav.org/
@@ -529,6 +544,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mediainfo"]
 install_notes = """
 pacman: sudo pacman -S mediainfo
 apt: sudo apt install mediainfo
+dnf: sudo dnf install mediainfo
 brew: brew install media-info
 nix: nix profile install nixpkgs#mediainfo
 
@@ -549,6 +565,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "miller"]
 install_notes = """
 pacman: sudo pacman -S miller
 apt: sudo apt install miller
+dnf: sudo dnf install miller
 brew: brew install miller
 nix: nix profile install nixpkgs#miller
 Resmî: https://miller.readthedocs.io/
@@ -570,6 +587,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "moreutils"]
 install_notes = """
 pacman: sudo pacman -S moreutils
 apt: sudo apt install moreutils
+dnf: sudo dnf install moreutils
 brew: brew install moreutils
 nix: nix profile install nixpkgs#moreutils
 
@@ -590,6 +608,7 @@ install_command = ["sudo", "apt", "install", "-y", "multitail"]
 install_notes = """
 AUR: paru -S multitail
 apt: sudo apt install multitail
+dnf: sudo dnf install multitail
 brew: brew install multitail
 nix: nix profile install nixpkgs#multitail
 
@@ -627,6 +646,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "netscanner"]
 install_notes = """
+pacman: sudo pacman -S netscanner
 cargo: cargo install netscanner
 nix: nix profile install nixpkgs#netscanner
 Resmî: https://github.com/Chleba/netscanner
@@ -649,6 +669,7 @@ install_notes = """
 apt: sudo apt install pandoc
 brew: brew install pandoc
 pacman: sudo pacman -S pandoc-cli
+dnf: sudo dnf install pandoc-cli
 nix: nix profile install nixpkgs#pandoc
 Resmî: https://pandoc.org/installing.html
 
@@ -668,6 +689,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "parallel"]
 install_notes = """
 pacman: sudo pacman -S parallel
+apt: sudo apt install parallel
+dnf: sudo dnf install parallel
 brew: brew install parallel
 nix: nix profile install nixpkgs#parallel
 Resmî: https://www.gnu.org/software/parallel/
@@ -689,6 +712,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "poppler"]
 install_notes = """
 pacman: sudo pacman -S poppler
 apt: sudo apt install poppler-utils
+dnf: sudo dnf install poppler
 brew: brew install poppler
 
 """
@@ -708,6 +732,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "progress"]
 install_notes = """
 pacman: sudo pacman -S progress
 apt: sudo apt install progress
+dnf: sudo dnf install progress
 brew: brew install progress
 nix: nix profile install nixpkgs#progress
 
@@ -751,6 +776,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "pv"]
 install_notes = """
 pacman: sudo pacman -S pv
 apt: sudo apt install pv
+dnf: sudo dnf install pv
 brew: brew install pv
 nix: nix profile install nixpkgs#pv
 
@@ -771,6 +797,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "libqalculate"]
 install_notes = """
 pacman: sudo pacman -S libqalculate
 apt: sudo apt install qalc
+dnf: sudo dnf install libqalculate
 nix: nix profile install nixpkgs#libqalculate
 Resmî: https://qalculate.github.io/
 
@@ -790,6 +817,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "qpdf"]
 install_notes = """
 pacman: sudo pacman -S qpdf
 apt: sudo apt install qpdf
+dnf: sudo dnf install qpdf
 brew: brew install qpdf
 nix: nix profile install nixpkgs#qpdf
 
@@ -832,6 +860,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "remind"]
 install_notes = """
 pacman: sudo pacman -S remind
+apt: sudo apt install remind
+dnf: sudo dnf install remind
 nix: nix profile install nixpkgs#remind
 Resmî: https://dianne.skoll.ca/projects/remind/
 
@@ -852,6 +882,7 @@ install_notes = """
 apt: sudo apt install rsync
 brew: brew install rsync
 pacman: sudo pacman -S rsync
+dnf: sudo dnf install rsync
 nix: nix profile install nixpkgs#rsync
 Resmî: https://rsync.samba.org/
 
@@ -870,6 +901,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "rustic"]
 install_notes = """
+pacman: sudo pacman -S rustic
 brew: brew install rustic
 cargo: cargo install rustic-rs
 nix: nix profile install nixpkgs#rustic
@@ -908,6 +940,8 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "sd"]
 install_notes = """
+pacman: sudo pacman -S sd
+apt: sudo apt install sd
 cargo: cargo install sd
 brew: brew install sd
 nix: nix profile install nixpkgs#sd
@@ -955,6 +989,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "sox"]
 install_notes = """
 pacman: sudo pacman -S sox
 apt: sudo apt install sox
+dnf: sudo dnf install sox
 brew: brew install sox
 nix: nix profile install nixpkgs#sox
 
@@ -995,6 +1030,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "task"]
 install_notes = """
 pacman: sudo pacman -S task
 apt: sudo apt install taskwarrior
+dnf: sudo dnf install task
 brew: brew install task
 Resmî: https://taskwarrior.org/
 
@@ -1030,6 +1066,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "tickrs"]
 install_notes = """
+pacman: sudo pacman -S tickrs
 cargo: cargo install tickrs
 nix: nix profile install nixpkgs#tickrs
 Resmî: https://github.com/tarkah/tickrs
@@ -1051,6 +1088,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "timew"]
 install_notes = """
 pacman: sudo pacman -S timew
 apt: sudo apt install timewarrior
+dnf: sudo dnf install timew
 nix: nix profile install nixpkgs#timewarrior
 Resmî: https://timewarrior.net/
 
@@ -1072,6 +1110,7 @@ npm: npm install -g tldr
 pipx: pipx install tldr
 apt: sudo apt install tldr
 pacman: sudo pacman -S tldr
+dnf: sudo dnf install tldr
 nix: nix profile install nixpkgs#tldr
 Resmî: https://github.com/tldr-pages/tldr#install
 
@@ -1111,6 +1150,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "toilet"]
 install_notes = """
 pacman: sudo pacman -S toilet
 apt: sudo apt install toilet
+dnf: sudo dnf install toilet
 nix: nix profile install nixpkgs#toilet
 
 """
@@ -1130,6 +1170,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "translate-shell"]
 install_notes = """
 pacman: sudo pacman -S translate-shell
 apt: sudo apt install translate-shell
+dnf: sudo dnf install translate-shell
 brew: brew install translate-shell
 nix: nix profile install nixpkgs#translate-shell
 
@@ -1154,6 +1195,7 @@ brew: brew install tree
 nix: nix profile install nixpkgs#tree
 Resmî paket yöneticinizden tree paketini kurun.
 pacman: sudo pacman -S tree
+dnf: sudo dnf install tree
 
 """
 installs = 316219
@@ -1170,6 +1212,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "tty-share"]
 install_notes = """
+apt: sudo apt install tty-share
 brew: brew install tty-share
 nix: nix profile install nixpkgs#tty-share
 Resmî: https://tty-share.com/
@@ -1190,6 +1233,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "ttygif"]
 install_notes = """
 AUR: paru -S ttygif
+apt: sudo apt install ttygif
 brew: brew install ttygif
 nix: nix profile install nixpkgs#ttygif
 
@@ -1230,6 +1274,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "units"]
 install_notes = """
 apt: sudo apt install units
+dnf: sudo dnf install units
 brew: brew install gnu-units
 nix: nix profile install nixpkgs#units
 Resmî: https://www.gnu.org/software/units/
@@ -1254,6 +1299,7 @@ brew: brew install unzip
 nix: nix profile install nixpkgs#unzip
 Resmî paket yöneticinizden unzip paketini kurun.
 pacman: sudo pacman -S unzip
+dnf: sudo dnf install unzip
 
 """
 installs = 41655
@@ -1271,6 +1317,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "vhs"]
 install_notes = """
 pacman: sudo pacman -S vhs
+dnf: sudo dnf install vhs
 brew: brew install vhs
 nix: nix profile install nixpkgs#vhs
 Resmî: https://github.com/charmbracelet/vhs
@@ -1294,6 +1341,7 @@ install_notes = """
 pacman: sudo pacman -S visidata
 pipx: pipx install visidata
 apt: sudo apt install visidata
+dnf: sudo dnf install visidata
 Resmî: https://www.visidata.org/
 
 """
@@ -1308,10 +1356,10 @@ license = "MIT"
 executable = "watson"
 install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["pipx", "install", "watson-time-tracker"]
+install_command = ["pipx", "install", "td-watson"]
 install_notes = """
 AUR: paru -S watson
-pipx: pipx install watson-time-tracker
+pipx: pipx install td-watson
 nix: nix profile install nixpkgs#watson
 Resmî: https://github.com/TailorDev/Watson
 
@@ -1370,6 +1418,7 @@ install_command = ["sudo", "apt", "install", "-y", "wordgrinder"]
 install_notes = """
 AUR: paru -S wordgrinder
 apt: sudo apt install wordgrinder
+dnf: sudo dnf install wordgrinder
 nix: nix profile install nixpkgs#wordgrinder
 
 """
@@ -1386,6 +1435,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "xsv"]
 install_notes = """
+pacman: sudo pacman -S xsv
 cargo: cargo install xsv
 brew: brew install xsv
 Resmî: https://github.com/BurntSushi/xsv
@@ -1406,6 +1456,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "yq"]
 install_notes = """
+dnf: sudo dnf install yq
 brew: brew install yq
 nix: nix profile install nixpkgs#yq
 go: go install github.com/mikefarah/yq/v4@latest

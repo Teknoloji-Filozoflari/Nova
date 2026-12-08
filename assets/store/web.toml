@@ -18,6 +18,7 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "amfora"]
 install_notes = """
+pacman: sudo pacman -S amfora
 apt: sudo apt install amfora
 brew: brew install amfora
 nix: nix profile install nixpkgs#amfora
@@ -56,6 +57,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "buku"]
 install_notes = """
 AUR: paru -S buku
+apt: sudo apt install buku
+dnf: sudo dnf install buku
 pipx: pipx install buku
 nix: nix profile install nixpkgs#buku
 Resmî: https://github.com/jarun/buku
@@ -134,6 +137,7 @@ install_notes = """
 apt: sudo apt install chafa
 brew: brew install chafa
 pacman: sudo pacman -S chafa
+dnf: sudo dnf install chafa
 nix: nix profile install nixpkgs#chafa
 Resmî: https://hpjansson.org/chafa/
 
@@ -194,6 +198,7 @@ pipx: pipx install ddgr
 brew: brew install ddgr
 apt: sudo apt install ddgr
 pacman: sudo pacman -S ddgr
+dnf: sudo dnf install ddgr
 nix: nix profile install nixpkgs#ddgr
 Resmî: https://github.com/jarun/ddgr#installation
 
@@ -215,6 +220,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "elinks"]
 install_notes = """
 pacman: sudo pacman -S elinks
 apt: sudo apt install elinks
+dnf: sudo dnf install elinks
 nix: nix profile install nixpkgs#elinks
 
 """
@@ -252,6 +258,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "httrack"]
 install_notes = """
 pacman: sudo pacman -S httrack
 apt: sudo apt install httrack
+dnf: sudo dnf install httrack
 brew: brew install httrack
 nix: nix profile install nixpkgs#httrack
 Resmî: https://www.httrack.com/
@@ -273,6 +280,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "links"]
 install_notes = """
 pacman: sudo pacman -S links
 apt: sudo apt install links
+dnf: sudo dnf install links
 brew: brew install links
 
 """
@@ -293,6 +301,7 @@ install_notes = """
 apt: sudo apt install lynx
 brew: brew install lynx
 pacman: sudo pacman -S lynx
+dnf: sudo dnf install lynx
 nix: nix profile install nixpkgs#lynx
 Resmî: https://lynx.invisible-island.net/
 
@@ -335,6 +344,7 @@ install_command = ["brew", "install", "newsboat"]
 install_notes = """
 brew: brew install newsboat
 pacman: sudo pacman -S newsboat
+dnf: sudo dnf install newsboat
 nix: nix profile install nixpkgs#newsboat
 Resmî: https://newsboat.org/
 
@@ -372,6 +382,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "offpunk"]
 install_notes = """
 apt: sudo apt install offpunk
+dnf: sudo dnf install offpunk
 pipx: pipx install offpunk
 nix: nix profile install nixpkgs#offpunk
 Resmî: https://offpunk.net/
@@ -413,6 +424,7 @@ install_notes = """
 apt: sudo apt install w3m
 brew: brew install w3m
 pacman: sudo pacman -S w3m
+dnf: sudo dnf install w3m
 nix: nix profile install nixpkgs#w3m
 Resmî: https://w3m.sourceforge.net/
 

@@ -20,6 +20,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "beets"]
 install_notes = """
 pacman: sudo pacman -S beets
 apt: sudo apt install beets
+dnf: sudo dnf install beets
 brew: brew install beets
 pipx: pipx install beets
 nix: nix profile install nixpkgs#beets
@@ -41,6 +42,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "catimg"]
 install_notes = """
 pacman: sudo pacman -S catimg
+apt: sudo apt install catimg
+dnf: sudo dnf install catimg
 nix: nix profile install nixpkgs#catimg
 Resmî: https://github.com/posva/catimg
 
@@ -62,6 +65,7 @@ install_notes = """
 apt: sudo apt install cava
 brew: brew install cava
 pacman: sudo pacman -S cava
+dnf: sudo dnf install cava
 nix: nix profile install nixpkgs#cava
 Resmî: https://github.com/karlstav/cava#installing
 
@@ -171,6 +175,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gifsicle"]
 install_notes = """
 pacman: sudo pacman -S gifsicle
 apt: sudo apt install gifsicle
+dnf: sudo dnf install gifsicle
 brew: brew install gifsicle
 nix: nix profile install nixpkgs#gifsicle
 Resmî: https://www.lcdf.org/gifsicle/
@@ -209,6 +214,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "jp2a"]
 install_notes = """
 pacman: sudo pacman -S jp2a
+apt: sudo apt install jp2a
 nix: nix profile install nixpkgs#jp2a
 Resmî: https://github.com/cslarsen/jp2a
 
@@ -229,6 +235,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "jpegoptim"]
 install_notes = """
 pacman: sudo pacman -S jpegoptim
 apt: sudo apt install jpegoptim
+dnf: sudo dnf install jpegoptim
 brew: brew install jpegoptim
 nix: nix profile install nixpkgs#jpegoptim
 Resmî: https://github.com/tjko/jpegoptim
@@ -268,6 +275,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mpc"]
 install_notes = """
 pacman: sudo pacman -S mpc
+apt: sudo apt install mpc
+dnf: sudo dnf install mpc
 nix: nix profile install nixpkgs#mpc
 Resmî: https://www.musicpd.org/clients/mpc/
 
@@ -287,6 +296,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mpd"]
 install_notes = """
 pacman: sudo pacman -S mpd
 apt: sudo apt install mpd
+dnf: sudo dnf install mpd
 brew: brew install mpd
 nix: nix profile install nixpkgs#mpd
 Resmî: https://www.musicpd.org/
@@ -309,6 +319,7 @@ install_notes = """
 apt: sudo apt install mpv
 brew: brew install mpv
 pacman: sudo pacman -S mpv
+dnf: sudo dnf install mpv
 nix: nix profile install nixpkgs#mpv
 Resmî: https://mpv.io/installation/
 
@@ -348,6 +359,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ncmpcpp"]
 install_notes = """
 pacman: sudo pacman -S ncmpcpp
 apt: sudo apt install ncmpcpp
+dnf: sudo dnf install ncmpcpp
 brew: brew install ncmpcpp
 nix: nix profile install nixpkgs#ncmpcpp
 
@@ -367,6 +379,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "ncspot"]
 install_notes = """
+pacman: sudo pacman -S ncspot
 cargo: cargo install ncspot
 brew: brew install ncspot
 nix: nix profile install nixpkgs#ncspot
@@ -381,7 +394,7 @@ id = "oxipng"
 name = "oxipng"
 category = "Medya"
 description = "PNG dosyalarını kayıpsız küçültür."
-source = "https://github.com/shssoichiro/oxipng"
+source = "https://github.com/oxipng/oxipng"
 license = "MIT"
 executable = "oxipng"
 install_method = "pacman"
@@ -389,10 +402,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "oxipng"]
 install_notes = """
 pacman: sudo pacman -S oxipng
+dnf: sudo dnf install oxipng
 brew: brew install oxipng
 cargo: cargo install oxipng
 nix: nix profile install nixpkgs#oxipng
-Resmî: https://github.com/shssoichiro/oxipng
+Resmî: https://github.com/oxipng/oxipng
 
 """
 stars = 4359
@@ -411,6 +425,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "playerctl"]
 install_notes = """
 pacman: sudo pacman -S playerctl
+apt: sudo apt install playerctl
+dnf: sudo dnf install playerctl
 nix: nix profile install nixpkgs#playerctl
 Resmî: https://github.com/altdesktop/playerctl
 
@@ -431,6 +447,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "pngquant"]
 install_notes = """
 pacman: sudo pacman -S pngquant
 apt: sudo apt install pngquant
+dnf: sudo dnf install pngquant
 brew: brew install pngquant
 nix: nix profile install nixpkgs#pngquant
 Resmî: https://pngquant.org/
@@ -513,6 +530,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "termusic"]
 install_notes = """
+pacman: sudo pacman -S termusic
 cargo: cargo install termusic
 nix: nix profile install nixpkgs#termusic
 Resmî: https://github.com/tramhao/termusic
@@ -534,6 +552,7 @@ install_command = ["brew", "install", "timg"]
 install_notes = """
 brew: brew install timg
 apt: sudo apt install timg
+dnf: sudo dnf install timg
 nix: nix profile install nixpkgs#timg
 Resmî: https://github.com/hzeller/timg
 
@@ -598,6 +617,7 @@ pipx: pipx install yt-dlp
 brew: brew install yt-dlp
 apt: sudo apt install yt-dlp
 pacman: sudo pacman -S yt-dlp
+dnf: sudo dnf install yt-dlp
 nix: nix profile install nixpkgs#yt-dlp
 Resmî: https://github.com/yt-dlp/yt-dlp#installation
 
@@ -618,6 +638,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ytfzf"]
 install_notes = """
 pacman: sudo pacman -S ytfzf
+apt: sudo apt install ytfzf
 nix: nix profile install nixpkgs#ytfzf
 Resmî: https://github.com/pystardust/ytfzf
 

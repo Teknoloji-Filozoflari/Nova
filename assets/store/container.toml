@@ -36,6 +36,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "buildah"]
 install_notes = """
 pacman: sudo pacman -S buildah
 apt: sudo apt install buildah
+dnf: sudo dnf install buildah
 nix: nix profile install nixpkgs#buildah
 Resmî: https://buildah.io/
 
@@ -70,6 +71,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "crane"]
 install_notes = """
+pacman: sudo pacman -S crane
 brew: brew install crane
 nix: nix profile install nixpkgs#crane
 Resmî: https://github.com/google/go-containerregistry
@@ -91,6 +93,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "crictl"]
 install_notes = """
 pacman: sudo pacman -S crictl
+dnf: sudo dnf install cri-tools
 brew: brew install cri-tools
 Resmî: https://github.com/kubernetes-sigs/cri-tools
 
@@ -110,6 +113,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "ctop"]
 install_notes = """
+pacman: sudo pacman -S ctop
 brew: brew install ctop
 nix: nix profile install nixpkgs#ctop
 Resmî: https://github.com/bcicen/ctop#installation
@@ -149,6 +153,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "distrobox"]
 install_notes = """
 pacman: sudo pacman -S distrobox
+apt: sudo apt install distrobox
+dnf: sudo dnf install distrobox
 brew: brew install distrobox
 nix: nix profile install nixpkgs#distrobox
 Resmî: https://distrobox.it/
@@ -172,6 +178,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dive"]
 install_notes = """
+pacman: sudo pacman -S dive
 brew: brew install dive
 nix: nix profile install nixpkgs#dive
 Resmî: https://github.com/wagoodman/dive#installation
@@ -194,6 +201,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "docker-compose"]
 install_notes = """
 pacman: sudo pacman -S docker-compose
 apt: sudo apt install docker-compose-v2
+dnf: sudo dnf install docker-compose
 nix: nix profile install nixpkgs#docker-compose
 Resmî: https://docs.docker.com/compose/
 
@@ -352,6 +360,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hadolint"]
 install_notes = """
 AUR: paru -S hadolint
+dnf: sudo dnf install hadolint
 brew: brew install hadolint
 nix: nix profile install nixpkgs#hadolint
 Resmî: https://github.com/hadolint/hadolint
@@ -372,6 +381,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "helm"]
 install_notes = """
+pacman: sudo pacman -S helm
+dnf: sudo dnf install helm
 brew: brew install helm
 nix: nix profile install nixpkgs#kubernetes-helm
 curl: curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
@@ -415,6 +426,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "incus"]
 install_notes = """
 pacman: sudo pacman -S incus
 apt: sudo apt install incus
+dnf: sudo dnf install incus
 nix: nix profile install nixpkgs#incus
 Resmî: https://linuxcontainers.org/incus/
 
@@ -451,6 +463,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "k9s"]
 install_notes = """
+pacman: sudo pacman -S k9s
+dnf: sudo dnf install k9s
 brew: brew install k9s
 nix: nix profile install nixpkgs#k9s
 Resmî: https://k9scli.io/topics/install/
@@ -510,6 +524,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kompose"]
 install_notes = """
+pacman: sudo pacman -S kompose
 brew: brew install kompose
 nix: nix profile install nixpkgs#kompose
 Resmî: https://kompose.io/
@@ -546,6 +561,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubecolor"]
 install_notes = """
+apt: sudo apt install kubecolor
 brew: brew install kubecolor
 nix: nix profile install nixpkgs#kubecolor
 Resmî: https://github.com/kubecolor/kubecolor
@@ -566,6 +582,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubeconform"]
 install_notes = """
+pacman: sudo pacman -S kubeconform
 brew: brew install kubeconform
 nix: nix profile install nixpkgs#kubeconform
 Resmî: https://github.com/yannh/kubeconform
@@ -586,6 +603,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubectl"]
 install_notes = """
+pacman: sudo pacman -S kubectl
+apt: sudo apt install kubectl
 brew: brew install kubectl
 nix: nix profile install nixpkgs#kubectl
 Resmî: https://kubernetes.io/docs/tasks/tools/
@@ -605,6 +624,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "kubectx"]
 install_notes = """
 pacman: sudo pacman -S kubectx
+apt: sudo apt install kubectx
 brew: brew install kubectx
 nix: nix profile install nixpkgs#kubectx
 Resmî: https://github.com/ahmetb/kubectx
@@ -626,6 +646,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "kubectx"]
 install_notes = """
 pacman: sudo pacman -S kubectx
+apt: sudo apt install kubectx
 brew: brew install kubectx
 Resmî: https://github.com/ahmetb/kubectx
 
@@ -664,6 +685,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "kubetui"]
 install_notes = """
+pacman: sudo pacman -S kubetui
 cargo: cargo install kubetui
 nix: nix profile install nixpkgs#kubetui
 Resmî: https://github.com/sarub0b0/kubetui
@@ -683,6 +705,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubie"]
 install_notes = """
+pacman: sudo pacman -S kubie
 brew: brew install kubie
 cargo: cargo install kubie
 nix: nix profile install nixpkgs#kubie
@@ -705,6 +728,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "kustomize"]
 install_notes = """
 pacman: sudo pacman -S kustomize
+dnf: sudo dnf install kustomize
 brew: brew install kustomize
 nix: nix profile install nixpkgs#kustomize
 Resmî: https://kustomize.io/
@@ -724,6 +748,7 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.25.2"
 install_notes = """
+pacman: sudo pacman -S lazydocker
 nix: nix profile install nixpkgs#lazydocker
 
 """
@@ -844,6 +869,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "podman-tui"]
 install_notes = """
+dnf: sudo dnf install podman-tui
 brew: brew install podman-tui
 nix: nix profile install nixpkgs#podman-tui
 Resmî: https://github.com/containers/podman-tui#installation
@@ -866,6 +892,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "podman"]
 install_notes = """
 pacman: sudo pacman -S podman
 apt: sudo apt install podman
+dnf: sudo dnf install podman
 nix: nix profile install nixpkgs#podman
 Resmî: https://podman.io/
 
@@ -883,6 +910,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "popeye"]
 install_notes = """
+pacman: sudo pacman -S popeye
 brew: brew install popeye
 nix: nix profile install nixpkgs#popeye
 Resmî: https://popeyecli.io/
@@ -921,6 +949,8 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "sen"]
 install_notes = """
+apt: sudo apt install sen
+dnf: sudo dnf install sen
 pipx: pipx install sen
 Resmî: https://github.com/TomasTomecek/sen
 
@@ -939,6 +969,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "skaffold"]
 install_notes = """
+pacman: sudo pacman -S skaffold
 brew: brew install skaffold
 nix: nix profile install nixpkgs#skaffold
 Resmî: https://skaffold.dev/
@@ -960,6 +991,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "skopeo"]
 install_notes = """
 pacman: sudo pacman -S skopeo
 apt: sudo apt install skopeo
+dnf: sudo dnf install skopeo
 nix: nix profile install nixpkgs#skopeo
 Resmî: https://github.com/containers/skopeo
 

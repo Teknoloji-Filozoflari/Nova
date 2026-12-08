@@ -20,6 +20,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "atool"]
 install_notes = """
 pacman: sudo pacman -S atool
 apt: sudo apt install atool
+dnf: sudo dnf install atool
 brew: brew install atool
 nix: nix profile install nixpkgs#atool
 Resmî: https://www.nongnu.org/atool/
@@ -43,6 +44,7 @@ brew: brew install bat
 apt: sudo apt install bat  # ikili adı bazen batcat
 cargo: cargo install bat
 pacman: sudo pacman -S bat
+dnf: sudo dnf install bat
 nix: nix profile install nixpkgs#bat
 Resmî: https://github.com/sharkdp/bat#installation
 
@@ -62,6 +64,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "broot"]
 install_notes = """
+pacman: sudo pacman -S broot
 cargo: cargo install --locked broot
 brew: brew install broot
 nix: nix profile install nixpkgs#broot
@@ -101,6 +104,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "du-dust"]
 install_notes = """
+pacman: sudo pacman -S dust
 cargo: cargo install du-dust
 brew: brew install dust
 nix: nix profile install nixpkgs#dust
@@ -122,6 +126,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dysk"]
 install_notes = """
+pacman: sudo pacman -S dysk
 brew: brew install dysk
 cargo: cargo install dysk
 nix: nix profile install nixpkgs#dysk
@@ -142,6 +147,9 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.23.5"
 install_notes = """
+pacman: sudo pacman -S eza
+apt: sudo apt install eza
+dnf: sudo dnf install eza
 nix: nix profile install nixpkgs#eza
 
 """
@@ -219,6 +227,7 @@ brew: brew install fd
 apt: sudo apt install fd-find  # ikili adı bazen fdfind
 cargo: cargo install fd-find
 pacman: sudo pacman -S fd
+dnf: sudo dnf install fd-find
 nix: nix profile install nixpkgs#fd
 Resmî: https://github.com/sharkdp/fd#installation
 
@@ -240,6 +249,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fdupes"]
 install_notes = """
 pacman: sudo pacman -S fdupes
 apt: sudo apt install fdupes
+dnf: sudo dnf install fdupes
 nix: nix profile install nixpkgs#fdupes
 Resmî: https://github.com/adrianlopezroche/fdupes
 
@@ -322,6 +332,9 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.74.5"
 install_notes = """
+pacman: sudo pacman -S fzf
+apt: sudo apt install fzf
+dnf: sudo dnf install fzf
 nix: nix profile install nixpkgs#fzf
 
 """
@@ -383,6 +396,9 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "gdu"]
 install_notes = """
+pacman: sudo pacman -S gdu
+apt: sudo apt install gdu
+dnf: sudo dnf install gdu
 brew: brew install gdu
 nix: nix profile install nixpkgs#gdu
 go: go install github.com/dundee/gdu/v5/cmd/gdu@latest
@@ -523,6 +539,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "lf"]
 install_notes = """
+pacman: sudo pacman -S lf
+apt: sudo apt install lf
 brew: brew install lf
 nix: nix profile install nixpkgs#lf
 go: go install github.com/gokcehan/lf@latest
@@ -562,6 +580,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "lsd"]
 install_notes = """
 pacman: sudo pacman -S lsd
+apt: sudo apt install lsd
+dnf: sudo dnf install lsd
 nix: nix profile install nixpkgs#lsd
 Resmî: https://github.com/lsd-rs/lsd
 
@@ -580,6 +600,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "lsix"]
 install_notes = """
+pacman: sudo pacman -S lsix
 brew: brew install lsix
 nix: nix profile install nixpkgs#lsix
 Resmî: https://github.com/hackerb9/lsix
@@ -603,6 +624,7 @@ install_notes = """
 apt: sudo apt install mc
 brew: brew install midnight-commander
 pacman: sudo pacman -S mc
+dnf: sudo dnf install mc
 nix: nix profile install nixpkgs#mc
 Resmî: https://midnight-commander.org/
 
@@ -642,6 +664,7 @@ install_notes = """
 apt: sudo apt install ncdu
 brew: brew install ncdu
 pacman: sudo pacman -S ncdu
+dnf: sudo dnf install ncdu
 nix: nix profile install nixpkgs#ncdu
 Resmî: https://dev.yorhel.nl/ncdu/
 
@@ -663,6 +686,7 @@ install_notes = """
 apt: sudo apt install nnn
 brew: brew install nnn
 pacman: sudo pacman -S nnn
+dnf: sudo dnf install nnn
 nix: nix profile install nixpkgs#nnn
 Resmî: https://github.com/jarun/nnn#installation
 
@@ -706,6 +730,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "7zip"]
 install_notes = """
 pacman: sudo pacman -S 7zip
 apt: sudo apt install 7zip
+dnf: sudo dnf install 7zip
 brew: brew install sevenzip
 nix: nix profile install nixpkgs#p7zip
 Resmî: https://www.7-zip.org/
@@ -726,6 +751,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "peco"]
 install_notes = """
 pacman: sudo pacman -S peco
+apt: sudo apt install peco
 brew: brew install peco
 nix: nix profile install nixpkgs#peco
 Resmî: https://github.com/peco/peco
@@ -750,6 +776,7 @@ pipx: pipx install ranger-fm
 apt: sudo apt install ranger
 brew: brew install ranger
 pacman: sudo pacman -S ranger
+dnf: sudo dnf install ranger
 nix: nix profile install nixpkgs#ranger
 Resmî: https://ranger.github.io/
 
@@ -771,6 +798,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rclone"]
 install_notes = """
 pacman: sudo pacman -S rclone
 apt: sudo apt install rclone
+dnf: sudo dnf install rclone
 brew: brew install rclone
 nix: nix profile install nixpkgs#rclone
 Resmî: https://rclone.org/install/
@@ -792,6 +820,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rdfind"]
 install_notes = """
 pacman: sudo pacman -S rdfind
 apt: sudo apt install rdfind
+dnf: sudo dnf install rdfind
 nix: nix profile install nixpkgs#rdfind
 Resmî: https://github.com/pauldreik/rdfind
 
@@ -830,6 +859,9 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "15.2.0"
 install_notes = """
+pacman: sudo pacman -S ripgrep
+apt: sudo apt install ripgrep
+dnf: sudo dnf install ripgrep
 nix: nix profile install nixpkgs#ripgrep
 
 """
@@ -870,6 +902,7 @@ install_command = ["sudo", "apt", "install", "-y", "rmlint"]
 install_notes = """
 AUR: paru -S rmlint
 apt: sudo apt install rmlint
+dnf: sudo dnf install rmlint
 nix: nix profile install nixpkgs#rmlint
 Resmî: https://rmlint.readthedocs.io/
 
@@ -929,6 +962,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "superfile"]
 install_notes = """
+pacman: sudo pacman -S superfile
 brew: brew install superfile
 Resmî: https://github.com/yorukot/superfile#installation
 
@@ -989,6 +1023,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "trash-cli"]
 install_notes = """
 pacman: sudo pacman -S trash-cli
 apt: sudo apt install trash-cli
+dnf: sudo dnf install trash-cli
 brew: brew install trash-cli
 pipx: pipx install trash-cli
 Resmî: https://github.com/andreafrancia/trash-cli
@@ -1011,6 +1046,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ugrep"]
 install_notes = """
 pacman: sudo pacman -S ugrep
 apt: sudo apt install ugrep
+dnf: sudo dnf install ugrep
 brew: brew install ugrep
 nix: nix profile install nixpkgs#ugrep
 Resmî: https://ugrep.com/
@@ -1032,6 +1068,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "vifm"]
 install_notes = """
 pacman: sudo pacman -S vifm
 apt: sudo apt install vifm
+dnf: sudo dnf install vifm
 brew: brew install vifm
 nix: nix profile install nixpkgs#vifm
 Resmî: https://vifm.info/
@@ -1071,6 +1108,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "yazi-fm", "yazi-cli"]
 install_notes = """
+pacman: sudo pacman -S yazi
 cargo: cargo install --locked yazi-fm yazi-cli
 brew: brew install yazi
 nix: nix profile install nixpkgs#yazi
@@ -1094,6 +1132,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "zip"]
 install_notes = """
 pacman: sudo pacman -S zip
 apt: sudo apt install zip
+dnf: sudo dnf install zip
 brew: brew install zip
 nix: nix profile install nixpkgs#zip
 Resmî: https://infozip.sourceforge.net/Zip.html

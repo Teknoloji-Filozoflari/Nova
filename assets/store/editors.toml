@@ -41,6 +41,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "dhex"]
 install_notes = """
 pacman: sudo pacman -S dhex
 apt: sudo apt install dhex
+dnf: sudo dnf install dhex
 nix: nix profile install nixpkgs#dhex
 Resmî: https://www.dettus.net/dhex/
 
@@ -76,6 +77,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "durdraw"]
 install_notes = """
+apt: sudo apt install durdraw
 brew: brew install durdraw
 nix: nix profile install nixpkgs#durdraw
 Resmî: https://github.com/cmang/durdraw
@@ -117,6 +119,7 @@ install_notes = """
 apt: sudo apt install emacs
 brew: brew install emacs
 pacman: sudo pacman -S emacs
+dnf: sudo dnf install emacs
 nix: nix profile install nixpkgs#emacs
 Resmî: https://www.gnu.org/software/emacs/download.html
 
@@ -175,6 +178,8 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "helix-term"]
 install_notes = """
+pacman: sudo pacman -S helix
+dnf: sudo dnf install helix
 brew: brew install helix
 cargo: cargo install --locked helix-term
 nix: nix profile install nixpkgs#helix
@@ -197,6 +202,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hexedit"]
 install_notes = """
 pacman: sudo pacman -S hexedit
 apt: sudo apt install hexedit
+dnf: sudo dnf install hexedit
 nix: nix profile install nixpkgs#hexedit
 Resmî: http://rigaux.org/hexedit.html
 
@@ -231,6 +237,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "jed"]
 install_notes = """
 apt: sudo apt install jed
+dnf: sudo dnf install jed
 nix: nix profile install nixpkgs#jed
 Resmî: https://www.jedsoft.org/jed/
 
@@ -250,6 +257,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "joe"]
 install_notes = """
 pacman: sudo pacman -S joe
 apt: sudo apt install joe
+dnf: sudo dnf install joe
 nix: nix profile install nixpkgs#joe
 Resmî: https://joe-editor.sourceforge.io/
 
@@ -270,6 +278,7 @@ install_notes = """
 apt: sudo apt install kakoune
 brew: brew install kakoune
 pacman: sudo pacman -S kakoune
+dnf: sudo dnf install kakoune
 nix: nix profile install nixpkgs#kakoune
 Resmî: https://kakoune.org/
 
@@ -332,6 +341,7 @@ brew: brew install micro
 nix: nix profile install nixpkgs#micro
 curl: curl https://getmic.ro | bash
 pacman: sudo pacman -S micro
+dnf: sudo dnf install micro
 Resmî: https://micro-editor.github.io/
 
 """
@@ -350,6 +360,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "msedit"]
 install_notes = """
 pacman: sudo pacman -S msedit
+dnf: sudo dnf install msedit
 brew: brew install msedit
 Resmî: https://github.com/microsoft/edit
 
@@ -374,6 +385,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nano"]
 install_notes = """
 pacman: sudo pacman -S nano
 apt: sudo apt install nano
+dnf: sudo dnf install nano
 brew: brew install nano
 nix: nix profile install nixpkgs#nano
 Resmî: https://www.nano-editor.org/
@@ -394,6 +406,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "ne"]
 install_notes = """
 apt: sudo apt install ne
+dnf: sudo dnf install ne
 nix: nix profile install nixpkgs#ne
 Resmî: https://ne.di.unimi.it/
 
@@ -414,6 +427,7 @@ install_notes = """
 apt: sudo apt install neovim
 brew: brew install neovim
 pacman: sudo pacman -S neovim
+dnf: sudo dnf install neovim
 nix: nix profile install nixpkgs#neovim
 Resmî: https://github.com/neovim/neovim/blob/master/INSTALL.md
 
@@ -512,6 +526,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "vis"]
 install_notes = """
 pacman: sudo pacman -S vis
 apt: sudo apt install vis
+dnf: sudo dnf install vis
 nix: nix profile install nixpkgs#vis
 Resmî: https://github.com/martanne/vis
 
@@ -532,6 +547,7 @@ install_command = ["sudo", "apt", "install", "-y", "zile"]
 install_notes = """
 AUR: paru -S zile
 apt: sudo apt install zile
+dnf: sudo dnf install zile
 brew: brew install zile
 nix: nix profile install nixpkgs#zile
 Resmî: https://www.gnu.org/software/zile/

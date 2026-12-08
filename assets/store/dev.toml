@@ -18,6 +18,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "act"]
 install_notes = """
+pacman: sudo pacman -S act
+dnf: sudo dnf install act
 brew: brew install act
 nix: nix profile install nixpkgs#act
 Resmî: https://nektosact.com/installation/
@@ -81,6 +83,8 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "atac"]
 install_notes = """
+pacman: sudo pacman -S atac
+apt: sudo apt install atac
 cargo: cargo install atac
 brew: brew install atac
 nix: nix profile install nixpkgs#atac
@@ -182,6 +186,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "biome"]
 install_notes = """
+pacman: sudo pacman -S biome
 brew: brew install biome
 npm: npm install -g @biomejs/biome
 nix: nix profile install nixpkgs#biome
@@ -203,6 +208,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-black"]
 install_notes = """
 pacman: sudo pacman -S python-black
+apt: sudo apt install black
+dnf: sudo dnf install black
 pipx: pipx install black
 nix: nix profile install nixpkgs#black
 Resmî: https://github.com/psf/black
@@ -224,6 +231,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bpftrace"]
 install_notes = """
 pacman: sudo pacman -S bpftrace
 apt: sudo apt install bpftrace
+dnf: sudo dnf install bpftrace
 nix: nix profile install nixpkgs#bpftrace
 Resmî: https://bpftrace.org/
 
@@ -326,6 +334,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ccache"]
 install_notes = """
 pacman: sudo pacman -S ccache
 apt: sudo apt install ccache
+dnf: sudo dnf install ccache
 brew: brew install ccache
 nix: nix profile install nixpkgs#ccache
 
@@ -345,6 +354,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "cgdb"]
 install_notes = """
 pacman: sudo pacman -S cgdb
+apt: sudo apt install cgdb
+dnf: sudo dnf install cgdb
 nix: nix profile install nixpkgs#cgdb
 Resmî: https://github.com/cgdb/cgdb
 
@@ -403,6 +414,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cloc"]
 install_notes = """
 pacman: sudo pacman -S cloc
 apt: sudo apt install cloc
+dnf: sudo dnf install cloc
 brew: brew install cloc
 nix: nix profile install nixpkgs#cloc
 
@@ -424,6 +436,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cmake"]
 install_notes = """
 pacman: sudo pacman -S cmake
 apt: sudo apt install cmake
+dnf: sudo dnf install cmake
 brew: brew install cmake
 nix: nix profile install nixpkgs#cmake
 
@@ -444,6 +457,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "codespell"]
 install_notes = """
 pacman: sudo pacman -S codespell
 apt: sudo apt install codespell
+dnf: sudo dnf install codespell
 brew: brew install codespell
 pipx: pipx install codespell
 nix: nix profile install nixpkgs#codespell
@@ -466,6 +480,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "cscope"]
 install_notes = """
 pacman: sudo pacman -S cscope
+apt: sudo apt install cscope
+dnf: sudo dnf install cscope
 nix: nix profile install nixpkgs#cscope
 Resmî: https://cscope.sourceforge.net/
 
@@ -485,6 +501,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "delve"]
 install_notes = """
 pacman: sudo pacman -S delve
 apt: sudo apt install delve
+dnf: sudo dnf install delve
 brew: brew install delve
 nix: nix profile install nixpkgs#delve
 Resmî: https://github.com/go-delve/delve
@@ -505,6 +522,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64"]
 install_command = ["brew", "install", "desed"]
 install_notes = """
+dnf: sudo dnf install desed
 brew: brew install desed
 cargo: cargo install desed
 nix: nix profile install nixpkgs#desed
@@ -529,6 +547,7 @@ install_notes = """
 apt: sudo apt install direnv
 brew: brew install direnv
 pacman: sudo pacman -S direnv
+dnf: sudo dnf install direnv
 nix: nix profile install nixpkgs#direnv
 Resmî: https://direnv.net/docs/installation.html
 
@@ -547,6 +566,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dprint"]
 install_notes = """
+pacman: sudo pacman -S dprint
 brew: brew install dprint
 cargo: cargo install dprint
 nix: nix profile install nixpkgs#dprint
@@ -586,6 +606,8 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "eslint"]
 install_notes = """
+pacman: sudo pacman -S eslint
+apt: sudo apt install eslint
 npm: npm install -g eslint
 nix: nix profile install nixpkgs#eslint
 Resmî: https://eslint.org/
@@ -638,6 +660,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "fx"]
 install_notes = """
+pacman: sudo pacman -S fx
 npm: npm install -g fx
 brew: brew install fx
 nix: nix profile install nixpkgs#fx
@@ -661,6 +684,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gdb"]
 install_notes = """
 pacman: sudo pacman -S gdb
 apt: sudo apt install gdb
+dnf: sudo dnf install gdb
 brew: brew install gdb
 nix: nix profile install nixpkgs#gdb
 
@@ -680,6 +704,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "golangci-lint"]
 install_notes = """
 pacman: sudo pacman -S golangci-lint
+dnf: sudo dnf install golangci-lint
 brew: brew install golangci-lint
 nix: nix profile install nixpkgs#golangci-lint
 Resmî: https://golangci-lint.run/
@@ -700,6 +725,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "gopls"]
 install_notes = """
 pacman: sudo pacman -S gopls
+apt: sudo apt install gopls
+dnf: sudo dnf install gopls
 nix: nix profile install nixpkgs#gopls
 go: go install golang.org/x/tools/gopls@latest
 
@@ -718,6 +745,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "grpcurl"]
 install_notes = """
+dnf: sudo dnf install grpcurl
 brew: brew install grpcurl
 nix: nix profile install nixpkgs#grpcurl
 Resmî: https://github.com/fullstorydev/grpcurl
@@ -739,6 +767,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "heaptrack"]
 install_notes = """
 pacman: sudo pacman -S heaptrack
+apt: sudo apt install heaptrack
+dnf: sudo dnf install heaptrack
 Resmî: https://github.com/KDE/heaptrack
 
 """
@@ -758,6 +788,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hexyl"]
 install_notes = """
 pacman: sudo pacman -S hexyl
 apt: sudo apt install hexyl
+dnf: sudo dnf install hexyl
 brew: brew install hexyl
 cargo: cargo install hexyl
 nix: nix profile install nixpkgs#hexyl
@@ -783,6 +814,7 @@ brew: brew install httpie
 pipx: pipx install httpie
 apt: sudo apt install httpie
 pacman: sudo pacman -S httpie
+dnf: sudo dnf install httpie
 nix: nix profile install nixpkgs#httpie
 Resmî: https://httpie.io/docs/cli/installation
 
@@ -826,6 +858,7 @@ cargo: cargo install hyperfine
 brew: brew install hyperfine
 apt: sudo apt install hyperfine
 pacman: sudo pacman -S hyperfine
+dnf: sudo dnf install hyperfine
 nix: nix profile install nixpkgs#hyperfine
 Resmî: https://github.com/sharkdp/hyperfine#installation
 
@@ -845,6 +878,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "jqp"]
 install_notes = """
+apt: sudo apt install jqp
 brew: brew install jqp
 nix: nix profile install nixpkgs#jqp
 go: go install github.com/noahgorstein/jqp@latest
@@ -870,6 +904,7 @@ cargo: cargo install just
 brew: brew install just
 apt: sudo apt install just
 pacman: sudo pacman -S just
+dnf: sudo dnf install just
 nix: nix profile install nixpkgs#just
 Resmî: https://github.com/casey/just#installation
 
@@ -914,6 +949,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lldb"]
 install_notes = """
 pacman: sudo pacman -S lldb
 apt: sudo apt install lldb
+dnf: sudo dnf install lldb
 brew: brew install llvm
 nix: nix profile install nixpkgs#lldb
 
@@ -952,6 +988,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ltrace"]
 install_notes = """
 pacman: sudo pacman -S ltrace
 apt: sudo apt install ltrace
+dnf: sudo dnf install ltrace
 nix: nix profile install nixpkgs#ltrace
 
 """
@@ -988,6 +1025,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "markdownlint-cli2"]
 install_notes = """
+pacman: sudo pacman -S markdownlint-cli2
+dnf: sudo dnf install markdownlint-cli2
 brew: brew install markdownlint-cli2
 npm: npm install -g markdownlint-cli2
 nix: nix profile install nixpkgs#markdownlint-cli2
@@ -1009,6 +1048,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "marksman"]
 install_notes = """
+pacman: sudo pacman -S marksman
 brew: brew install marksman
 nix: nix profile install nixpkgs#marksman
 Resmî: https://github.com/artempyanykh/marksman
@@ -1031,6 +1071,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "meson"]
 install_notes = """
 pacman: sudo pacman -S meson
 apt: sudo apt install meson
+dnf: sudo dnf install meson
 brew: brew install meson
 nix: nix profile install nixpkgs#meson
 
@@ -1049,6 +1090,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "mise"]
 install_notes = """
+pacman: sudo pacman -S mise
 nix: nix profile install nixpkgs#mise
 curl: curl https://mise.run | sh
 brew: brew install mise
@@ -1090,6 +1132,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mold"]
 install_notes = """
 pacman: sudo pacman -S mold
+apt: sudo apt install mold
+dnf: sudo dnf install mold
 nix: nix profile install nixpkgs#mold
 Resmî: https://github.com/rui314/mold
 
@@ -1109,6 +1153,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mypy"]
 install_notes = """
 pacman: sudo pacman -S mypy
+apt: sudo apt install mypy
 pipx: pipx install mypy
 nix: nix profile install nixpkgs#mypy
 Resmî: https://mypy-lang.org/
@@ -1149,6 +1194,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ninja"]
 install_notes = """
 pacman: sudo pacman -S ninja
 apt: sudo apt install ninja-build
+dnf: sudo dnf install ninja-build
 brew: brew install ninja
 nix: nix profile install nixpkgs#ninja
 
@@ -1188,6 +1234,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "perf"]
 install_notes = """
 pacman: sudo pacman -S perf
 apt: sudo apt install linux-tools-generic
+dnf: sudo dnf install perf
 nix: nix profile install nixpkgs#perf
 
 """
@@ -1225,6 +1272,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "pre-commit"]
 install_notes = """
 pacman: sudo pacman -S pre-commit
+apt: sudo apt install pre-commit
+dnf: sudo dnf install pre-commit
 pipx: pipx install pre-commit
 brew: brew install pre-commit
 nix: nix profile install nixpkgs#pre-commit
@@ -1268,6 +1317,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "prettier"]
 install_notes = """
+pacman: sudo pacman -S prettier
 npm: npm install -g prettier
 nix: nix profile install nixpkgs#prettier
 Resmî: https://prettier.io/
@@ -1305,6 +1355,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "pyright"]
 install_notes = """
+pacman: sudo pacman -S pyright
 npm: npm install -g pyright
 pipx: pipx install pyright
 nix: nix profile install nixpkgs#pyright
@@ -1348,6 +1399,8 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "ruff"]
 install_notes = """
+pacman: sudo pacman -S ruff
+dnf: sudo dnf install ruff
 pipx: pipx install ruff
 uv: uv tool install ruff
 brew: brew install ruff
@@ -1394,6 +1447,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "rust-analyzer"]
 install_notes = """
 pacman: sudo pacman -S rust-analyzer
+dnf: sudo dnf install rust-analyzer
 nix: nix profile install nixpkgs#rust-analyzer
 rustup: rustup component add rust-analyzer
 Resmî: https://rust-analyzer.github.io/
@@ -1437,6 +1491,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "sccache"]
 install_notes = """
 pacman: sudo pacman -S sccache
+apt: sudo apt install sccache
+dnf: sudo dnf install sccache
 cargo: cargo install sccache
 brew: brew install sccache
 nix: nix profile install nixpkgs#sccache
@@ -1524,6 +1580,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "shfmt"]
 install_notes = """
 pacman: sudo pacman -S shfmt
+apt: sudo apt install shfmt
 nix: nix profile install nixpkgs#shfmt
 go: go install mvdan.cc/sh/v3/cmd/shfmt@latest
 brew: brew install shfmt
@@ -1565,6 +1622,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "strace"]
 install_notes = """
 pacman: sudo pacman -S strace
 apt: sudo apt install strace
+dnf: sudo dnf install strace
 nix: nix profile install nixpkgs#strace
 
 """
@@ -1648,6 +1706,8 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "tokei"]
 install_notes = """
+pacman: sudo pacman -S tokei
+dnf: sudo dnf install tokei
 cargo: cargo install tokei
 brew: brew install tokei
 nix: nix profile install nixpkgs#tokei
@@ -1670,6 +1730,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "typescript"]
 install_notes = """
 pacman: sudo pacman -S typescript
+dnf: sudo dnf install typescript
 npm: npm install -g typescript
 nix: nix profile install nixpkgs#typescript
 Resmî: https://www.typescriptlang.org/
@@ -1710,6 +1771,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "uv"]
 install_notes = """
+pacman: sudo pacman -S uv
+dnf: sudo dnf install uv
 nix: nix profile install nixpkgs#uv
 curl: curl -LsSf https://astral.sh/uv/install.sh | sh
 brew: brew install uv
@@ -1732,6 +1795,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "vale"]
 install_notes = """
+pacman: sudo pacman -S vale
 brew: brew install vale
 nix: nix profile install nixpkgs#vale
 Resmî: https://vale.sh/
@@ -1753,6 +1817,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "valgrind"]
 install_notes = """
 pacman: sudo pacman -S valgrind
 apt: sudo apt install valgrind
+dnf: sudo dnf install valgrind
 nix: nix profile install nixpkgs#valgrind
 
 """
@@ -1769,6 +1834,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "watchexec-cli"]
 install_notes = """
+pacman: sudo pacman -S watchexec
 cargo: cargo install watchexec-cli
 brew: brew install watchexec
 nix: nix profile install nixpkgs#watchexec
@@ -1790,6 +1856,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "websocat"]
 install_notes = """
+pacman: sudo pacman -S websocat
 brew: brew install websocat
 cargo: cargo install websocat
 nix: nix profile install nixpkgs#websocat
@@ -1811,6 +1878,7 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "xh"]
 install_notes = """
+pacman: sudo pacman -S xh
 cargo: cargo install xh
 brew: brew install xh
 nix: nix profile install nixpkgs#xh
@@ -1834,6 +1902,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "yamllint"]
 install_notes = """
 pacman: sudo pacman -S yamllint
 apt: sudo apt install yamllint
+dnf: sudo dnf install yamllint
 brew: brew install yamllint
 pipx: pipx install yamllint
 nix: nix profile install nixpkgs#yamllint

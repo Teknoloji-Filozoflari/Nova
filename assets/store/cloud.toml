@@ -41,6 +41,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ansible"]
 install_notes = """
 pacman: sudo pacman -S ansible
 apt: sudo apt install ansible
+dnf: sudo dnf install ansible
 brew: brew install ansible
 nix: nix profile install nixpkgs#ansible
 Resmî: https://www.ansible.com/
@@ -100,6 +101,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "aws-vault"]
 install_notes = """
+pacman: sudo pacman -S aws-vault
 brew: brew install aws-vault
 nix: nix profile install nixpkgs#aws-vault
 Resmî: https://github.com/99designs/aws-vault
@@ -121,6 +123,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "azure-cli"]
 install_notes = """
 pacman: sudo pacman -S azure-cli
+apt: sudo apt install azure-cli
+dnf: sudo dnf install azure-cli
 nix: nix profile install nixpkgs#azure-cli
 Resmî: https://learn.microsoft.com/cli/azure/
 
@@ -159,6 +163,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "doctl"]
 install_notes = """
+pacman: sudo pacman -S doctl
+dnf: sudo dnf install doctl
 brew: brew install doctl
 nix: nix profile install nixpkgs#doctl
 Resmî: https://github.com/digitalocean/doctl
@@ -179,6 +185,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "eksctl"]
 install_notes = """
+pacman: sudo pacman -S eksctl
 brew: brew install eksctl
 nix: nix profile install nixpkgs#eksctl
 Resmî: https://eksctl.io/
@@ -250,6 +257,8 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hcloud"]
 install_notes = """
+pacman: sudo pacman -S hcloud
+dnf: sudo dnf install hcloud
 brew: brew install hcloud
 nix: nix profile install nixpkgs#hcloud
 Resmî: https://github.com/hetznercloud/cli
@@ -309,6 +318,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubeseal"]
 install_notes = """
+pacman: sudo pacman -S kubeseal
 brew: brew install kubeseal
 nix: nix profile install nixpkgs#kubeseal
 Resmî: https://github.com/bitnami-labs/sealed-secrets
@@ -387,6 +397,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "opentofu"]
 install_notes = """
 pacman: sudo pacman -S opentofu
+dnf: sudo dnf install opentofu
 brew: brew install opentofu
 nix: nix profile install nixpkgs#opentofu
 Resmî: https://opentofu.org/
@@ -446,6 +457,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "s3cmd"]
 install_notes = """
 pacman: sudo pacman -S s3cmd
 apt: sudo apt install s3cmd
+dnf: sudo dnf install s3cmd
 brew: brew install s3cmd
 nix: nix profile install nixpkgs#s3cmd
 Resmî: https://s3tools.org/s3cmd
@@ -557,6 +569,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "vegeta"]
 install_notes = """
+pacman: sudo pacman -S vegeta
 brew: brew install vegeta
 nix: nix profile install nixpkgs#vegeta
 Resmî: https://github.com/tsenart/vegeta
@@ -577,6 +590,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "velero"]
 install_notes = """
+pacman: sudo pacman -S velero
 brew: brew install velero
 nix: nix profile install nixpkgs#velero
 Resmî: https://velero.io/
@@ -613,6 +627,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "wrangler"]
 install_notes = """
+pacman: sudo pacman -S wrangler
 npm: npm install -g wrangler
 nix: nix profile install nixpkgs#wrangler
 Resmî: https://developers.cloudflare.com/workers/wrangler/

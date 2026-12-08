@@ -37,6 +37,7 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "bun"]
 install_notes = """
+pacman: sudo pacman -S bun
 npm: npm install -g bun
 nix: nix profile install nixpkgs#bun
 Resmî: https://bun.sh/docs/installation
@@ -55,6 +56,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "cargo-binstall"]
 install_notes = """
+pacman: sudo pacman -S cargo-binstall
 brew: brew install cargo-binstall
 cargo: cargo install cargo-binstall
 nix: nix profile install nixpkgs#cargo-binstall
@@ -134,6 +136,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "flatpak"]
 install_notes = """
 pacman: sudo pacman -S flatpak
 apt: sudo apt install flatpak
+dnf: sudo dnf install flatpak
 nix: nix profile install nixpkgs#flatpak
 Resmî: https://flatpak.org/
 
@@ -151,6 +154,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "fnm"]
 install_notes = """
+pacman: sudo pacman -S fnm
 brew: brew install fnm
 cargo: cargo install fnm
 nix: nix profile install nixpkgs#fnm
@@ -193,6 +197,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hatch"]
 install_notes = """
+dnf: sudo dnf install hatch
 brew: brew install hatch
 pipx: pipx install hatch
 nix: nix profile install nixpkgs#hatch
@@ -249,7 +254,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "nix"]
 install_notes = """
 pacman: sudo pacman -S nix
+pacman: sudo pacman -S nix
 apt: sudo apt install nix-bin
+dnf: sudo dnf install nix
 nix: nix profile install nixpkgs#nix
 Resmî betik: https://nixos.org/download/
 
@@ -269,6 +276,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nodejs", "npm"]
 install_notes = """
 pacman: sudo pacman -S nodejs npm
 apt: sudo apt install nodejs npm
+dnf: sudo dnf install nodejs
 brew: brew install node
 nix: nix profile install nixpkgs#nodejs
 Resmî: https://nodejs.org/
@@ -345,6 +353,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-pipx"]
 install_notes = """
 pacman: sudo pacman -S python-pipx
 apt: sudo apt install pipx
+dnf: sudo dnf install pipx
 brew: brew install pipx
 nix: nix profile install nixpkgs#pipx
 Resmî: https://pipx.pypa.io/
@@ -383,6 +392,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "pnpm"]
 install_notes = """
 pacman: sudo pacman -S pnpm
+dnf: sudo dnf install pnpm
 brew: brew install pnpm
 npm: npm install -g pnpm
 nix: nix profile install nixpkgs#pnpm
@@ -405,6 +415,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-poetry"]
 install_notes = """
 pacman: sudo pacman -S python-poetry
 apt: sudo apt install python3-poetry
+dnf: sudo dnf install python3-poetry
 pipx: pipx install poetry
 nix: nix profile install nixpkgs#poetry
 Resmî: https://python-poetry.org/
@@ -444,7 +455,9 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "rbenv"]
 install_notes = """
+pacman: sudo pacman -S rbenv
 apt: sudo apt install rbenv
+dnf: sudo dnf install rbenv
 brew: brew install rbenv
 nix: nix profile install nixpkgs#rbenv
 Resmî: https://github.com/rbenv/rbenv
@@ -467,6 +480,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rustup"]
 install_notes = """
 pacman: sudo pacman -S rustup
 apt: sudo apt install rustup
+dnf: sudo dnf install rustup
 brew: brew install rustup
 nix: nix profile install nixpkgs#rustup
 Resmî: https://rustup.rs/
@@ -487,6 +501,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "snapd"]
 install_notes = """
 apt: sudo apt install snapd
+dnf: sudo dnf install snapd
 Resmî: https://snapcraft.io/
 
 """

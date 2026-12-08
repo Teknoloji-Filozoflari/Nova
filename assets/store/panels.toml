@@ -20,6 +20,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "atop"]
 install_notes = """
 pacman: sudo pacman -S atop
 apt: sudo apt install atop
+dnf: sudo dnf install atop
 nix: nix profile install nixpkgs#atop
 Resmî: https://www.atoptool.nl/
 
@@ -38,6 +39,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bashtop"]
 install_notes = """
 pacman: sudo pacman -S bashtop
+apt: sudo apt install bashtop
 Resmî: https://github.com/aristocratos/bashtop
 
 """
@@ -75,6 +77,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bmon"]
 install_notes = """
 pacman: sudo pacman -S bmon
 apt: sudo apt install bmon
+dnf: sudo dnf install bmon
 brew: brew install bmon
 nix: nix profile install nixpkgs#bmon
 
@@ -95,6 +98,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bpytop"]
 install_notes = """
 pacman: sudo pacman -S bpytop
+apt: sudo apt install bpytop
 pipx: pipx install bpytop
 Resmî: https://github.com/aristocratos/bpytop
 
@@ -133,6 +137,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "goaccess"]
 install_notes = """
 pacman: sudo pacman -S goaccess
 apt: sudo apt install goaccess
+dnf: sudo dnf install goaccess
 nix: nix profile install nixpkgs#goaccess
 Resmî: https://goaccess.io/
 
@@ -181,7 +186,7 @@ id = "hwatch"
 name = "hwatch"
 category = "Paneller"
 description = "Modern watch alternatifi (geçmiş/diff)."
-source = "https://github.com/black-desk/hwatch"
+source = "https://github.com/blacknon/hwatch"
 license = "MIT"
 executable = "hwatch"
 install_method = "cargo"
@@ -191,7 +196,7 @@ install_notes = """
 cargo: cargo install hwatch
 brew: brew install hwatch
 nix: nix profile install nixpkgs#hwatch
-Resmî: https://github.com/black-desk/hwatch
+Resmî: https://github.com/blacknon/hwatch
 
 """
 installs = 1915
@@ -210,6 +215,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "iftop"]
 install_notes = """
 pacman: sudo pacman -S iftop
 apt: sudo apt install iftop
+dnf: sudo dnf install iftop
 nix: nix profile install nixpkgs#iftop
 Resmî: https://www.ex-parrot.com/pdw/iftop/
 
@@ -249,6 +255,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nethogs"]
 install_notes = """
 pacman: sudo pacman -S nethogs
 apt: sudo apt install nethogs
+dnf: sudo dnf install nethogs
 nix: nix profile install nixpkgs#nethogs
 Resmî: https://github.com/raboof/nethogs
 
@@ -326,6 +333,8 @@ install_command = ["pipx", "install", "s-tui"]
 install_notes = """
 pipx: pipx install s-tui
 pacman: sudo pacman -S s-tui
+apt: sudo apt install s-tui
+dnf: sudo dnf install s-tui
 nix: nix profile install nixpkgs#s-tui
 Resmî: https://github.com/amanusk/s-tui
 
@@ -366,6 +375,8 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "tiptop"]
 install_notes = """
+apt: sudo apt install tiptop
+dnf: sudo dnf install tiptop
 pipx: pipx install tiptop
 nix: nix profile install nixpkgs#tiptop
 Resmî: https://github.com/nschloe/tiptop

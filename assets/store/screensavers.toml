@@ -39,6 +39,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "asciiquarium"]
 install_notes = """
 brew: brew install asciiquarium
 pacman: sudo pacman -S asciiquarium
+dnf: sudo dnf install asciiquarium
 nix: nix profile install nixpkgs#asciiquarium
 Resmî: https://robobunny.com/projects/asciiquarium/html/
 
@@ -58,6 +59,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "astroterm"]
 install_notes = """
 pacman: sudo pacman -S astroterm
+dnf: sudo dnf install astroterm
 nix: nix profile install nixpkgs#astroterm
 Resmî: https://github.com/da-luce/astroterm
 
@@ -77,6 +79,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "cbonsai"]
 install_notes = """
 AUR: paru -S cbonsai
+apt: sudo apt install cbonsai
+dnf: sudo dnf install cbonsai
 brew: brew install cbonsai
 nix: nix profile install nixpkgs#cbonsai
 Resmî: https://gitlab.com/jallbrit/cbonsai
@@ -99,6 +103,7 @@ install_notes = """
 apt: sudo apt install cmatrix
 brew: brew install cmatrix
 pacman: sudo pacman -S cmatrix
+dnf: sudo dnf install cmatrix
 nix: nix profile install nixpkgs#cmatrix
 Resmî: https://github.com/abishekvashok/cmatrix
 
@@ -198,6 +203,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nyancat"]
 install_notes = """
 pacman: sudo pacman -S nyancat
 apt: sudo apt install nyancat
+dnf: sudo dnf install nyancat
 nix: nix profile install nixpkgs#nyancat
 Resmî: https://github.com/klange/nyancat
 
@@ -217,6 +223,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "pipes-sh"]
 install_notes = """
 AUR: paru -S pipes.sh
+apt: sudo apt install pipes-sh
 brew: brew install pipes-sh
 Resmî: https://github.com/pipeseroni/pipes.sh
 
@@ -252,9 +259,10 @@ license = "MIT"
 executable = "termframe"
 install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["cargo", "install", "termframe"]
+install_command = ["cargo", "install", "--locked", "--git", "https://github.com/pamburus/termframe.git"]
 install_notes = """
-cargo: cargo install termframe
+cargo: cargo install --locked --git https://github.com/pamburus/termframe.git
+brew: brew install termframe
 Resmî: https://github.com/pamburus/termframe
 
 """
@@ -308,6 +316,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64"]
 install_command = ["brew", "install", "tty-clock"]
 install_notes = """
+apt: sudo apt install tty-clock
 brew: brew install tty-clock
 nix: nix profile install nixpkgs#tty-clock
 Resmî: https://github.com/xorg62/tty-clock

@@ -20,6 +20,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bash"]
 install_notes = """
 pacman: sudo pacman -S bash
 apt: sudo apt install bash
+dnf: sudo dnf install bash
 brew: brew install bash
 nix: nix profile install nixpkgs#bash
 Resmî: https://www.gnu.org/software/bash/
@@ -60,6 +61,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "dash"]
 install_notes = """
 pacman: sudo pacman -S dash
 apt: sudo apt install dash
+dnf: sudo dnf install dash
 nix: nix profile install nixpkgs#dash
 Resmî: https://git.kernel.org/pub/scm/utils/dash/dash.git/
 
@@ -79,6 +81,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "elvish"]
 install_notes = """
 pacman: sudo pacman -S elvish
 apt: sudo apt install elvish
+dnf: sudo dnf install elvish
 brew: brew install elvish
 nix: nix profile install nixpkgs#elvish
 Resmî: https://elv.sh/
@@ -100,6 +103,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fish"]
 install_notes = """
 pacman: sudo pacman -S fish
 apt: sudo apt install fish
+dnf: sudo dnf install fish
 brew: brew install fish
 nix: nix profile install nixpkgs#fish
 Resmî: https://fishshell.com/
@@ -120,6 +124,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "hstr"]
 install_notes = """
 apt: sudo apt install hstr
+dnf: sudo dnf install hstr
 brew: brew install hstr
 nix: nix profile install nixpkgs#hstr
 Resmî: https://github.com/dvorka/hstr
@@ -141,6 +146,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "nushell"]
 install_notes = """
 pacman: sudo pacman -S nushell
+dnf: sudo dnf install nushell
 brew: brew install nushell
 cargo: cargo install nu
 nix: nix profile install nixpkgs#nushell
@@ -161,6 +167,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "oh-my-posh"]
 install_notes = """
+dnf: sudo dnf install oh-my-posh
 brew: brew install oh-my-posh
 nix: nix profile install nixpkgs#oh-my-posh
 Resmî kurulum: https://ohmyposh.dev/docs/installation/linux
@@ -180,6 +187,7 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "oils-for-unix"]
 install_notes = """
+pacman: sudo pacman -S oils-for-unix
 brew: brew install oils-for-unix
 Kaynak: https://oils.pub/release/latest/
 Resmî: https://oils.pub/
@@ -221,6 +229,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "tcsh"]
 install_notes = """
 pacman: sudo pacman -S tcsh
 apt: sudo apt install tcsh
+dnf: sudo dnf install tcsh
 brew: brew install tcsh
 nix: nix profile install nixpkgs#tcsh
 Resmî: https://www.tcsh.org/
@@ -283,6 +292,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "xonsh"]
 install_notes = """
 pacman: sudo pacman -S xonsh
 apt: sudo apt install xonsh
+dnf: sudo dnf install xonsh
 pipx: pipx install xonsh
 nix: nix profile install nixpkgs#xonsh
 Resmî: https://xon.sh/
@@ -302,6 +312,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "yash"]
 install_notes = """
 apt: sudo apt install yash
+dnf: sudo dnf install yash
 brew: brew install yash
 nix: nix profile install nixpkgs#yash
 Resmî: https://magicant.github.io/yash/
@@ -323,6 +334,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "zsh"]
 install_notes = """
 pacman: sudo pacman -S zsh
 apt: sudo apt install zsh
+dnf: sudo dnf install zsh
 brew: brew install zsh
 nix: nix profile install nixpkgs#zsh
 Resmî: https://www.zsh.org/
