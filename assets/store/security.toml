@@ -20,11 +20,14 @@ install_command = ["sudo", "apt", "install", "-y", "age"]
 install_notes = """
 apt: sudo apt install age
 brew: brew install age
+nix: nix profile install nixpkgs#age
 go: go install filippo.io/age/cmd/...@latest
 pacman: sudo pacman -S age
 Resmî: https://github.com/FiloSottile/age#installation
 
 """
+stars = 24827
+installs = 75235
 
 [[apps]]
 id = "binsider"
@@ -39,9 +42,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "binsider"]
 install_notes = """
 cargo: cargo install binsider
+nix: nix profile install nixpkgs#binsider
 Resmî: https://binsider.dev/
 
 """
+stars = 4544
 
 [[apps]]
 id = "binwalk"
@@ -58,9 +63,12 @@ install_notes = """
 pacman: sudo pacman -S binwalk
 apt: sudo apt install binwalk
 brew: brew install binwalk
+nix: nix profile install nixpkgs#binwalk
 Resmî: https://github.com/ReFirmLabs/binwalk
 
 """
+stars = 14775
+installs = 10386
 
 [[apps]]
 id = "bitwarden-cli"
@@ -77,9 +85,11 @@ install_notes = """
 pacman: sudo pacman -S bitwarden-cli
 brew: brew install bitwarden-cli
 npm: npm install -g @bitwarden/cli
+nix: nix profile install nixpkgs#bitwarden-cli
 Resmî: https://bitwarden.com/help/cli/
 
 """
+installs = 50654
 
 [[apps]]
 id = "checkov"
@@ -95,9 +105,11 @@ install_command = ["brew", "install", "checkov"]
 install_notes = """
 brew: brew install checkov
 pipx: pipx install checkov
+nix: nix profile install nixpkgs#checkov
 Resmî: https://www.checkov.io/
 
 """
+installs = 37929
 
 [[apps]]
 id = "clamav"
@@ -114,9 +126,11 @@ install_notes = """
 pacman: sudo pacman -S clamav
 apt: sudo apt install clamav
 brew: brew install clamav
+nix: nix profile install nixpkgs#clamav
 Resmî: https://www.clamav.net/
 
 """
+installs = 23289
 
 [[apps]]
 id = "cosign"
@@ -132,10 +146,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cosign"]
 install_notes = """
 pacman: sudo pacman -S cosign
 brew: brew install cosign
+nix: nix profile install nixpkgs#cosign
 go: go install github.com/sigstore/cosign/v2/cmd/cosign@latest
 Resmî: https://docs.sigstore.dev/cosign/system_config/installation/
 
 """
+stars = 6508
+installs = 54994
 
 [[apps]]
 id = "cotp"
@@ -150,9 +167,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "cotp"]
 install_notes = """
 pacman: sudo pacman -S cotp
+nix: nix profile install nixpkgs#cotp
 Resmî: https://github.com/replydev/cotp
 
 """
+stars = 400
 
 [[apps]]
 id = "fail2ban"
@@ -168,9 +187,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fail2ban"]
 install_notes = """
 pacman: sudo pacman -S fail2ban
 apt: sudo apt install fail2ban
+nix: nix profile install nixpkgs#fail2ban
 Resmî: https://github.com/fail2ban/fail2ban
 
 """
+stars = 19202
 
 [[apps]]
 id = "feroxbuster"
@@ -186,9 +207,12 @@ install_command = ["brew", "install", "feroxbuster"]
 install_notes = """
 brew: brew install feroxbuster
 cargo: cargo install feroxbuster
+nix: nix profile install nixpkgs#feroxbuster
 Resmî: https://github.com/epi052/feroxbuster
 
 """
+stars = 8218
+installs = 3153
 
 [[apps]]
 id = "ffuf"
@@ -204,9 +228,12 @@ install_command = ["sudo", "apt", "install", "-y", "ffuf"]
 install_notes = """
 apt: sudo apt install ffuf
 brew: brew install ffuf
+nix: nix profile install nixpkgs#ffuf
 Resmî: https://github.com/ffuf/ffuf
 
 """
+stars = 17173
+installs = 10666
 
 [[apps]]
 id = "gitleaks"
@@ -222,9 +249,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gitleaks"]
 install_notes = """
 pacman: sudo pacman -S gitleaks
 brew: brew install gitleaks
+nix: nix profile install nixpkgs#gitleaks
 Resmî: https://github.com/gitleaks/gitleaks
 
 """
+stars = 31626
+installs = 140433
 
 [[apps]]
 id = "gobuster"
@@ -240,9 +270,12 @@ install_command = ["sudo", "apt", "install", "-y", "gobuster"]
 install_notes = """
 apt: sudo apt install gobuster
 brew: brew install gobuster
+nix: nix profile install nixpkgs#gobuster
 Resmî: https://github.com/OJ/gobuster
 
 """
+stars = 14390
+installs = 7083
 
 [[apps]]
 id = "gopass"
@@ -258,9 +291,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gopass"]
 install_notes = """
 pacman: sudo pacman -S gopass
 brew: brew install gopass
+nix: nix profile install nixpkgs#gopass
 Resmî: https://github.com/gopasspw/gopass
 
 """
+stars = 7356
+installs = 3541
 
 [apps.release]
 repo = "gopasspw/gopass"
@@ -279,9 +315,12 @@ install_command = ["cargo", "install", "gpg-tui"]
 install_notes = """
 cargo: cargo install gpg-tui
 brew: brew install gpg-tui
+nix: nix profile install nixpkgs#gpg-tui
 Resmî: https://github.com/orhun/gpg-tui#installation
 
 """
+stars = 1782
+installs = 520
 
 [[apps]]
 id = "grype"
@@ -291,15 +330,18 @@ description = "Konteyner imajı ve dosya sistemi güvenlik açığı tarayıcıs
 source = "https://github.com/anchore/grype"
 license = "Apache-2.0"
 executable = "grype"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "grype"]
+install_command = ["brew", "install", "grype"]
 install_notes = """
-pacman: sudo pacman -S grype / AUR
+AUR: paru -S grype
 brew: brew install grype
+nix: nix profile install nixpkgs#grype
 Resmî: https://github.com/anchore/grype
 
 """
+stars = 13425
+installs = 35940
 
 [[apps]]
 id = "hashcat"
@@ -315,6 +357,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hashcat"]
 install_notes = """
 pacman: sudo pacman -S hashcat
 apt: sudo apt install hashcat
+nix: nix profile install nixpkgs#hashcat
 Resmî: https://hashcat.net/hashcat/
 
 """
@@ -335,6 +378,8 @@ brew: brew install httpx
 Resmî: https://github.com/projectdiscovery/httpx
 
 """
+stars = 10710
+installs = 8630
 
 [[apps]]
 id = "hydra"
@@ -350,8 +395,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hydra"]
 install_notes = """
 pacman: sudo pacman -S hydra
 apt: sudo apt install hydra
+nix: nix profile install nixpkgs#thc-hydra
 
 """
+stars = 12652
 
 [[apps]]
 id = "john"
@@ -367,6 +414,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "john"]
 install_notes = """
 pacman: sudo pacman -S john
 apt: sudo apt install john
+nix: nix profile install nixpkgs#john
 Resmî: https://www.openwall.com/john/
 
 """
@@ -404,9 +452,11 @@ install_notes = """
 pacman: sudo pacman -S lynis
 apt: sudo apt install lynis
 brew: brew install lynis
+nix: nix profile install nixpkgs#lynis
 Resmî: https://cisofy.com/lynis/
 
 """
+installs = 2268
 
 [[apps]]
 id = "masscan"
@@ -422,9 +472,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "masscan"]
 install_notes = """
 pacman: sudo pacman -S masscan
 apt: sudo apt install masscan
+nix: nix profile install nixpkgs#masscan
 Resmî: https://github.com/robertdavidgraham/masscan
 
 """
+stars = 26212
 
 [[apps]]
 id = "nikto"
@@ -440,8 +492,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nikto"]
 install_notes = """
 pacman: sudo pacman -S nikto
 apt: sudo apt install nikto
+nix: nix profile install nixpkgs#nikto
 
 """
+stars = 10906
 
 [[apps]]
 id = "nuclei"
@@ -455,11 +509,13 @@ install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "3.11.1"
 install_notes = """
+nix: nix profile install nixpkgs#nuclei
 Yayın arşivi upstream nuclei_3.11.1_checksums.txt dosyasındaki SHA-256 değerleriyle doğrulanır.
 Şablonları güncelleyin: nuclei -update-templates (şablon deposu: https://github.com/projectdiscovery/nuclei-templates)
 Resmî: https://docs.projectdiscovery.io/tools/nuclei
 
 """
+stars = 33619
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -497,10 +553,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "osv-scanner"]
 install_notes = """
 pacman: sudo pacman -S osv-scanner
 brew: brew install osv-scanner
+nix: nix profile install nixpkgs#osv-scanner
 go: go install github.com/google/osv-scanner/cmd/osv-scanner@latest
 Resmî: https://google.github.io/osv-scanner/
 
 """
+stars = 11725
+installs = 30610
 
 [[apps]]
 id = "pass"
@@ -517,9 +576,11 @@ install_notes = """
 apt: sudo apt install pass
 brew: brew install pass
 pacman: sudo pacman -S pass
+nix: nix profile install nixpkgs#pass
 Resmî: https://www.passwordstore.org/
 
 """
+installs = 6011
 
 [[apps]]
 id = "prs"
@@ -534,9 +595,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "prs"]
 install_notes = """
 brew: brew install prs
+nix: nix profile install nixpkgs#prs
 Resmî: https://timvisee.com/projects/prs/
 
 """
+stars = 268
+installs = 105
 
 [apps.release]
 repo = "timvisee/prs"
@@ -556,9 +620,11 @@ install_notes = """
 pacman: sudo pacman -S radare2
 apt: sudo apt install radare2
 brew: brew install radare2
+nix: nix profile install nixpkgs#radare2
 Resmî: https://www.radare.org/
 
 """
+installs = 21747
 
 [[apps]]
 id = "rbw"
@@ -574,9 +640,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rbw"]
 install_notes = """
 pacman: sudo pacman -S rbw
 brew: brew install rbw
+nix: nix profile install nixpkgs#rbw
 Resmî: https://github.com/doy/rbw
 
 """
+stars = 1629
+installs = 1141
 
 [apps.release]
 repo = "doy/rbw"
@@ -613,10 +682,13 @@ install_notes = """
 pipx: pipx install semgrep
 uv: uv tool install semgrep
 brew: brew install semgrep
+nix: nix profile install nixpkgs#semgrep
 Python 3.10 ve üzeri gerekir. Kurulumdan sonra semgrep login ile hesap girişi isteğe bağlıdır; tarama semgrep --config auto ile yapılır.
 Resmî: https://semgrep.dev/docs/
 
 """
+stars = 18237
+installs = 79435
 
 [[apps]]
 id = "sops"
@@ -631,9 +703,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "sops"]
 install_notes = """
 brew: brew install sops
+nix: nix profile install nixpkgs#sops
 Resmî: https://github.com/getsops/sops#install
 
 """
+stars = 23991
+installs = 99747
 
 [[apps]]
 id = "sqlmap"
@@ -649,6 +724,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "sqlmap"]
 install_notes = """
 pacman: sudo pacman -S sqlmap
 apt: sudo apt install sqlmap
+nix: nix profile install nixpkgs#sqlmap
 Resmî: https://sqlmap.org/
 
 """
@@ -669,9 +745,12 @@ pacman: sudo pacman -S ssh-audit
 apt: sudo apt install ssh-audit
 brew: brew install ssh-audit
 pipx: pipx install ssh-audit
+nix: nix profile install nixpkgs#ssh-audit
 Resmî: https://github.com/jtesta/ssh-audit
 
 """
+stars = 4379
+installs = 1058
 
 [[apps]]
 id = "subfinder"
@@ -686,9 +765,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "subfinder"]
 install_notes = """
 brew: brew install subfinder
+nix: nix profile install nixpkgs#subfinder
 Resmî: https://github.com/projectdiscovery/subfinder
 
 """
+stars = 14937
+installs = 12217
 
 [[apps]]
 id = "syft"
@@ -704,9 +786,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "syft"]
 install_notes = """
 pacman: sudo pacman -S syft
 brew: brew install syft
+nix: nix profile install nixpkgs#syft
 Resmî: https://github.com/anchore/syft
 
 """
+stars = 10035
+installs = 39155
 
 [[apps]]
 id = "testssl"
@@ -726,6 +811,7 @@ brew: brew install testssl
 Resmî: https://testssl.sh/
 
 """
+installs = 6096
 
 [[apps]]
 id = "trivy"
@@ -740,9 +826,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "trivy"]
 install_notes = """
 brew: brew install trivy
+nix: nix profile install nixpkgs#trivy
 Resmî: https://trivy.dev/latest/getting-started/installation/
 
 """
+installs = 145125
 
 [[apps]]
 id = "trufflehog"
@@ -757,9 +845,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "trufflehog"]
 install_notes = """
 brew: brew install trufflehog
+nix: nix profile install nixpkgs#trufflehog
 Resmî: https://github.com/trufflesecurity/trufflehog
 
 """
+stars = 29909
+installs = 63542
 
 [[apps]]
 id = "vault"
@@ -771,12 +862,14 @@ license = "BUSL-1.1"
 executable = "vault"
 install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["brew", "install", "vault"]
+install_command = ["brew", "install", "hashicorp/tap/vault"]
 install_notes = """
-brew: brew install vault
+brew: brew install hashicorp/tap/vault
+nix: nix profile install nixpkgs#vault
 Resmî: https://developer.hashicorp.com/vault/install
 
 """
+installs = 31
 
 [[apps]]
 id = "wireshark-cli"
@@ -792,6 +885,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "wireshark-cli"]
 install_notes = """
 pacman: sudo pacman -S wireshark-cli
 apt: sudo apt install tshark
+nix: nix profile install nixpkgs#wireshark-cli
 Resmî: https://www.wireshark.org/
 
 """
@@ -812,6 +906,9 @@ pacman: sudo pacman -S yubikey-manager
 apt: sudo apt install yubikey-manager
 brew: brew install ykman
 pipx: pipx install yubikey-manager
+nix: nix profile install nixpkgs#yubikey-manager
 Resmî: https://github.com/Yubico/yubikey-manager
 
 """
+stars = 1242
+installs = 22591

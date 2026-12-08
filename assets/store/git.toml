@@ -25,9 +25,12 @@ brew: brew install git-delta
 cargo: cargo install git-delta
 apt: sudo apt install git-delta
 pacman: sudo pacman -S git-delta
+nix: nix profile install nixpkgs#delta
 Resmî: https://github.com/dandavison/delta#installation
 
 """
+stars = 33127
+installs = 116765
 
 [[apps]]
 id = "difftastic"
@@ -44,9 +47,11 @@ install_notes = """
 pacman: sudo pacman -S difftastic
 cargo: cargo install difftastic
 brew: brew install difftastic
+nix: nix profile install nixpkgs#difftastic
 Resmî: https://difftastic.wilfred.me.uk/
 
 """
+installs = 27973
 
 [[apps]]
 id = "ggc"
@@ -64,6 +69,8 @@ brew: brew install ggc
 Resmî: https://github.com/bmf-san/ggc
 
 """
+stars = 288
+installs = 914
 
 [apps.release]
 repo = "bmf-san/ggc"
@@ -79,10 +86,12 @@ executable = "gh-dash"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#gh-dash
 gh: gh extension install dlvhdr/gh-dash
 Resmî: https://github.com/dlvhdr/gh-dash#installation
 
 """
+stars = 12807
 
 [[apps]]
 id = "gh"
@@ -99,9 +108,11 @@ install_notes = """
 brew: brew install gh
 apt: sudo apt install gh
 pacman: sudo pacman -S github-cli
+nix: nix profile install nixpkgs#gh
 Resmî: https://cli.github.com/
 
 """
+installs = 3299982
 
 [[apps]]
 id = "git-absorb"
@@ -118,8 +129,11 @@ install_notes = """
 pacman: sudo pacman -S git-absorb
 cargo: cargo install git-absorb
 brew: brew install git-absorb
+nix: nix profile install nixpkgs#git-absorb
 
 """
+stars = 5772
+installs = 2304
 
 [[apps]]
 id = "git-cliff"
@@ -136,8 +150,11 @@ install_notes = """
 pacman: sudo pacman -S git-cliff
 cargo: cargo install git-cliff
 brew: brew install git-cliff
+nix: nix profile install nixpkgs#git-cliff
 
 """
+stars = 12462
+installs = 5165
 
 [[apps]]
 id = "git-crypt"
@@ -154,9 +171,11 @@ install_notes = """
 pacman: sudo pacman -S git-crypt
 apt: sudo apt install git-crypt
 brew: brew install git-crypt
+nix: nix profile install nixpkgs#git-crypt
 Resmî: https://www.agwa.name/projects/git-crypt/
 
 """
+installs = 36715
 
 [[apps]]
 id = "git-extras"
@@ -166,16 +185,18 @@ description = "git için 60'tan fazla yardımcı alt komut."
 source = "https://github.com/tj/git-extras"
 license = "MIT"
 executable = "git-extras"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "git-extras"]
+install_command = ["sudo", "apt", "install", "-y", "git-extras"]
 install_notes = """
-pacman: sudo pacman -S git-extras
 apt: sudo apt install git-extras
 brew: brew install git-extras
+nix: nix profile install nixpkgs#git-extras
 Resmî: https://github.com/tj/git-extras
 
 """
+stars = 18130
+installs = 4866
 
 [[apps]]
 id = "git-filter-repo"
@@ -193,9 +214,12 @@ pacman: sudo pacman -S git-filter-repo
 apt: sudo apt install git-filter-repo
 brew: brew install git-filter-repo
 pipx: pipx install git-filter-repo
+nix: nix profile install nixpkgs#git-filter-repo
 Resmî: https://github.com/newren/git-filter-repo
 
 """
+stars = 13599
+installs = 90835
 
 [[apps]]
 id = "git-lfs"
@@ -212,8 +236,10 @@ install_notes = """
 pacman: sudo pacman -S git-lfs
 apt: sudo apt install git-lfs
 brew: brew install git-lfs
+nix: nix profile install nixpkgs#git-lfs
 
 """
+installs = 252007
 
 [[apps]]
 id = "git-quick-stats"
@@ -229,9 +255,12 @@ install_command = ["sudo", "apt", "install", "-y", "git-quick-stats"]
 install_notes = """
 apt: sudo apt install git-quick-stats
 brew: brew install git-quick-stats
+nix: nix profile install nixpkgs#git-quick-stats
 Resmî: https://github.com/arzzen/git-quick-stats
 
 """
+stars = 7014
+installs = 2285
 
 [[apps]]
 id = "git-town"
@@ -247,12 +276,15 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "git-town"]
 install_notes = """
 pacman: sudo pacman -S git-town
 brew: brew install git-town
+nix: nix profile install nixpkgs#git-town
 Debian/Ubuntu: yayınladığı git-town_linux_intel_64.deb dosyasını indirip sudo apt-get install git-town_linux_intel_64.deb
 RedHat: rpm -i git-town_linux_intel_64.rpm
 Komutlar git-town olarak çalışır; git town komutu da aynı ikiliyi çağırır.
 Resmî: https://www.git-town.com/install.html
 
 """
+stars = 3410
+installs = 3478
 
 [[apps]]
 id = "gitoxide"
@@ -268,10 +300,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gitoxide"]
 install_notes = """
 pacman: sudo pacman -S gitoxide
 brew: brew install gitoxide
+nix: nix profile install nixpkgs#gitoxide
 Çalıştırılabilir: gix
 Resmî: https://github.com/Byron/gitoxide
 
 """
+stars = 12201
+installs = 1225
 
 [apps.release]
 repo = "Byron/gitoxide"
@@ -289,9 +324,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "gitsign"]
 install_notes = """
 brew: brew install gitsign
+nix: nix profile install nixpkgs#gitsign
 Resmî: https://github.com/sigstore/gitsign
 
 """
+stars = 1140
+installs = 461
 
 [[apps]]
 id = "gitu"
@@ -306,9 +344,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "gitu"]
 install_notes = """
 pacman: sudo pacman -S gitu
+nix: nix profile install nixpkgs#gitu
 Resmî: https://github.com/altsem/gitu
 
 """
+stars = 2977
 
 [[apps]]
 id = "gitui"
@@ -325,9 +365,12 @@ install_notes = """
 cargo: cargo install gitui
 brew: brew install gitui
 pacman: sudo pacman -S gitui
+nix: nix profile install nixpkgs#gitui
 Resmî: https://github.com/extrawurst/gitui#installation
 
 """
+stars = 22707
+installs = 9377
 
 [[apps]]
 id = "glab"
@@ -343,9 +386,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "glab"]
 install_notes = """
 pacman: sudo pacman -S glab
 brew: brew install glab
+nix: nix profile install nixpkgs#glab
 Resmî: https://gitlab.com/gitlab-org/cli
 
 """
+installs = 422752
 
 [[apps]]
 id = "jj"
@@ -362,9 +407,12 @@ install_notes = """
 pacman: sudo pacman -S jujutsu
 cargo: cargo install --locked --bin jj jj-cli
 brew: brew install jj
+nix: nix profile install nixpkgs#jj
 Resmî: https://jj-vcs.github.io/jj/
 
 """
+stars = 32800
+installs = 47194
 
 [[apps]]
 id = "lazygit"
@@ -377,6 +425,11 @@ executable = "lazygit"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.66.2"
+install_notes = """
+nix: nix profile install nixpkgs#lazygit
+
+"""
+stars = 84392
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -415,9 +468,11 @@ install_notes = """
 pacman: sudo pacman -S mergiraf
 brew: brew install mergiraf
 cargo: cargo install mergiraf
+nix: nix profile install nixpkgs#mergiraf
 Resmî: https://mergiraf.org/
 
 """
+installs = 3290
 
 [[apps]]
 id = "onefetch"
@@ -432,9 +487,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "onefetch"]
 install_notes = """
 pacman: sudo pacman -S onefetch
+nix: nix profile install nixpkgs#onefetch
 Resmî: https://github.com/o2sh/onefetch
 
 """
+stars = 12097
 
 [[apps]]
 id = "serie"
@@ -449,9 +506,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "serie"]
 install_notes = """
 pacman: sudo pacman -S serie
+nix: nix profile install nixpkgs#serie
 Resmî: https://github.com/lusingander/serie
 
 """
+stars = 2227
 
 [[apps]]
 id = "soft-serve"
@@ -461,15 +520,15 @@ description = "Komut satırı için self-host Git sunucusu (Charm)."
 source = "https://github.com/charmbracelet/soft-serve"
 license = "MIT"
 executable = "soft"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "soft-serve"]
 install_notes = """
-pacman: sudo pacman -S soft-serve
+nix: nix profile install nixpkgs#soft-serve
 Çalıştırılabilir: soft
 Resmî: https://github.com/charmbracelet/soft-serve
 
 """
+stars = 7267
 
 [[apps]]
 id = "tea"
@@ -479,11 +538,10 @@ description = "Gitea CLI."
 source = "https://gitea.com/gitea/tea"
 license = "MIT"
 executable = "tea"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "tea"]
 install_notes = """
-pacman: sudo pacman -S tea
+nix: nix profile install nixpkgs#tea
 Resmî: https://gitea.com/gitea/tea
 
 """
@@ -503,6 +561,8 @@ install_notes = """
 apt: sudo apt install tig
 brew: brew install tig
 pacman: sudo pacman -S tig
+nix: nix profile install nixpkgs#tig
 Resmî: https://jonas.github.io/tig/INSTALL.html
 
 """
+installs = 16184

@@ -17,6 +17,7 @@ executable = "apptainer"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#apptainer
 Resmî: https://apptainer.org/docs/admin/main/installation.html
 
 """
@@ -35,6 +36,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "buildah"]
 install_notes = """
 pacman: sudo pacman -S buildah
 apt: sudo apt install buildah
+nix: nix profile install nixpkgs#buildah
 Resmî: https://buildah.io/
 
 """
@@ -54,6 +56,7 @@ go: go install github.com/iximiuz/cdebug@latest
 Resmî: https://github.com/iximiuz/cdebug
 
 """
+stars = 1692
 
 [[apps]]
 id = "crane"
@@ -68,9 +71,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "crane"]
 install_notes = """
 brew: brew install crane
+nix: nix profile install nixpkgs#crane
 Resmî: https://github.com/google/go-containerregistry
 
 """
+stars = 4164
+installs = 32653
 
 [[apps]]
 id = "crictl"
@@ -89,6 +95,8 @@ brew: brew install cri-tools
 Resmî: https://github.com/kubernetes-sigs/cri-tools
 
 """
+stars = 2036
+installs = 838
 
 [[apps]]
 id = "ctop"
@@ -103,9 +111,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "ctop"]
 install_notes = """
 brew: brew install ctop
+nix: nix profile install nixpkgs#ctop
 Resmî: https://github.com/bcicen/ctop#installation
 
 """
+stars = 17861
+installs = 3793
 
 [[apps]]
 id = "devpod"
@@ -118,10 +129,12 @@ executable = "devpod"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#devpod
 Hazır ikili: https://github.com/loft-sh/devpod/releases
 Resmî: https://devpod.sh/
 
 """
+stars = 15360
 
 [[apps]]
 id = "distrobox"
@@ -137,9 +150,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "distrobox"]
 install_notes = """
 pacman: sudo pacman -S distrobox
 brew: brew install distrobox
+nix: nix profile install nixpkgs#distrobox
 Resmî: https://distrobox.it/
 
 """
+stars = 13159
+installs = 1828
 
 [apps.release]
 repo = "89luca89/distrobox"
@@ -157,9 +173,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dive"]
 install_notes = """
 brew: brew install dive
+nix: nix profile install nixpkgs#dive
 Resmî: https://github.com/wagoodman/dive#installation
 
 """
+stars = 54797
+installs = 9867
 
 [[apps]]
 id = "docker-compose"
@@ -175,6 +194,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "docker-compose"]
 install_notes = """
 pacman: sudo pacman -S docker-compose
 apt: sudo apt install docker-compose-v2
+nix: nix profile install nixpkgs#docker-compose
 Resmî: https://docs.docker.com/compose/
 
 """
@@ -193,6 +213,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "docker"]
 install_notes = """
 pacman: sudo pacman -S docker
 apt: sudo apt install docker.io
+nix: nix profile install nixpkgs#docker
 Resmî: https://docs.docker.com/engine/install/
 
 """
@@ -208,10 +229,12 @@ executable = "dockle"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#dockle
 Hazır paketler (.deb/.rpm): https://github.com/goodwithtech/dockle/releases
 Resmî: https://github.com/goodwithtech/dockle
 
 """
+stars = 3298
 
 [[apps]]
 id = "dockly"
@@ -230,6 +253,8 @@ npm: npm install -g dockly
 Resmî: https://github.com/lirantal/dockly
 
 """
+stars = 4038
+installs = 270
 
 [[apps]]
 id = "dry"
@@ -242,10 +267,12 @@ executable = "dry"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#dry
 go: go install github.com/moncho/dry@latest
 Resmî: https://github.com/moncho/dry#installation
 
 """
+stars = 3279
 
 [[apps]]
 id = "dtop"
@@ -260,9 +287,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dtop"]
 install_notes = """
 brew: brew install dtop
+nix: nix profile install nixpkgs#dtop
 Resmî: https://github.com/amir20/dtop
 
 """
+stars = 1512
+installs = 2817
 
 [apps.release]
 repo = "amir20/dtop"
@@ -280,9 +310,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ducker"]
 install_notes = """
 pacman: sudo pacman -S ducker
+nix: nix profile install nixpkgs#ducker
 Resmî: https://github.com/robertpsoane/ducker
 
 """
+stars = 932
 
 [[apps]]
 id = "e1s"
@@ -297,9 +329,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "e1s"]
 install_notes = """
 brew: brew install e1s
+nix: nix profile install nixpkgs#e1s
 Resmî: https://github.com/keidarcy/e1s
 
 """
+stars = 952
+installs = 402
 
 [apps.release]
 repo = "keidarcy/e1s"
@@ -312,15 +347,18 @@ description = "Dockerfile linter."
 source = "https://github.com/hadolint/hadolint"
 license = "GPL-3.0"
 executable = "hadolint"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "hadolint"]
+install_command = ["brew", "install", "hadolint"]
 install_notes = """
-pacman: sudo pacman -S hadolint
+AUR: paru -S hadolint
 brew: brew install hadolint
+nix: nix profile install nixpkgs#hadolint
 Resmî: https://github.com/hadolint/hadolint
 
 """
+stars = 12568
+installs = 29993
 
 [[apps]]
 id = "helm"
@@ -335,10 +373,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "helm"]
 install_notes = """
 brew: brew install helm
+nix: nix profile install nixpkgs#kubernetes-helm
 curl: curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 Resmî: https://helm.sh/docs/intro/install/
 
 """
+installs = 488724
 
 [[apps]]
 id = "helmfile"
@@ -354,9 +394,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "helmfile"]
 install_notes = """
 pacman: sudo pacman -S helmfile
 brew: brew install helmfile
+nix: nix profile install nixpkgs#helmfile
 Resmî: https://github.com/helmfile/helmfile
 
 """
+stars = 5239
+installs = 40387
 
 [[apps]]
 id = "incus"
@@ -372,6 +415,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "incus"]
 install_notes = """
 pacman: sudo pacman -S incus
 apt: sudo apt install incus
+nix: nix profile install nixpkgs#incus
 Resmî: https://linuxcontainers.org/incus/
 
 """
@@ -389,9 +433,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "k3d"]
 install_notes = """
 brew: brew install k3d
+nix: nix profile install nixpkgs#k3d
 Resmî: https://k3d.io/
 
 """
+installs = 102186
 
 [[apps]]
 id = "k9s"
@@ -406,9 +452,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "k9s"]
 install_notes = """
 brew: brew install k9s
+nix: nix profile install nixpkgs#k9s
 Resmî: https://k9scli.io/topics/install/
 
 """
+installs = 154659
 
 [[apps]]
 id = "kdash"
@@ -427,6 +475,8 @@ brew: brew install kdash
 Resmî: https://github.com/kdash-rs/kdash
 
 """
+stars = 2560
+installs = 311
 
 [[apps]]
 id = "kind"
@@ -442,9 +492,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "kind"]
 install_notes = """
 pacman: sudo pacman -S kind
 brew: brew install kind
+nix: nix profile install nixpkgs#kind
 Resmî: https://kind.sigs.k8s.io/
 
 """
+installs = 57872
 
 [[apps]]
 id = "kompose"
@@ -459,9 +511,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kompose"]
 install_notes = """
 brew: brew install kompose
+nix: nix profile install nixpkgs#kompose
 Resmî: https://kompose.io/
 
 """
+installs = 4836
 
 [[apps]]
 id = "ktop"
@@ -478,6 +532,7 @@ go: go install github.com/vladimirvivien/ktop@latest
 Resmî: https://github.com/vladimirvivien/ktop
 
 """
+stars = 1122
 
 [[apps]]
 id = "kubecolor"
@@ -492,9 +547,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubecolor"]
 install_notes = """
 brew: brew install kubecolor
+nix: nix profile install nixpkgs#kubecolor
 Resmî: https://github.com/kubecolor/kubecolor
 
 """
+stars = 1492
+installs = 7557
 
 [[apps]]
 id = "kubeconform"
@@ -509,9 +567,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubeconform"]
 install_notes = """
 brew: brew install kubeconform
+nix: nix profile install nixpkgs#kubeconform
 Resmî: https://github.com/yannh/kubeconform
 
 """
+stars = 3281
+installs = 248283
 
 [[apps]]
 id = "kubectl"
@@ -526,6 +587,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubectl"]
 install_notes = """
 brew: brew install kubectl
+nix: nix profile install nixpkgs#kubectl
 Resmî: https://kubernetes.io/docs/tasks/tools/
 
 """
@@ -544,9 +606,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "kubectx"]
 install_notes = """
 pacman: sudo pacman -S kubectx
 brew: brew install kubectx
+nix: nix profile install nixpkgs#kubectx
 Resmî: https://github.com/ahmetb/kubectx
 
 """
+stars = 20249
+installs = 50410
 
 [[apps]]
 id = "kubens"
@@ -565,6 +630,8 @@ brew: brew install kubectx
 Resmî: https://github.com/ahmetb/kubectx
 
 """
+stars = 20249
+installs = 50410
 
 [[apps]]
 id = "kubeshark"
@@ -579,9 +646,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubeshark"]
 install_notes = """
 brew: brew install kubeshark
+nix: nix profile install nixpkgs#kubeshark
 Resmî: https://kubeshark.co/
 
 """
+installs = 2038
 
 [[apps]]
 id = "kubetui"
@@ -596,9 +665,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "kubetui"]
 install_notes = """
 cargo: cargo install kubetui
+nix: nix profile install nixpkgs#kubetui
 Resmî: https://github.com/sarub0b0/kubetui
 
 """
+stars = 411
 
 [[apps]]
 id = "kubie"
@@ -614,9 +685,12 @@ install_command = ["brew", "install", "kubie"]
 install_notes = """
 brew: brew install kubie
 cargo: cargo install kubie
+nix: nix profile install nixpkgs#kubie
 Resmî: https://github.com/sbstp/kubie
 
 """
+stars = 2676
+installs = 4302
 
 [[apps]]
 id = "kustomize"
@@ -632,9 +706,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "kustomize"]
 install_notes = """
 pacman: sudo pacman -S kustomize
 brew: brew install kustomize
+nix: nix profile install nixpkgs#kustomize
 Resmî: https://kustomize.io/
 
 """
+installs = 165852
 
 [[apps]]
 id = "lazydocker"
@@ -647,6 +723,11 @@ executable = "lazydocker"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.25.2"
+install_notes = """
+nix: nix profile install nixpkgs#lazydocker
+
+"""
+stars = 53598
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -683,9 +764,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "lfk"]
 install_notes = """
 brew: brew install lfk
+nix: nix profile install nixpkgs#lfk
 Resmî: https://github.com/janosmiko/lfk
 
 """
+stars = 947
+installs = 1015
 
 [apps.release]
 repo = "janosmiko/lfk"
@@ -704,9 +788,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "minikube"]
 install_notes = """
 pacman: sudo pacman -S minikube
 brew: brew install minikube
+nix: nix profile install nixpkgs#minikube
 Resmî: https://minikube.sigs.k8s.io/
 
 """
+installs = 53105
 
 [[apps]]
 id = "nerdctl"
@@ -721,9 +807,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "nerdctl"]
 install_notes = """
 pacman: sudo pacman -S nerdctl
+nix: nix profile install nixpkgs#nerdctl
 Resmî: https://github.com/containerd/nerdctl
 
 """
+stars = 10505
 
 [[apps]]
 id = "oxker"
@@ -738,9 +826,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "oxker"]
 install_notes = """
 cargo: cargo install oxker
+nix: nix profile install nixpkgs#oxker
 Resmî: https://github.com/mrjackwills/oxker
 
 """
+stars = 2101
 
 [[apps]]
 id = "podman-tui"
@@ -755,9 +845,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "podman-tui"]
 install_notes = """
 brew: brew install podman-tui
+nix: nix profile install nixpkgs#podman-tui
 Resmî: https://github.com/containers/podman-tui#installation
 
 """
+stars = 1279
+installs = 7734
 
 [[apps]]
 id = "podman"
@@ -773,6 +866,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "podman"]
 install_notes = """
 pacman: sudo pacman -S podman
 apt: sudo apt install podman
+nix: nix profile install nixpkgs#podman
 Resmî: https://podman.io/
 
 """
@@ -790,9 +884,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "popeye"]
 install_notes = """
 brew: brew install popeye
+nix: nix profile install nixpkgs#popeye
 Resmî: https://popeyecli.io/
 
 """
+installs = 1519
 
 [[apps]]
 id = "regctl"
@@ -805,10 +901,13 @@ executable = "regctl"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#regctl
 Resmî: https://github.com/regclient/regclient/releases
 brew: brew install regclient
 
 """
+stars = 1989
+installs = 2352
 
 [[apps]]
 id = "sen"
@@ -826,6 +925,7 @@ pipx: pipx install sen
 Resmî: https://github.com/TomasTomecek/sen
 
 """
+stars = 1047
 
 [[apps]]
 id = "skaffold"
@@ -840,9 +940,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "skaffold"]
 install_notes = """
 brew: brew install skaffold
+nix: nix profile install nixpkgs#skaffold
 Resmî: https://skaffold.dev/
 
 """
+installs = 16693
 
 [[apps]]
 id = "skopeo"
@@ -858,9 +960,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "skopeo"]
 install_notes = """
 pacman: sudo pacman -S skopeo
 apt: sudo apt install skopeo
+nix: nix profile install nixpkgs#skopeo
 Resmî: https://github.com/containers/skopeo
 
 """
+stars = 11455
 
 [[apps]]
 id = "stern"
@@ -876,9 +980,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "stern"]
 install_notes = """
 pacman: sudo pacman -S stern
 brew: brew install stern
+nix: nix profile install nixpkgs#stern
 Resmî: https://github.com/stern/stern
 
 """
+stars = 4936
+installs = 28247
 
 [[apps]]
 id = "tilt"
@@ -893,9 +1000,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "tilt"]
 install_notes = """
 brew: brew install tilt
+nix: nix profile install nixpkgs#tilt
 Resmî: https://tilt.dev/
 
 """
+installs = 111728
 
 [[apps]]
 id = "wander"
@@ -910,9 +1019,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "robinovitch61/tap/wander"]
 install_notes = """
 brew: brew install robinovitch61/tap/wander
+nix: nix profile install nixpkgs#wander
 Resmî: https://github.com/robinovitch61/wander
 
 """
+stars = 483
 
 [apps.release]
 repo = "robinovitch61/wander"

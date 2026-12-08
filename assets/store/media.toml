@@ -22,9 +22,11 @@ pacman: sudo pacman -S beets
 apt: sudo apt install beets
 brew: brew install beets
 pipx: pipx install beets
+nix: nix profile install nixpkgs#beets
 Resmî: https://beets.io/
 
 """
+installs = 892
 
 [[apps]]
 id = "catimg"
@@ -39,9 +41,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "catimg"]
 install_notes = """
 pacman: sudo pacman -S catimg
+nix: nix profile install nixpkgs#catimg
 Resmî: https://github.com/posva/catimg
 
 """
+stars = 1591
 
 [[apps]]
 id = "cava"
@@ -58,9 +62,12 @@ install_notes = """
 apt: sudo apt install cava
 brew: brew install cava
 pacman: sudo pacman -S cava
+nix: nix profile install nixpkgs#cava
 Resmî: https://github.com/karlstav/cava#installing
 
 """
+stars = 6583
+installs = 4342
 
 [[apps]]
 id = "cmus"
@@ -77,9 +84,12 @@ install_notes = """
 apt: sudo apt install cmus
 brew: brew install cmus
 pacman: sudo pacman -S cmus
+nix: nix profile install nixpkgs#cmus
 Resmî: https://github.com/cmus/cmus
 
 """
+stars = 6307
+installs = 1945
 
 [[apps]]
 id = "ffmpeg"
@@ -96,9 +106,11 @@ install_notes = """
 apt: sudo apt install ffmpeg
 brew: brew install ffmpeg
 pacman: sudo pacman -S ffmpeg
+nix: nix profile install nixpkgs#ffmpeg
 Resmî: https://ffmpeg.org/download.html
 
 """
+installs = 1791234
 
 [[apps]]
 id = "freeze"
@@ -113,9 +125,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "charmbracelet/tap/freeze"]
 install_notes = """
 brew: brew install charmbracelet/tap/freeze
+nix: nix profile install nixpkgs#freeze
 Resmî: https://github.com/charmbracelet/freeze
 
 """
+stars = 4936
 
 [apps.release]
 repo = "charmbracelet/freeze"
@@ -136,9 +150,12 @@ pacman: sudo pacman -S gallery-dl
 apt: sudo apt install gallery-dl
 brew: brew install gallery-dl
 pipx: pipx install gallery-dl
+nix: nix profile install nixpkgs#gallery-dl
 Resmî: https://github.com/mikf/gallery-dl
 
 """
+stars = 20797
+installs = 36149
 
 [[apps]]
 id = "gifsicle"
@@ -155,9 +172,11 @@ install_notes = """
 pacman: sudo pacman -S gifsicle
 apt: sudo apt install gifsicle
 brew: brew install gifsicle
+nix: nix profile install nixpkgs#gifsicle
 Resmî: https://www.lcdf.org/gifsicle/
 
 """
+installs = 12282
 
 [[apps]]
 id = "handbrake-cli"
@@ -190,9 +209,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "jp2a"]
 install_notes = """
 pacman: sudo pacman -S jp2a
+nix: nix profile install nixpkgs#jp2a
 Resmî: https://github.com/cslarsen/jp2a
 
 """
+stars = 1089
 
 [[apps]]
 id = "jpegoptim"
@@ -209,9 +230,12 @@ install_notes = """
 pacman: sudo pacman -S jpegoptim
 apt: sudo apt install jpegoptim
 brew: brew install jpegoptim
+nix: nix profile install nixpkgs#jpegoptim
 Resmî: https://github.com/tjko/jpegoptim
 
 """
+stars = 1831
+installs = 4761
 
 [[apps]]
 id = "moc"
@@ -226,6 +250,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "moc"]
 install_notes = """
 apt: sudo apt install moc
+nix: nix profile install nixpkgs#moc
 Resmî: https://moc.daper.net/
 
 """
@@ -243,6 +268,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mpc"]
 install_notes = """
 pacman: sudo pacman -S mpc
+nix: nix profile install nixpkgs#mpc
 Resmî: https://www.musicpd.org/clients/mpc/
 
 """
@@ -262,9 +288,11 @@ install_notes = """
 pacman: sudo pacman -S mpd
 apt: sudo apt install mpd
 brew: brew install mpd
+nix: nix profile install nixpkgs#mpd
 Resmî: https://www.musicpd.org/
 
 """
+installs = 5503
 
 [[apps]]
 id = "mpv"
@@ -281,9 +309,11 @@ install_notes = """
 apt: sudo apt install mpv
 brew: brew install mpv
 pacman: sudo pacman -S mpv
+nix: nix profile install nixpkgs#mpv
 Resmî: https://mpv.io/installation/
 
 """
+installs = 93179
 
 [[apps]]
 id = "musikcube"
@@ -298,9 +328,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "musikcube"]
 install_notes = """
 brew: brew install musikcube
+nix: nix profile install nixpkgs#musikcube
 Resmî: https://musikcube.com/
 
 """
+installs = 945
 
 [[apps]]
 id = "ncmpcpp"
@@ -317,8 +349,11 @@ install_notes = """
 pacman: sudo pacman -S ncmpcpp
 apt: sudo apt install ncmpcpp
 brew: brew install ncmpcpp
+nix: nix profile install nixpkgs#ncmpcpp
 
 """
+stars = 2509
+installs = 1158
 
 [[apps]]
 id = "ncspot"
@@ -334,9 +369,12 @@ install_command = ["cargo", "install", "ncspot"]
 install_notes = """
 cargo: cargo install ncspot
 brew: brew install ncspot
+nix: nix profile install nixpkgs#ncspot
 Resmî: https://github.com/hrkfdn/ncspot#installation
 
 """
+stars = 6826
+installs = 2196
 
 [[apps]]
 id = "oxipng"
@@ -353,9 +391,12 @@ install_notes = """
 pacman: sudo pacman -S oxipng
 brew: brew install oxipng
 cargo: cargo install oxipng
+nix: nix profile install nixpkgs#oxipng
 Resmî: https://github.com/shssoichiro/oxipng
 
 """
+stars = 4359
+installs = 9061
 
 [[apps]]
 id = "playerctl"
@@ -370,9 +411,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "playerctl"]
 install_notes = """
 pacman: sudo pacman -S playerctl
+nix: nix profile install nixpkgs#playerctl
 Resmî: https://github.com/altdesktop/playerctl
 
 """
+stars = 2985
 
 [[apps]]
 id = "pngquant"
@@ -389,9 +432,11 @@ install_notes = """
 pacman: sudo pacman -S pngquant
 apt: sudo apt install pngquant
 brew: brew install pngquant
+nix: nix profile install nixpkgs#pngquant
 Resmî: https://pngquant.org/
 
 """
+installs = 18797
 
 [[apps]]
 id = "spotdl"
@@ -406,9 +451,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "spotdl"]
 install_notes = """
 pipx: pipx install spotdl
+nix: nix profile install nixpkgs#spotdl
 Resmî: https://github.com/spotDL/spotify-downloader
 
 """
+stars = 27074
 
 [[apps]]
 id = "spotify-player"
@@ -425,9 +472,12 @@ install_notes = """
 pacman: sudo pacman -S spotify-player
 brew: brew install spotify_player
 cargo: cargo install spotify_player
+nix: nix profile install nixpkgs#spotify-player
 Resmî: https://github.com/aome510/spotify-player
 
 """
+stars = 7343
+installs = 7310
 
 [[apps]]
 id = "streamlink"
@@ -445,9 +495,11 @@ pacman: sudo pacman -S streamlink
 apt: sudo apt install streamlink
 brew: brew install streamlink
 pipx: pipx install streamlink
+nix: nix profile install nixpkgs#streamlink
 Resmî: https://streamlink.github.io/
 
 """
+installs = 14152
 
 [[apps]]
 id = "termusic"
@@ -462,9 +514,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "termusic"]
 install_notes = """
 cargo: cargo install termusic
+nix: nix profile install nixpkgs#termusic
 Resmî: https://github.com/tramhao/termusic
 
 """
+stars = 2261
 
 [[apps]]
 id = "timg"
@@ -480,9 +534,12 @@ install_command = ["brew", "install", "timg"]
 install_notes = """
 brew: brew install timg
 apt: sudo apt install timg
+nix: nix profile install nixpkgs#timg
 Resmî: https://github.com/hzeller/timg
 
 """
+stars = 2816
+installs = 2478
 
 [apps.release]
 repo = "hzeller/timg"
@@ -500,9 +557,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ueberzugpp"]
 install_notes = """
 pacman: sudo pacman -S ueberzugpp
+nix: nix profile install nixpkgs#ueberzugpp
 Resmî: https://github.com/jstkdng/ueberzugpp
 
 """
+stars = 1335
 
 [[apps]]
 id = "viu"
@@ -517,9 +576,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "viu"]
 install_notes = """
 pacman: sudo pacman -S viu
+nix: nix profile install nixpkgs#viu
 Resmî: https://github.com/atanunq/viu
 
 """
+stars = 3320
 
 [[apps]]
 id = "yt-dlp"
@@ -537,9 +598,12 @@ pipx: pipx install yt-dlp
 brew: brew install yt-dlp
 apt: sudo apt install yt-dlp
 pacman: sudo pacman -S yt-dlp
+nix: nix profile install nixpkgs#yt-dlp
 Resmî: https://github.com/yt-dlp/yt-dlp#installation
 
 """
+stars = 213625
+installs = 645933
 
 [[apps]]
 id = "ytfzf"
@@ -554,6 +618,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ytfzf"]
 install_notes = """
 pacman: sudo pacman -S ytfzf
+nix: nix profile install nixpkgs#ytfzf
 Resmî: https://github.com/pystardust/ytfzf
 
 """
+stars = 4171

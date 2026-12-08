@@ -21,9 +21,11 @@ install_notes = """
 apt: sudo apt install aerc
 brew: brew install aerc
 pacman: sudo pacman -S aerc
+nix: nix profile install nixpkgs#aerc
 Resmî: https://aerc-mail.org/
 
 """
+installs = 1938
 
 [[apps]]
 id = "alpine"
@@ -39,9 +41,11 @@ install_command = ["sudo", "apt", "install", "-y", "alpine"]
 install_notes = """
 apt: sudo apt install alpine
 brew: brew install alpine
+nix: nix profile install nixpkgs#alpine
 Resmî: https://alpineapp.email/
 
 """
+installs = 373
 
 [[apps]]
 id = "catgirl"
@@ -57,9 +61,11 @@ install_command = ["sudo", "apt", "install", "-y", "catgirl"]
 install_notes = """
 apt: sudo apt install catgirl
 brew: brew install catgirl
+nix: nix profile install nixpkgs#catgirl
 Resmî: https://git.causal.agency/catgirl/about/
 
 """
+installs = 52
 
 [[apps]]
 id = "discordo"
@@ -69,14 +75,14 @@ description = "Hafif Discord TUI."
 source = "https://github.com/ayn2op/discordo"
 license = "MIT"
 executable = "discordo"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "discordo"]
 install_notes = """
-pacman: sudo pacman -S discordo / AUR
+nix: nix profile install nixpkgs#discordo
 Resmî: https://github.com/ayn2op/discordo
 
 """
+stars = 5915
 
 [[apps]]
 id = "endcord"
@@ -93,6 +99,7 @@ Hazır ikili: https://github.com/sparklost/endcord/releases
 Resmî: https://github.com/sparklost/endcord
 
 """
+stars = 1052
 
 [[apps]]
 id = "gomuks"
@@ -109,6 +116,7 @@ go: go install maunium.net/go/gomuks@latest
 Resmî: https://github.com/tulir/gomuks
 
 """
+stars = 1740
 
 [[apps]]
 id = "gurk"
@@ -126,6 +134,7 @@ cargo: cargo install gurk
 Resmî: https://github.com/boxdot/gurk-rs
 
 """
+stars = 1419
 
 [[apps]]
 id = "himalaya"
@@ -141,9 +150,12 @@ install_command = ["cargo", "install", "himalaya"]
 install_notes = """
 cargo: cargo install himalaya
 brew: brew install himalaya
+nix: nix profile install nixpkgs#himalaya
 Resmî: https://github.com/pimalaya/himalaya#installation
 
 """
+stars = 7798
+installs = 117386
 
 [[apps]]
 id = "iamb"
@@ -158,9 +170,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "iamb"]
 install_notes = """
 brew: brew install iamb
+nix: nix profile install nixpkgs#iamb
 Resmî: https://github.com/ulyssa/iamb
 
 """
+stars = 1343
+installs = 504
 
 [apps.release]
 repo = "ulyssa/iamb"
@@ -180,9 +195,11 @@ install_notes = """
 apt: sudo apt install irssi
 brew: brew install irssi
 pacman: sudo pacman -S irssi
+nix: nix profile install nixpkgs#irssi
 Resmî: https://irssi.org/download/
 
 """
+installs = 3700
 
 [[apps]]
 id = "isync"
@@ -197,6 +214,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "isync"]
 install_notes = """
 pacman: sudo pacman -S isync
+nix: nix profile install nixpkgs#isync
 Çalıştırılabilir: mbsync
 Resmî: https://isync.sourceforge.io/
 
@@ -215,9 +233,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "mblaze"]
 install_notes = """
 apt: sudo apt install mblaze
+nix: nix profile install nixpkgs#mblaze
 Resmî: https://github.com/leahneukirchen/mblaze
 
 """
+stars = 515
 
 [[apps]]
 id = "meli"
@@ -232,6 +252,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "meli"]
 install_notes = """
 cargo: cargo install meli
+nix: nix profile install nixpkgs#meli
 Resmî: https://meli-email.org/
 
 """
@@ -249,6 +270,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mutt"]
 install_notes = """
 pacman: sudo pacman -S mutt
+nix: nix profile install nixpkgs#mutt
 Resmî: https://www.mutt.org/
 
 """
@@ -264,10 +286,12 @@ executable = "nchat"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#nchat
 Kurulum kılavuzu: https://github.com/d99kris/nchat#installation
 Resmî: https://github.com/d99kris/nchat
 
 """
+stars = 2050
 
 [[apps]]
 id = "neomutt"
@@ -284,9 +308,11 @@ install_notes = """
 apt: sudo apt install neomutt
 brew: brew install neomutt
 pacman: sudo pacman -S neomutt
+nix: nix profile install nixpkgs#neomutt
 Resmî: https://neomutt.org/
 
 """
+installs = 5402
 
 [[apps]]
 id = "notmuch"
@@ -301,6 +327,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "notmuch"]
 install_notes = """
 pacman: sudo pacman -S notmuch
+nix: nix profile install nixpkgs#notmuch
 Resmî: https://notmuchmail.org/
 
 """
@@ -318,9 +345,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "offlineimap"]
 install_notes = """
 pacman: sudo pacman -S offlineimap
+nix: nix profile install nixpkgs#offlineimap
 Resmî: https://github.com/OfflineIMAP/offlineimap3
 
 """
+stars = 641
 
 [[apps]]
 id = "pop"
@@ -335,9 +364,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "pop"]
 install_notes = """
 brew: brew install pop
+nix: nix profile install nixpkgs#pop
 Resmî: https://github.com/charmbracelet/pop
 
 """
+stars = 2938
+installs = 460
 
 [apps.release]
 repo = "charmbracelet/pop"
@@ -356,6 +388,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "profanity"]
 install_notes = """
 pacman: sudo pacman -S profanity
 apt: sudo apt install profanity
+nix: nix profile install nixpkgs#profanity
 Resmî: https://profanity-im.github.io/
 
 """
@@ -373,6 +406,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "senpai"]
 install_notes = """
 pacman: sudo pacman -S senpai
+nix: nix profile install nixpkgs#senpai
 Resmî: https://git.sr.ht/~delthas/senpai
 
 """
@@ -387,7 +421,12 @@ license = "GPL-3.0"
 executable = "signal-cli"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_notes = "Resmî kurulum: https://github.com/AsamK/signal-cli#installation"
+install_notes = """
+nix: nix profile install nixpkgs#signal-cli
+Resmî kurulum: https://github.com/AsamK/signal-cli#installation
+
+"""
+stars = 5086
 
 [[apps]]
 id = "tiny"
@@ -403,9 +442,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "tiny"]
 install_notes = """
 pacman: sudo pacman -S tiny
 cargo: cargo install tiny
+nix: nix profile install nixpkgs#tiny
 Resmî: https://github.com/osa1/tiny
 
 """
+stars = 1180
 
 [[apps]]
 id = "toot"
@@ -421,9 +462,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "toot"]
 install_notes = """
 pacman: sudo pacman -S toot
 pipx: pipx install toot
+nix: nix profile install nixpkgs#toot
 Resmî: https://github.com/ihabunek/toot
 
 """
+stars = 1331
 
 [[apps]]
 id = "tut"
@@ -437,11 +480,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "tut"]
 install_notes = """
+nix: nix profile install nixpkgs#tut
 go: go install github.com/RasmusLindroth/tut@latest
 brew: brew install tut
 Resmî: https://github.com/RasmusLindroth/tut#installing
 
 """
+stars = 501
+installs = 77
 
 [[apps]]
 id = "urlscan"
@@ -456,9 +502,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "urlscan"]
 install_notes = """
 pacman: sudo pacman -S urlscan
+nix: nix profile install nixpkgs#urlscan
 Resmî: https://github.com/firecat53/urlscan
 
 """
+stars = 250
 
 [[apps]]
 id = "weechat"
@@ -475,6 +523,8 @@ install_notes = """
 apt: sudo apt install weechat
 brew: brew install weechat
 pacman: sudo pacman -S weechat
+nix: nix profile install nixpkgs#weechat
 Resmî: https://weechat.org/download/
 
 """
+installs = 7437

@@ -20,6 +20,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "acpi"]
 install_notes = """
 pacman: sudo pacman -S acpi
 apt: sudo apt install acpi
+nix: nix profile install nixpkgs#acpi
 
 """
 
@@ -54,9 +55,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "amdgpu_top"]
 install_notes = """
 pacman: sudo pacman -S amdgpu_top
 cargo: cargo install amdgpu_top
+nix: nix profile install nixpkgs#amdgpu_top
 Resmî: https://github.com/Umio-Yasuno/amdgpu_top
 
 """
+stars = 1766
 
 [[apps]]
 id = "auto-cpufreq"
@@ -69,9 +72,11 @@ executable = "auto-cpufreq"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#auto-cpufreq
 Resmî kurulum: https://github.com/AdnanHodzic/auto-cpufreq#installing-auto-cpufreq
 
 """
+stars = 7884
 
 [[apps]]
 id = "bottom"
@@ -87,9 +92,12 @@ install_command = ["cargo", "install", "bottom"]
 install_notes = """
 cargo: cargo install bottom
 brew: brew install bottom
+nix: nix profile install nixpkgs#bottom
 Resmî: https://github.com/ClementTsang/bottom#installation
 
 """
+stars = 14501
+installs = 37401
 
 [[apps]]
 id = "bpftop"
@@ -102,10 +110,12 @@ executable = "bpftop"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#bpftop
 Hazır ikili: https://github.com/Netflix/bpftop/releases
 Resmî: https://github.com/Netflix/bpftop
 
 """
+stars = 2715
 
 [[apps]]
 id = "brightnessctl"
@@ -121,8 +131,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "brightnessctl"]
 install_notes = """
 pacman: sudo pacman -S brightnessctl
 apt: sudo apt install brightnessctl
+nix: nix profile install nixpkgs#brightnessctl
 
 """
+stars = 1283
 
 [[apps]]
 id = "btop"
@@ -139,9 +151,12 @@ install_notes = """
 apt: sudo apt install btop
 brew: brew install btop
 pacman: sudo pacman -S btop
+nix: nix profile install nixpkgs#btop
 Resmî: https://github.com/aristocratos/btop#installation
 
 """
+stars = 35673
+installs = 148338
 
 [[apps]]
 id = "caligula"
@@ -156,9 +171,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "caligula"]
 install_notes = """
 pacman: sudo pacman -S caligula
+nix: nix profile install nixpkgs#caligula
 Resmî: https://github.com/ifd3f/caligula
 
 """
+stars = 2482
 
 [[apps]]
 id = "cpufetch"
@@ -175,9 +192,12 @@ install_notes = """
 pacman: sudo pacman -S cpufetch
 apt: sudo apt install cpufetch
 brew: brew install cpufetch
+nix: nix profile install nixpkgs#cpufetch
 Resmî: https://github.com/Dr-Noob/cpufetch
 
 """
+stars = 2170
+installs = 703
 
 [[apps]]
 id = "dmidecode"
@@ -193,6 +213,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "dmidecode"]
 install_notes = """
 pacman: sudo pacman -S dmidecode
 apt: sudo apt install dmidecode
+nix: nix profile install nixpkgs#dmidecode
 Resmî: https://www.nongnu.org/dmidecode/
 
 """
@@ -208,6 +229,11 @@ executable = "duf"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.9.1"
+install_notes = """
+nix: nix profile install nixpkgs#duf
+
+"""
+stars = 15413
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -239,16 +265,18 @@ description = "Hızlı sistem bilgisi / neofetch tarzı özet."
 source = "https://github.com/fastfetch-cli/fastfetch"
 license = "MIT"
 executable = "fastfetch"
-install_method = "apt"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "fastfetch"]
+install_command = ["brew", "install", "fastfetch"]
 install_notes = """
-apt: sudo apt install fastfetch
 brew: brew install fastfetch
 pacman: sudo pacman -S fastfetch
+nix: nix profile install nixpkgs#fastfetch
 Resmî: https://github.com/fastfetch-cli/fastfetch#installation
 
 """
+stars = 25581
+installs = 216021
 
 [[apps]]
 id = "fio"
@@ -265,9 +293,12 @@ install_notes = """
 pacman: sudo pacman -S fio
 apt: sudo apt install fio
 brew: brew install fio
+nix: nix profile install nixpkgs#fio
 Resmî: https://github.com/axboe/fio
 
 """
+stars = 6449
+installs = 6102
 
 [[apps]]
 id = "glances"
@@ -285,9 +316,12 @@ pipx: pipx install glances
 apt: sudo apt install glances
 brew: brew install glances
 pacman: sudo pacman -S glances
+nix: nix profile install nixpkgs#glances
 Resmî: https://glances.readthedocs.io/en/latest/install.html
 
 """
+stars = 34066
+installs = 47375
 
 [[apps]]
 id = "htop"
@@ -305,9 +339,11 @@ apt: sudo apt install htop
 brew: brew install htop
 dnf: sudo dnf install htop
 pacman: sudo pacman -S htop
+nix: nix profile install nixpkgs#htop
 Resmî: https://htop.dev/
 
 """
+installs = 250400
 
 [[apps]]
 id = "hwinfo"
@@ -323,9 +359,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hwinfo"]
 install_notes = """
 pacman: sudo pacman -S hwinfo
 apt: sudo apt install hwinfo
+nix: nix profile install nixpkgs#hwinfo
 Resmî: https://github.com/openSUSE/hwinfo
 
 """
+stars = 317
 
 [[apps]]
 id = "hyfetch"
@@ -343,9 +381,12 @@ pacman: sudo pacman -S hyfetch
 apt: sudo apt install hyfetch
 brew: brew install hyfetch
 pipx: pipx install hyfetch
+nix: nix profile install nixpkgs#hyfetch
 Resmî: https://github.com/hykilpikonna/hyfetch
 
 """
+stars = 2175
+installs = 2292
 
 [[apps]]
 id = "intel-gpu-tools"
@@ -357,10 +398,11 @@ license = "MIT"
 executable = "intel_gpu_top"
 install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "igt-gpu-tools"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "intel-gpu-tools"]
 install_notes = """
-pacman: sudo pacman -S igt-gpu-tools
+pacman: sudo pacman -S intel-gpu-tools
 apt: sudo apt install intel-gpu-tools
+nix: nix profile install nixpkgs#intel-gpu-tools
 Resmî: https://gitlab.freedesktop.org/drm/igt-gpu-tools
 
 """
@@ -379,6 +421,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "inxi"]
 install_notes = """
 pacman: sudo pacman -S inxi
 apt: sudo apt install inxi
+nix: nix profile install nixpkgs#inxi
 Resmî: https://smxi.org/docs/inxi.htm
 
 """
@@ -396,9 +439,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "isd-tui"]
 install_notes = """
 pipx: pipx install isd-tui
+nix: nix profile install nixpkgs#isd
 Resmî: https://github.com/isd-project/isd
 
 """
+stars = 2164
 
 [[apps]]
 id = "kmon"
@@ -413,10 +458,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "kmon"]
 install_notes = """
 cargo: cargo install kmon
-brew: brew install kmon
+nix: nix profile install nixpkgs#kmon
 Resmî: https://github.com/orhun/kmon#installation
 
 """
+stars = 2969
 
 [[apps]]
 id = "lazyjournal"
@@ -431,9 +477,12 @@ supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64
 install_command = ["brew", "install", "lazyjournal"]
 install_notes = """
 brew: brew install lazyjournal
+nix: nix profile install nixpkgs#lazyjournal
 Resmî: https://github.com/Lifailon/lazyjournal
 
 """
+stars = 1463
+installs = 1412
 
 [[apps]]
 id = "lm_sensors"
@@ -449,6 +498,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lm_sensors"]
 install_notes = """
 pacman: sudo pacman -S lm_sensors
 apt: sudo apt install lm-sensors
+nix: nix profile install nixpkgs#lm_sensors
 
 """
 
@@ -466,6 +516,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lshw"]
 install_notes = """
 pacman: sudo pacman -S lshw
 apt: sudo apt install lshw
+nix: nix profile install nixpkgs#lshw
 Resmî: https://ezix.org/project/wiki/HardwareLiSter
 
 """
@@ -485,9 +536,12 @@ install_notes = """
 pacman: sudo pacman -S lsof
 apt: sudo apt install lsof
 brew: brew install lsof
+nix: nix profile install nixpkgs#lsof
 Resmî: https://github.com/lsof-org/lsof
 
 """
+stars = 580
+installs = 9599
 
 [[apps]]
 id = "macchina"
@@ -503,9 +557,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "macchina"]
 install_notes = """
 pacman: sudo pacman -S macchina
 cargo: cargo install macchina
+nix: nix profile install nixpkgs#macchina
 Resmî: https://github.com/Macchina-CLI/macchina
 
 """
+stars = 2000
 
 [[apps]]
 id = "ncpamixer"
@@ -515,14 +571,14 @@ description = "ncurses PulseAudio karıştırıcı."
 source = "https://github.com/fulhax/ncpamixer"
 license = "MIT"
 executable = "ncpamixer"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "ncpamixer"]
 install_notes = """
-pacman: sudo pacman -S ncpamixer
+nix: nix profile install nixpkgs#ncpamixer
 Resmî: https://github.com/fulhax/ncpamixer
 
 """
+stars = 452
 
 [[apps]]
 id = "neofetch"
@@ -532,15 +588,15 @@ description = "Sistem bilgisi ASCII logo ile. Artık geliştirilmiyor; yerine fa
 source = "https://github.com/dylanaraps/neofetch"
 license = "MIT"
 executable = "neofetch"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "neofetch"]
+install_command = ["sudo", "apt", "install", "-y", "neofetch"]
 install_notes = """
-pacman: sudo pacman -S neofetch
+AUR: paru -S neofetch
 apt: sudo apt install neofetch
-brew: brew install neofetch
 
 """
+stars = 23607
 
 [[apps]]
 id = "nerdlog"
@@ -555,9 +611,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "nerdlog"]
 install_notes = """
 brew: brew install nerdlog
+nix: nix profile install nixpkgs#nerdlog
 Resmî: https://github.com/dimonomid/nerdlog
 
 """
+stars = 1593
+installs = 223
 
 [apps.release]
 repo = "dimonomid/nerdlog"
@@ -575,6 +634,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "nmon"]
 install_notes = """
 pacman: sudo pacman -S nmon
+nix: nix profile install nixpkgs#nmon
 Resmî: https://nmon.sourceforge.io/
 
 """
@@ -592,9 +652,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "nvitop"]
 install_notes = """
 pipx: pipx install nvitop
+nix: nix profile install nixpkgs#nvitop
 Resmî: https://github.com/XuehaiPan/nvitop
 
 """
+stars = 7277
 
 [[apps]]
 id = "nvme-cli"
@@ -610,9 +672,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nvme-cli"]
 install_notes = """
 pacman: sudo pacman -S nvme-cli
 apt: sudo apt install nvme-cli
+nix: nix profile install nixpkgs#nvme-cli
 Resmî: https://github.com/linux-nvme/nvme-cli
 
 """
+stars = 1909
 
 [[apps]]
 id = "nvtop"
@@ -629,9 +693,12 @@ install_notes = """
 apt: sudo apt install nvtop
 brew: brew install nvtop
 pacman: sudo pacman -S nvtop
+nix: nix profile install nixpkgs#nvtop
 Resmî: https://github.com/Syllo/nvtop#nvtop-installation
 
 """
+stars = 11201
+installs = 7477
 
 [[apps]]
 id = "paleofetch"
@@ -660,10 +727,12 @@ executable = "pfetch"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#pfetch
 Kaynak: https://github.com/Un1q32/pfetch
 Resmî: https://github.com/dylanaraps/pfetch
 
 """
+stars = 2162
 
 [[apps]]
 id = "powertop"
@@ -679,8 +748,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "powertop"]
 install_notes = """
 pacman: sudo pacman -S powertop
 apt: sudo apt install powertop
+nix: nix profile install nixpkgs#powertop
 
 """
+stars = 1363
 
 [[apps]]
 id = "procs"
@@ -696,9 +767,12 @@ install_command = ["cargo", "install", "procs"]
 install_notes = """
 cargo: cargo install procs
 brew: brew install procs
+nix: nix profile install nixpkgs#procs
 Resmî: https://github.com/dalance/procs#installation
 
 """
+stars = 6356
+installs = 14020
 
 [[apps]]
 id = "pulsemixer"
@@ -714,9 +788,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "pulsemixer"]
 install_notes = """
 pacman: sudo pacman -S pulsemixer
 pipx: pipx install pulsemixer
+nix: nix profile install nixpkgs#pulsemixer
 Resmî: https://github.com/GeorgeFilipkin/pulsemixer
 
 """
+stars = 809
 
 [[apps]]
 id = "screenfetch"
@@ -732,8 +808,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "screenfetch"]
 install_notes = """
 pacman: sudo pacman -S screenfetch
 apt: sudo apt install screenfetch
+nix: nix profile install nixpkgs#screenfetch
 
 """
+stars = 4082
 
 [[apps]]
 id = "smartmontools"
@@ -750,9 +828,11 @@ install_notes = """
 pacman: sudo pacman -S smartmontools
 apt: sudo apt install smartmontools
 brew: brew install smartmontools
+nix: nix profile install nixpkgs#smartmontools
 Resmî: https://www.smartmontools.org/
 
 """
+installs = 45698
 
 [[apps]]
 id = "stress-ng"
@@ -769,9 +849,12 @@ install_notes = """
 pacman: sudo pacman -S stress-ng
 apt: sudo apt install stress-ng
 brew: brew install stress-ng
+nix: nix profile install nixpkgs#stress-ng
 Resmî: https://github.com/ColinIanKing/stress-ng
 
 """
+stars = 2838
+installs = 35104
 
 [[apps]]
 id = "sysdig"
@@ -786,10 +869,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "sysdig"]
 install_notes = """
 pacman: sudo pacman -S sysdig
+nix: nix profile install nixpkgs#sysdig
 TUI: csysdig
 Resmî: https://github.com/draios/sysdig
 
 """
+stars = 8325
 
 [[apps]]
 id = "systemctl-tui"
@@ -805,6 +890,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "systemctl-tui"]
 install_notes = """
 pacman: sudo pacman -S systemctl-tui
 cargo: cargo install systemctl-tui
+nix: nix profile install nixpkgs#systemctl-tui
 GitHub yayınları x64 ve ARM64 ikilileri sunar.
 Yalnızca systemd üzerinde çalışır; WSL kullanıcıları systemd etkin olmalıdır.
 Servis/zamanlayıcı başlatma, durdurma ve enable/disable işlemleri için sudo yetkisi gerekir.
@@ -812,6 +898,7 @@ Uzak sunucu yönetimi: systemctl-tui --host user@hostname (SSH üzerinden, uzak 
 Resmî: https://github.com/rgwood/systemctl-tui
 
 """
+stars = 2121
 
 [[apps]]
 id = "sysz"
@@ -824,10 +911,12 @@ executable = "sysz"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#sysz
 curl: curl -fsSL https://github.com/joehillen/sysz/releases/latest/download/sysz -o ~/.local/bin/sysz && chmod +x ~/.local/bin/sysz
 Resmî: https://github.com/joehillen/sysz
 
 """
+stars = 1889
 
 [[apps]]
 id = "tlp"
@@ -843,6 +932,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "tlp"]
 install_notes = """
 pacman: sudo pacman -S tlp
 apt: sudo apt install tlp
+nix: nix profile install nixpkgs#tlp
 Resmî: https://linrunner.de/tlp/
 
 """
@@ -861,6 +951,9 @@ install_command = ["cargo", "install", "--locked", "zenith"]
 install_notes = """
 cargo: cargo install --locked zenith
 brew: brew install zenith
+nix: nix profile install nixpkgs#zenith
 Resmî: https://github.com/bvaisvil/zenith#installation
 
 """
+stars = 3079
+installs = 1326

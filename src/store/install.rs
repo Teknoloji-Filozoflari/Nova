@@ -610,6 +610,11 @@ pub fn resolve_entry_install_plan(entry: &StoreEntry) -> Option<InstallPlan> {
     host::resolve_install_plan(entry, &HostTools::detect(), host::detect_host_os())
 }
 
+/// Arch’ta paket yalnızca AUR’daysa AUR paket adı (bkz. [`host::aur_only_package`]).
+pub fn entry_aur_only(entry: &StoreEntry) -> Option<String> {
+    host::aur_only_package(entry, &HostTools::detect(), host::detect_host_os())
+}
+
 /// Kurulum onay ekranı için bilgi hazırlar.
 pub fn prepare_confirmation(entry: &StoreEntry) -> InstallConfirmation {
     let install_dir = crate::store::store_app_dir(&entry.id).unwrap_or_else(|| PathBuf::from("."));
@@ -625,6 +630,9 @@ pub fn prepare_confirmation(entry: &StoreEntry) -> InstallConfirmation {
         .install_method
         .is_package_manager()
     {
+        if let Some(aur) = entry_aur_only(entry) {
+            actions.push(host::aur_only_message(&entry.name, &aur));
+        }
         let plan = resolve_entry_install_plan(entry).unwrap_or(InstallPlan {
             method: entry.install_method,
             argv: entry.install_command.clone().unwrap_or_default(),
@@ -827,6 +835,39 @@ pub fn install_via_package_manager(entry: &StoreEntry) -> Result<InstallOutcome,
     run_package_manager_argv(entry, &plan, PmOperation::Install, io)
 }
 
+/// PM “paket yok” dediyse (pacman: “target not found” / “hedef bulunamadı”,
+/// apt: “Unable to locate package”, dnf: “No match for argument”) kısa
+/// açıklama ve varsa AUR komutu döner.
+fn missing_package_hint(entry: &StoreEntry, method: InstallMethod, detail: &str) -> String {
+    let lower = detail.to_lowercase();
+    let not_found = [
+        "target not found",
+        "hedef bulunamadı",
+        "unable to locate package",
+        "paket bulunamadı",
+        "no match for argument",
+    ]
+    .iter()
+    .any(|m| lower.contains(m));
+    if !not_found {
+        return String::new();
+    }
+    let mut out = format!(
+        " — paket bu dağıtımın resmi {} depolarında yok",
+        method.short_label()
+    );
+    if method == InstallMethod::Pacman {
+        if let Some(aur) = entry
+            .install_notes
+            .as_deref()
+            .and_then(host::aur_package_name)
+        {
+            out.push_str(&format!("; AUR’da: paru -S {aur}"));
+        }
+    }
+    out
+}
+
 /// Paket yöneticisi işlemi türü.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PmOperation {
@@ -871,6 +912,15 @@ pub fn run_package_manager_argv_with_progress(
     }
     let program = &argv[0];
     let args = &argv[1..];
+
+    if op == PmOperation::Install {
+        if let Some(aur) = entry_aur_only(entry) {
+            return Err(InstallError::Internal(host::aur_only_message(
+                &entry.name,
+                &aur,
+            )));
+        }
+    }
 
     // sudo dışındaki programın PATH'te olması gerekir; yoksa anlaşılır hata.
     let lookup = if program == "sudo" {
@@ -929,7 +979,10 @@ pub fn run_package_manager_argv_with_progress(
                     } else {
                         ""
                     };
-                    InstallError::Internal(format!("'{rendered}' başarısız{hint}: {detail}"))
+                    let missing = missing_package_hint(entry, plan.method, &detail);
+                    InstallError::Internal(format!(
+                        "'{rendered}' başarısız{missing}{hint}: {detail}"
+                    ))
                 },
             )?;
         }
@@ -1340,6 +1393,25 @@ fn install_with_source(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn missing_package_hint_points_to_aur() {
+        let mut e = package_entry(
+            InstallMethod::Pacman,
+            vec!["sudo", "pacman", "-S", "--noconfirm", "pacman4console"],
+        );
+        e.install_notes = Some("AUR: paru -S pacman4console\n".into());
+        let hint = missing_package_hint(
+            &e,
+            InstallMethod::Pacman,
+            "hata: hedef bulunamadı: pacman4console",
+        );
+        assert!(hint.contains("resmi pacman depolarında yok"), "{hint}");
+        assert!(hint.contains("paru -S pacman4console"), "{hint}");
+        assert!(missing_package_hint(&e, InstallMethod::Pacman, "ağ hatası").is_empty());
+        let apt = missing_package_hint(&e, InstallMethod::Apt, "E: Unable to locate package foo");
+        assert!(apt.contains("apt") && !apt.contains("paru"), "{apt}");
+    }
     use super::*;
     use crate::store::InstallMethod;
     use std::cell::RefCell;

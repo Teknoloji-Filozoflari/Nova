@@ -19,9 +19,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "act"]
 install_notes = """
 brew: brew install act
+nix: nix profile install nixpkgs#act
 Resmî: https://nektosact.com/installation/
 
 """
+stars = 72898
+installs = 66462
 
 [[apps]]
 id = "actionlint"
@@ -36,11 +39,14 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "actionlint"]
 install_notes = """
 pacman: sudo pacman -S actionlint
+nix: nix profile install nixpkgs#actionlint
 go: go install github.com/rhysd/actionlint/cmd/actionlint@latest
 brew: brew install actionlint
 Resmî: https://github.com/rhysd/actionlint
 
 """
+stars = 4468
+installs = 224700
 
 [[apps]]
 id = "ast-grep"
@@ -61,6 +67,7 @@ brew: brew install ast-grep
 Resmî: https://ast-grep.github.io/
 
 """
+installs = 99568
 
 [[apps]]
 id = "atac"
@@ -76,9 +83,12 @@ install_command = ["cargo", "install", "atac"]
 install_notes = """
 cargo: cargo install atac
 brew: brew install atac
+nix: nix profile install nixpkgs#atac
 Resmî: https://github.com/Julien-cpsn/ATAC#installation
 
 """
+stars = 3760
+installs = 966
 
 [[apps]]
 id = "bacon"
@@ -95,9 +105,11 @@ install_notes = """
 pacman: sudo pacman -S bacon
 brew: brew install bacon
 cargo: cargo install bacon
+nix: nix profile install nixpkgs#bacon
 Resmî: https://dystroy.org/bacon/
 
 """
+installs = 1688
 
 [[apps]]
 id = "bash-language-server"
@@ -114,9 +126,12 @@ install_notes = """
 pacman: sudo pacman -S bash-language-server
 brew: brew install bash-language-server
 npm: npm install -g bash-language-server
+nix: nix profile install nixpkgs#bash-language-server
 Resmî: https://github.com/bash-lsp/bash-language-server
 
 """
+stars = 2818
+installs = 5616
 
 [[apps]]
 id = "bazel"
@@ -132,9 +147,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bazel"]
 install_notes = """
 pacman: sudo pacman -S bazel
 brew: brew install bazel
+nix: nix profile install nixpkgs#bazel
 Resmî: https://bazel.build/
 
 """
+installs = 17025
 
 [[apps]]
 id = "bench"
@@ -144,14 +161,14 @@ description = "Haskell benchmark aracı."
 source = "https://github.com/gabriel439/bench"
 license = "BSD-3-Clause"
 executable = "bench"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "bench"]
 install_notes = """
-pacman: sudo pacman -S bench
+nix: nix profile install nixpkgs#bench
 Resmî: https://github.com/gabriel439/bench
 
 """
+stars = 910
 
 [[apps]]
 id = "biome"
@@ -167,9 +184,11 @@ install_command = ["brew", "install", "biome"]
 install_notes = """
 brew: brew install biome
 npm: npm install -g @biomejs/biome
+nix: nix profile install nixpkgs#biome
 Resmî: https://biomejs.dev/
 
 """
+installs = 44750
 
 [[apps]]
 id = "black"
@@ -185,9 +204,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-black"]
 install_notes = """
 pacman: sudo pacman -S python-black
 pipx: pipx install black
+nix: nix profile install nixpkgs#black
 Resmî: https://github.com/psf/black
 
 """
+stars = 42263
 
 [[apps]]
 id = "bpftrace"
@@ -203,6 +224,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bpftrace"]
 install_notes = """
 pacman: sudo pacman -S bpftrace
 apt: sudo apt install bpftrace
+nix: nix profile install nixpkgs#bpftrace
 Resmî: https://bpftrace.org/
 
 """
@@ -222,9 +244,11 @@ install_notes = """
 pacman: sudo pacman -S cargo-audit
 brew: brew install cargo-audit
 cargo: cargo install cargo-audit
+nix: nix profile install nixpkgs#cargo-audit
 Resmî: https://rustsec.org/
 
 """
+installs = 2384
 
 [[apps]]
 id = "cargo-edit"
@@ -244,6 +268,8 @@ cargo: cargo install cargo-edit
 Resmî: https://github.com/killercup/cargo-edit
 
 """
+stars = 3481
+installs = 2540
 
 [[apps]]
 id = "cargo-nextest"
@@ -260,9 +286,11 @@ install_notes = """
 pacman: sudo pacman -S cargo-nextest
 brew: brew install cargo-nextest
 cargo: cargo install cargo-nextest
+nix: nix profile install nixpkgs#cargo-nextest
 Resmî: https://nexte.st/
 
 """
+installs = 9580
 
 [[apps]]
 id = "cargo-watch"
@@ -278,9 +306,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cargo-watch"]
 install_notes = """
 pacman: sudo pacman -S cargo-watch
 cargo: cargo install cargo-watch
+nix: nix profile install nixpkgs#cargo-watch
 Resmî: https://github.com/watchexec/cargo-watch
 
 """
+stars = 2846
 
 [[apps]]
 id = "ccache"
@@ -297,8 +327,10 @@ install_notes = """
 pacman: sudo pacman -S ccache
 apt: sudo apt install ccache
 brew: brew install ccache
+nix: nix profile install nixpkgs#ccache
 
 """
+installs = 317318
 
 [[apps]]
 id = "cgdb"
@@ -313,9 +345,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "cgdb"]
 install_notes = """
 pacman: sudo pacman -S cgdb
+nix: nix profile install nixpkgs#cgdb
 Resmî: https://github.com/cgdb/cgdb
 
 """
+stars = 1856
 
 [[apps]]
 id = "clang-format"
@@ -335,6 +369,7 @@ brew: brew install clang-format
 Resmî: https://clang.llvm.org/docs/ClangFormat.html
 
 """
+installs = 75425
 
 [[apps]]
 id = "clangd"
@@ -369,8 +404,11 @@ install_notes = """
 pacman: sudo pacman -S cloc
 apt: sudo apt install cloc
 brew: brew install cloc
+nix: nix profile install nixpkgs#cloc
 
 """
+stars = 23708
+installs = 40744
 
 [[apps]]
 id = "cmake"
@@ -387,8 +425,10 @@ install_notes = """
 pacman: sudo pacman -S cmake
 apt: sudo apt install cmake
 brew: brew install cmake
+nix: nix profile install nixpkgs#cmake
 
 """
+installs = 1311683
 
 [[apps]]
 id = "codespell"
@@ -406,9 +446,12 @@ pacman: sudo pacman -S codespell
 apt: sudo apt install codespell
 brew: brew install codespell
 pipx: pipx install codespell
+nix: nix profile install nixpkgs#codespell
 Resmî: https://github.com/codespell-project/codespell
 
 """
+stars = 2446
+installs = 5353
 
 [[apps]]
 id = "cscope"
@@ -423,6 +466,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "cscope"]
 install_notes = """
 pacman: sudo pacman -S cscope
+nix: nix profile install nixpkgs#cscope
 Resmî: https://cscope.sourceforge.net/
 
 """
@@ -442,9 +486,12 @@ install_notes = """
 pacman: sudo pacman -S delve
 apt: sudo apt install delve
 brew: brew install delve
+nix: nix profile install nixpkgs#delve
 Resmî: https://github.com/go-delve/delve
 
 """
+stars = 24987
+installs = 8910
 
 [[apps]]
 id = "desed"
@@ -460,9 +507,12 @@ install_command = ["brew", "install", "desed"]
 install_notes = """
 brew: brew install desed
 cargo: cargo install desed
+nix: nix profile install nixpkgs#desed
 Resmî: https://github.com/SoptikHa2/desed
 
 """
+stars = 1222
+installs = 109
 
 [[apps]]
 id = "direnv"
@@ -479,9 +529,11 @@ install_notes = """
 apt: sudo apt install direnv
 brew: brew install direnv
 pacman: sudo pacman -S direnv
+nix: nix profile install nixpkgs#direnv
 Resmî: https://direnv.net/docs/installation.html
 
 """
+installs = 146658
 
 [[apps]]
 id = "dprint"
@@ -497,9 +549,11 @@ install_command = ["brew", "install", "dprint"]
 install_notes = """
 brew: brew install dprint
 cargo: cargo install dprint
+nix: nix profile install nixpkgs#dprint
 Resmî: https://dprint.dev/
 
 """
+installs = 6669
 
 [[apps]]
 id = "editorconfig-checker"
@@ -517,6 +571,8 @@ pacman: sudo pacman -S editorconfig-checker
 brew: brew install editorconfig-checker
 
 """
+stars = 663
+installs = 3081
 
 [[apps]]
 id = "eslint"
@@ -531,6 +587,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "eslint"]
 install_notes = """
 npm: npm install -g eslint
+nix: nix profile install nixpkgs#eslint
 Resmî: https://eslint.org/
 
 """
@@ -551,6 +608,7 @@ pipx: pipx install euporie
 Resmî: https://github.com/joouha/euporie
 
 """
+stars = 2727
 
 [[apps]]
 id = "flamegraph"
@@ -560,14 +618,13 @@ description = "Flame graph betikleri."
 source = "https://github.com/brendangregg/FlameGraph"
 license = "CDDL-1.0"
 executable = "flamegraph"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "flamegraph"]
 install_notes = """
-pacman: sudo pacman -S flamegraph
 Resmî: https://github.com/brendangregg/FlameGraph
 
 """
+stars = 19865
 
 [[apps]]
 id = "fx"
@@ -583,9 +640,12 @@ install_command = ["npm", "install", "-g", "fx"]
 install_notes = """
 npm: npm install -g fx
 brew: brew install fx
+nix: nix profile install nixpkgs#fx
 Resmî: https://fx.wtf/
 
 """
+stars = 20731
+installs = 11049
 
 [[apps]]
 id = "gdb"
@@ -602,8 +662,10 @@ install_notes = """
 pacman: sudo pacman -S gdb
 apt: sudo apt install gdb
 brew: brew install gdb
+nix: nix profile install nixpkgs#gdb
 
 """
+installs = 24500
 
 [[apps]]
 id = "golangci-lint"
@@ -619,9 +681,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "golangci-lint"]
 install_notes = """
 pacman: sudo pacman -S golangci-lint
 brew: brew install golangci-lint
+nix: nix profile install nixpkgs#golangci-lint
 Resmî: https://golangci-lint.run/
 
 """
+installs = 144416
 
 [[apps]]
 id = "gopls"
@@ -636,9 +700,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "gopls"]
 install_notes = """
 pacman: sudo pacman -S gopls
+nix: nix profile install nixpkgs#gopls
 go: go install golang.org/x/tools/gopls@latest
 
 """
+stars = 8028
 
 [[apps]]
 id = "grpcurl"
@@ -653,9 +719,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "grpcurl"]
 install_notes = """
 brew: brew install grpcurl
+nix: nix profile install nixpkgs#grpcurl
 Resmî: https://github.com/fullstorydev/grpcurl
 
 """
+stars = 12895
+installs = 30225
 
 [[apps]]
 id = "heaptrack"
@@ -673,6 +742,7 @@ pacman: sudo pacman -S heaptrack
 Resmî: https://github.com/KDE/heaptrack
 
 """
+stars = 4211
 
 [[apps]]
 id = "hexyl"
@@ -690,9 +760,12 @@ pacman: sudo pacman -S hexyl
 apt: sudo apt install hexyl
 brew: brew install hexyl
 cargo: cargo install hexyl
+nix: nix profile install nixpkgs#hexyl
 Resmî: https://github.com/sharkdp/hexyl
 
 """
+stars = 10438
+installs = 3522
 
 [[apps]]
 id = "httpie"
@@ -710,9 +783,11 @@ brew: brew install httpie
 pipx: pipx install httpie
 apt: sudo apt install httpie
 pacman: sudo pacman -S httpie
+nix: nix profile install nixpkgs#httpie
 Resmî: https://httpie.io/docs/cli/installation
 
 """
+installs = 75387
 
 [[apps]]
 id = "hurl"
@@ -729,9 +804,11 @@ install_notes = """
 pacman: sudo pacman -S hurl
 brew: brew install hurl
 cargo: cargo install hurl
+nix: nix profile install nixpkgs#hurl
 Resmî: https://hurl.dev/
 
 """
+installs = 4987
 
 [[apps]]
 id = "hyperfine"
@@ -749,9 +826,12 @@ cargo: cargo install hyperfine
 brew: brew install hyperfine
 apt: sudo apt install hyperfine
 pacman: sudo pacman -S hyperfine
+nix: nix profile install nixpkgs#hyperfine
 Resmî: https://github.com/sharkdp/hyperfine#installation
 
 """
+stars = 29530
+installs = 22672
 
 [[apps]]
 id = "jqp"
@@ -766,10 +846,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "jqp"]
 install_notes = """
 brew: brew install jqp
+nix: nix profile install nixpkgs#jqp
 go: go install github.com/noahgorstein/jqp@latest
 Resmî: https://github.com/noahgorstein/jqp#installation
 
 """
+stars = 2851
+installs = 742
 
 [[apps]]
 id = "just"
@@ -787,9 +870,12 @@ cargo: cargo install just
 brew: brew install just
 apt: sudo apt install just
 pacman: sudo pacman -S just
+nix: nix profile install nixpkgs#just
 Resmî: https://github.com/casey/just#installation
 
 """
+stars = 37070
+installs = 441659
 
 [[apps]]
 id = "kaskade"
@@ -808,6 +894,8 @@ pipx: pipx install kaskade
 Resmî: https://github.com/sauljabin/kaskade
 
 """
+stars = 1044
+installs = 911
 
 [apps.release]
 repo = "sauljabin/kaskade"
@@ -827,8 +915,10 @@ install_notes = """
 pacman: sudo pacman -S lldb
 apt: sudo apt install lldb
 brew: brew install llvm
+nix: nix profile install nixpkgs#lldb
 
 """
+installs = 319015
 
 [[apps]]
 id = "loc"
@@ -846,6 +936,7 @@ cargo: cargo install loc
 Resmî: https://github.com/cgag/loc
 
 """
+stars = 2452
 
 [[apps]]
 id = "ltrace"
@@ -861,6 +952,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ltrace"]
 install_notes = """
 pacman: sudo pacman -S ltrace
 apt: sudo apt install ltrace
+nix: nix profile install nixpkgs#ltrace
 
 """
 
@@ -878,9 +970,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "lua-language-server"]
 install_notes = """
 pacman: sudo pacman -S lua-language-server
 brew: brew install lua-language-server
+nix: nix profile install nixpkgs#lua-language-server
 Resmî: https://luals.github.io/
 
 """
+installs = 23054
 
 [[apps]]
 id = "markdownlint-cli2"
@@ -896,9 +990,12 @@ install_command = ["brew", "install", "markdownlint-cli2"]
 install_notes = """
 brew: brew install markdownlint-cli2
 npm: npm install -g markdownlint-cli2
+nix: nix profile install nixpkgs#markdownlint-cli2
 Resmî: https://github.com/DavidAnson/markdownlint-cli2
 
 """
+stars = 999
+installs = 12457
 
 [[apps]]
 id = "marksman"
@@ -913,9 +1010,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "marksman"]
 install_notes = """
 brew: brew install marksman
+nix: nix profile install nixpkgs#marksman
 Resmî: https://github.com/artempyanykh/marksman
 
 """
+stars = 3417
+installs = 7028
 
 [[apps]]
 id = "meson"
@@ -932,8 +1032,10 @@ install_notes = """
 pacman: sudo pacman -S meson
 apt: sudo apt install meson
 brew: brew install meson
+nix: nix profile install nixpkgs#meson
 
 """
+installs = 58843
 
 [[apps]]
 id = "mise"
@@ -947,11 +1049,13 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "mise"]
 install_notes = """
+nix: nix profile install nixpkgs#mise
 curl: curl https://mise.run | sh
 brew: brew install mise
 Resmî: https://mise.jdx.dev/getting-started.html
 
 """
+installs = 877816
 
 [[apps]]
 id = "mitmproxy"
@@ -966,9 +1070,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "mitmproxy"]
 install_notes = """
 pipx: pipx install mitmproxy
-brew: brew install mitmproxy
 apt: sudo apt install mitmproxy
 pacman: sudo pacman -S mitmproxy
+nix: nix profile install nixpkgs#mitmproxy
 Resmî: https://docs.mitmproxy.org/stable/overview-installation/
 
 """
@@ -986,9 +1090,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mold"]
 install_notes = """
 pacman: sudo pacman -S mold
+nix: nix profile install nixpkgs#mold
 Resmî: https://github.com/rui314/mold
 
 """
+stars = 17801
 
 [[apps]]
 id = "mypy"
@@ -1004,6 +1110,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mypy"]
 install_notes = """
 pacman: sudo pacman -S mypy
 pipx: pipx install mypy
+nix: nix profile install nixpkgs#mypy
 Resmî: https://mypy-lang.org/
 
 """
@@ -1021,9 +1128,12 @@ supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64
 install_command = ["brew", "install", "nap"]
 install_notes = """
 brew: brew install nap
+nix: nix profile install nixpkgs#nap
 Resmî: https://github.com/maaslalani/nap
 
 """
+stars = 2217
+installs = 149
 
 [[apps]]
 id = "ninja"
@@ -1040,8 +1150,10 @@ install_notes = """
 pacman: sudo pacman -S ninja
 apt: sudo apt install ninja-build
 brew: brew install ninja
+nix: nix profile install nixpkgs#ninja
 
 """
+installs = 363045
 
 [[apps]]
 id = "openapi-tui"
@@ -1056,9 +1168,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "openapi-tui"]
 install_notes = """
 pacman: sudo pacman -S openapi-tui
+nix: nix profile install nixpkgs#openapi-tui
 Resmî: https://github.com/zaghaghi/openapi-tui
 
 """
+stars = 1370
 
 [[apps]]
 id = "perf"
@@ -1074,6 +1188,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "perf"]
 install_notes = """
 pacman: sudo pacman -S perf
 apt: sudo apt install linux-tools-generic
+nix: nix profile install nixpkgs#perf
 
 """
 
@@ -1091,9 +1206,11 @@ install_command = ["pipx", "install", "posting"]
 install_notes = """
 pipx: pipx install posting
 uv: uv tool install posting
+nix: nix profile install nixpkgs#posting
 Resmî: https://github.com/darrenburns/posting
 
 """
+stars = 12673
 
 [[apps]]
 id = "pre-commit"
@@ -1110,8 +1227,10 @@ install_notes = """
 pacman: sudo pacman -S pre-commit
 pipx: pipx install pre-commit
 brew: brew install pre-commit
+nix: nix profile install nixpkgs#pre-commit
 
 """
+installs = 125349
 
 [[apps]]
 id = "presenterm"
@@ -1127,9 +1246,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "presenterm"]
 install_notes = """
 pacman: sudo pacman -S presenterm
 brew: brew install presenterm
+nix: nix profile install nixpkgs#presenterm
 Resmî: https://github.com/mfontanini/presenterm
 
 """
+stars = 9023
+installs = 1545
 
 [apps.release]
 repo = "mfontanini/presenterm"
@@ -1147,6 +1269,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "prettier"]
 install_notes = """
 npm: npm install -g prettier
+nix: nix profile install nixpkgs#prettier
 Resmî: https://prettier.io/
 
 """
@@ -1168,6 +1291,7 @@ pacman paketi: python-pudb
 Resmî: https://github.com/inducer/pudb
 
 """
+stars = 3257
 
 [[apps]]
 id = "pyright"
@@ -1183,9 +1307,11 @@ install_command = ["npm", "install", "-g", "pyright"]
 install_notes = """
 npm: npm install -g pyright
 pipx: pipx install pyright
+nix: nix profile install nixpkgs#pyright
 Resmî: https://github.com/microsoft/pyright
 
 """
+stars = 15772
 
 [[apps]]
 id = "resterm"
@@ -1200,9 +1326,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "resterm"]
 install_notes = """
 brew: brew install resterm
+nix: nix profile install nixpkgs#resterm
 Resmî: https://github.com/unkn0wn-root/resterm
 
 """
+stars = 2018
+installs = 6640
 
 [apps.release]
 repo = "unkn0wn-root/resterm"
@@ -1222,9 +1351,12 @@ install_notes = """
 pipx: pipx install ruff
 uv: uv tool install ruff
 brew: brew install ruff
+nix: nix profile install nixpkgs#ruff
 Resmî: https://docs.astral.sh/ruff/installation/
 
 """
+stars = 51918
+installs = 131316
 
 [[apps]]
 id = "runme"
@@ -1239,9 +1371,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "runme"]
 install_notes = """
 brew: brew install runme
+nix: nix profile install nixpkgs#runme
 Resmî: https://runme.dev/
 
 """
+stars = 2219
+installs = 5049
 
 [apps.release]
 repo = "stateful/runme"
@@ -1259,6 +1394,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "rust-analyzer"]
 install_notes = """
 pacman: sudo pacman -S rust-analyzer
+nix: nix profile install nixpkgs#rust-analyzer
 rustup: rustup component add rust-analyzer
 Resmî: https://rust-analyzer.github.io/
 
@@ -1277,10 +1413,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "scc"]
 install_notes = """
 brew: brew install scc
+nix: nix profile install nixpkgs#scc
 go: go install github.com/boyter/scc/v4@latest
 Resmî: https://github.com/boyter/scc
 
 """
+stars = 8928
+installs = 7696
 
 [apps.release]
 repo = "boyter/scc"
@@ -1300,8 +1439,11 @@ install_notes = """
 pacman: sudo pacman -S sccache
 cargo: cargo install sccache
 brew: brew install sccache
+nix: nix profile install nixpkgs#sccache
 
 """
+stars = 8051
+installs = 46638
 
 [[apps]]
 id = "scooter"
@@ -1317,9 +1459,12 @@ install_command = ["brew", "install", "scooter"]
 install_notes = """
 brew: brew install scooter
 cargo: cargo install scooter
+nix: nix profile install nixpkgs#scooter
 Resmî: https://github.com/thomasschafer/scooter
 
 """
+stars = 1307
+installs = 788
 
 [[apps]]
 id = "sequin"
@@ -1334,9 +1479,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "sequin"]
 install_notes = """
 brew: brew install sequin
+nix: nix profile install nixpkgs#sequin
 Resmî: https://github.com/charmbracelet/sequin
 
 """
+stars = 815
+installs = 76
 
 [apps.release]
 repo = "charmbracelet/sequin"
@@ -1356,9 +1504,12 @@ install_notes = """
 apt: sudo apt install shellcheck
 brew: brew install shellcheck
 pacman: sudo pacman -S shellcheck
+nix: nix profile install nixpkgs#shellcheck
 Resmî: https://github.com/koalaman/shellcheck#installing
 
 """
+stars = 40437
+installs = 204191
 
 [[apps]]
 id = "shfmt"
@@ -1373,10 +1524,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "shfmt"]
 install_notes = """
 pacman: sudo pacman -S shfmt
+nix: nix profile install nixpkgs#shfmt
 go: go install mvdan.cc/sh/v3/cmd/shfmt@latest
 brew: brew install shfmt
 
 """
+stars = 9251
+installs = 90767
 
 [[apps]]
 id = "slumber"
@@ -1391,9 +1545,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "slumber"]
 install_notes = """
 pacman: sudo pacman -S slumber
+nix: nix profile install nixpkgs#slumber
 Resmî: https://github.com/LucasPickering/slumber
 
 """
+stars = 1240
 
 [[apps]]
 id = "strace"
@@ -1409,6 +1565,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "strace"]
 install_notes = """
 pacman: sudo pacman -S strace
 apt: sudo apt install strace
+nix: nix profile install nixpkgs#strace
 
 """
 
@@ -1427,9 +1584,12 @@ install_notes = """
 pacman: sudo pacman -S stylua
 brew: brew install stylua
 cargo: cargo install stylua
+nix: nix profile install nixpkgs#stylua
 Resmî: https://github.com/JohnnyMorganz/StyLua
 
 """
+stars = 2369
+installs = 14215
 
 [[apps]]
 id = "taplo"
@@ -1446,9 +1606,11 @@ install_notes = """
 pacman: sudo pacman -S taplo-cli
 brew: brew install taplo
 cargo: cargo install taplo-cli
+nix: nix profile install nixpkgs#taplo
 Resmî: https://taplo.tamasfe.dev/
 
 """
+installs = 10683
 
 [[apps]]
 id = "tftui"
@@ -1465,9 +1627,11 @@ install_notes = """
 pipx: pipx install tftui
 uv: uv tool install tftui
 brew: brew install idoavrah/homebrew/tftui
+nix: nix profile install nixpkgs#tftui
 Resmî: https://github.com/idoavrah/terraform-tui
 
 """
+stars = 1299
 
 [apps.release]
 repo = "idoavrah/terraform-tui"
@@ -1486,9 +1650,12 @@ install_command = ["cargo", "install", "tokei"]
 install_notes = """
 cargo: cargo install tokei
 brew: brew install tokei
+nix: nix profile install nixpkgs#tokei
 Resmî: https://github.com/XAMPPRocky/tokei#installation
 
 """
+stars = 15252
+installs = 17899
 
 [[apps]]
 id = "typescript"
@@ -1504,6 +1671,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "typescript"]
 install_notes = """
 pacman: sudo pacman -S typescript
 npm: npm install -g typescript
+nix: nix profile install nixpkgs#typescript
 Resmî: https://www.typescriptlang.org/
 
 """
@@ -1523,9 +1691,12 @@ install_notes = """
 pacman: sudo pacman -S typos
 brew: brew install typos-cli
 cargo: cargo install typos-cli
+nix: nix profile install nixpkgs#typos
 Resmî: https://github.com/crate-ci/typos
 
 """
+stars = 4244
+installs = 54510
 
 [[apps]]
 id = "uv"
@@ -1539,12 +1710,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "uv"]
 install_notes = """
+nix: nix profile install nixpkgs#uv
 curl: curl -LsSf https://astral.sh/uv/install.sh | sh
 brew: brew install uv
 pip: pip install uv
 Resmî: https://docs.astral.sh/uv/getting-started/installation/
 
 """
+stars = 93106
+installs = 2128442
 
 [[apps]]
 id = "vale"
@@ -1559,9 +1733,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "vale"]
 install_notes = """
 brew: brew install vale
+nix: nix profile install nixpkgs#vale
 Resmî: https://vale.sh/
 
 """
+installs = 82803
 
 [[apps]]
 id = "valgrind"
@@ -1577,6 +1753,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "valgrind"]
 install_notes = """
 pacman: sudo pacman -S valgrind
 apt: sudo apt install valgrind
+nix: nix profile install nixpkgs#valgrind
 
 """
 
@@ -1594,9 +1771,12 @@ install_command = ["cargo", "install", "watchexec-cli"]
 install_notes = """
 cargo: cargo install watchexec-cli
 brew: brew install watchexec
+nix: nix profile install nixpkgs#watchexec
 Resmî: https://github.com/watchexec/watchexec#install
 
 """
+stars = 7455
+installs = 13561
 
 [[apps]]
 id = "websocat"
@@ -1612,9 +1792,12 @@ install_command = ["brew", "install", "websocat"]
 install_notes = """
 brew: brew install websocat
 cargo: cargo install websocat
+nix: nix profile install nixpkgs#websocat
 Resmî: https://github.com/vi/websocat
 
 """
+stars = 8766
+installs = 15727
 
 [[apps]]
 id = "xh"
@@ -1630,9 +1813,12 @@ install_command = ["cargo", "install", "xh"]
 install_notes = """
 cargo: cargo install xh
 brew: brew install xh
+nix: nix profile install nixpkgs#xh
 Resmî: https://github.com/ducaale/xh#installation
 
 """
+stars = 8351
+installs = 14996
 
 [[apps]]
 id = "yamllint"
@@ -1650,9 +1836,12 @@ pacman: sudo pacman -S yamllint
 apt: sudo apt install yamllint
 brew: brew install yamllint
 pipx: pipx install yamllint
+nix: nix profile install nixpkgs#yamllint
 Resmî: https://github.com/adrienverge/yamllint
 
 """
+stars = 3500
+installs = 49891
 
 [[apps]]
 id = "yapf"
@@ -1668,9 +1857,11 @@ install_command = ["pipx", "install", "yapf"]
 install_notes = """
 pipx: pipx install yapf
 pacman: sudo pacman -S yapf
+nix: nix profile install nixpkgs#yapf
 Resmî: https://github.com/google/yapf
 
 """
+stars = 13987
 
 [[apps]]
 id = "yozefu"
@@ -1688,6 +1879,8 @@ brew: brew install yozefu
 Resmî: https://github.com/MAIF/yozefu
 
 """
+stars = 357
+installs = 322
 
 [apps.release]
 repo = "MAIF/yozefu"

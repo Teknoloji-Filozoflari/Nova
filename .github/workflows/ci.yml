@@ -22,6 +22,20 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
 
+  store-catalog:
+    # Gömülü mağaza kopyası (assets/store) Nova-Store'daki doğrulanmış paket
+    # adlarının gerisinde kalmasın: fark varsa ./tools/sync_store_catalog.sh
+    name: Mağaza kataloğu Nova-Store ile aynı
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Teknoloji-Filozoflari/Nova-Store
+          ref: main
+          path: nova-store
+      - run: python3 tools/check_store_drift.py nova-store
+
   security:
     runs-on: ubuntu-latest
     steps:

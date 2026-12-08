@@ -21,6 +21,7 @@ Resmî: https://github.com/poetaman/arttime
 curl kurulum betiği sürüm notlarında.
 
 """
+stars = 1403
 
 [[apps]]
 id = "asciinema"
@@ -37,8 +38,10 @@ install_notes = """
 pacman: sudo pacman -S asciinema
 apt: sudo apt install asciinema
 brew: brew install asciinema
+nix: nix profile install nixpkgs#asciinema
 
 """
+installs = 15105
 
 [[apps]]
 id = "bc"
@@ -55,9 +58,11 @@ install_notes = """
 pacman: sudo pacman -S bc
 apt: sudo apt install bc
 brew: brew install bc
+nix: nix profile install nixpkgs#bc
 Resmî: https://www.gnu.org/software/bc/
 
 """
+installs = 31419
 
 [[apps]]
 id = "bluetui"
@@ -72,9 +77,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bluetui"]
 install_notes = """
 pacman: sudo pacman -S bluetui
+nix: nix profile install nixpkgs#bluetui
 Resmî: https://github.com/pythops/bluetui
 
 """
+stars = 3090
 
 [[apps]]
 id = "bluetuith"
@@ -84,14 +91,15 @@ description = "Bluetooth yöneticisi TUI."
 source = "https://github.com/darkhz/bluetuith"
 license = "MIT"
 executable = "bluetuith"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "bluetuith"]
 install_notes = """
-pacman: sudo pacman -S bluetuith
+AUR: paru -S bluetuith
+nix: nix profile install nixpkgs#bluetuith
 Resmî: https://github.com/darkhz/bluetuith
 
 """
+stars = 1435
 
 [[apps]]
 id = "borgmatic"
@@ -108,6 +116,7 @@ install_notes = """
 pacman: sudo pacman -S borgmatic
 apt: sudo apt install borgmatic
 pipx: pipx install borgmatic
+nix: nix profile install nixpkgs#borgmatic
 Resmî: https://torsion.org/borgmatic/
 
 """
@@ -126,9 +135,12 @@ install_command = ["cargo", "install", "choose"]
 install_notes = """
 cargo: cargo install choose
 brew: brew install choose-rust
+nix: nix profile install nixpkgs#choose
 Resmî: https://github.com/theryangeary/choose
 
 """
+stars = 2299
+installs = 922
 
 [[apps]]
 id = "csvlens"
@@ -144,9 +156,12 @@ install_command = ["cargo", "install", "csvlens"]
 install_notes = """
 cargo: cargo install csvlens
 brew: brew install csvlens
+nix: nix profile install nixpkgs#csvlens
 Resmî: https://github.com/YS-L/csvlens
 
 """
+stars = 4055
+installs = 4418
 
 [[apps]]
 id = "dict"
@@ -160,8 +175,9 @@ install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "words"]
 install_notes = """
-pacman: sudo pacman -S words / dictd
+pacman: sudo pacman -S dictd
 apt: sudo apt install dict
+nix: nix profile install nixpkgs#dict
 
 """
 
@@ -182,6 +198,7 @@ cargo: cargo install diskonaut
 Resmî: https://github.com/imsnif/diskonaut
 
 """
+stars = 3169
 
 [[apps]]
 id = "dua-cli"
@@ -197,9 +214,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "dua-cli"]
 install_notes = """
 pacman: sudo pacman -S dua-cli
 cargo: cargo install dua-cli
+nix: nix profile install nixpkgs#dua
 Resmî: https://github.com/Byron/dua-cli
 
 """
+stars = 6625
 
 [[apps]]
 id = "entr"
@@ -216,8 +235,10 @@ install_notes = """
 pacman: sudo pacman -S entr
 apt: sudo apt install entr
 brew: brew install entr
+nix: nix profile install nixpkgs#entr
 
 """
+installs = 9316
 
 [[apps]]
 id = "erdtree"
@@ -226,16 +247,18 @@ category = "Günlük"
 description = "Modern tree + disk kullanımı."
 source = "https://github.com/solidiquis/erdtree"
 license = "MIT"
-executable = "et"
+executable = "erd"
 install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "erdtree"]
 install_notes = """
 pacman: sudo pacman -S erdtree
 cargo: cargo install erdtree
+nix: nix profile install nixpkgs#erdtree
 Resmî: https://github.com/solidiquis/erdtree
 
 """
+stars = 2603
 
 [[apps]]
 id = "espanso"
@@ -248,6 +271,7 @@ executable = "espanso"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#espanso
 Resmî: https://espanso.org/install/linux/
 
 """
@@ -267,8 +291,10 @@ install_notes = """
 pacman: sudo pacman -S perl-image-exiftool
 apt: sudo apt install libimage-exiftool-perl
 brew: brew install exiftool
+nix: nix profile install nixpkgs#exiftool
 
 """
+installs = 146079
 
 [[apps]]
 id = "figlet"
@@ -285,8 +311,10 @@ install_notes = """
 pacman: sudo pacman -S figlet
 apt: sudo apt install figlet
 brew: brew install figlet
+nix: nix profile install nixpkgs#figlet
 
 """
+installs = 14595
 
 [[apps]]
 id = "hledger"
@@ -302,9 +330,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hledger"]
 install_notes = """
 pacman: sudo pacman -S hledger
 brew: brew install hledger
+nix: nix profile install nixpkgs#hledger
 Resmî: https://hledger.org/
 
 """
+installs = 4719
 
 [[apps]]
 id = "imagemagick"
@@ -321,8 +351,10 @@ install_notes = """
 pacman: sudo pacman -S imagemagick
 apt: sudo apt install imagemagick
 brew: brew install imagemagick
+nix: nix profile install nixpkgs#imagemagick
 
 """
+installs = 769631
 
 [[apps]]
 id = "img2txt"
@@ -354,9 +386,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "impala"]
 install_notes = """
 pacman: sudo pacman -S impala
+nix: nix profile install nixpkgs#impala
 Resmî: https://github.com/pythops/impala
 
 """
+stars = 2904
 
 [[apps]]
 id = "jq"
@@ -373,9 +407,12 @@ install_notes = """
 apt: sudo apt install jq
 brew: brew install jq
 pacman: sudo pacman -S jq
+nix: nix profile install nixpkgs#jq
 Resmî: https://jqlang.github.io/jq/download/
 
 """
+stars = 36689
+installs = 804231
 
 [[apps]]
 id = "jrnl"
@@ -390,7 +427,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "jrnl"]
 install_notes = """
 pipx: pipx install jrnl
-pacman: AUR jrnl
+pacman: sudo pacman -S jrnl
+nix: nix profile install nixpkgs#jrnl
 Resmî: https://jrnl.sh/
 
 """
@@ -408,9 +446,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kopia"]
 install_notes = """
 brew: brew install kopia
+nix: nix profile install nixpkgs#kopia
 Resmî depo: https://kopia.io/docs/installation/
 
 """
+installs = 2393
 
 [[apps]]
 id = "ledger"
@@ -427,8 +467,10 @@ install_notes = """
 pacman: sudo pacman -S ledger
 apt: sudo apt install ledger
 brew: brew install ledger
+nix: nix profile install nixpkgs#ledger
 
 """
+installs = 1472
 
 [[apps]]
 id = "lnav"
@@ -445,9 +487,11 @@ install_notes = """
 pacman: sudo pacman -S lnav
 apt: sudo apt install lnav
 brew: brew install lnav
+nix: nix profile install nixpkgs#lnav
 Resmî: https://lnav.org/
 
 """
+installs = 8911
 
 [[apps]]
 id = "mdcat"
@@ -457,16 +501,19 @@ description = "Markdown dosyalarını terminalde biçimli gösterir."
 source = "https://github.com/swsnr/mdcat"
 license = "MPL-2.0"
 executable = "mdcat"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "mdcat"]
+install_command = ["brew", "install", "mdcat"]
 install_notes = """
-pacman: sudo pacman -S mdcat
+AUR: paru -S mdcat
 brew: brew install mdcat
 cargo: cargo install mdcat
+nix: nix profile install nixpkgs#mdcat
 Resmî: https://github.com/swsnr/mdcat
 
 """
+stars = 2409
+installs = 7817
 
 [[apps]]
 id = "mediainfo"
@@ -483,8 +530,10 @@ install_notes = """
 pacman: sudo pacman -S mediainfo
 apt: sudo apt install mediainfo
 brew: brew install media-info
+nix: nix profile install nixpkgs#mediainfo
 
 """
+installs = 18050
 
 [[apps]]
 id = "miller"
@@ -501,9 +550,11 @@ install_notes = """
 pacman: sudo pacman -S miller
 apt: sudo apt install miller
 brew: brew install miller
+nix: nix profile install nixpkgs#miller
 Resmî: https://miller.readthedocs.io/
 
 """
+installs = 9743
 
 [[apps]]
 id = "moreutils"
@@ -520,8 +571,10 @@ install_notes = """
 pacman: sudo pacman -S moreutils
 apt: sudo apt install moreutils
 brew: brew install moreutils
+nix: nix profile install nixpkgs#moreutils
 
 """
+installs = 34861
 
 [[apps]]
 id = "multitail"
@@ -531,15 +584,17 @@ description = "Çoklu günlük kuyruğu."
 source = "https://www.vanheusden.com/multitail/"
 license = "GPL-2.0"
 executable = "multitail"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "multitail"]
+install_command = ["sudo", "apt", "install", "-y", "multitail"]
 install_notes = """
-pacman: sudo pacman -S multitail
+AUR: paru -S multitail
 apt: sudo apt install multitail
 brew: brew install multitail
+nix: nix profile install nixpkgs#multitail
 
 """
+installs = 1091
 
 [[apps]]
 id = "nb"
@@ -549,15 +604,16 @@ description = "Terminal not defteri ve bilgi tabanı."
 source = "https://xwmx.github.io/nb/"
 license = "AGPL-3.0-or-later"
 executable = "nb"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "nb"]
+install_command = ["brew", "install", "xwmx/taps/nb"]
 install_notes = """
-pacman: sudo pacman -S nb
 brew: brew install xwmx/taps/nb
+nix: nix profile install nixpkgs#nb
 Resmî: https://xwmx.github.io/nb/
 
 """
+installs = 1992
 
 [[apps]]
 id = "netscanner"
@@ -572,9 +628,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "netscanner"]
 install_notes = """
 cargo: cargo install netscanner
+nix: nix profile install nixpkgs#netscanner
 Resmî: https://github.com/Chleba/netscanner
 
 """
+stars = 1914
 
 [[apps]]
 id = "pandoc"
@@ -590,10 +648,12 @@ install_command = ["sudo", "apt", "install", "-y", "pandoc"]
 install_notes = """
 apt: sudo apt install pandoc
 brew: brew install pandoc
-pacman: sudo pacman -S pandoc
+pacman: sudo pacman -S pandoc-cli
+nix: nix profile install nixpkgs#pandoc
 Resmî: https://pandoc.org/installing.html
 
 """
+installs = 412568
 
 [[apps]]
 id = "parallel"
@@ -609,9 +669,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "parallel"]
 install_notes = """
 pacman: sudo pacman -S parallel
 brew: brew install parallel
+nix: nix profile install nixpkgs#parallel
 Resmî: https://www.gnu.org/software/parallel/
 
 """
+installs = 67090
 
 [[apps]]
 id = "poppler"
@@ -630,6 +692,7 @@ apt: sudo apt install poppler-utils
 brew: brew install poppler
 
 """
+installs = 714235
 
 [[apps]]
 id = "progress"
@@ -646,8 +709,11 @@ install_notes = """
 pacman: sudo pacman -S progress
 apt: sudo apt install progress
 brew: brew install progress
+nix: nix profile install nixpkgs#progress
 
 """
+stars = 8858
+installs = 764
 
 [[apps]]
 id = "pueue"
@@ -664,9 +730,12 @@ install_notes = """
 pacman: sudo pacman -S pueue
 brew: brew install pueue
 cargo: cargo install pueue
+nix: nix profile install nixpkgs#pueue
 Resmî: https://github.com/Nukesor/pueue
 
 """
+stars = 6475
+installs = 1313
 
 [[apps]]
 id = "pv"
@@ -683,8 +752,10 @@ install_notes = """
 pacman: sudo pacman -S pv
 apt: sudo apt install pv
 brew: brew install pv
+nix: nix profile install nixpkgs#pv
 
 """
+installs = 40563
 
 [[apps]]
 id = "qalc"
@@ -700,6 +771,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "libqalculate"]
 install_notes = """
 pacman: sudo pacman -S libqalculate
 apt: sudo apt install qalc
+nix: nix profile install nixpkgs#libqalculate
 Resmî: https://qalculate.github.io/
 
 """
@@ -719,8 +791,11 @@ install_notes = """
 pacman: sudo pacman -S qpdf
 apt: sudo apt install qpdf
 brew: brew install qpdf
+nix: nix profile install nixpkgs#qpdf
 
 """
+stars = 5646
+installs = 70630
 
 [[apps]]
 id = "qsv"
@@ -737,9 +812,12 @@ install_notes = """
 pacman: sudo pacman -S qsv
 cargo: cargo install qsv
 brew: brew install qsv
+nix: nix profile install nixpkgs#qsv
 Resmî: https://github.com/dathere/qsv
 
 """
+stars = 3978
+installs = 9374
 
 [[apps]]
 id = "remind"
@@ -754,6 +832,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "remind"]
 install_notes = """
 pacman: sudo pacman -S remind
+nix: nix profile install nixpkgs#remind
 Resmî: https://dianne.skoll.ca/projects/remind/
 
 """
@@ -773,9 +852,11 @@ install_notes = """
 apt: sudo apt install rsync
 brew: brew install rsync
 pacman: sudo pacman -S rsync
+nix: nix profile install nixpkgs#rsync
 Resmî: https://rsync.samba.org/
 
 """
+installs = 143468
 
 [[apps]]
 id = "rustic"
@@ -791,9 +872,11 @@ install_command = ["brew", "install", "rustic"]
 install_notes = """
 brew: brew install rustic
 cargo: cargo install rustic-rs
+nix: nix profile install nixpkgs#rustic
 Resmî: https://rustic.cli.rs/
 
 """
+installs = 749
 
 [[apps]]
 id = "sc-im"
@@ -803,14 +886,15 @@ description = "Terminal elektronik tablo (sc iyileştirmesi)."
 source = "https://github.com/andmarti1424/sc-im"
 license = "BSD-3-Clause"
 executable = "sc-im"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "sc-im"]
 install_notes = """
-pacman: sudo pacman -S sc-im
+AUR: paru -S sc-im
+nix: nix profile install nixpkgs#sc-im
 Resmî: https://github.com/andmarti1424/sc-im
 
 """
+stars = 5729
 
 [[apps]]
 id = "sd"
@@ -826,9 +910,12 @@ install_command = ["cargo", "install", "sd"]
 install_notes = """
 cargo: cargo install sd
 brew: brew install sd
+nix: nix profile install nixpkgs#sd
 Resmî: https://github.com/chmln/sd#installation
 
 """
+stars = 7596
+installs = 15667
 
 [[apps]]
 id = "skate"
@@ -844,9 +931,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "skate"]
 install_notes = """
 pacman: sudo pacman -S skate
 brew: brew install skate
+nix: nix profile install nixpkgs#skate
 Resmî: https://github.com/charmbracelet/skate
 
 """
+stars = 1859
+installs = 146
 
 [apps.release]
 repo = "charmbracelet/skate"
@@ -866,8 +956,10 @@ install_notes = """
 pacman: sudo pacman -S sox
 apt: sudo apt install sox
 brew: brew install sox
+nix: nix profile install nixpkgs#sox
 
 """
+installs = 28391
 
 [[apps]]
 id = "tabiew"
@@ -882,10 +974,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "tabiew"]
 install_notes = """
 pacman: sudo pacman -S tabiew
+nix: nix profile install nixpkgs#tabiew
 Çalıştırılabilir: tw
 Resmî: https://github.com/shshemi/tabiew
 
 """
+stars = 3200
 
 [[apps]]
 id = "task"
@@ -905,6 +999,7 @@ brew: brew install task
 Resmî: https://taskwarrior.org/
 
 """
+installs = 6754
 
 [[apps]]
 id = "taskell"
@@ -921,6 +1016,7 @@ Hazır paketler: https://github.com/smallhadroncollider/taskell/releases
 Resmî: https://github.com/smallhadroncollider/taskell
 
 """
+stars = 1779
 
 [[apps]]
 id = "tickrs"
@@ -935,9 +1031,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "tickrs"]
 install_notes = """
 cargo: cargo install tickrs
+nix: nix profile install nixpkgs#tickrs
 Resmî: https://github.com/tarkah/tickrs
 
 """
+stars = 1716
 
 [[apps]]
 id = "timewarrior"
@@ -953,6 +1051,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "timew"]
 install_notes = """
 pacman: sudo pacman -S timew
 apt: sudo apt install timewarrior
+nix: nix profile install nixpkgs#timewarrior
 Resmî: https://timewarrior.net/
 
 """
@@ -971,12 +1070,13 @@ install_command = ["sudo", "apt", "install", "-y", "tldr"]
 install_notes = """
 npm: npm install -g tldr
 pipx: pipx install tldr
-brew: brew install tldr
 apt: sudo apt install tldr
 pacman: sudo pacman -S tldr
+nix: nix profile install nixpkgs#tldr
 Resmî: https://github.com/tldr-pages/tldr#install
 
 """
+stars = 64370
 
 [[apps]]
 id = "todo-txt"
@@ -986,15 +1086,16 @@ description = "todo.txt basit görev listesi."
 source = "https://github.com/todotxt/todo.txt-cli"
 license = "GPL-3.0"
 executable = "todo.sh"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "todo.txt-cli"]
+install_command = ["brew", "install", "todo-txt"]
 install_notes = """
-pacman: sudo pacman -S todo.txt-cli
 brew: brew install todo-txt
 Resmî: http://todotxt.org/
 
 """
+stars = 6206
+installs = 637
 
 [[apps]]
 id = "toilet"
@@ -1010,8 +1111,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "toilet"]
 install_notes = """
 pacman: sudo pacman -S toilet
 apt: sudo apt install toilet
+nix: nix profile install nixpkgs#toilet
 
 """
+stars = 315
 
 [[apps]]
 id = "translate-shell"
@@ -1028,8 +1131,11 @@ install_notes = """
 pacman: sudo pacman -S translate-shell
 apt: sudo apt install translate-shell
 brew: brew install translate-shell
+nix: nix profile install nixpkgs#translate-shell
 
 """
+stars = 7540
+installs = 1477
 
 [[apps]]
 id = "tree"
@@ -1045,10 +1151,12 @@ install_command = ["sudo", "apt", "install", "-y", "tree"]
 install_notes = """
 apt: sudo apt install tree
 brew: brew install tree
+nix: nix profile install nixpkgs#tree
 Resmî paket yöneticinizden tree paketini kurun.
 pacman: sudo pacman -S tree
 
 """
+installs = 316219
 
 [[apps]]
 id = "tty-share"
@@ -1063,9 +1171,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "tty-share"]
 install_notes = """
 brew: brew install tty-share
+nix: nix profile install nixpkgs#tty-share
 Resmî: https://tty-share.com/
 
 """
+installs = 116
 
 [[apps]]
 id = "ttygif"
@@ -1075,14 +1185,17 @@ description = "ttyrec → GIF dönüştürücü."
 source = "https://github.com/icholy/ttygif"
 license = "MIT"
 executable = "ttygif"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "ttygif"]
+install_command = ["brew", "install", "ttygif"]
 install_notes = """
-pacman: sudo pacman -S ttygif
+AUR: paru -S ttygif
 brew: brew install ttygif
+nix: nix profile install nixpkgs#ttygif
 
 """
+stars = 4014
+installs = 151
 
 [[apps]]
 id = "tz"
@@ -1097,9 +1210,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "tz"]
 install_notes = """
 brew: brew install tz
+nix: nix profile install nixpkgs#tz
 Resmî: https://github.com/oz/tz
 
 """
+stars = 904
+installs = 308
 
 [[apps]]
 id = "units"
@@ -1109,16 +1225,17 @@ description = "Birimler arasında dönüşüm yapar."
 source = "https://www.gnu.org/software/units/"
 license = "GPL-3.0-or-later"
 executable = "units"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "units"]
+install_command = ["sudo", "apt", "install", "-y", "units"]
 install_notes = """
-pacman: sudo pacman -S units
 apt: sudo apt install units
 brew: brew install gnu-units
+nix: nix profile install nixpkgs#units
 Resmî: https://www.gnu.org/software/units/
 
 """
+installs = 1230
 
 [[apps]]
 id = "unzip"
@@ -1134,10 +1251,12 @@ install_command = ["sudo", "apt", "install", "-y", "unzip"]
 install_notes = """
 apt: sudo apt install unzip
 brew: brew install unzip
+nix: nix profile install nixpkgs#unzip
 Resmî paket yöneticinizden unzip paketini kurun.
 pacman: sudo pacman -S unzip
 
 """
+installs = 41655
 
 [[apps]]
 id = "vhs"
@@ -1153,9 +1272,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "vhs"]
 install_notes = """
 pacman: sudo pacman -S vhs
 brew: brew install vhs
+nix: nix profile install nixpkgs#vhs
 Resmî: https://github.com/charmbracelet/vhs
 
 """
+stars = 21612
+installs = 10054
 
 [[apps]]
 id = "visidata"
@@ -1188,11 +1310,13 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "watson-time-tracker"]
 install_notes = """
+AUR: paru -S watson
 pipx: pipx install watson-time-tracker
-pacman: AUR watson
+nix: nix profile install nixpkgs#watson
 Resmî: https://github.com/TailorDev/Watson
 
 """
+stars = 2555
 
 [[apps]]
 id = "wego"
@@ -1202,15 +1326,17 @@ description = "Terminalde grafikli hava durumu."
 source = "https://github.com/schachmat/wego"
 license = "ISC"
 executable = "wego"
-install_method = "apt"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "wego"]
+install_command = ["brew", "install", "wego"]
 install_notes = """
-apt: sudo apt install wego
 brew: brew install wego
+nix: nix profile install nixpkgs#wego
 Resmî: https://github.com/schachmat/wego
 
 """
+stars = 8579
+installs = 313
 
 [[apps]]
 id = "when"
@@ -1225,6 +1351,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "when"]
 install_notes = """
 pacman: sudo pacman -S when
+nix: nix profile install nixpkgs#when
 Resmî: https://github.com/bcg/when
 
 """
@@ -1237,12 +1364,13 @@ description = "Terminal kelime işlemci."
 source = "https://cowlark.com/wordgrinder/"
 license = "MIT"
 executable = "wordgrinder"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "wordgrinder"]
+install_command = ["sudo", "apt", "install", "-y", "wordgrinder"]
 install_notes = """
-pacman: sudo pacman -S wordgrinder
+AUR: paru -S wordgrinder
 apt: sudo apt install wordgrinder
+nix: nix profile install nixpkgs#wordgrinder
 
 """
 
@@ -1263,6 +1391,8 @@ brew: brew install xsv
 Resmî: https://github.com/BurntSushi/xsv
 
 """
+stars = 10875
+installs = 971
 
 [[apps]]
 id = "yq"
@@ -1277,10 +1407,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "yq"]
 install_notes = """
 brew: brew install yq
+nix: nix profile install nixpkgs#yq
 go: go install github.com/mikefarah/yq/v4@latest
 Resmî: https://github.com/mikefarah/yq#install
 
 """
+stars = 16479
+installs = 622982
 
 [[apps]]
 id = "zk"
@@ -1296,6 +1429,9 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "zk"]
 install_notes = """
 pacman: sudo pacman -S zk
 brew: brew install zk
+nix: nix profile install nixpkgs#zk
 Resmî: https://github.com/zk-org/zk
 
 """
+stars = 2896
+installs = 2027

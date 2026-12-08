@@ -30,6 +30,13 @@ jobs:
       publish: ${{ steps.meta.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Teknoloji-Filozoflari/Nova-Store
+          ref: main
+          path: nova-store
+      - name: Gömülü mağaza kataloğu güncel mi
+        run: python3 tools/check_store_drift.py nova-store
       - uses: dtolnay/rust-toolchain@stable
       - name: Sürüm bilgisini çöz
         id: meta

@@ -3457,6 +3457,12 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     } else {
         None
     };
+    // Arch’ta yalnızca AUR’da olan paket: “pacman · A distro resmi” gösterme.
+    let aur_only = if entry.install_method.is_package_manager() {
+        crate::store::install::entry_aur_only(entry)
+    } else {
+        None
+    };
     let links = store_detail_links(app);
     let link_focus = app.focus == crate::app::PanelFocus::StoreDetail;
     let lang = app.ui_lang();
@@ -3528,13 +3534,29 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
     let chips = vec![
         chip(status_text, status_col, installed || has_update),
         Span::raw(" "),
-        chip(display_method.short_label().to_string(), pal.text, false),
-        Span::raw(" "),
         chip(
-            format!("Güven: {}", entry.trust_display().replace(" — ", " · ")),
-            trust_color,
+            if aur_only.is_some() {
+                "AUR".to_string()
+            } else {
+                display_method.short_label().to_string()
+            },
+            pal.text,
             false,
         ),
+        Span::raw(" "),
+        if aur_only.is_some() {
+            chip(
+                "Güven: AUR · topluluk, Nova kurmaz".to_string(),
+                pal.warn,
+                false,
+            )
+        } else {
+            chip(
+                format!("Güven: {}", entry.trust_display().replace(" — ", " · ")),
+                trust_color,
+                false,
+            )
+        },
     ];
     lines.push(Line::from(chips));
     lines.push(Line::from(""));
@@ -3817,8 +3839,26 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
             format!("{} ", lang.t(Msg::LabelTrust)),
             Style::default().fg(Color::DarkGray),
         ),
-        Span::styled(entry.trust_display(), Style::default().fg(trust_color)),
+        if aur_only.is_some() {
+            Span::styled(
+                "AUR — topluluk paketi (Arch resmi deposunda yok)",
+                Style::default().fg(Color::Yellow),
+            )
+        } else {
+            Span::styled(entry.trust_display(), Style::default().fg(trust_color))
+        },
     ]));
+    if let Some(aur) = aur_only.as_deref() {
+        for part in wrap_text(
+            &crate::store::host::aur_only_message(&entry.name, aur),
+            inner_w,
+        ) {
+            tech.push(Line::from(Span::styled(
+                part,
+                Style::default().fg(Color::Yellow),
+            )));
+        }
+    }
     if let Some(note) = trust_class.risk_note() {
         for part in wrap_text(&format!("Risk: {note}"), inner_w) {
             tech.push(Line::from(Span::styled(
