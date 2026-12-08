@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.3] — 2026-12-08
+
 ### Changed
 
 - Komut Rehberi detail stops scrolling at the end of the content instead of
@@ -152,6 +154,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.3.3]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.0
