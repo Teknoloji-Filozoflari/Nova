@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.3.3] — 2026-12-08
 
+### Security
+
+- serde_json updated to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+
 ### Changed
 
 - Komut Rehberi detail stops scrolling at the end of the content instead of
