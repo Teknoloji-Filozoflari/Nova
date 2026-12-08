@@ -23,6 +23,7 @@ pip: pip install asciimatics
 Resmî: https://github.com/peterbrittain/asciimatics
 
 """
+stars = 4316
 
 [[apps]]
 id = "asciiquarium"
@@ -38,9 +39,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "asciiquarium"]
 install_notes = """
 brew: brew install asciiquarium
 pacman: sudo pacman -S asciiquarium
+dnf: sudo dnf install asciiquarium
+nix: nix profile install nixpkgs#asciiquarium
 Resmî: https://robobunny.com/projects/asciiquarium/html/
 
 """
+installs = 5124
 
 [[apps]]
 id = "astroterm"
@@ -55,9 +59,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "astroterm"]
 install_notes = """
 pacman: sudo pacman -S astroterm
+dnf: sudo dnf install astroterm
+nix: nix profile install nixpkgs#astroterm
 Resmî: https://github.com/da-luce/astroterm
 
 """
+stars = 2671
 
 [[apps]]
 id = "cbonsai"
@@ -67,15 +74,19 @@ description = "Terminalde büyüyen bonsai ağacı."
 source = "https://gitlab.com/jallbrit/cbonsai"
 license = "GPL-3.0"
 executable = "cbonsai"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "cbonsai"]
+install_command = ["brew", "install", "cbonsai"]
 install_notes = """
-pacman: sudo pacman -S cbonsai
+AUR: paru -S cbonsai
+apt: sudo apt install cbonsai
+dnf: sudo dnf install cbonsai
 brew: brew install cbonsai
+nix: nix profile install nixpkgs#cbonsai
 Resmî: https://gitlab.com/jallbrit/cbonsai
 
 """
+installs = 2394
 
 [[apps]]
 id = "cmatrix"
@@ -92,9 +103,13 @@ install_notes = """
 apt: sudo apt install cmatrix
 brew: brew install cmatrix
 pacman: sudo pacman -S cmatrix
+dnf: sudo dnf install cmatrix
+nix: nix profile install nixpkgs#cmatrix
 Resmî: https://github.com/abishekvashok/cmatrix
 
 """
+stars = 5326
+installs = 14227
 
 [[apps]]
 id = "genact"
@@ -111,9 +126,12 @@ install_notes = """
 pacman: sudo pacman -S genact
 brew: brew install genact
 cargo: cargo install genact
+nix: nix profile install nixpkgs#genact
 Resmî: https://github.com/svenstaro/genact
 
 """
+stars = 12261
+installs = 1865
 
 [[apps]]
 id = "hollywood"
@@ -128,9 +146,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "hollywood"]
 install_notes = """
 apt: sudo apt install hollywood
+nix: nix profile install nixpkgs#hollywood
 Resmî: https://github.com/dustinkirkland/hollywood
 
 """
+stars = 3288
 
 [[apps]]
 id = "lavat"
@@ -143,10 +163,12 @@ executable = "lavat"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#lavat
 Resmî: https://github.com/AngelJumbo/lavat
 make && sudo make install
 
 """
+stars = 650
 
 [[apps]]
 id = "mapscii"
@@ -161,9 +183,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "mapscii"]
 install_notes = """
 npm: npm install -g mapscii
+nix: nix profile install nixpkgs#mapscii
 Resmî: https://github.com/rastapasta/mapscii
 
 """
+stars = 9297
 
 [[apps]]
 id = "nyancat"
@@ -179,9 +203,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nyancat"]
 install_notes = """
 pacman: sudo pacman -S nyancat
 apt: sudo apt install nyancat
+dnf: sudo dnf install nyancat
+nix: nix profile install nixpkgs#nyancat
 Resmî: https://github.com/klange/nyancat
 
 """
+stars = 1592
 
 [[apps]]
 id = "pipes-sh"
@@ -191,15 +218,18 @@ description = "Rastgele boru ekran koruyucusu."
 source = "https://github.com/pipeseroni/pipes.sh"
 license = "MIT"
 executable = "pipes.sh"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "pipes.sh"]
+install_command = ["brew", "install", "pipes-sh"]
 install_notes = """
-pacman: sudo pacman -S pipes.sh
+AUR: paru -S pipes.sh
+apt: sudo apt install pipes-sh
 brew: brew install pipes-sh
 Resmî: https://github.com/pipeseroni/pipes.sh
 
 """
+stars = 3062
+installs = 2054
 
 [[apps]]
 id = "rusty-rain"
@@ -217,6 +247,7 @@ cargo: cargo install rusty-rain
 Resmî: https://github.com/cowboy8625/rusty-rain
 
 """
+stars = 481
 
 [[apps]]
 id = "termframe"
@@ -228,12 +259,14 @@ license = "MIT"
 executable = "termframe"
 install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["cargo", "install", "termframe"]
+install_command = ["cargo", "install", "--locked", "--git", "https://github.com/pamburus/termframe.git"]
 install_notes = """
-cargo: cargo install termframe
+cargo: cargo install --locked --git https://github.com/pamburus/termframe.git
+brew: brew install termframe
 Resmî: https://github.com/pamburus/termframe
 
 """
+stars = 148
 
 [[apps]]
 id = "terminal-parrot"
@@ -243,14 +276,15 @@ description = "Dans eden papağan animasyonu."
 source = "https://github.com/jmhobbs/terminal-parrot"
 license = "MIT"
 executable = "terminal-parrot"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "terminal-parrot"]
 install_notes = """
-pacman: sudo pacman -S terminal-parrot / AUR
+AUR: paru -S terminal-parrot
+nix: nix profile install nixpkgs#terminal-parrot
 go: go install github.com/jmhobbs/terminal-parrot@latest
 
 """
+stars = 1421
 
 [[apps]]
 id = "tmatrix"
@@ -263,10 +297,12 @@ executable = "tmatrix"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#tmatrix
 Kaynak: https://github.com/M4444/TMatrix#installation
 Resmî: https://github.com/M4444/TMatrix
 
 """
+stars = 435
 
 [[apps]]
 id = "tty-clock"
@@ -280,10 +316,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64"]
 install_command = ["brew", "install", "tty-clock"]
 install_notes = """
+apt: sudo apt install tty-clock
 brew: brew install tty-clock
+nix: nix profile install nixpkgs#tty-clock
 Resmî: https://github.com/xorg62/tty-clock
 
 """
+stars = 1156
+installs = 1145
 
 [[apps]]
 id = "unimatrix"
@@ -296,10 +336,12 @@ executable = "unimatrix"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#unimatrix
 pip: pip install unimatrix (veya betiği PATH'e kopyalayın)
 Resmî: https://github.com/will8211/unimatrix
 
 """
+stars = 1951
 
 [[apps]]
 id = "weatherspect"
@@ -316,3 +358,4 @@ Kaynak: https://github.com/AnotherFoxGuy/weatherspect
 Resmî: https://github.com/AnotherFoxGuy/weatherspect
 
 """
+stars = 8

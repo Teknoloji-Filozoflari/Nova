@@ -18,11 +18,15 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "amfora"]
 install_notes = """
+pacman: sudo pacman -S amfora
 apt: sudo apt install amfora
 brew: brew install amfora
+nix: nix profile install nixpkgs#amfora
 Resmî: https://github.com/makew0rld/amfora
 
 """
+stars = 1366
+installs = 334
 
 [[apps]]
 id = "browsh"
@@ -32,11 +36,10 @@ description = "Modern web'i terminalde gösteren tarayıcı."
 source = "https://www.brow.sh/"
 license = "LGPL-2.1"
 executable = "browsh"
-install_method = "brew"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["brew", "install", "browsh"]
 install_notes = """
-brew: brew install browsh
+nix: nix profile install nixpkgs#browsh
 Resmî: https://www.brow.sh/
 
 """
@@ -49,15 +52,19 @@ description = "Terminal yer imi yöneticisi."
 source = "https://github.com/jarun/buku"
 license = "GPL-3.0"
 executable = "buku"
-install_method = "pacman"
+install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "buku"]
+install_command = ["pipx", "install", "buku"]
 install_notes = """
-pacman: sudo pacman -S buku
+AUR: paru -S buku
+apt: sudo apt install buku
+dnf: sudo dnf install buku
 pipx: pipx install buku
+nix: nix profile install nixpkgs#buku
 Resmî: https://github.com/jarun/buku
 
 """
+stars = 7264
 
 [[apps]]
 id = "bulletty"
@@ -72,9 +79,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bulletty"]
 install_notes = """
 pacman: sudo pacman -S bulletty
+nix: nix profile install nixpkgs#bulletty
 Resmî: https://github.com/CrociDB/bulletty
 
 """
+stars = 454
 
 [[apps]]
 id = "carbonyl"
@@ -92,6 +101,7 @@ npm: npm install -g carbonyl
 Resmî: https://github.com/fathyb/carbonyl
 
 """
+stars = 19618
 
 [[apps]]
 id = "castero"
@@ -106,9 +116,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "castero"]
 install_notes = """
 pipx: pipx install castero
+nix: nix profile install nixpkgs#castero
 Resmî: https://github.com/xgi/castero
 
 """
+stars = 689
 
 [[apps]]
 id = "chafa"
@@ -125,9 +137,12 @@ install_notes = """
 apt: sudo apt install chafa
 brew: brew install chafa
 pacman: sudo pacman -S chafa
+dnf: sudo dnf install chafa
+nix: nix profile install nixpkgs#chafa
 Resmî: https://hpjansson.org/chafa/
 
 """
+installs = 24874
 
 [[apps]]
 id = "chawan"
@@ -142,6 +157,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "chawan"]
 install_notes = """
 pacman: sudo pacman -S chawan
+nix: nix profile install nixpkgs#chawan
 Resmî: https://git.sr.ht/~bptato/chawan
 
 """
@@ -159,9 +175,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "circumflex"]
 install_notes = """
 brew: brew install circumflex
+nix: nix profile install nixpkgs#circumflex
 Resmî: https://github.com/bensadeh/circumflex
 
 """
+stars = 2118
+installs = 1915
 
 [[apps]]
 id = "ddgr"
@@ -179,9 +198,13 @@ pipx: pipx install ddgr
 brew: brew install ddgr
 apt: sudo apt install ddgr
 pacman: sudo pacman -S ddgr
+dnf: sudo dnf install ddgr
+nix: nix profile install nixpkgs#ddgr
 Resmî: https://github.com/jarun/ddgr#installation
 
 """
+stars = 3583
+installs = 2346
 
 [[apps]]
 id = "elinks"
@@ -197,8 +220,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "elinks"]
 install_notes = """
 pacman: sudo pacman -S elinks
 apt: sudo apt install elinks
+dnf: sudo dnf install elinks
+nix: nix profile install nixpkgs#elinks
 
 """
+stars = 649
 
 [[apps]]
 id = "hackernews-tui"
@@ -216,6 +242,7 @@ cargo: cargo install hackernews_tui
 Resmî: https://github.com/aome510/hackernews-TUI
 
 """
+stars = 721
 
 [[apps]]
 id = "httrack"
@@ -231,10 +258,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "httrack"]
 install_notes = """
 pacman: sudo pacman -S httrack
 apt: sudo apt install httrack
+dnf: sudo dnf install httrack
 brew: brew install httrack
+nix: nix profile install nixpkgs#httrack
 Resmî: https://www.httrack.com/
 
 """
+installs = 23909
 
 [[apps]]
 id = "links"
@@ -250,9 +280,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "links"]
 install_notes = """
 pacman: sudo pacman -S links
 apt: sudo apt install links
+dnf: sudo dnf install links
 brew: brew install links
 
 """
+installs = 3004
 
 [[apps]]
 id = "lynx"
@@ -269,9 +301,12 @@ install_notes = """
 apt: sudo apt install lynx
 brew: brew install lynx
 pacman: sudo pacman -S lynx
+dnf: sudo dnf install lynx
+nix: nix profile install nixpkgs#lynx
 Resmî: https://lynx.invisible-island.net/
 
 """
+installs = 14618
 
 [[apps]]
 id = "monolith"
@@ -288,9 +323,12 @@ install_notes = """
 pacman: sudo pacman -S monolith
 brew: brew install monolith
 cargo: cargo install monolith
+nix: nix profile install nixpkgs#monolith
 Resmî: https://github.com/Y2Z/monolith
 
 """
+stars = 15647
+installs = 2632
 
 [[apps]]
 id = "newsboat"
@@ -300,16 +338,18 @@ description = "RSS/Atom besleme okuyucusu."
 source = "https://newsboat.org/"
 license = "MIT"
 executable = "newsboat"
-install_method = "apt"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "newsboat"]
+install_command = ["brew", "install", "newsboat"]
 install_notes = """
-apt: sudo apt install newsboat
 brew: brew install newsboat
 pacman: sudo pacman -S newsboat
+dnf: sudo dnf install newsboat
+nix: nix profile install nixpkgs#newsboat
 Resmî: https://newsboat.org/
 
 """
+installs = 4491
 
 [[apps]]
 id = "nom"
@@ -322,10 +362,12 @@ executable = "nom"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#nom
 Hazır ikili: https://github.com/guyfedwards/nom/releases
 Resmî: https://github.com/guyfedwards/nom
 
 """
+stars = 760
 
 [[apps]]
 id = "offpunk"
@@ -340,7 +382,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "offpunk"]
 install_notes = """
 apt: sudo apt install offpunk
+dnf: sudo dnf install offpunk
 pipx: pipx install offpunk
+nix: nix profile install nixpkgs#offpunk
 Resmî: https://offpunk.net/
 
 """
@@ -358,9 +402,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "s-search"]
 install_notes = """
 brew: brew install s-search
+nix: nix profile install nixpkgs#s-search
 Resmî: https://github.com/zquestz/s
 
 """
+stars = 2621
+installs = 759
 
 [[apps]]
 id = "w3m"
@@ -377,6 +424,10 @@ install_notes = """
 apt: sudo apt install w3m
 brew: brew install w3m
 pacman: sudo pacman -S w3m
+dnf: sudo dnf install w3m
+nix: nix profile install nixpkgs#w3m
 Resmî: https://w3m.sourceforge.net/
 
 """
+stars = 1093
+installs = 11594

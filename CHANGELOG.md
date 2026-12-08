@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Düzeltildi
+- Mağaza: gömülü katalog Nova-Store'un doğrulanmış paket adlarıyla yenilendi.
+  v0.3.3'teki kopya, paket adı denetimi gelmeden önce alınmıştı; ~60 uygulamada
+  yanlış `pacman` adı (ör. `pacman4console`, `bastet`, `nsnake`, `cbonsai`
+  yalnızca AUR'da), 22 uygulamada yanlış `apt`, 12 uygulamada yanlış `brew`
+  adı vardı.
+- Mağaza: Arch'ta yalnızca AUR'da olan bir araç artık "pacman · A distro resmi"
+  olarak gösterilmiyor ve kurulum başlatılmıyor; "AUR · topluluk" rozeti ve
+  `paru -S AD` komutu gösteriliyor. Paket yöneticisi "hedef bulunamadı" derse
+  hata satırı nedenini ve varsa AUR komutunu söylüyor.
+
+### Eklendi
+- CI ve sürüm iş akışı: `tools/check_store_drift.py` gömülü kataloğun kurulum
+  alanlarını Nova-Store `main` ile karşılaştırır; eski kopya ile sürüm çıkmaz.
+
 ## [0.3.3] — 2026-12-08
 
 ### Security

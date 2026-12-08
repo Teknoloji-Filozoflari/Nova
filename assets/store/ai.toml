@@ -20,10 +20,13 @@ install_command = ["cargo", "install", "aichat"]
 install_notes = """
 cargo: cargo install aichat
 brew: brew install aichat
-pacman: AUR aichat
+pacman: sudo pacman -S aichat
+nix: nix profile install nixpkgs#aichat
 Resmî: https://github.com/sigoden/aichat
 
 """
+stars = 10641
+installs = 4726
 
 [[apps]]
 id = "aider"
@@ -38,6 +41,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "aider-chat"]
 install_notes = """
 pipx: pipx install aider-chat
+nix: nix profile install nixpkgs#aider-chat
 pip: python3 -m pip install aider-chat
 Resmî: https://aider.chat/
 
@@ -56,6 +60,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@sourcegraph/amp"]
 install_notes = """
 npm: npm install -g @sourcegraph/amp
+nix: nix profile install nixpkgs#amp-cli
 Resmî: https://ampcode.com/
 
 """
@@ -88,10 +93,12 @@ executable = "chatgpt"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#chatgpt-cli
 go: go install github.com/kardolus/chatgpt-cli/cmd/chatgpt@latest
 Resmî: https://github.com/kardolus/chatgpt-cli
 
 """
+stars = 970
 
 [[apps]]
 id = "claude"
@@ -106,6 +113,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@anthropic-ai/claude-code"]
 install_notes = """
 npm: npm install -g @anthropic-ai/claude-code
+nix: nix profile install nixpkgs#claude-code
 Resmî: https://code.claude.com/
 
 """
@@ -123,9 +131,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@openai/codex"]
 install_notes = """
 npm: npm install -g @openai/codex
+nix: nix profile install nixpkgs#codex
 Resmî: https://github.com/openai/codex#installation
 
 """
+stars = 137529
 
 [[apps]]
 id = "continue-cli"
@@ -160,6 +170,7 @@ npm: npm install -g @github/copilot
 Resmî: https://github.com/github/copilot-cli
 
 """
+stars = 11520
 
 [[apps]]
 id = "crush"
@@ -174,10 +185,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "charmbracelet/tap/crush"]
 install_notes = """
 brew: brew install charmbracelet/tap/crush
+nix: nix profile install nixpkgs#crush
 go: go install github.com/charmbracelet/crush@latest
 Resmî: https://github.com/charmbracelet/crush
 
 """
+stars = 29291
 
 [[apps]]
 id = "elia"
@@ -195,6 +208,7 @@ pipx: pipx install elia-chat
 Resmî: https://github.com/darrenburns/elia
 
 """
+stars = 2482
 
 [[apps]]
 id = "fabric-ai"
@@ -209,9 +223,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "fabric"]
 install_notes = """
 pacman: sudo pacman -S fabric
+nix: nix profile install nixpkgs#fabric-ai
 Resmî: https://github.com/danielmiessler/fabric
 
 """
+stars = 44877
 
 [[apps]]
 id = "gemini-cli"
@@ -225,10 +241,13 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@google/gemini-cli"]
 install_notes = """
+pacman: sudo pacman -S gemini-cli
 npm: npm install -g @google/gemini-cli
+nix: nix profile install nixpkgs#gemini-cli
 Resmî: https://github.com/google-gemini/gemini-cli
 
 """
+stars = 109741
 
 [[apps]]
 id = "goose"
@@ -240,7 +259,11 @@ license = "Apache-2.0"
 executable = "goose"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_notes = "Resmî kurulum: https://block.github.io/goose/docs/getting-started/installation/"
+install_notes = """
+nix: nix profile install nixpkgs#goose-cli
+Resmî kurulum: https://block.github.io/goose/docs/getting-started/installation/
+
+"""
 
 [[apps]]
 id = "gptme"
@@ -258,6 +281,7 @@ pipx: pipx install gptme
 Resmî: https://github.com/gptme/gptme
 
 """
+stars = 4507
 
 [[apps]]
 id = "llama-cpp"
@@ -271,10 +295,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "llama.cpp"]
 install_notes = """
+pacman: sudo pacman -S llama-cpp
+dnf: sudo dnf install llama-cpp
 brew: brew install llama.cpp
 Resmî: https://github.com/ggml-org/llama.cpp
 
 """
+stars = 138034
+installs = 297188
 
 [[apps]]
 id = "llm"
@@ -290,6 +318,7 @@ install_command = ["pipx", "install", "llm"]
 install_notes = """
 pipx: pipx install llm
 uv: uv tool install llm
+nix: nix profile install nixpkgs#llm
 Resmî: https://llm.datasette.io/en/stable/setup.html
 
 """
@@ -309,9 +338,12 @@ install_notes = """
 pacman: sudo pacman -S llmfit
 uv: uv tool install -U llmfit
 brew: brew install llmfit
+nix: nix profile install nixpkgs#llmfit
 Resmî: https://www.llmfit.org/
 
 """
+stars = 39653
+installs = 75094
 
 [[apps]]
 id = "mods"
@@ -321,15 +353,18 @@ description = "CLI için AI (Charmbracelet)."
 source = "https://github.com/charmbracelet/mods"
 license = "MIT"
 executable = "mods"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "mods"]
+install_command = ["brew", "install", "charmbracelet/tap/mods"]
 install_notes = """
-pacman: sudo pacman -S mods
+AUR: paru -S mods
 brew: brew install charmbracelet/tap/mods
+nix: nix profile install nixpkgs#mods
 Resmî: https://github.com/charmbracelet/mods
 
 """
+stars = 4520
+installs = 702
 
 [[apps]]
 id = "oh-my-pi"
@@ -352,6 +387,7 @@ Not: Nova uzak curl|sh / Bun yollarını otomatik çalıştırmaz; otomatik kuru
 Resmî: https://github.com/can1357/oh-my-pi
 
 """
+stars = 40686
 
 [apps.release]
 repo = "can1357/oh-my-pi"
@@ -369,6 +405,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "ollama"]
 install_notes = """
 pacman: sudo pacman -S ollama
+dnf: sudo dnf install ollama
+nix: nix profile install nixpkgs#ollama
 curl: https://ollama.com/install.sh
 Resmî: https://ollama.com/
 
@@ -386,7 +424,9 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "opencode-ai"]
 install_notes = """
+pacman: sudo pacman -S opencode
 npm: npm install -g opencode-ai
+nix: nix profile install nixpkgs#opencode
 curl: curl -fsSL https://opencode.ai/install | bash
 Resmî: https://opencode.ai/
 
@@ -409,6 +449,7 @@ uv: uv tool install openhands
 Resmî: https://github.com/All-Hands-AI/OpenHands
 
 """
+stars = 95071
 
 [[apps]]
 id = "oterm"
@@ -424,9 +465,12 @@ install_command = ["brew", "install", "oterm"]
 install_notes = """
 brew: brew install oterm
 pipx: pipx install oterm
+nix: nix profile install nixpkgs#oterm
 Resmî: https://github.com/ggozad/oterm
 
 """
+stars = 2450
+installs = 2945
 
 [[apps]]
 id = "piper-tts"
@@ -441,9 +485,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "piper-tts"]
 install_notes = """
 pipx: pipx install piper-tts
+nix: nix profile install nixpkgs#piper-tts
 Resmî: https://github.com/OHF-Voice/piper1-gpl
 
 """
+stars = 6557
 
 [[apps]]
 id = "plandex"
@@ -460,6 +506,7 @@ curl: curl -sL https://plandex.ai/install.sh | bash
 Resmî: https://github.com/plandex-ai/plandex#install
 
 """
+stars = 15935
 
 [[apps]]
 id = "qwen-code"
@@ -473,10 +520,13 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "@qwen-code/qwen-code"]
 install_notes = """
+pacman: sudo pacman -S qwen-code
 npm: npm install -g @qwen-code/qwen-code
+nix: nix profile install nixpkgs#qwen-code
 Resmî: https://github.com/QwenLM/qwen-code
 
 """
+stars = 31188
 
 [[apps]]
 id = "ramalama"
@@ -490,11 +540,16 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "ramalama"]
 install_notes = """
+pacman: sudo pacman -S ramalama
+dnf: sudo dnf install ramalama
 brew: brew install ramalama
 pipx: pipx install ramalama
+nix: nix profile install nixpkgs#ramalama
 Resmî: https://github.com/containers/ramalama
 
 """
+stars = 3129
+installs = 7991
 
 [[apps]]
 id = "shell-gpt"
@@ -510,9 +565,11 @@ install_command = ["pipx", "install", "shell-gpt"]
 install_notes = """
 pipx: pipx install shell-gpt
 uv: uv tool install shell-gpt
+nix: nix profile install nixpkgs#shell-gpt
 Resmî: https://github.com/TheR1D/shell_gpt
 
 """
+stars = 12339
 
 [[apps]]
 id = "tgpt"
@@ -528,9 +585,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "tgpt"]
 install_notes = """
 pacman: sudo pacman -S tgpt
 brew: brew install tgpt
+nix: nix profile install nixpkgs#tgpt
 Resmî: https://github.com/aandrew-me/tgpt
 
 """
+stars = 3309
+installs = 1003
 
 [[apps]]
 id = "tts"
@@ -545,9 +605,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "TTS"]
 install_notes = """
 pipx: pipx install TTS
+nix: nix profile install nixpkgs#tts
 Resmî: https://github.com/coqui-ai/TTS
 
 """
+stars = 46322
 
 [[apps]]
 id = "vtcode"
@@ -566,6 +628,8 @@ cargo: cargo install vtcode
 Resmî: https://github.com/vinhnx/vtcode
 
 """
+stars = 928
+installs = 2086
 
 [apps.release]
 repo = "vinhnx/vtcode"
@@ -581,7 +645,9 @@ executable = "whisper-cli"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#whisper-cpp
 Kaynaktan derleme: https://github.com/ggml-org/whisper.cpp#quick-start
 Resmî: https://github.com/ggml-org/whisper.cpp
 
 """
+stars = 55982

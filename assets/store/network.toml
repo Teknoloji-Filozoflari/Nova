@@ -19,9 +19,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "adguardian"]
 install_notes = """
 cargo: cargo install adguardian
+nix: nix profile install nixpkgs#adguardian
 Resmî: https://github.com/lissy93/AdGuardian-Term
 
 """
+stars = 1695
 
 [apps.release]
 repo = "lissy93/AdGuardian-Term"
@@ -41,9 +43,12 @@ install_notes = """
 apt: sudo apt install aria2
 brew: brew install aria2
 pacman: sudo pacman -S aria2
+dnf: sudo dnf install aria2
+nix: nix profile install nixpkgs#aria2
 Resmî: https://aria2.github.io/
 
 """
+installs = 137913
 
 [[apps]]
 id = "arp-scan"
@@ -59,10 +64,14 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "arp-scan"]
 install_notes = """
 pacman: sudo pacman -S arp-scan
 apt: sudo apt install arp-scan
+dnf: sudo dnf install arp-scan
 brew: brew install arp-scan
+nix: nix profile install nixpkgs#arp-scan
 Resmî: https://github.com/royhills/arp-scan
 
 """
+stars = 1328
+installs = 7462
 
 [[apps]]
 id = "bandwhich"
@@ -79,11 +88,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "bandwhich"]
 install_notes = """
+pacman: sudo pacman -S bandwhich
 cargo: cargo install bandwhich
 brew: brew install bandwhich
+nix: nix profile install nixpkgs#bandwhich
 Resmî: https://github.com/imsnif/bandwhich#installation
 
 """
+stars = 12251
+installs = 3359
 
 [[apps]]
 id = "croc"
@@ -99,9 +112,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "croc"]
 install_notes = """
 pacman: sudo pacman -S croc
 brew: brew install croc
+nix: nix profile install nixpkgs#croc
 Resmî: https://github.com/schollz/croc
 
 """
+stars = 41120
+installs = 23148
 
 [[apps]]
 id = "curl"
@@ -118,9 +134,12 @@ install_notes = """
 apt: sudo apt install curl
 brew: brew install curl
 pacman: sudo pacman -S curl
+dnf: sudo dnf install curl
+nix: nix profile install nixpkgs#curl
 Resmî: https://curl.se/docs/install.html
 
 """
+installs = 298434
 
 [[apps]]
 id = "curlie"
@@ -136,9 +155,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "curlie"]
 install_notes = """
 pacman: sudo pacman -S curlie
 brew: brew install curlie
+nix: nix profile install nixpkgs#curlie
 Resmî: https://github.com/rs/curlie
 
 """
+stars = 3738
+installs = 2476
 
 [apps.release]
 repo = "rs/curlie"
@@ -158,8 +180,10 @@ install_notes = """
 pacman: sudo pacman -S bind
 apt: sudo apt install dnsutils
 brew: brew install bind
+nix: nix profile install nixpkgs#dig
 
 """
+installs = 16348
 
 [[apps]]
 id = "dog"
@@ -173,11 +197,12 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "dog"]
 install_notes = """
-brew: brew install dog
+pacman: sudo pacman -S dog
 cargo: cargo install dog
 Resmî: https://github.com/ogham/dog#installation
 
 """
+stars = 6697
 
 [[apps]]
 id = "doggo"
@@ -193,10 +218,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "doggo"]
 install_notes = """
 pacman: sudo pacman -S doggo
 brew: brew install doggo
+nix: nix profile install nixpkgs#doggo
 go: go install github.com/mr-karan/doggo/cmd/doggo@latest
 Resmî: https://github.com/mr-karan/doggo
 
 """
+stars = 4576
+installs = 11113
 
 [[apps]]
 id = "gping"
@@ -210,11 +238,16 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "gping"]
 install_notes = """
+pacman: sudo pacman -S gping
+apt: sudo apt install gping
 brew: brew install gping
 cargo: cargo install gping
+nix: nix profile install nixpkgs#gping
 Resmî: https://github.com/orf/gping#installation
 
 """
+stars = 12766
+installs = 7984
 
 [[apps]]
 id = "httpstat"
@@ -230,9 +263,12 @@ install_command = ["brew", "install", "httpstat"]
 install_notes = """
 brew: brew install httpstat
 pipx: pipx install httpstat
+nix: nix profile install nixpkgs#httpstat
 Resmî: https://github.com/reorx/httpstat
 
 """
+stars = 6222
+installs = 316
 
 [[apps]]
 id = "ipcalc"
@@ -248,10 +284,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ipcalc"]
 install_notes = """
 pacman: sudo pacman -S ipcalc
 apt: sudo apt install ipcalc
+dnf: sudo dnf install ipcalc
 brew: brew install ipcalc
+nix: nix profile install nixpkgs#ipcalc
 Resmî: https://jodies.de/ipcalc
 
 """
+installs = 2517
 
 [[apps]]
 id = "iperf3"
@@ -267,9 +306,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "iperf3"]
 install_notes = """
 pacman: sudo pacman -S iperf3
 apt: sudo apt install iperf3
+dnf: sudo dnf install iperf3
 brew: brew install iperf3
+nix: nix profile install nixpkgs#iperf3
 
 """
+installs = 85560
 
 [[apps]]
 id = "iproute2"
@@ -285,6 +327,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "iproute2"]
 install_notes = """
 pacman: sudo pacman -S iproute2
 apt: sudo apt install iproute2
+nix: nix profile install nixpkgs#iproute2
 Resmî: https://wiki.linuxfoundation.org/networking/iproute2
 
 """
@@ -305,9 +348,11 @@ pacman: sudo pacman -S magic-wormhole
 apt: sudo apt install magic-wormhole
 brew: brew install magic-wormhole
 pipx: pipx install magic-wormhole
+nix: nix profile install nixpkgs#magic-wormhole
 Resmî: https://magic-wormhole.readthedocs.io/
 
 """
+installs = 15035
 
 [[apps]]
 id = "mosh"
@@ -322,6 +367,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "mosh"]
 install_notes = """
 pacman: sudo pacman -S mosh
+apt: sudo apt install mosh
+dnf: sudo dnf install mosh
+nix: nix profile install nixpkgs#mosh
 Resmî: https://mosh.org/
 
 """
@@ -341,9 +389,13 @@ install_notes = """
 apt: sudo apt install mtr
 brew: brew install mtr
 pacman: sudo pacman -S mtr
+dnf: sudo dnf install mtr
+nix: nix profile install nixpkgs#mtr
 Resmî: https://github.com/traviscross/mtr
 
 """
+stars = 3403
+installs = 28550
 
 [[apps]]
 id = "netcat"
@@ -359,6 +411,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "openbsd-netcat"]
 install_notes = """
 pacman: sudo pacman -S openbsd-netcat
 apt: sudo apt install netcat-openbsd
+dnf: sudo dnf install netcat
+nix: nix profile install nixpkgs#netcat
 
 """
 
@@ -376,10 +430,14 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ngrep"]
 install_notes = """
 pacman: sudo pacman -S ngrep
 apt: sudo apt install ngrep
+dnf: sudo dnf install ngrep
 brew: brew install ngrep
+nix: nix profile install nixpkgs#ngrep
 Resmî: https://github.com/jpr5/ngrep
 
 """
+stars = 1028
+installs = 2209
 
 [[apps]]
 id = "nload"
@@ -395,10 +453,14 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nload"]
 install_notes = """
 pacman: sudo pacman -S nload
 apt: sudo apt install nload
+dnf: sudo dnf install nload
 brew: brew install nload
+nix: nix profile install nixpkgs#nload
 Resmî: https://github.com/rolandriegel/nload
 
 """
+stars = 419
+installs = 1279
 
 [[apps]]
 id = "nmap-ncat"
@@ -414,6 +476,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nmap"]
 install_notes = """
 pacman: sudo pacman -S nmap
 apt: sudo apt install ncat
+dnf: sudo dnf install nmap-ncat
 
 """
 
@@ -432,9 +495,12 @@ install_notes = """
 apt: sudo apt install nmap
 brew: brew install nmap
 pacman: sudo pacman -S nmap
+dnf: sudo dnf install nmap
+nix: nix profile install nixpkgs#nmap
 Resmî: https://nmap.org/download.html
 
 """
+installs = 267910
 
 [[apps]]
 id = "nmcli"
@@ -469,9 +535,12 @@ install_notes = """
 pacman: sudo pacman -S oha
 cargo: cargo install oha
 brew: brew install oha
+nix: nix profile install nixpkgs#oha
 Resmî: https://github.com/hatoo/oha
 
 """
+stars = 10853
+installs = 5515
 
 [[apps]]
 id = "oryx"
@@ -489,6 +558,7 @@ pacman: sudo pacman -S oryx
 Resmî: https://github.com/pythops/oryx
 
 """
+stars = 2615
 
 [[apps]]
 id = "q-dns"
@@ -506,6 +576,8 @@ brew: brew install q
 Resmî: https://github.com/natesales/q
 
 """
+stars = 2565
+installs = 722
 
 [[apps]]
 id = "rustnet"
@@ -520,16 +592,18 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "rustnet"]
 install_notes = """
 pacman: sudo pacman -S rustnet
+nix: nix profile install nixpkgs#rustnet
 Resmî: https://github.com/domcyrus/rustnet
 
 """
+stars = 5596
 
 [[apps]]
 id = "rustscan"
 name = "rustscan"
 category = "Ağ"
 description = "Hızlı modern port tarayıcı."
-source = "https://github.com/bee-san/RustScan"
+source = "https://github.com/RustScan/RustScan"
 license = "GPL-3.0"
 executable = "rustscan"
 install_method = "pacman"
@@ -539,9 +613,12 @@ install_notes = """
 pacman: sudo pacman -S rustscan
 cargo: cargo install rustscan
 brew: brew install rustscan
-Resmî: https://github.com/bee-san/RustScan
+nix: nix profile install nixpkgs#rustscan
+Resmî: https://github.com/RustScan/RustScan
 
 """
+stars = 20900
+installs = 2450
 
 [[apps]]
 id = "socat"
@@ -557,9 +634,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "socat"]
 install_notes = """
 pacman: sudo pacman -S socat
 apt: sudo apt install socat
+dnf: sudo dnf install socat
 brew: brew install socat
+nix: nix profile install nixpkgs#socat
 
 """
+stars = 338
+installs = 66330
 
 [[apps]]
 id = "speedtest-cli"
@@ -576,8 +657,11 @@ install_notes = """
 pacman: sudo pacman -S speedtest-cli
 pipx: pipx install speedtest-cli
 apt: sudo apt install speedtest-cli
+dnf: sudo dnf install speedtest-cli
+nix: nix profile install nixpkgs#speedtest-cli
 
 """
+stars = 14027
 
 [[apps]]
 id = "step-cli"
@@ -593,9 +677,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "step-cli"]
 install_notes = """
 pacman: sudo pacman -S step-cli
 brew: brew install step
+nix: nix profile install nixpkgs#step-cli
 Resmî: https://smallstep.com/cli/
 
 """
+installs = 10596
 
 [[apps]]
 id = "syncthing"
@@ -611,10 +697,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "syncthing"]
 install_notes = """
 pacman: sudo pacman -S syncthing
 apt: sudo apt install syncthing
+dnf: sudo dnf install syncthing
 brew: brew install syncthing
+nix: nix profile install nixpkgs#syncthing
 Resmî: https://syncthing.net/
 
 """
+installs = 49805
 
 [[apps]]
 id = "tailscale"
@@ -629,6 +718,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "tailscale"]
 install_notes = """
 pacman: sudo pacman -S tailscale
+dnf: sudo dnf install tailscale
+nix: nix profile install nixpkgs#tailscale
 Servis: tailscaled systemd servisi (tailscaled.service) arka planda çalışır; systemctl status tailscaled ile izlenir.
 Yönetici izni: tailscale up, tailscale set ve tailscale down komutları sudo gerektirir.
 İlk bağlantı: sudo tailscale up komutu kimlik doğrulama URL'sini yazdırır; tarayıcıda açıp tailnet'e giriş yapın ve cihazın admin konsolundaki Machines sayfasında göründüğünü doğrulayın.
@@ -653,9 +744,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "tcpdump"]
 install_notes = """
 pacman: sudo pacman -S tcpdump
 apt: sudo apt install tcpdump
+dnf: sudo dnf install tcpdump
 brew: brew install tcpdump
+nix: nix profile install nixpkgs#tcpdump
 
 """
+installs = 10177
 
 [[apps]]
 id = "termshark"
@@ -669,11 +763,16 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "termshark"]
 install_notes = """
+pacman: sudo pacman -S termshark
+apt: sudo apt install termshark
+nix: nix profile install nixpkgs#termshark
 go: go install github.com/gcla/termshark/v2/cmd/termshark@latest
 brew: brew install termshark
 Resmî: https://github.com/gcla/termshark#installation
 
 """
+stars = 10079
+installs = 541
 
 [[apps]]
 id = "trippy"
@@ -687,11 +786,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "trippy"]
 install_notes = """
+pacman: sudo pacman -S trippy
 cargo: cargo install trippy
 brew: brew install trippy
+nix: nix profile install nixpkgs#trippy
 Resmî: https://trippy.cli.rs/
 
 """
+stars = 8240
+installs = 2673
 
 [[apps]]
 id = "updo"
@@ -709,6 +812,7 @@ brew: brew install owloops/tap/updo
 Resmî: https://github.com/Owloops/updo
 
 """
+stars = 1152
 
 [apps.release]
 repo = "Owloops/updo"
@@ -727,9 +831,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "wavemon"]
 install_notes = """
 pacman: sudo pacman -S wavemon
 apt: sudo apt install wavemon
+dnf: sudo dnf install wavemon
+nix: nix profile install nixpkgs#wavemon
 Resmî: https://github.com/uoaerg/wavemon
 
 """
+stars = 1274
 
 [[apps]]
 id = "wget"
@@ -746,9 +853,11 @@ install_notes = """
 apt: sudo apt install wget
 brew: brew install wget
 pacman: sudo pacman -S wget
+nix: nix profile install nixpkgs#wget
 Resmî: https://www.gnu.org/software/wget/
 
 """
+installs = 314881
 
 [[apps]]
 id = "whois"
@@ -764,9 +873,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "whois"]
 install_notes = """
 pacman: sudo pacman -S whois
 apt: sudo apt install whois
+dnf: sudo dnf install whois
 brew: brew install whois
+nix: nix profile install nixpkgs#whois
 
 """
+stars = 636
+installs = 4429
 
 [[apps]]
 id = "wireguard-tools"
@@ -783,6 +896,7 @@ install_notes = """
 pacman: sudo pacman -S wireguard-tools
 apt: sudo apt install wireguard-tools
 dnf: sudo dnf install wireguard-tools
+nix: nix profile install nixpkgs#wireguard-tools
 Komutlar: wg (tünel yapılandırma ve anahtar üretimi) ve wg-quick (bash tabanlı hızlı kurulum).
 Sistem izinleri: wg-quick arayüz oluşturma ve yönlendirme için root (CAP_NET_ADMIN) gerektirir; up/down komutları sudo ile çalıştırılmalıdır.
 wireguard çekirdek modülü gerekir; yoksa wireguard-go kullanıcı alanı uygulamasına düşer.
@@ -804,9 +918,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "wishlist"]
 install_notes = """
 pacman: sudo pacman -S wishlist
 brew: brew install wishlist
+nix: nix profile install nixpkgs#wishlist
 Resmî: https://github.com/charmbracelet/wishlist
 
 """
+stars = 1676
+installs = 81
 
 [apps.release]
 repo = "charmbracelet/wishlist"

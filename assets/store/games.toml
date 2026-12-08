@@ -14,14 +14,13 @@ description = "2048 terminal oyunu."
 source = "https://github.com/tiehuis/2048-cli"
 license = "MIT"
 executable = "2048"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "2048-cli"]
 install_notes = """
-pacman: sudo pacman -S 2048-cli / AUR
 manual: https://github.com/tiehuis/2048-cli
 
 """
+stars = 270
 
 [[apps]]
 id = "2048"
@@ -36,11 +35,10 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "2048"]
 install_notes = """
 apt: sudo apt install 2048
-brew: brew install 2048-cli
-pacman: sudo pacman -S 2048-cli
 Resmî: https://github.com/tiehuis/2048-cli
 
 """
+stars = 270
 
 [[apps]]
 id = "angband"
@@ -56,6 +54,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "angband"]
 install_notes = """
 pacman: sudo pacman -S angband
 apt: sudo apt install angband
+dnf: sudo dnf install angband
+nix: nix profile install nixpkgs#angband
 Resmî: https://rephial.org/
 
 """
@@ -72,8 +72,10 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "bastet"]
 install_notes = """
+AUR: paru -S bastet
 apt: sudo apt install bastet
-pacman: sudo pacman -S bastet
+dnf: sudo dnf install bastet
+nix: nix profile install nixpkgs#bastet
 Resmî: https://fph.altervista.org/prog/bastet.html
 
 """
@@ -93,6 +95,7 @@ Hazır ikili: https://github.com/tmewett/BrogueCE/releases
 Resmî: https://github.com/tmewett/BrogueCE
 
 """
+stars = 1547
 
 [[apps]]
 id = "bsdgames"
@@ -108,9 +111,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bsd-games"]
 install_notes = """
 pacman: sudo pacman -S bsd-games
 apt: sudo apt install bsdgames
+dnf: sudo dnf install bsd-games
 Resmî: bsd-games paketi
 
 """
+stars = 235
 
 [[apps]]
 id = "cataclysm-dda"
@@ -126,6 +131,7 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cataclysm-dda"]
 install_notes = """
 pacman: sudo pacman -S cataclysm-dda
 apt: sudo apt install cataclysm-dda-curses
+dnf: sudo dnf install cataclysm-dda
 Resmî: https://cataclysmdda.org/
 
 """
@@ -135,15 +141,17 @@ id = "chess-tui"
 name = "chess-tui"
 category = "Oyunlar"
 description = "Terminal satranç arayüzü."
-source = "https://github.com/thomas-daniels/chess-tui"
+source = "https://github.com/thomas-mauran/chess-tui"
 license = "MIT"
 executable = "chess-tui"
 install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "chess-tui"]
 install_notes = """
+pacman: sudo pacman -S chess-tui
 cargo: cargo install chess-tui
-Resmî: https://github.com/thomas-daniels/chess-tui
+nix: nix profile install nixpkgs#chess-tui
+Resmî: https://github.com/thomas-mauran/chess-tui
 
 """
 
@@ -161,9 +169,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cowsay"]
 install_notes = """
 pacman: sudo pacman -S cowsay
 apt: sudo apt install cowsay
+dnf: sudo dnf install cowsay
 brew: brew install cowsay
+nix: nix profile install nixpkgs#cowsay
 
 """
+stars = 419
+installs = 27077
 
 [[apps]]
 id = "crawl"
@@ -173,12 +185,13 @@ description = "Roguelike macera (crawl)."
 source = "https://crawl.develz.org/"
 license = "GPL-2.0"
 executable = "crawl"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "crawl"]
+install_command = ["sudo", "apt", "install", "-y", "crawl"]
 install_notes = """
-pacman: sudo pacman -S crawl
 apt: sudo apt install crawl
+dnf: sudo dnf install crawl
+nix: nix profile install nixpkgs#crawl
 Resmî: https://crawl.develz.org/
 
 """
@@ -197,6 +210,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fortune-mod"]
 install_notes = """
 pacman: sudo pacman -S fortune-mod
 apt: sudo apt install fortune-mod
+dnf: sudo dnf install fortune-mod
+nix: nix profile install nixpkgs#fortune
 Resmî: fortune-mod paketi
 
 """
@@ -214,10 +229,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "frotz"]
 install_notes = """
 apt: sudo apt install frotz
+dnf: sudo dnf install frotz
 brew: brew install frotz
+nix: nix profile install nixpkgs#frotz
 Resmî: https://gitlab.com/DavidGriffith/frotz
 
 """
+installs = 480
 
 [[apps]]
 id = "gnuchess"
@@ -233,10 +251,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "gnuchess"]
 install_notes = """
 pacman: sudo pacman -S gnuchess
 apt: sudo apt install gnuchess
+dnf: sudo dnf install gnuchess
 brew: brew install gnu-chess
+nix: nix profile install nixpkgs#gnuchess
 Resmî: https://www.gnu.org/software/chess/
 
 """
+installs = 243
 
 [[apps]]
 id = "greed"
@@ -246,12 +267,12 @@ description = "Sayı yiyen terminal oyunu."
 source = "https://www.catb.org/~esr/greed/"
 license = "GPL-2.0"
 executable = "greed"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "greed"]
+install_command = ["sudo", "apt", "install", "-y", "greed"]
 install_notes = """
-pacman: sudo pacman -S greed
 apt: sudo apt install greed
+nix: nix profile install nixpkgs#greed
 
 """
 
@@ -268,10 +289,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "lolcat"]
 install_notes = """
 pacman: sudo pacman -S lolcat
+nix: nix profile install nixpkgs#lolcat
 gem: gem install lolcat
 apt: sudo apt install lolcat
+dnf: sudo dnf install lolcat
 
 """
+stars = 6603
 
 [[apps]]
 id = "minesweep-rs"
@@ -286,9 +310,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "minesweep"]
 install_notes = """
 cargo: cargo install minesweep
+nix: nix profile install nixpkgs#minesweep-rs
 Resmî: https://github.com/cpcloud/minesweep-rs
 
 """
+stars = 234
 
 [[apps]]
 id = "moon-buggy"
@@ -298,12 +324,14 @@ description = "Ay aracı engel oyunu."
 source = "https://github.com/k-takata/moon-buggy"
 license = "GPL-2.0"
 executable = "moon-buggy"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "moon-buggy"]
+install_command = ["sudo", "apt", "install", "-y", "moon-buggy"]
 install_notes = """
-pacman: sudo pacman -S moon-buggy
+AUR: paru -S moon-buggy
 apt: sudo apt install moon-buggy
+dnf: sudo dnf install moon-buggy
+nix: nix profile install nixpkgs#moon-buggy
 
 """
 
@@ -322,9 +350,12 @@ install_notes = """
 apt: sudo apt install nethack-console
 brew: brew install nethack
 pacman: sudo pacman -S nethack
+dnf: sudo dnf install nethack
+nix: nix profile install nixpkgs#nethack
 Resmî: https://www.nethack.org/
 
 """
+installs = 2648
 
 [[apps]]
 id = "ninvaders"
@@ -334,12 +365,13 @@ description = "Space Invaders klonu (ncurses)."
 source = "https://ninvaders.sourceforge.net/"
 license = "GPL-2.0"
 executable = "ninvaders"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "ninvaders"]
+install_command = ["sudo", "apt", "install", "-y", "ninvaders"]
 install_notes = """
-pacman: sudo pacman -S ninvaders
+AUR: paru -S ninvaders
 apt: sudo apt install ninvaders
+nix: nix profile install nixpkgs#ninvaders
 
 """
 
@@ -355,11 +387,14 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "nsnake"]
 install_notes = """
+AUR: paru -S nsnake
 apt: sudo apt install nsnake
-pacman: sudo pacman -S nsnake
+dnf: sudo dnf install nsnake
+nix: nix profile install nixpkgs#nsnake
 Resmî: https://github.com/alexdantas/nSnake
 
 """
+stars = 229
 
 [[apps]]
 id = "nudoku"
@@ -373,10 +408,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64"]
 install_command = ["brew", "install", "nudoku"]
 install_notes = """
+apt: sudo apt install nudoku
+dnf: sudo dnf install nudoku
 brew: brew install nudoku
+nix: nix profile install nixpkgs#nudoku
 Resmî: https://github.com/jubalh/nudoku
 
 """
+stars = 376
+installs = 615
 
 [[apps]]
 id = "pacman4console"
@@ -386,11 +426,11 @@ description = "Konsol Pac-Man."
 source = "https://github.com/ebuchman/pacman-console"
 license = "GPL-2.0"
 executable = "pacman4console"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "pacman4console"]
+install_command = ["sudo", "apt", "install", "-y", "pacman4console"]
 install_notes = """
-pacman: sudo pacman -S pacman4console
+AUR: paru -S pacman4console
 apt: sudo apt install pacman4console
 
 """
@@ -406,10 +446,12 @@ executable = "pokete"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#pokete
 Kaynak: https://github.com/lxgr-linux/pokete#installation
 Resmî: https://github.com/lxgr-linux/pokete
 
 """
+stars = 3157
 
 [[apps]]
 id = "robotfindskitten"
@@ -425,6 +467,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "robotfindskitten"]
 install_notes = """
 pacman: sudo pacman -S robotfindskitten
 apt: sudo apt install robotfindskitten
+dnf: sudo dnf install robotfindskitten
+nix: nix profile install nixpkgs#robotfindskitten
 
 """
 
@@ -442,9 +486,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "sl"]
 install_notes = """
 pacman: sudo pacman -S sl
 apt: sudo apt install sl
+dnf: sudo dnf install sl
 brew: brew install sl
+nix: nix profile install nixpkgs#sl
 
 """
+stars = 3366
+installs = 6645
 
 [[apps]]
 id = "stockfish"
@@ -454,16 +502,19 @@ description = "Güçlü açık kaynak satranç motoru."
 source = "https://stockfishchess.org/"
 license = "GPL-3.0-only"
 executable = "stockfish"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "stockfish"]
+install_command = ["sudo", "apt", "install", "-y", "stockfish"]
 install_notes = """
-pacman: sudo pacman -S stockfish
+AUR: paru -S stockfish
 apt: sudo apt install stockfish
+dnf: sudo dnf install stockfish
 brew: brew install stockfish
+nix: nix profile install nixpkgs#stockfish
 Resmî: https://stockfishchess.org/
 
 """
+installs = 5930
 
 [[apps]]
 id = "toipe"
@@ -478,9 +529,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "toipe"]
 install_notes = """
 cargo: cargo install toipe
+nix: nix profile install nixpkgs#toipe
 Resmî: https://github.com/Samyak2/toipe
 
 """
+stars = 667
 
 [[apps]]
 id = "tty-solitaire"
@@ -495,9 +548,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "tty-solitaire"]
 install_notes = """
 pacman: sudo pacman -S tty-solitaire
+apt: sudo apt install tty-solitaire
 brew: brew install tty-solitaire
+nix: nix profile install nixpkgs#tty-solitaire
 
 """
+stars = 364
+installs = 135
 
 [[apps]]
 id = "ttyper"
@@ -511,10 +568,13 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "ttyper"]
 install_notes = """
+pacman: sudo pacman -S ttyper
 cargo: cargo install ttyper
+nix: nix profile install nixpkgs#ttyper
 Resmî: https://github.com/max-niederman/ttyper
 
 """
+stars = 1622
 
 [[apps]]
 id = "typespeed"
@@ -524,12 +584,14 @@ description = "Yazma hızı yarışı."
 source = "https://typespeed.sourceforge.net/"
 license = "GPL-2.0"
 executable = "typespeed"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "typespeed"]
+install_command = ["sudo", "apt", "install", "-y", "typespeed"]
 install_notes = """
-pacman: sudo pacman -S typespeed
+AUR: paru -S typespeed
 apt: sudo apt install typespeed
+dnf: sudo dnf install typespeed
+nix: nix profile install nixpkgs#typespeed
 
 """
 

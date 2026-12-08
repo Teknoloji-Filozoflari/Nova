@@ -4786,6 +4786,10 @@ impl App {
         let app_name = entry.name.clone();
 
         if entry.install_method.is_package_manager() {
+            if let Some(aur) = crate::store::install::entry_aur_only(&entry) {
+                self.status_message = crate::store::host::aur_only_message(&app_name, &aur);
+                return;
+            }
             let plan = crate::store::install::resolve_entry_install_plan(&entry).unwrap_or(
                 crate::store::host::InstallPlan {
                     method: entry.install_method,

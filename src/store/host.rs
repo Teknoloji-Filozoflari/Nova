@@ -342,6 +342,63 @@ pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
     out
 }
 
+/// `install_notes` içindeki `AUR: paru -S NAME` (ya da `yay -S NAME`)
+/// satırından AUR paket adını döner.
+///
+/// Nova-Store, Arch resmi depolarında (core/extra) olmayan paketleri
+/// `pacman:` yerine bu satırla yazar; Nova AUR paketlerini kendisi kurmaz.
+pub fn aur_package_name(notes: &str) -> Option<String> {
+    for raw in notes.lines() {
+        let line = strip_note_comment(raw).trim();
+        let Some((label, rest)) = line.split_once(':') else {
+            continue;
+        };
+        if !label.trim().eq_ignore_ascii_case("aur") {
+            continue;
+        }
+        let argv = split_command_line(rest.trim());
+        let Some(pos) = argv.iter().position(|a| a == "-S") else {
+            continue;
+        };
+        if let Some(name) = argv[pos + 1..].iter().find(|a| !a.starts_with('-')) {
+            return Some(name.clone());
+        }
+    }
+    None
+}
+
+/// Arch’ta paket yalnızca AUR’daysa (host’ta çalışacak hiçbir resmi
+/// plan yok, notlarda `AUR:` satırı var) AUR paket adını döner.
+///
+/// Böyle bir kayıtta Nova kurulumu başlatmaz: `pacman -S` “hedef
+/// bulunamadı” ile, `apt` ise “bulunamadı” ile düşerdi. Kullanıcıya AUR
+/// komutu gösterilir.
+pub fn aur_only_package(entry: &StoreEntry, host: &HostTools, os: HostOs) -> Option<String> {
+    if os != HostOs::Arch || !entry.install_method.is_package_manager() {
+        return None;
+    }
+    let notes = entry.install_notes.as_deref()?;
+    let name = aur_package_name(notes)?;
+    let primary_runs = entry.install_command.is_some() && host.supports(entry.install_method);
+    let note_runs = parse_notes_options(notes)
+        .iter()
+        .any(|plan| host.supports(plan.method));
+    if primary_runs || note_runs {
+        None
+    } else {
+        Some(name)
+    }
+}
+
+/// [`aur_only_package`] için kullanıcıya gösterilen açıklama.
+pub fn aur_only_message(app_name: &str, aur_name: &str) -> String {
+    format!(
+        "'{app_name}' Arch resmi depolarında yok, yalnızca AUR’da. Nova AUR \
+         paketlerini kendisi derleyip kurmaz; PKGBUILD’i inceleyip bir terminalde \
+         kurabilirsiniz: paru -S {aur_name} (ya da yay -S {aur_name})"
+    )
+}
+
 /// Katalog birincili + notes alternatiflerinden host’a uyan planı seçer.
 ///
 /// Host’ta hiç uygun PM yoksa birincil planı (katalog) döner; kurulum
@@ -1141,6 +1198,50 @@ pub fn parse_npm_outdated(text: &str) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn aur_name_from_notes() {
+        let notes = "AUR: paru -S pacman4console\napt: sudo apt install pacman4console\n";
+        assert_eq!(aur_package_name(notes).as_deref(), Some("pacman4console"));
+        assert_eq!(
+            aur_package_name("aur: yay -S --needed foo-bin").as_deref(),
+            Some("foo-bin")
+        );
+        assert_eq!(aur_package_name("pacman: sudo pacman -S foo"), None);
+    }
+
+    fn aur_entry() -> StoreEntry {
+        pm_entry(
+            "pacman4console",
+            InstallMethod::Apt,
+            &["sudo", "apt", "install", "-y", "pacman4console"],
+            "AUR: paru -S pacman4console\napt: sudo apt install pacman4console\n",
+        )
+    }
+
+    #[test]
+    fn aur_only_on_arch_without_official_package() {
+        let e = aur_entry();
+        let arch = HostTools::default().with_pacman(true);
+        assert_eq!(
+            aur_only_package(&e, &arch, HostOs::Arch).as_deref(),
+            Some("pacman4console")
+        );
+        // Ubuntu’da apt planı çalışır: AUR mesajı yok.
+        let ubuntu = HostTools::from_flags(true, false, false, false, false);
+        assert_eq!(aur_only_package(&e, &ubuntu, HostOs::Linux), None);
+        // Arch + nix kurulu ve notlarda nix satırı varsa nix planı kullanılır.
+        let mut with_nix = aur_entry();
+        with_nix.install_notes = Some(format!(
+            "{}nix: nix profile install nixpkgs#pacman4console\n",
+            with_nix.install_notes.clone().unwrap()
+        ));
+        let arch_nix = HostTools::default().with_pacman(true).with_nix(true);
+        assert_eq!(aur_only_package(&with_nix, &arch_nix, HostOs::Arch), None);
+        assert!(
+            aur_only_message("pacman4console", "pacman4console").contains("paru -S pacman4console")
+        );
+    }
     use super::*;
 
     fn pm_entry(id: &str, method: InstallMethod, argv: &[&str], notes: &str) -> StoreEntry {

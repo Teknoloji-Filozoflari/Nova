@@ -20,9 +20,12 @@ install_command = ["cargo", "install", "amp"]
 install_notes = """
 cargo: cargo install amp
 brew: brew install amp
+nix: nix profile install nixpkgs#amp
 Resmî: https://github.com/jmacdonald/amp
 
 """
+stars = 4145
+installs = 579
 
 [[apps]]
 id = "dhex"
@@ -38,6 +41,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "dhex"]
 install_notes = """
 pacman: sudo pacman -S dhex
 apt: sudo apt install dhex
+dnf: sudo dnf install dhex
+nix: nix profile install nixpkgs#dhex
 Resmî: https://www.dettus.net/dhex/
 
 """
@@ -55,6 +60,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "dte"]
 install_notes = """
 apt: sudo apt install dte
+nix: nix profile install nixpkgs#dte
 Resmî: https://craigbarnes.gitlab.io/dte/
 
 """
@@ -71,10 +77,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "durdraw"]
 install_notes = """
+apt: sudo apt install durdraw
 brew: brew install durdraw
+nix: nix profile install nixpkgs#durdraw
 Resmî: https://github.com/cmang/durdraw
 
 """
+stars = 1878
+installs = 433
 
 [apps.release]
 repo = "cmang/durdraw"
@@ -87,11 +97,9 @@ description = "Enlightenment tabanlı metin editörü (CLI odak)."
 source = "https://www.enlightenment.org/"
 license = "BSD-3-Clause"
 executable = "edi"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "edi"]
 install_notes = """
-pacman: sudo pacman -S edi
 Resmî: https://www.enlightenment.org/
 
 """
@@ -111,9 +119,12 @@ install_notes = """
 apt: sudo apt install emacs
 brew: brew install emacs
 pacman: sudo pacman -S emacs
+dnf: sudo dnf install emacs
+nix: nix profile install nixpkgs#emacs
 Resmî: https://www.gnu.org/software/emacs/download.html
 
 """
+installs = 33640
 
 [[apps]]
 id = "fresh-editor"
@@ -129,9 +140,11 @@ install_command = ["npm", "install", "-g", "@fresh-editor/fresh-editor"]
 install_notes = """
 cargo: cargo install fresh-editor
 npm: npm install -g @fresh-editor/fresh-editor
+nix: nix profile install nixpkgs#fresh-editor
 Resmî: https://github.com/sinelaw/fresh
 
 """
+stars = 9688
 
 [[apps]]
 id = "frogmouth"
@@ -147,9 +160,11 @@ install_command = ["pipx", "install", "frogmouth"]
 install_notes = """
 pipx: pipx install frogmouth
 uv: uv tool install frogmouth
+nix: nix profile install nixpkgs#frogmouth
 Resmî: https://github.com/Textualize/frogmouth
 
 """
+stars = 3330
 
 [[apps]]
 id = "helix"
@@ -163,11 +178,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "helix-term"]
 install_notes = """
+pacman: sudo pacman -S helix
+dnf: sudo dnf install helix
 brew: brew install helix
 cargo: cargo install --locked helix-term
+nix: nix profile install nixpkgs#helix
 Resmî: https://docs.helix-editor.com/install.html
 
 """
+installs = 22757
 
 [[apps]]
 id = "hexedit"
@@ -183,9 +202,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "hexedit"]
 install_notes = """
 pacman: sudo pacman -S hexedit
 apt: sudo apt install hexedit
+dnf: sudo dnf install hexedit
+nix: nix profile install nixpkgs#hexedit
 Resmî: http://rigaux.org/hexedit.html
 
 """
+stars = 130
 
 [[apps]]
 id = "hte"
@@ -195,11 +217,9 @@ description = "Hex / metin editörü (hte)."
 source = "https://hte.sourceforge.net/"
 license = "GPL-2.0"
 executable = "hte"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "hte"]
 install_notes = """
-pacman: sudo pacman -S hte
 Resmî: https://hte.sourceforge.net/
 
 """
@@ -217,6 +237,8 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "jed"]
 install_notes = """
 apt: sudo apt install jed
+dnf: sudo dnf install jed
+nix: nix profile install nixpkgs#jed
 Resmî: https://www.jedsoft.org/jed/
 
 """
@@ -235,6 +257,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "joe"]
 install_notes = """
 pacman: sudo pacman -S joe
 apt: sudo apt install joe
+dnf: sudo dnf install joe
+nix: nix profile install nixpkgs#joe
 Resmî: https://joe-editor.sourceforge.io/
 
 """
@@ -254,9 +278,12 @@ install_notes = """
 apt: sudo apt install kakoune
 brew: brew install kakoune
 pacman: sudo pacman -S kakoune
+dnf: sudo dnf install kakoune
+nix: nix profile install nixpkgs#kakoune
 Resmî: https://kakoune.org/
 
 """
+installs = 1427
 
 [[apps]]
 id = "kibi"
@@ -271,9 +298,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "kibi"]
 install_notes = """
 cargo: cargo install kibi
+nix: nix profile install nixpkgs#kibi
 Resmî: https://github.com/ilai-deutel/kibi
 
 """
+stars = 1967
 
 [[apps]]
 id = "md-tui"
@@ -288,10 +317,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "md-tui"]
 install_notes = """
 pacman: sudo pacman -S md-tui
+nix: nix profile install nixpkgs#md-tui
 Çalıştırılabilir: mdt
 Resmî: https://github.com/henriklovhaug/md-tui
 
 """
+stars = 570
 
 [[apps]]
 id = "micro"
@@ -307,11 +338,14 @@ install_command = ["sudo", "apt", "install", "-y", "micro"]
 install_notes = """
 apt: sudo apt install micro
 brew: brew install micro
+nix: nix profile install nixpkgs#micro
 curl: curl https://getmic.ro | bash
 pacman: sudo pacman -S micro
+dnf: sudo dnf install micro
 Resmî: https://micro-editor.github.io/
 
 """
+installs = 16187
 
 [[apps]]
 id = "msedit"
@@ -326,10 +360,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "msedit"]
 install_notes = """
 pacman: sudo pacman -S msedit
+dnf: sudo dnf install msedit
 brew: brew install msedit
 Resmî: https://github.com/microsoft/edit
 
 """
+stars = 14840
+installs = 1600
 
 [apps.release]
 repo = "microsoft/edit"
@@ -348,10 +385,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nano"]
 install_notes = """
 pacman: sudo pacman -S nano
 apt: sudo apt install nano
+dnf: sudo dnf install nano
 brew: brew install nano
+nix: nix profile install nixpkgs#nano
 Resmî: https://www.nano-editor.org/
 
 """
+installs = 35022
 
 [[apps]]
 id = "ne"
@@ -361,12 +401,13 @@ description = "Nice Editor — kullanıcı dostu metin editörü."
 source = "https://ne.di.unimi.it/"
 license = "GPL-3.0"
 executable = "ne"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "ne"]
+install_command = ["sudo", "apt", "install", "-y", "ne"]
 install_notes = """
-pacman: sudo pacman -S ne
 apt: sudo apt install ne
+dnf: sudo dnf install ne
+nix: nix profile install nixpkgs#ne
 Resmî: https://ne.di.unimi.it/
 
 """
@@ -386,9 +427,13 @@ install_notes = """
 apt: sudo apt install neovim
 brew: brew install neovim
 pacman: sudo pacman -S neovim
+dnf: sudo dnf install neovim
+nix: nix profile install nixpkgs#neovim
 Resmî: https://github.com/neovim/neovim/blob/master/INSTALL.md
 
 """
+stars = 104349
+installs = 496016
 
 [[apps]]
 id = "orbiton"
@@ -403,9 +448,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "orbiton"]
 install_notes = """
 pacman: sudo pacman -S orbiton
+nix: nix profile install nixpkgs#orbiton
 Resmî: https://github.com/xyproto/orbiton
 
 """
+stars = 734
 
 [[apps]]
 id = "tilde"
@@ -415,11 +462,11 @@ description = "Sezgisel terminal metin editörü."
 source = "https://os.ghalkes.nl/tilde/"
 license = "GPL-3.0"
 executable = "tilde"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "tilde"]
+install_command = ["sudo", "apt", "install", "-y", "tilde"]
 install_notes = """
-pacman: sudo pacman -S tilde
+AUR: paru -S tilde
 apt: sudo apt install tilde
 Resmî: https://os.ghalkes.nl/tilde/
 
@@ -438,9 +485,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "treemd"]
 install_notes = """
 pacman: sudo pacman -S treemd
+nix: nix profile install nixpkgs#treemd
 Resmî: https://github.com/Epistates/treemd
 
 """
+stars = 741
 
 [[apps]]
 id = "vim"
@@ -457,9 +506,11 @@ install_notes = """
 apt: sudo apt install vim
 brew: brew install vim
 pacman: sudo pacman -S vim
+nix: nix profile install nixpkgs#vim
 Resmî: https://www.vim.org/download.php
 
 """
+installs = 270552
 
 [[apps]]
 id = "vis"
@@ -475,9 +526,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "vis"]
 install_notes = """
 pacman: sudo pacman -S vis
 apt: sudo apt install vis
+dnf: sudo dnf install vis
+nix: nix profile install nixpkgs#vis
 Resmî: https://github.com/martanne/vis
 
 """
+stars = 5380
 
 [[apps]]
 id = "zile"
@@ -487,13 +541,16 @@ description = "Hafif Emacs klonu."
 source = "https://www.gnu.org/software/zile/"
 license = "GPL-3.0-or-later"
 executable = "zile"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "zile"]
+install_command = ["sudo", "apt", "install", "-y", "zile"]
 install_notes = """
-pacman: sudo pacman -S zile
+AUR: paru -S zile
 apt: sudo apt install zile
+dnf: sudo dnf install zile
 brew: brew install zile
+nix: nix profile install nixpkgs#zile
 Resmî: https://www.gnu.org/software/zile/
 
 """
+installs = 139

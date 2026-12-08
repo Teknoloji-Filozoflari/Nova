@@ -19,9 +19,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "atlas"]
 install_notes = """
 brew: brew install atlas
+nix: nix profile install nixpkgs#atlas
 Resmî: https://atlasgo.io/getting-started
 
 """
+installs = 7652
 
 [[apps]]
 id = "chdig"
@@ -39,6 +41,8 @@ brew: brew install chdig
 Resmî: https://github.com/azat/chdig
 
 """
+stars = 301
+installs = 369
 
 [apps.release]
 repo = "azat/chdig"
@@ -54,6 +58,7 @@ executable = "clickhouse"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#clickhouse
 Resmî: https://clickhouse.com/docs/install
 
 """
@@ -72,6 +77,7 @@ install_command = ["pipx", "install", "datasette"]
 install_notes = """
 pipx: pipx install datasette
 uv: uv tool install datasette
+nix: nix profile install nixpkgs#datasette
 Resmî: https://datasette.io/
 
 """
@@ -89,9 +95,12 @@ supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64
 install_command = ["brew", "install", "dblab"]
 install_notes = """
 brew: brew install dblab
+nix: nix profile install nixpkgs#dblab
 Resmî: https://github.com/danvergara/dblab
 
 """
+stars = 3254
+installs = 1215
 
 [[apps]]
 id = "dbmate"
@@ -105,11 +114,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dbmate"]
 install_notes = """
+pacman: sudo pacman -S dbmate
 brew: brew install dbmate
 npm: npm install -g dbmate
+nix: nix profile install nixpkgs#dbmate
 Resmî: https://github.com/amacneil/dbmate
 
 """
+stars = 7589
+installs = 8624
 
 [[apps]]
 id = "dolphie"
@@ -128,6 +141,8 @@ uv: uv tool install dolphie
 Resmî: https://github.com/charles-001/dolphie
 
 """
+stars = 1209
+installs = 737
 
 [apps.release]
 repo = "charles-001/dolphie"
@@ -144,10 +159,13 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "duckdb"]
 install_notes = """
+pacman: sudo pacman -S duckdb
 brew: brew install duckdb
+nix: nix profile install nixpkgs#duckdb
 Resmî: https://duckdb.org/
 
 """
+installs = 63956
 
 [[apps]]
 id = "etcdctl"
@@ -161,11 +179,13 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "etcd-client"]
 install_notes = """
+pacman: sudo pacman -S etcd
 apt: sudo apt install etcd-client
 brew: brew install etcd
 Resmî: https://etcd.io/
 
 """
+installs = 8073
 
 [[apps]]
 id = "gobang"
@@ -183,6 +203,7 @@ cargo: cargo install --locked gobang
 Resmî: https://github.com/TaKO8Ki/gobang#installation
 
 """
+stars = 3327
 
 [[apps]]
 id = "harlequin"
@@ -198,9 +219,11 @@ install_command = ["pipx", "install", "harlequin"]
 install_notes = """
 pipx: pipx install harlequin
 uv: uv tool install harlequin
+nix: nix profile install nixpkgs#harlequin
 Resmî: https://harlequin.sh/
 
 """
+stars = 6556
 
 [[apps]]
 id = "influxdb-cli"
@@ -218,6 +241,7 @@ brew: brew install influxdb-cli
 Resmî: https://docs.influxdata.com/influxdb/
 
 """
+installs = 2500
 
 [[apps]]
 id = "iredis"
@@ -231,12 +255,14 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "iredis"]
 install_notes = """
+apt: sudo apt install iredis
 pipx: pipx install iredis
 uv: uv tool install iredis
-pacman: sudo pacman -S iredis / AUR
+nix: nix profile install nixpkgs#iredis
 Resmî: https://github.com/laixintao/iredis
 
 """
+stars = 2762
 
 [[apps]]
 id = "lazysql"
@@ -249,10 +275,12 @@ executable = "lazysql"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#lazysql
 go: go install github.com/jorgerojas26/lazysql@latest
 Resmî: https://github.com/jorgerojas26/lazysql#installation
 
 """
+stars = 4470
 
 [[apps]]
 id = "litecli"
@@ -266,7 +294,10 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "litecli"]
 install_notes = """
+apt: sudo apt install litecli
+dnf: sudo dnf install litecli
 pipx: pipx install litecli
+nix: nix profile install nixpkgs#litecli
 Resmî: https://litecli.com/
 
 """
@@ -285,10 +316,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mariadb-clients"]
 install_notes = """
 pacman: sudo pacman -S mariadb-clients
 apt: sudo apt install mariadb-client
+dnf: sudo dnf install mariadb
 brew: brew install mariadb
 Resmî: https://mariadb.org/
 
 """
+installs = 37664
 
 [[apps]]
 id = "mongosh"
@@ -298,12 +331,13 @@ description = "MongoDB kabuğu."
 source = "https://www.mongodb.com/docs/mongodb-shell/"
 license = "Apache-2.0"
 executable = "mongosh"
-install_method = "pacman"
+install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "mongosh"]
+install_command = ["npm", "install", "-g", "mongosh"]
 install_notes = """
-pacman: sudo pacman -S mongosh / AUR
+AUR: paru -S mongosh
 npm: npm install -g mongosh
+nix: nix profile install nixpkgs#mongosh
 Resmî: https://www.mongodb.com/docs/mongodb-shell/
 
 """
@@ -320,11 +354,16 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "mycli"]
 install_notes = """
+apt: sudo apt install mycli
+dnf: sudo dnf install mycli
 pipx: pipx install mycli
 brew: brew install mycli
+nix: nix profile install nixpkgs#mycli
 Resmî: https://www.mycli.net/
 
 """
+stars = 12008
+installs = 30381
 
 [[apps]]
 id = "pg-activity"
@@ -340,11 +379,14 @@ install_command = ["pipx", "install", "pg_activity[psycopg]"]
 install_notes = """
 pipx: pipx install "pg_activity[psycopg]"
 apt: sudo apt install pg-activity
+dnf: sudo dnf install pg_activity
+nix: nix profile install nixpkgs#pg_activity
 psycopg extra'sı PostgreSQL sürücüsünü birlikte kurar; ek olarak PostgreSQL sunucusu çalışıyor olmalıdır.
 Sistem bilgisi için postgres kullanıcısıyla çalıştırın: sudo -u postgres pg_activity -U postgres
 Resmî: https://github.com/dalibo/pg_activity
 
 """
+stars = 3059
 
 [[apps]]
 id = "pgcli"
@@ -358,11 +400,17 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "pgcli"]
 install_notes = """
+pacman: sudo pacman -S pgcli
+apt: sudo apt install pgcli
+dnf: sudo dnf install pgcli
 pipx: pipx install pgcli
 brew: brew install pgcli
+nix: nix profile install nixpkgs#pgcli
 Resmî: https://www.pgcli.com/
 
 """
+stars = 13467
+installs = 14909
 
 [[apps]]
 id = "pspg"
@@ -372,16 +420,20 @@ description = "psql ve mysql çıktıları için tablo dostu sayfalayıcı."
 source = "https://github.com/okbob/pspg"
 license = "BSD-2-Clause"
 executable = "pspg"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "pspg"]
+install_command = ["sudo", "apt", "install", "-y", "pspg"]
 install_notes = """
-pacman: sudo pacman -S pspg
+AUR: paru -S pspg
 apt: sudo apt install pspg
+dnf: sudo dnf install pspg
 brew: brew install pspg
+nix: nix profile install nixpkgs#pspg
 Resmî: https://github.com/okbob/pspg
 
 """
+stars = 2746
+installs = 1406
 
 [[apps]]
 id = "psql"
@@ -397,9 +449,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "postgresql"]
 install_notes = """
 pacman: sudo pacman -S postgresql
 apt: sudo apt install postgresql-client
+dnf: sudo dnf install postgresql
 brew: brew install libpq
 
 """
+installs = 267165
 
 [[apps]]
 id = "rainfrog"
@@ -413,11 +467,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "rainfrog"]
 install_notes = """
+pacman: sudo pacman -S rainfrog
 cargo: cargo install rainfrog
 brew: brew install rainfrog
+nix: nix profile install nixpkgs#rainfrog
 Resmî: https://github.com/achristmascarl/rainfrog#installation
 
 """
+stars = 5434
+installs = 2998
 
 [[apps]]
 id = "redis"
@@ -429,13 +487,15 @@ license = "BSD-3-Clause"
 executable = "redis-cli"
 install_method = "pacman"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "redis"]
+install_command = ["sudo", "pacman", "-S", "--noconfirm", "valkey"]
 install_notes = """
-pacman: sudo pacman -S redis
+pacman: sudo pacman -S valkey
 apt: sudo apt install redis-tools
 brew: brew install redis
+nix: nix profile install nixpkgs#redis
 
 """
+installs = 340975
 
 [[apps]]
 id = "sqlfluff"
@@ -449,11 +509,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "sqlfluff"]
 install_notes = """
+pacman: sudo pacman -S sqlfluff
+apt: sudo apt install sqlfluff
 brew: brew install sqlfluff
 pipx: pipx install sqlfluff
+nix: nix profile install nixpkgs#sqlfluff
 Resmî: https://sqlfluff.com/
 
 """
+installs = 8032
 
 [[apps]]
 id = "sqlite-utils"
@@ -467,8 +531,10 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "sqlite-utils"]
 install_notes = """
+apt: sudo apt install sqlite-utils
 pipx: pipx install sqlite-utils
 uv: uv tool install sqlite-utils
+nix: nix profile install nixpkgs#sqlite-utils
 Resmî: https://sqlite-utils.datasette.io/
 
 """
@@ -488,9 +554,12 @@ install_notes = """
 apt: sudo apt install sqlite3
 brew: brew install sqlite
 pacman: sudo pacman -S sqlite
+dnf: sudo dnf install sqlite
+nix: nix profile install nixpkgs#sqlite
 Resmî: https://www.sqlite.org/download.html
 
 """
+installs = 125878
 
 [[apps]]
 id = "usql"
@@ -500,15 +569,15 @@ description = "Çoklu veritabanı için evrensel SQL CLI."
 source = "https://github.com/xo/usql"
 license = "MIT"
 executable = "usql"
-install_method = "brew"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["brew", "install", "usql"]
 install_notes = """
-brew: brew install usql
+nix: nix profile install nixpkgs#usql
 go: go install github.com/xo/usql@latest
 Resmî: https://github.com/xo/usql#installing
 
 """
+stars = 10193
 
 [[apps]]
 id = "valkey"
@@ -524,7 +593,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "valkey"]
 install_notes = """
 pacman: sudo pacman -S valkey
 apt: sudo apt install valkey-tools
+dnf: sudo dnf install valkey
 brew: brew install valkey
+nix: nix profile install nixpkgs#valkey
 Resmî: https://valkey.io/
 
 """
+installs = 14629

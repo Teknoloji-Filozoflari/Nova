@@ -18,11 +18,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "atuin"]
 install_notes = """
+pacman: sudo pacman -S atuin
+dnf: sudo dnf install atuin
+nix: nix profile install nixpkgs#atuin
 curl: curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh
 brew: brew install atuin
 Resmî: https://docs.atuin.sh/guide/installation/
 
 """
+installs = 201513
 
 [[apps]]
 id = "autojump"
@@ -32,15 +36,19 @@ description = "Dizin atlama (öğrenen cd)."
 source = "https://github.com/wting/autojump"
 license = "GPL-3.0"
 executable = "autojump"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "autojump"]
+install_command = ["sudo", "apt", "install", "-y", "autojump"]
 install_notes = """
-pacman: sudo pacman -S autojump
+AUR: paru -S autojump
 apt: sudo apt install autojump
+dnf: sudo dnf install autojump
 brew: brew install autojump
+nix: nix profile install nixpkgs#autojump
 
 """
+stars = 16969
+installs = 9503
 
 [[apps]]
 id = "bagels"
@@ -56,9 +64,12 @@ install_command = ["brew", "install", "bagels"]
 install_notes = """
 brew: brew install bagels
 pipx: pipx install bagels
+nix: nix profile install nixpkgs#bagels
 Resmî: https://github.com/EnhancedJax/Bagels
 
 """
+stars = 2955
+installs = 816
 
 [[apps]]
 id = "borg"
@@ -74,10 +85,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "borg"]
 install_notes = """
 pacman: sudo pacman -S borg
 apt: sudo apt install borgbackup
+dnf: sudo dnf install borgbackup
 brew: brew install borgbackup
+nix: nix profile install nixpkgs#borgbackup
 Resmî: https://borgbackup.readthedocs.io/
 
 """
+installs = 5010
 
 [[apps]]
 id = "calcure"
@@ -93,9 +107,12 @@ install_command = ["brew", "install", "calcure"]
 install_notes = """
 brew: brew install calcure
 pipx: pipx install calcure
+nix: nix profile install nixpkgs#calcure
 Resmî: https://github.com/anufrievroman/calcure
 
 """
+stars = 2411
+installs = 47
 
 [[apps]]
 id = "calcurse"
@@ -112,9 +129,12 @@ install_notes = """
 apt: sudo apt install calcurse
 brew: brew install calcurse
 pacman: sudo pacman -S calcurse
+dnf: sudo dnf install calcurse
+nix: nix profile install nixpkgs#calcurse
 Resmî: https://calcurse.org/
 
 """
+installs = 635
 
 [[apps]]
 id = "cheat"
@@ -124,15 +144,19 @@ description = "Etkileşimli cheatsheet."
 source = "https://github.com/cheat/cheat"
 license = "MIT"
 executable = "cheat"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "cheat"]
+install_command = ["brew", "install", "cheat"]
 install_notes = """
-pacman: sudo pacman -S cheat
+AUR: paru -S cheat
+dnf: sudo dnf install cheat
 brew: brew install cheat
+nix: nix profile install nixpkgs#cheat
 Resmî: https://github.com/cheat/cheat
 
 """
+stars = 13524
+installs = 3040
 
 [[apps]]
 id = "chezmoi"
@@ -149,9 +173,11 @@ install_notes = """
 pacman: sudo pacman -S chezmoi
 dnf: sudo dnf install chezmoi
 brew: brew install chezmoi
+nix: nix profile install nixpkgs#chezmoi
 Resmî: https://www.chezmoi.io/install/
 
 """
+installs = 160873
 
 [[apps]]
 id = "fasd"
@@ -166,9 +192,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "fasd"]
 install_notes = """
 pacman: sudo pacman -S fasd
-brew: brew install fasd
+apt: sudo apt install fasd
+nix: nix profile install nixpkgs#fasd
 
 """
+stars = 5890
 
 [[apps]]
 id = "glow"
@@ -182,11 +210,16 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "glow"]
 install_notes = """
+pacman: sudo pacman -S glow
+dnf: sudo dnf install glow
 brew: brew install glow
+nix: nix profile install nixpkgs#glow
 go: go install github.com/charmbracelet/glow@latest
 Resmî: https://github.com/charmbracelet/glow#installation
 
 """
+stars = 28407
+installs = 71777
 
 [[apps]]
 id = "gum"
@@ -200,11 +233,16 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "gum"]
 install_notes = """
+pacman: sudo pacman -S gum
+dnf: sudo dnf install gum
 brew: brew install gum
+nix: nix profile install nixpkgs#gum
 go: go install github.com/charmbracelet/gum@latest
 Resmî: https://github.com/charmbracelet/gum#installation
 
 """
+stars = 24835
+installs = 32911
 
 [[apps]]
 id = "howdoi"
@@ -218,10 +256,13 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "howdoi"]
 install_notes = """
+apt: sudo apt install howdoi
+dnf: sudo dnf install howdoi
 pipx: pipx install howdoi
 Resmî: https://github.com/gleitz/howdoi
 
 """
+stars = 10842
 
 [[apps]]
 id = "khal"
@@ -238,10 +279,13 @@ install_notes = """
 pacman: sudo pacman -S khal
 pipx: pipx install khal
 apt: sudo apt install khal
+dnf: sudo dnf install khal
 brew: brew install khal
+nix: nix profile install nixpkgs#khal
 Resmî: https://lostpackets.de/khal/
 
 """
+installs = 1827
 
 [[apps]]
 id = "khard"
@@ -256,9 +300,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "khard"]
 install_notes = """
 pacman: sudo pacman -S khard
+apt: sudo apt install khard
+dnf: sudo dnf install khard
+nix: nix profile install nixpkgs#khard
 Resmî: https://github.com/lucc/khard
 
 """
+stars = 676
 
 [[apps]]
 id = "mcfly"
@@ -274,9 +322,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "mcfly"]
 install_notes = """
 pacman: sudo pacman -S mcfly
 brew: brew install mcfly
+nix: nix profile install nixpkgs#mcfly
 Resmî: https://github.com/cantino/mcfly
 
 """
+stars = 7834
+installs = 2599
 
 [[apps]]
 id = "navi"
@@ -290,11 +341,16 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "navi"]
 install_notes = """
+pacman: sudo pacman -S navi
+dnf: sudo dnf install navi
 brew: brew install navi
 cargo: cargo install --locked navi
+nix: nix profile install nixpkgs#navi
 Resmî: https://github.com/denisidoro/navi#installation
 
 """
+stars = 17923
+installs = 3906
 
 [[apps]]
 id = "restic"
@@ -310,10 +366,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "restic"]
 install_notes = """
 pacman: sudo pacman -S restic
 apt: sudo apt install restic
+dnf: sudo dnf install restic
 brew: brew install restic
+nix: nix profile install nixpkgs#restic
 Resmî: https://restic.readthedocs.io/en/stable/020_installation.html
 
 """
+installs = 25753
 
 [[apps]]
 id = "screen"
@@ -328,6 +387,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "screen"]
 install_notes = """
 pacman: sudo pacman -S screen
+apt: sudo apt install screen
+dnf: sudo dnf install screen
+nix: nix profile install nixpkgs#screen
 Resmî: https://www.gnu.org/software/screen/
 
 """
@@ -345,10 +407,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "slides"]
 install_notes = """
 brew: brew install slides
+nix: nix profile install nixpkgs#slides
 go: go install github.com/maaslalani/slides@latest
 Resmî: https://github.com/maaslalani/slides#installation
 
 """
+stars = 11721
+installs = 599
 
 [[apps]]
 id = "starship"
@@ -362,11 +427,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "starship"]
 install_notes = """
+pacman: sudo pacman -S starship
+nix: nix profile install nixpkgs#starship
 curl: curl -sS https://starship.rs/install.sh | sh
 brew: brew install starship
 Resmî: https://starship.rs/guide/#%F0%9F%9A%80-installation
 
 """
+installs = 274336
 
 [[apps]]
 id = "taskwarrior-tui"
@@ -382,9 +450,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "taskwarrior-tui"]
 install_notes = """
 pacman: sudo pacman -S taskwarrior-tui
 brew: brew install taskwarrior-tui
+nix: nix profile install nixpkgs#taskwarrior-tui
 Resmî: https://github.com/kdheepak/taskwarrior-tui
 
 """
+stars = 2163
+installs = 3100
 
 [apps.release]
 repo = "kdheepak/taskwarrior-tui"
@@ -402,10 +473,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "tealdeer"]
 install_notes = """
 pacman: sudo pacman -S tealdeer
+apt: sudo apt install tealdeer
 cargo: cargo install tealdeer
+nix: nix profile install nixpkgs#tealdeer
 Not: tldr id çakışabilir; tealdeer aynı exe.
 
 """
+stars = 6714
 
 [[apps]]
 id = "thefuck"
@@ -420,10 +494,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "thefuck"]
 install_notes = """
 pacman: sudo pacman -S thefuck
+apt: sudo apt install thefuck
+dnf: sudo dnf install thefuck
 pipx: pipx install thefuck
 Resmî: https://github.com/nvbn/thefuck
 
 """
+stars = 98017
 
 [[apps]]
 id = "tmux"
@@ -440,9 +517,13 @@ install_notes = """
 apt: sudo apt install tmux
 brew: brew install tmux
 pacman: sudo pacman -S tmux
+dnf: sudo dnf install tmux
+nix: nix profile install nixpkgs#tmux
 Resmî: https://github.com/tmux/tmux/wiki/Installing
 
 """
+stars = 50895
+installs = 607489
 
 [[apps]]
 id = "todoman"
@@ -457,10 +538,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "todoman"]
 install_notes = """
 pacman: sudo pacman -S todoman
+apt: sudo apt install todoman
+nix: nix profile install nixpkgs#todoman
 Çalıştırılabilir: todo
 Resmî: https://github.com/pimutils/todoman
 
 """
+stars = 604
 
 [[apps]]
 id = "vdirsyncer"
@@ -475,9 +559,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "vdirsyncer"]
 install_notes = """
 pacman: sudo pacman -S vdirsyncer
+apt: sudo apt install vdirsyncer
+dnf: sudo dnf install vdirsyncer
+nix: nix profile install nixpkgs#vdirsyncer
 Resmî: https://github.com/pimutils/vdirsyncer
 
 """
+stars = 1925
 
 [[apps]]
 id = "wtfutil"
@@ -492,9 +580,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "wtfutil"]
 install_notes = """
 brew: brew install wtfutil
+nix: nix profile install nixpkgs#wtfutil
 Resmî: https://wtfutil.com/
 
 """
+installs = 3405
 
 [[apps]]
 id = "yadm"
@@ -509,10 +599,14 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "yadm"]
 install_notes = """
 pacman: sudo pacman -S yadm
+apt: sudo apt install yadm
 brew: brew install yadm
+nix: nix profile install nixpkgs#yadm
 Resmî: https://github.com/yadm-dev/yadm
 
 """
+stars = 6487
+installs = 1395
 
 [apps.release]
 repo = "yadm-dev/yadm"
@@ -529,11 +623,14 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "zellij"]
 install_notes = """
+pacman: sudo pacman -S zellij
 cargo: cargo install --locked zellij
 brew: brew install zellij
+nix: nix profile install nixpkgs#zellij
 Resmî: https://zellij.dev/documentation/installation
 
 """
+installs = 72166
 
 [[apps]]
 id = "zoxide"
@@ -551,6 +648,10 @@ cargo: cargo install zoxide --locked
 brew: brew install zoxide
 apt: sudo apt install zoxide
 pacman: sudo pacman -S zoxide
+dnf: sudo dnf install zoxide
+nix: nix profile install nixpkgs#zoxide
 Resmî: https://github.com/ajeetdsouza/zoxide#installation
 
 """
+stars = 41080
+installs = 191795

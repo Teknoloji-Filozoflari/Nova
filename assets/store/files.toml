@@ -20,10 +20,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "atool"]
 install_notes = """
 pacman: sudo pacman -S atool
 apt: sudo apt install atool
+dnf: sudo dnf install atool
 brew: brew install atool
+nix: nix profile install nixpkgs#atool
 Resmî: https://www.nongnu.org/atool/
 
 """
+installs = 462
 
 [[apps]]
 id = "bat"
@@ -41,9 +44,13 @@ brew: brew install bat
 apt: sudo apt install bat  # ikili adı bazen batcat
 cargo: cargo install bat
 pacman: sudo pacman -S bat
+dnf: sudo dnf install bat
+nix: nix profile install nixpkgs#bat
 Resmî: https://github.com/sharkdp/bat#installation
 
 """
+stars = 61872
+installs = 206744
 
 [[apps]]
 id = "broot"
@@ -57,11 +64,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "broot"]
 install_notes = """
+pacman: sudo pacman -S broot
 cargo: cargo install --locked broot
 brew: brew install broot
+nix: nix profile install nixpkgs#broot
 Resmî: https://dystroy.org/broot/install/
 
 """
+stars = 13321
+installs = 20206
 
 [[apps]]
 id = "clifm"
@@ -71,14 +82,15 @@ description = "Komut satırı dosya yöneticisi."
 source = "https://github.com/leo-arch/clifm"
 license = "GPL-2.0"
 executable = "clifm"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "clifm"]
 install_notes = """
-pacman: sudo pacman -S clifm
+AUR: paru -S clifm
+nix: nix profile install nixpkgs#clifm
 Resmî: https://github.com/leo-arch/clifm
 
 """
+stars = 1742
 
 [[apps]]
 id = "dust"
@@ -92,11 +104,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "du-dust"]
 install_notes = """
+pacman: sudo pacman -S dust
 cargo: cargo install du-dust
 brew: brew install dust
+nix: nix profile install nixpkgs#dust
 Resmî: https://github.com/bootandy/dust#installation
 
 """
+stars = 12930
+installs = 40115
 
 [[apps]]
 id = "dysk"
@@ -110,11 +126,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "dysk"]
 install_notes = """
+pacman: sudo pacman -S dysk
 brew: brew install dysk
 cargo: cargo install dysk
+nix: nix profile install nixpkgs#dysk
 Resmî: https://dystroy.org/dysk/
 
 """
+installs = 32680
 
 [[apps]]
 id = "eza"
@@ -127,6 +146,14 @@ executable = "eza"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.23.5"
+install_notes = """
+pacman: sudo pacman -S eza
+apt: sudo apt install eza
+dnf: sudo dnf install eza
+nix: nix profile install nixpkgs#eza
+
+"""
+stars = 24351
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -160,9 +187,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "f2"]
 install_notes = """
 brew: brew install f2
+nix: nix profile install nixpkgs#f2
 Resmî: https://f2.freshman.tech/
 
 """
+installs = 261
 
 [[apps]]
 id = "far2l"
@@ -172,14 +201,15 @@ description = "Far Manager Linux portu."
 source = "https://github.com/elfmz/far2l"
 license = "GPL-2.0"
 executable = "far2l"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "far2l"]
 install_notes = """
-pacman: sudo pacman -S far2l
+AUR: paru -S far2l
+nix: nix profile install nixpkgs#far2l
 Resmî: https://github.com/elfmz/far2l
 
 """
+stars = 2250
 
 [[apps]]
 id = "fd"
@@ -197,9 +227,13 @@ brew: brew install fd
 apt: sudo apt install fd-find  # ikili adı bazen fdfind
 cargo: cargo install fd-find
 pacman: sudo pacman -S fd
+dnf: sudo dnf install fd-find
+nix: nix profile install nixpkgs#fd
 Resmî: https://github.com/sharkdp/fd#installation
 
 """
+stars = 45460
+installs = 276985
 
 [[apps]]
 id = "fdupes"
@@ -215,9 +249,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "fdupes"]
 install_notes = """
 pacman: sudo pacman -S fdupes
 apt: sudo apt install fdupes
+dnf: sudo dnf install fdupes
+nix: nix profile install nixpkgs#fdupes
 Resmî: https://github.com/adrianlopezroche/fdupes
 
 """
+stars = 3043
 
 [[apps]]
 id = "felix"
@@ -236,6 +273,7 @@ cargo: cargo install felix
 Resmî: https://github.com/kyoheiu/felix
 
 """
+stars = 924
 
 [apps.release]
 repo = "kyoheiu/felix"
@@ -248,14 +286,15 @@ description = "Basit ve hızlı dosya yöneticisi."
 source = "https://github.com/dylanaraps/fff"
 license = "MIT"
 executable = "fff"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "fff"]
 install_notes = """
-pacman: sudo pacman -S fff
+AUR: paru -S fff
+nix: nix profile install nixpkgs#fff
 Resmî: https://github.com/dylanaraps/fff
 
 """
+stars = 4177
 
 [[apps]]
 id = "fselect"
@@ -271,9 +310,12 @@ install_command = ["brew", "install", "fselect"]
 install_notes = """
 brew: brew install fselect
 cargo: cargo install fselect
+nix: nix profile install nixpkgs#fselect
 Resmî: https://github.com/jhspetersson/fselect
 
 """
+stars = 4482
+installs = 1347
 
 [[apps]]
 id = "fzf"
@@ -289,6 +331,14 @@ executable = "fzf"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "0.74.5"
+install_notes = """
+pacman: sudo pacman -S fzf
+apt: sudo apt install fzf
+dnf: sudo dnf install fzf
+nix: nix profile install nixpkgs#fzf
+
+"""
+stars = 84943
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -327,9 +377,12 @@ install_notes = """
 pacman: sudo pacman -S fzy
 apt: sudo apt install fzy
 brew: brew install fzy
+nix: nix profile install nixpkgs#fzy
 Resmî: https://github.com/jhawthorn/fzy
 
 """
+stars = 3321
+installs = 1473
 
 [[apps]]
 id = "gdu"
@@ -343,11 +396,17 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "gdu"]
 install_notes = """
+pacman: sudo pacman -S gdu
+apt: sudo apt install gdu
+dnf: sudo dnf install gdu
 brew: brew install gdu
+nix: nix profile install nixpkgs#gdu
 go: go install github.com/dundee/gdu/v5/cmd/gdu@latest
 Resmî: https://github.com/dundee/gdu#installation
 
 """
+stars = 6255
+installs = 14689
 
 [[apps]]
 id = "goful"
@@ -364,6 +423,7 @@ go: go install github.com/anmitsu/goful@latest
 Resmî: https://github.com/anmitsu/goful
 
 """
+stars = 383
 
 [[apps]]
 id = "gtrash"
@@ -378,9 +438,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "gtrash"]
 install_notes = """
 brew: brew install gtrash
+nix: nix profile install nixpkgs#gtrash
 Resmî: https://github.com/umlx5h/gtrash
 
 """
+stars = 325
+installs = 165
 
 [apps.release]
 repo = "umlx5h/gtrash"
@@ -401,6 +464,7 @@ cargo: cargo install hunter
 Resmî: https://github.com/rabite0/hunter
 
 """
+stars = 1337
 
 [[apps]]
 id = "igrep"
@@ -418,6 +482,7 @@ pacman: sudo pacman -S igrep
 Resmî: https://github.com/konradsz/igrep
 
 """
+stars = 850
 
 [[apps]]
 id = "jless"
@@ -434,9 +499,12 @@ install_notes = """
 pacman: sudo pacman -S jless
 cargo: cargo install jless
 brew: brew install jless
+nix: nix profile install nixpkgs#jless
 Resmî: https://github.com/PaulJuliusMartinez/jless
 
 """
+stars = 5533
+installs = 5857
 
 [[apps]]
 id = "joshuto"
@@ -452,9 +520,12 @@ install_command = ["brew", "install", "joshuto"]
 install_notes = """
 brew: brew install joshuto
 cargo: cargo install --locked joshuto
+nix: nix profile install nixpkgs#joshuto
 Resmî: https://github.com/kamiyaa/joshuto
 
 """
+stars = 3748
+installs = 257
 
 [[apps]]
 id = "lf"
@@ -468,11 +539,16 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "lf"]
 install_notes = """
+pacman: sudo pacman -S lf
+apt: sudo apt install lf
 brew: brew install lf
+nix: nix profile install nixpkgs#lf
 go: go install github.com/gokcehan/lf@latest
 Resmî: https://github.com/gokcehan/lf#installation
 
 """
+stars = 9621
+installs = 5043
 
 [[apps]]
 id = "lfimg"
@@ -489,6 +565,7 @@ Resmî: https://github.com/cirala/lfimg
 lf kurulu olmalıdır.
 
 """
+stars = 267
 
 [[apps]]
 id = "lsd"
@@ -503,9 +580,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "lsd"]
 install_notes = """
 pacman: sudo pacman -S lsd
+apt: sudo apt install lsd
+dnf: sudo dnf install lsd
+nix: nix profile install nixpkgs#lsd
 Resmî: https://github.com/lsd-rs/lsd
 
 """
+stars = 16442
 
 [[apps]]
 id = "lsix"
@@ -515,15 +596,18 @@ description = "Resimleri terminalde küçük resim olarak listeler."
 source = "https://github.com/hackerb9/lsix"
 license = "GPL-3.0-only"
 executable = "lsix"
-install_method = "apt"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "apt", "install", "-y", "lsix"]
+install_command = ["brew", "install", "lsix"]
 install_notes = """
-apt: sudo apt install lsix
+pacman: sudo pacman -S lsix
 brew: brew install lsix
+nix: nix profile install nixpkgs#lsix
 Resmî: https://github.com/hackerb9/lsix
 
 """
+stars = 4174
+installs = 217
 
 [[apps]]
 id = "mc"
@@ -540,9 +624,12 @@ install_notes = """
 apt: sudo apt install mc
 brew: brew install midnight-commander
 pacman: sudo pacman -S mc
+dnf: sudo dnf install mc
+nix: nix profile install nixpkgs#mc
 Resmî: https://midnight-commander.org/
 
 """
+installs = 20339
 
 [[apps]]
 id = "mmv"
@@ -555,10 +642,12 @@ executable = "mmv"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#mmv
 Hazır ikili: https://github.com/itchyny/mmv/releases
 Resmî: https://github.com/itchyny/mmv
 
 """
+stars = 808
 
 [[apps]]
 id = "ncdu"
@@ -575,9 +664,12 @@ install_notes = """
 apt: sudo apt install ncdu
 brew: brew install ncdu
 pacman: sudo pacman -S ncdu
+dnf: sudo dnf install ncdu
+nix: nix profile install nixpkgs#ncdu
 Resmî: https://dev.yorhel.nl/ncdu/
 
 """
+installs = 35773
 
 [[apps]]
 id = "nnn"
@@ -594,9 +686,13 @@ install_notes = """
 apt: sudo apt install nnn
 brew: brew install nnn
 pacman: sudo pacman -S nnn
+dnf: sudo dnf install nnn
+nix: nix profile install nixpkgs#nnn
 Resmî: https://github.com/jarun/nnn#installation
 
 """
+stars = 22167
+installs = 7117
 
 [[apps]]
 id = "ouch"
@@ -613,9 +709,12 @@ install_notes = """
 pacman: sudo pacman -S ouch
 cargo: cargo install ouch
 brew: brew install ouch
+nix: nix profile install nixpkgs#ouch
 Resmî: https://github.com/ouch-org/ouch
 
 """
+stars = 3986
+installs = 3432
 
 [[apps]]
 id = "p7zip"
@@ -631,10 +730,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "7zip"]
 install_notes = """
 pacman: sudo pacman -S 7zip
 apt: sudo apt install 7zip
+dnf: sudo dnf install 7zip
 brew: brew install sevenzip
+nix: nix profile install nixpkgs#p7zip
 Resmî: https://www.7-zip.org/
 
 """
+installs = 132222
 
 [[apps]]
 id = "peco"
@@ -649,10 +751,14 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "peco"]
 install_notes = """
 pacman: sudo pacman -S peco
+apt: sudo apt install peco
 brew: brew install peco
+nix: nix profile install nixpkgs#peco
 Resmî: https://github.com/peco/peco
 
 """
+stars = 7913
+installs = 4240
 
 [[apps]]
 id = "ranger"
@@ -670,9 +776,13 @@ pipx: pipx install ranger-fm
 apt: sudo apt install ranger
 brew: brew install ranger
 pacman: sudo pacman -S ranger
+dnf: sudo dnf install ranger
+nix: nix profile install nixpkgs#ranger
 Resmî: https://ranger.github.io/
 
 """
+stars = 17470
+installs = 5719
 
 [[apps]]
 id = "rclone"
@@ -688,10 +798,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rclone"]
 install_notes = """
 pacman: sudo pacman -S rclone
 apt: sudo apt install rclone
+dnf: sudo dnf install rclone
 brew: brew install rclone
+nix: nix profile install nixpkgs#rclone
 Resmî: https://rclone.org/install/
 
 """
+installs = 231142
 
 [[apps]]
 id = "rdfind"
@@ -707,9 +820,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rdfind"]
 install_notes = """
 pacman: sudo pacman -S rdfind
 apt: sudo apt install rdfind
+dnf: sudo dnf install rdfind
+nix: nix profile install nixpkgs#rdfind
 Resmî: https://github.com/pauldreik/rdfind
 
 """
+stars = 1324
 
 [[apps]]
 id = "repgrep"
@@ -724,10 +840,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "repgrep"]
 install_notes = """
 pacman: sudo pacman -S repgrep
+nix: nix profile install nixpkgs#repgrep
 Çalıştırılabilir: rgr
 Resmî: https://github.com/acheronfail/repgrep
 
 """
+stars = 550
 
 [[apps]]
 id = "ripgrep"
@@ -740,6 +858,14 @@ executable = "rg"
 install_method = "download_archive"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 version = "15.2.0"
+install_notes = """
+pacman: sudo pacman -S ripgrep
+apt: sudo apt install ripgrep
+dnf: sudo dnf install ripgrep
+nix: nix profile install nixpkgs#ripgrep
+
+"""
+stars = 70892
 
 [[apps.artifacts]]
 arch = "x86_64"
@@ -770,15 +896,18 @@ description = "Yinelenen dosya bulucu ve temizleyici."
 source = "https://github.com/sahib/rmlint"
 license = "GPL-3.0"
 executable = "rmlint"
-install_method = "pacman"
+install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "rmlint"]
+install_command = ["sudo", "apt", "install", "-y", "rmlint"]
 install_notes = """
-pacman: sudo pacman -S rmlint
+AUR: paru -S rmlint
 apt: sudo apt install rmlint
+dnf: sudo dnf install rmlint
+nix: nix profile install nixpkgs#rmlint
 Resmî: https://rmlint.readthedocs.io/
 
 """
+stars = 2489
 
 [[apps]]
 id = "skim"
@@ -794,9 +923,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "skim"]
 install_notes = """
 pacman: sudo pacman -S skim
 cargo: cargo install skim
+nix: nix profile install nixpkgs#skim
 Resmî: https://github.com/skim-rs/skim
 
 """
+stars = 7031
 
 [[apps]]
 id = "stu"
@@ -812,9 +943,12 @@ install_command = ["brew", "install", "stu"]
 install_notes = """
 brew: brew install stu
 cargo: cargo install stu
+nix: nix profile install nixpkgs#stu
 Resmî: https://github.com/lusingander/stu
 
 """
+stars = 931
+installs = 338
 
 [[apps]]
 id = "superfile"
@@ -828,10 +962,13 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "superfile"]
 install_notes = """
+pacman: sudo pacman -S superfile
 brew: brew install superfile
 Resmî: https://github.com/yorukot/superfile#installation
 
 """
+stars = 24180
+installs = 8692
 
 [[apps]]
 id = "television"
@@ -846,10 +983,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "television"]
 install_notes = """
 pacman: sudo pacman -S television
+nix: nix profile install nixpkgs#television
 Çalıştırılabilir: tv
 Resmî: https://github.com/alexpasmantier/television
 
 """
+stars = 6466
 
 [[apps]]
 id = "termscp"
@@ -864,9 +1003,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "termscp"]
 install_notes = """
 pacman: sudo pacman -S termscp
+nix: nix profile install nixpkgs#termscp
 Resmî: https://github.com/veeso/termscp
 
 """
+stars = 3184
 
 [[apps]]
 id = "trash-cli"
@@ -882,11 +1023,14 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "trash-cli"]
 install_notes = """
 pacman: sudo pacman -S trash-cli
 apt: sudo apt install trash-cli
+dnf: sudo dnf install trash-cli
 brew: brew install trash-cli
 pipx: pipx install trash-cli
 Resmî: https://github.com/andreafrancia/trash-cli
 
 """
+stars = 4664
+installs = 23267
 
 [[apps]]
 id = "ugrep"
@@ -902,10 +1046,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ugrep"]
 install_notes = """
 pacman: sudo pacman -S ugrep
 apt: sudo apt install ugrep
+dnf: sudo dnf install ugrep
 brew: brew install ugrep
+nix: nix profile install nixpkgs#ugrep
 Resmî: https://ugrep.com/
 
 """
+installs = 44852
 
 [[apps]]
 id = "vifm"
@@ -921,10 +1068,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "vifm"]
 install_notes = """
 pacman: sudo pacman -S vifm
 apt: sudo apt install vifm
+dnf: sudo dnf install vifm
 brew: brew install vifm
+nix: nix profile install nixpkgs#vifm
 Resmî: https://vifm.info/
 
 """
+installs = 1494
 
 [[apps]]
 id = "xplr"
@@ -940,9 +1090,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "xplr"]
 install_notes = """
 pacman: sudo pacman -S xplr
 cargo: cargo install xplr
+nix: nix profile install nixpkgs#xplr
 Resmî: https://xplr.dev/
 
 """
+stars = 4860
 
 [[apps]]
 id = "yazi"
@@ -956,11 +1108,15 @@ install_method = "cargo"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["cargo", "install", "--locked", "yazi-fm", "yazi-cli"]
 install_notes = """
+pacman: sudo pacman -S yazi
 cargo: cargo install --locked yazi-fm yazi-cli
 brew: brew install yazi
+nix: nix profile install nixpkgs#yazi
 Resmî: https://yazi-rs.github.io/docs/installation
 
 """
+stars = 43957
+installs = 100173
 
 [[apps]]
 id = "zip"
@@ -976,7 +1132,10 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "zip"]
 install_notes = """
 pacman: sudo pacman -S zip
 apt: sudo apt install zip
+dnf: sudo dnf install zip
 brew: brew install zip
+nix: nix profile install nixpkgs#zip
 Resmî: https://infozip.sourceforge.net/Zip.html
 
 """
+installs = 11589

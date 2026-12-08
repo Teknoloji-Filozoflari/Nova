@@ -21,9 +21,11 @@ install_notes = """
 pacman: sudo pacman -S ansible-lint
 apt: sudo apt install ansible-lint
 pipx: pipx install ansible-lint
+nix: nix profile install nixpkgs#ansible-lint
 Resmî: https://github.com/ansible/ansible-lint
 
 """
+stars = 3942
 
 [[apps]]
 id = "ansible"
@@ -39,10 +41,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "ansible"]
 install_notes = """
 pacman: sudo pacman -S ansible
 apt: sudo apt install ansible
+dnf: sudo dnf install ansible
 brew: brew install ansible
+nix: nix profile install nixpkgs#ansible
 Resmî: https://www.ansible.com/
 
 """
+installs = 237820
 
 [[apps]]
 id = "argocd"
@@ -58,9 +63,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "argocd"]
 install_notes = """
 pacman: sudo pacman -S argocd
 brew: brew install argocd
+nix: nix profile install nixpkgs#argocd
 Resmî: https://argo-cd.readthedocs.io/
 
 """
+installs = 145780
 
 [[apps]]
 id = "aws-cli"
@@ -76,9 +83,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "aws-cli-v2"]
 install_notes = """
 pacman: sudo pacman -S aws-cli-v2
 brew: brew install awscli
+nix: nix profile install nixpkgs#awscli2
 Resmî: https://aws.amazon.com/cli/
 
 """
+installs = 2306965
 
 [[apps]]
 id = "aws-vault"
@@ -92,10 +101,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "aws-vault"]
 install_notes = """
+pacman: sudo pacman -S aws-vault
 brew: brew install aws-vault
+nix: nix profile install nixpkgs#aws-vault
 Resmî: https://github.com/99designs/aws-vault
 
 """
+stars = 8992
+installs = 44516
 
 [[apps]]
 id = "azure-cli"
@@ -110,6 +123,9 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "azure-cli"]
 install_notes = """
 pacman: sudo pacman -S azure-cli
+apt: sudo apt install azure-cli
+dnf: sudo dnf install azure-cli
+nix: nix profile install nixpkgs#azure-cli
 Resmî: https://learn.microsoft.com/cli/azure/
 
 """
@@ -128,9 +144,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "cloudflared"]
 install_notes = """
 pacman: sudo pacman -S cloudflared
 brew: brew install cloudflared
+nix: nix profile install nixpkgs#cloudflared
 Resmî: https://github.com/cloudflare/cloudflared
 
 """
+stars = 16976
+installs = 342050
 
 [[apps]]
 id = "doctl"
@@ -144,10 +163,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "doctl"]
 install_notes = """
+pacman: sudo pacman -S doctl
+dnf: sudo dnf install doctl
 brew: brew install doctl
+nix: nix profile install nixpkgs#doctl
 Resmî: https://github.com/digitalocean/doctl
 
 """
+stars = 3457
+installs = 50830
 
 [[apps]]
 id = "eksctl"
@@ -161,10 +185,13 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "eksctl"]
 install_notes = """
+pacman: sudo pacman -S eksctl
 brew: brew install eksctl
+nix: nix profile install nixpkgs#eksctl
 Resmî: https://eksctl.io/
 
 """
+installs = 24060
 
 [[apps]]
 id = "flux"
@@ -182,6 +209,7 @@ brew: brew install flux
 Resmî: https://fluxcd.io/
 
 """
+installs = 3893
 
 [[apps]]
 id = "flyctl"
@@ -196,9 +224,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "flyctl"]
 install_notes = """
 brew: brew install flyctl
+nix: nix profile install nixpkgs#flyctl
 Resmî: https://fly.io/docs/flyctl/
 
 """
+installs = 194119
 
 [[apps]]
 id = "gcloud"
@@ -227,10 +257,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hcloud"]
 install_notes = """
+pacman: sudo pacman -S hcloud
+dnf: sudo dnf install hcloud
 brew: brew install hcloud
+nix: nix profile install nixpkgs#hcloud
 Resmî: https://github.com/hetznercloud/cli
 
 """
+stars = 1889
+installs = 22666
 
 [[apps]]
 id = "infracost"
@@ -245,9 +280,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "infracost"]
 install_notes = """
 brew: brew install infracost
+nix: nix profile install nixpkgs#infracost
 Resmî: https://www.infracost.io/
 
 """
+installs = 11582
 
 [[apps]]
 id = "k6"
@@ -257,15 +294,17 @@ description = "JavaScript ile yazılan yük ve performans testleri çalıştır�
 source = "https://k6.io/"
 license = "AGPL-3.0-only"
 executable = "k6"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "k6"]
+install_command = ["brew", "install", "k6"]
 install_notes = """
-pacman: sudo pacman -S k6
+AUR: paru -S k6
 brew: brew install k6
+nix: nix profile install nixpkgs#k6
 Resmî: https://k6.io/
 
 """
+installs = 68387
 
 [[apps]]
 id = "kubeseal"
@@ -279,10 +318,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "kubeseal"]
 install_notes = """
+pacman: sudo pacman -S kubeseal
 brew: brew install kubeseal
+nix: nix profile install nixpkgs#kubeseal
 Resmî: https://github.com/bitnami-labs/sealed-secrets
 
 """
+stars = 9376
+installs = 22747
 
 [[apps]]
 id = "linode-cli"
@@ -297,9 +340,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "linode-cli"]
 install_notes = """
 pipx: pipx install linode-cli
+nix: nix profile install nixpkgs#linode-cli
 Resmî: https://github.com/linode/linode-cli
 
 """
+stars = 445
 
 [[apps]]
 id = "localstack"
@@ -315,9 +360,11 @@ install_command = ["brew", "install", "localstack"]
 install_notes = """
 brew: brew install localstack
 pipx: pipx install localstack
+nix: nix profile install nixpkgs#localstack
 Resmî: https://localstack.cloud/
 
 """
+installs = 6434
 
 [[apps]]
 id = "netlify-cli"
@@ -332,6 +379,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "netlify-cli"]
 install_notes = """
 npm: npm install -g netlify-cli
+nix: nix profile install nixpkgs#netlify-cli
 Resmî: https://docs.netlify.com/cli/get-started/
 
 """
@@ -349,10 +397,13 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "opentofu"]
 install_notes = """
 pacman: sudo pacman -S opentofu
+dnf: sudo dnf install opentofu
 brew: brew install opentofu
+nix: nix profile install nixpkgs#opentofu
 Resmî: https://opentofu.org/
 
 """
+installs = 100548
 
 [[apps]]
 id = "packer"
@@ -367,6 +418,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "packer"]
 install_notes = """
 pacman: sudo pacman -S packer
+nix: nix profile install nixpkgs#packer
 Resmî: https://www.packer.io/
 
 """
@@ -385,9 +437,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "pulumi"]
 install_notes = """
 pacman: sudo pacman -S pulumi
 brew: brew install pulumi
+nix: nix profile install nixpkgs#pulumi
 Resmî: https://www.pulumi.com/
 
 """
+installs = 40101
 
 [[apps]]
 id = "s3cmd"
@@ -403,10 +457,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "s3cmd"]
 install_notes = """
 pacman: sudo pacman -S s3cmd
 apt: sudo apt install s3cmd
+dnf: sudo dnf install s3cmd
 brew: brew install s3cmd
+nix: nix profile install nixpkgs#s3cmd
 Resmî: https://s3tools.org/s3cmd
 
 """
+installs = 9223
 
 [[apps]]
 id = "terraform-docs"
@@ -421,9 +478,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "terraform-docs"]
 install_notes = """
 brew: brew install terraform-docs
+nix: nix profile install nixpkgs#terraform-docs
 Resmî: https://terraform-docs.io/
 
 """
+installs = 72311
 
 [[apps]]
 id = "terraform"
@@ -438,6 +497,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "terraform"]
 install_notes = """
 pacman: sudo pacman -S terraform
+nix: nix profile install nixpkgs#terraform
 Resmî: https://www.terraform.io/
 
 """
@@ -456,9 +516,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "terragrunt"]
 install_notes = """
 pacman: sudo pacman -S terragrunt
 brew: brew install terragrunt
+nix: nix profile install nixpkgs#terragrunt
 Resmî: https://terragrunt.gruntwork.io/
 
 """
+installs = 111287
 
 [[apps]]
 id = "tflint"
@@ -471,10 +533,12 @@ executable = "tflint"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#tflint
 Hazır ikili: https://github.com/terraform-linters/tflint/releases
 Resmî: https://github.com/terraform-linters/tflint
 
 """
+stars = 5869
 
 [[apps]]
 id = "vagrant"
@@ -484,11 +548,11 @@ description = "Geliştirme için tekrarlanabilir sanal makineler kurar."
 source = "https://www.vagrantup.com/"
 license = "BUSL-1.1"
 executable = "vagrant"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "vagrant"]
 install_notes = """
-pacman: sudo pacman -S vagrant
+AUR: paru -S vagrant
+nix: nix profile install nixpkgs#vagrant
 Resmî: https://www.vagrantup.com/
 
 """
@@ -505,10 +569,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "vegeta"]
 install_notes = """
+pacman: sudo pacman -S vegeta
 brew: brew install vegeta
+nix: nix profile install nixpkgs#vegeta
 Resmî: https://github.com/tsenart/vegeta
 
 """
+stars = 25262
+installs = 2344
 
 [[apps]]
 id = "velero"
@@ -522,10 +590,13 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "velero"]
 install_notes = """
+pacman: sudo pacman -S velero
 brew: brew install velero
+nix: nix profile install nixpkgs#velero
 Resmî: https://velero.io/
 
 """
+installs = 16756
 
 [[apps]]
 id = "vercel"
@@ -556,7 +627,9 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "wrangler"]
 install_notes = """
+pacman: sudo pacman -S wrangler
 npm: npm install -g wrangler
+nix: nix profile install nixpkgs#wrangler
 Resmî: https://developers.cloudflare.com/workers/wrangler/
 
 """

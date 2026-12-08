@@ -19,9 +19,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "asdf"]
 install_notes = """
 brew: brew install asdf
+nix: nix profile install nixpkgs#asdf-vm
 Resmî: https://asdf-vm.com/
 
 """
+installs = 94514
 
 [[apps]]
 id = "bun"
@@ -35,7 +37,9 @@ install_method = "npm"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["npm", "install", "-g", "bun"]
 install_notes = """
+pacman: sudo pacman -S bun
 npm: npm install -g bun
+nix: nix profile install nixpkgs#bun
 Resmî: https://bun.sh/docs/installation
 
 """
@@ -52,11 +56,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "cargo-binstall"]
 install_notes = """
+pacman: sudo pacman -S cargo-binstall
 brew: brew install cargo-binstall
 cargo: cargo install cargo-binstall
+nix: nix profile install nixpkgs#cargo-binstall
 Resmî: https://github.com/cargo-bins/cargo-binstall
 
 """
+stars = 3008
+installs = 16219
 
 [[apps]]
 id = "deno"
@@ -72,9 +80,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "deno"]
 install_notes = """
 pacman: sudo pacman -S deno
 brew: brew install deno
+nix: nix profile install nixpkgs#deno
 Resmî: https://deno.com/
 
 """
+installs = 167129
 
 [[apps]]
 id = "devbox"
@@ -87,6 +97,7 @@ executable = "devbox"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#devbox
 Resmî: https://www.jetify.com/docs/devbox/installing_devbox/
 
 """
@@ -104,9 +115,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "eget"]
 install_notes = """
 brew: brew install eget
+nix: nix profile install nixpkgs#eget
 Resmî: https://github.com/zyedidia/eget
 
 """
+stars = 2118
+installs = 1412
 
 [[apps]]
 id = "flatpak"
@@ -122,6 +136,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "flatpak"]
 install_notes = """
 pacman: sudo pacman -S flatpak
 apt: sudo apt install flatpak
+dnf: sudo dnf install flatpak
+nix: nix profile install nixpkgs#flatpak
 Resmî: https://flatpak.org/
 
 """
@@ -138,11 +154,15 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "fnm"]
 install_notes = """
+pacman: sudo pacman -S fnm
 brew: brew install fnm
 cargo: cargo install fnm
+nix: nix profile install nixpkgs#fnm
 Resmî: https://github.com/Schniz/fnm
 
 """
+stars = 27591
+installs = 72486
 
 [[apps]]
 id = "go"
@@ -159,9 +179,11 @@ install_notes = """
 pacman: sudo pacman -S go
 apt: sudo apt install golang-go
 brew: brew install go
+nix: nix profile install nixpkgs#go
 Resmî: https://go.dev/
 
 """
+installs = 1220334
 
 [[apps]]
 id = "hatch"
@@ -175,11 +197,14 @@ install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "hatch"]
 install_notes = """
+dnf: sudo dnf install hatch
 brew: brew install hatch
 pipx: pipx install hatch
+nix: nix profile install nixpkgs#hatch
 Resmî: https://hatch.pypa.io/
 
 """
+installs = 6540
 
 [[apps]]
 id = "home-manager"
@@ -192,10 +217,12 @@ executable = "home-manager"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#home-manager
 Kılavuz: https://nix-community.github.io/home-manager/
 Resmî: https://github.com/nix-community/home-manager
 
 """
+stars = 10599
 
 [[apps]]
 id = "nala"
@@ -227,7 +254,10 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "nix"]
 install_notes = """
 pacman: sudo pacman -S nix
+pacman: sudo pacman -S nix
 apt: sudo apt install nix-bin
+dnf: sudo dnf install nix
+nix: nix profile install nixpkgs#nix
 Resmî betik: https://nixos.org/download/
 
 """
@@ -246,10 +276,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nodejs", "npm"]
 install_notes = """
 pacman: sudo pacman -S nodejs npm
 apt: sudo apt install nodejs npm
+dnf: sudo dnf install nodejs
 brew: brew install node
+nix: nix profile install nixpkgs#nodejs
 Resmî: https://nodejs.org/
 
 """
+installs = 2631817
 
 [[apps]]
 id = "pacseek"
@@ -266,6 +299,7 @@ AUR: paru -S pacseek veya yay -S pacseek
 Resmî: https://github.com/moson-mo/pacseek
 
 """
+stars = 674
 
 [[apps]]
 id = "paru"
@@ -278,10 +312,12 @@ executable = "paru"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#paru
 AUR: git clone https://aur.archlinux.org/paru.git && cd paru && makepkg -si
 Resmî: https://github.com/Morganamilo/paru
 
 """
+stars = 9160
 
 [[apps]]
 id = "pdm"
@@ -297,9 +333,11 @@ install_command = ["brew", "install", "pdm"]
 install_notes = """
 brew: brew install pdm
 pipx: pipx install pdm
+nix: nix profile install nixpkgs#pdm
 Resmî: https://pdm-project.org/
 
 """
+installs = 8248
 
 [[apps]]
 id = "pipx"
@@ -315,10 +353,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-pipx"]
 install_notes = """
 pacman: sudo pacman -S python-pipx
 apt: sudo apt install pipx
+dnf: sudo dnf install pipx
 brew: brew install pipx
+nix: nix profile install nixpkgs#pipx
 Resmî: https://pipx.pypa.io/
 
 """
+installs = 763107
 
 [[apps]]
 id = "pkgx"
@@ -336,6 +377,7 @@ brew: brew install pkgx
 Resmî: https://pkgx.sh/
 
 """
+installs = 887
 
 [[apps]]
 id = "pnpm"
@@ -350,11 +392,14 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "pnpm"]
 install_notes = """
 pacman: sudo pacman -S pnpm
+dnf: sudo dnf install pnpm
 brew: brew install pnpm
 npm: npm install -g pnpm
+nix: nix profile install nixpkgs#pnpm
 Resmî: https://pnpm.io/
 
 """
+installs = 622912
 
 [[apps]]
 id = "poetry"
@@ -370,7 +415,9 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "python-poetry"]
 install_notes = """
 pacman: sudo pacman -S python-poetry
 apt: sudo apt install python3-poetry
+dnf: sudo dnf install python3-poetry
 pipx: pipx install poetry
+nix: nix profile install nixpkgs#poetry
 Resmî: https://python-poetry.org/
 
 """
@@ -389,9 +436,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "pyenv"]
 install_notes = """
 pacman: sudo pacman -S pyenv
 brew: brew install pyenv
+nix: nix profile install nixpkgs#pyenv
 Resmî: https://github.com/pyenv/pyenv
 
 """
+stars = 45190
+installs = 684427
 
 [[apps]]
 id = "rbenv"
@@ -405,11 +455,16 @@ install_method = "apt"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "rbenv"]
 install_notes = """
+pacman: sudo pacman -S rbenv
 apt: sudo apt install rbenv
+dnf: sudo dnf install rbenv
 brew: brew install rbenv
+nix: nix profile install nixpkgs#rbenv
 Resmî: https://github.com/rbenv/rbenv
 
 """
+stars = 16755
+installs = 95053
 
 [[apps]]
 id = "rustup"
@@ -425,10 +480,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "rustup"]
 install_notes = """
 pacman: sudo pacman -S rustup
 apt: sudo apt install rustup
+dnf: sudo dnf install rustup
 brew: brew install rustup
+nix: nix profile install nixpkgs#rustup
 Resmî: https://rustup.rs/
 
 """
+installs = 115546
 
 [[apps]]
 id = "snapd"
@@ -443,6 +501,7 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "apt", "install", "-y", "snapd"]
 install_notes = """
 apt: sudo apt install snapd
+dnf: sudo dnf install snapd
 Resmî: https://snapcraft.io/
 
 """
@@ -461,9 +520,12 @@ install_command = ["brew", "install", "topgrade"]
 install_notes = """
 brew: brew install topgrade
 cargo: cargo install topgrade
+nix: nix profile install nixpkgs#topgrade
 Resmî: https://github.com/topgrade-rs/topgrade
 
 """
+stars = 4896
+installs = 51048
 
 [[apps]]
 id = "volta"
@@ -478,9 +540,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "volta"]
 install_notes = """
 brew: brew install volta
+nix: nix profile install nixpkgs#volta
 Resmî: https://docs.volta.sh/guide/getting-started
 
 """
+installs = 4929
 
 [[apps]]
 id = "yarn"
@@ -497,9 +561,11 @@ install_notes = """
 pacman: sudo pacman -S yarn
 brew: brew install yarn
 npm: npm install -g yarn
+nix: nix profile install nixpkgs#yarn
 Resmî: https://yarnpkg.com/
 
 """
+installs = 60802
 
 [[apps]]
 id = "yay"
@@ -512,7 +578,9 @@ executable = "yay"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#yay
 AUR: git clone https://aur.archlinux.org/yay.git && cd yay && makepkg -si
 Resmî: https://github.com/Jguer/yay
 
 """
+stars = 13870

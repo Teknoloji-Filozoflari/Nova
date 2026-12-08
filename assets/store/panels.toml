@@ -20,6 +20,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "atop"]
 install_notes = """
 pacman: sudo pacman -S atop
 apt: sudo apt install atop
+dnf: sudo dnf install atop
+nix: nix profile install nixpkgs#atop
 Resmî: https://www.atoptool.nl/
 
 """
@@ -37,9 +39,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bashtop"]
 install_notes = """
 pacman: sudo pacman -S bashtop
+apt: sudo apt install bashtop
 Resmî: https://github.com/aristocratos/bashtop
 
 """
+stars = 11115
 
 [[apps]]
 id = "below"
@@ -49,14 +53,15 @@ description = "Facebook'un zaman yolculuklu kaynak izleyicisi."
 source = "https://github.com/facebookincubator/below"
 license = "Apache-2.0"
 executable = "below"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "below"]
 install_notes = """
-pacman: sudo pacman -S below
+AUR: paru -S below
+nix: nix profile install nixpkgs#below
 Resmî: https://github.com/facebookincubator/below
 
 """
+stars = 2549
 
 [[apps]]
 id = "bmon"
@@ -72,9 +77,13 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "bmon"]
 install_notes = """
 pacman: sudo pacman -S bmon
 apt: sudo apt install bmon
+dnf: sudo dnf install bmon
 brew: brew install bmon
+nix: nix profile install nixpkgs#bmon
 
 """
+stars = 1404
+installs = 1514
 
 [[apps]]
 id = "bpytop"
@@ -89,10 +98,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["sudo", "pacman", "-S", "--noconfirm", "bpytop"]
 install_notes = """
 pacman: sudo pacman -S bpytop
+apt: sudo apt install bpytop
 pipx: pipx install bpytop
 Resmî: https://github.com/aristocratos/bpytop
 
 """
+stars = 10929
 
 [[apps]]
 id = "cointop"
@@ -102,15 +113,15 @@ description = "Kripto para takip TUI."
 source = "https://github.com/cointop-sh/cointop"
 license = "Apache-2.0"
 executable = "cointop"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "cointop"]
 install_notes = """
-pacman: sudo pacman -S cointop
-brew: brew install cointop
+AUR: paru -S cointop
+nix: nix profile install nixpkgs#cointop
 Resmî: https://github.com/cointop-sh/cointop
 
 """
+stars = 4381
 
 [[apps]]
 id = "goaccess"
@@ -126,6 +137,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "goaccess"]
 install_notes = """
 pacman: sudo pacman -S goaccess
 apt: sudo apt install goaccess
+dnf: sudo dnf install goaccess
+nix: nix profile install nixpkgs#goaccess
 Resmî: https://goaccess.io/
 
 """
@@ -143,9 +156,12 @@ supported_platforms = ["linux-x64", "linux-aarch64", "macos-x64", "macos-aarch64
 install_command = ["brew", "install", "gonzo"]
 install_notes = """
 brew: brew install gonzo
+nix: nix profile install nixpkgs#gonzo
 Resmî: https://github.com/control-theory/gonzo
 
 """
+stars = 2806
+installs = 1612
 
 [[apps]]
 id = "gotop"
@@ -155,21 +171,22 @@ description = "Grafiksel sistem izleyici."
 source = "https://github.com/xxxserxxx/gotop"
 license = "MIT"
 executable = "gotop"
-install_method = "pacman"
+install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "gotop"]
 install_notes = """
-pacman: sudo pacman -S gotop
+AUR: paru -S gotop
+nix: nix profile install nixpkgs#gotop
 Resmî: https://github.com/xxxserxxx/gotop
 
 """
+stars = 3102
 
 [[apps]]
 id = "hwatch"
 name = "hwatch"
 category = "Paneller"
 description = "Modern watch alternatifi (geçmiş/diff)."
-source = "https://github.com/black-desk/hwatch"
+source = "https://github.com/blacknon/hwatch"
 license = "MIT"
 executable = "hwatch"
 install_method = "cargo"
@@ -178,9 +195,11 @@ install_command = ["cargo", "install", "hwatch"]
 install_notes = """
 cargo: cargo install hwatch
 brew: brew install hwatch
-Resmî: https://github.com/black-desk/hwatch
+nix: nix profile install nixpkgs#hwatch
+Resmî: https://github.com/blacknon/hwatch
 
 """
+installs = 1915
 
 [[apps]]
 id = "iftop"
@@ -196,6 +215,8 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "iftop"]
 install_notes = """
 pacman: sudo pacman -S iftop
 apt: sudo apt install iftop
+dnf: sudo dnf install iftop
+nix: nix profile install nixpkgs#iftop
 Resmî: https://www.ex-parrot.com/pdw/iftop/
 
 """
@@ -214,9 +235,11 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "iotop"]
 install_notes = """
 pacman: sudo pacman -S iotop
 apt: sudo apt install iotop
+nix: nix profile install nixpkgs#iotop
 Resmî: https://github.com/Tomas-M/iotop
 
 """
+stars = 692
 
 [[apps]]
 id = "nethogs"
@@ -232,9 +255,12 @@ install_command = ["sudo", "pacman", "-S", "--noconfirm", "nethogs"]
 install_notes = """
 pacman: sudo pacman -S nethogs
 apt: sudo apt install nethogs
+dnf: sudo dnf install nethogs
+nix: nix profile install nixpkgs#nethogs
 Resmî: https://github.com/raboof/nethogs
 
 """
+stars = 3723
 
 [[apps]]
 id = "otel-tui"
@@ -249,9 +275,12 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "otel-tui"]
 install_notes = """
 brew: brew install otel-tui
+nix: nix profile install nixpkgs#otel-tui
 Resmî: https://github.com/ymtdzzz/otel-tui
 
 """
+stars = 1142
+installs = 28
 
 [apps.release]
 repo = "ymtdzzz/otel-tui"
@@ -271,6 +300,7 @@ go: go install github.com/mrusme/planor@latest
 Resmî: https://github.com/mrusme/planor
 
 """
+stars = 86
 
 [[apps]]
 id = "process-compose"
@@ -283,10 +313,11 @@ executable = "process-compose"
 install_method = "manual"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_notes = """
+nix: nix profile install nixpkgs#process-compose
 Resmî: https://github.com/f1bonacc1/process-compose/releases
-brew: brew install process-compose
 
 """
+stars = 2982
 
 [[apps]]
 id = "s-tui"
@@ -302,9 +333,13 @@ install_command = ["pipx", "install", "s-tui"]
 install_notes = """
 pipx: pipx install s-tui
 pacman: sudo pacman -S s-tui
+apt: sudo apt install s-tui
+dnf: sudo dnf install s-tui
+nix: nix profile install nixpkgs#s-tui
 Resmî: https://github.com/amanusk/s-tui
 
 """
+stars = 5126
 
 [[apps]]
 id = "ticker"
@@ -319,9 +354,11 @@ supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["brew", "install", "achannarasappa/tap/ticker"]
 install_notes = """
 brew: brew install achannarasappa/tap/ticker
+nix: nix profile install nixpkgs#ticker
 Resmî: https://github.com/achannarasappa/ticker
 
 """
+stars = 6281
 
 [apps.release]
 repo = "achannarasappa/ticker"
@@ -338,10 +375,14 @@ install_method = "pipx"
 supported_platforms = ["linux-x64", "linux-aarch64"]
 install_command = ["pipx", "install", "tiptop"]
 install_notes = """
+apt: sudo apt install tiptop
+dnf: sudo dnf install tiptop
 pipx: pipx install tiptop
+nix: nix profile install nixpkgs#tiptop
 Resmî: https://github.com/nschloe/tiptop
 
 """
+stars = 2136
 
 [[apps]]
 id = "viddy"
@@ -351,12 +392,15 @@ description = "Modern watch, tarihçe ve diff ile."
 source = "https://github.com/sachaos/viddy"
 license = "MIT"
 executable = "viddy"
-install_method = "pacman"
+install_method = "brew"
 supported_platforms = ["linux-x64", "linux-aarch64"]
-install_command = ["sudo", "pacman", "-S", "--noconfirm", "viddy"]
+install_command = ["brew", "install", "viddy"]
 install_notes = """
-pacman: sudo pacman -S viddy
+AUR: paru -S viddy
 brew: brew install viddy
+nix: nix profile install nixpkgs#viddy
 Resmî: https://github.com/sachaos/viddy
 
 """
+stars = 5462
+installs = 3157
