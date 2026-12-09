@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "nova-commands-search-index",
-  "entry_count": 429,
+  "entry_count": 503,
   "entries": [
     {
       "type": "command",
@@ -39,6 +39,44 @@
       "concepts": [
         "packages",
         "package-managers"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "alias",
+      "name": "alias",
+      "category": "shell",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Komutlara kısa ad tanımlar.",
+        "en": "Define short names for commands."
+      },
+      "intent": {
+        "tr": [
+          "komuta kısayol ver",
+          "kısa komut tanımla",
+          "alias oluştur",
+          "kalıcı alias"
+        ],
+        "en": [
+          "create command shortcut",
+          "define alias",
+          "permanent alias"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
       ]
     },
     {
@@ -119,6 +157,43 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "apropos",
+      "name": "apropos",
+      "category": "search",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "search"
+      ],
+      "summary": {
+        "tr": "Kılavuz sayfalarında anahtar kelimeyle arar.",
+        "en": "Search manual page names and descriptions."
+      },
+      "intent": {
+        "tr": [
+          "adını bilmediğim komutu bul",
+          "hangi komut işe yarar",
+          "kılavuzlarda ara"
+        ],
+        "en": [
+          "find command by description",
+          "which command does",
+          "search man pages"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
       ]
     },
     {
@@ -280,6 +355,41 @@
     },
     {
       "type": "command",
+      "id": "at",
+      "name": "at",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Komutu ileri bir zamanda bir kez çalıştırır.",
+        "en": "Run a command once at a later time."
+      },
+      "intent": {
+        "tr": [
+          "komutu sonra çalıştır",
+          "belirli saatte bir kez çalıştır",
+          "zamanlanmış tek seferlik iş"
+        ],
+        "en": [
+          "run command later",
+          "run once at time",
+          "schedule one-time job"
+        ]
+      },
+      "concepts": []
+    },
+    {
+      "type": "command",
       "id": "awk",
       "name": "awk",
       "category": "text",
@@ -402,6 +512,82 @@
     },
     {
       "type": "command",
+      "id": "base64",
+      "name": "base64",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Veriyi Base64 ile kodlar veya çözer.",
+        "en": "Encode or decode data as Base64."
+      },
+      "intent": {
+        "tr": [
+          "base64 kodla",
+          "base64 çöz",
+          "base64 decode",
+          "metni kodla"
+        ],
+        "en": [
+          "base64 encode",
+          "base64 decode",
+          "encode text",
+          "decode base64 string"
+        ]
+      },
+      "concepts": [
+        "text-processing"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "basename",
+      "name": "basename",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Yolun son parçasını (dosya adını) verir.",
+        "en": "Strip directory (and suffix) from a path."
+      },
+      "intent": {
+        "tr": [
+          "yoldan dosya adını al",
+          "uzantıyı sil",
+          "dosya adı çıkar"
+        ],
+        "en": [
+          "get filename from path",
+          "strip extension",
+          "file name only"
+        ]
+      },
+      "concepts": [
+        "path"
+      ]
+    },
+    {
+      "type": "command",
       "id": "bash",
       "name": "bash",
       "category": "shell",
@@ -442,6 +628,41 @@
     },
     {
       "type": "command",
+      "id": "bc",
+      "name": "bc",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Komut satırı hesap makinesi.",
+        "en": "Command-line calculator."
+      },
+      "intent": {
+        "tr": [
+          "hesap makinesi",
+          "terminalde hesap yap",
+          "ondalıklı bölme"
+        ],
+        "en": [
+          "calculator",
+          "calculate in terminal",
+          "decimal division"
+        ]
+      },
+      "concepts": []
+    },
+    {
+      "type": "command",
       "id": "bcdedit",
       "name": "bcdedit",
       "category": "system",
@@ -472,6 +693,43 @@
         ]
       },
       "concepts": []
+    },
+    {
+      "type": "command",
+      "id": "bg",
+      "name": "bg",
+      "category": "processes",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Durdurulmuş işi arka planda sürdürür.",
+        "en": "Resume a stopped job in the background."
+      },
+      "intent": {
+        "tr": [
+          "işi arka plana at",
+          "ctrl+z sonrası arka planda devam",
+          "terminali boşalt"
+        ],
+        "en": [
+          "send job to background",
+          "continue in background",
+          "free the terminal"
+        ]
+      },
+      "concepts": [
+        "processes"
+      ]
     },
     {
       "type": "command",
@@ -625,6 +883,44 @@
     },
     {
       "type": "command",
+      "id": "btop",
+      "name": "btop",
+      "category": "monitoring",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "monitoring"
+      ],
+      "summary": {
+        "tr": "Renkli, grafikli sistem izleyici.",
+        "en": "Graphical terminal resource monitor."
+      },
+      "intent": {
+        "tr": [
+          "sistem kaynaklarını izle",
+          "görsel görev yöneticisi",
+          "işlemci ve bellek grafiği"
+        ],
+        "en": [
+          "system monitor",
+          "graphical task manager",
+          "cpu memory graph"
+        ]
+      },
+      "concepts": [
+        "monitoring-and-logs",
+        "processes"
+      ]
+    },
+    {
+      "type": "command",
       "id": "bun",
       "name": "bun",
       "category": "development",
@@ -701,6 +997,43 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "bzip2",
+      "name": "bzip2",
+      "category": "archives",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "archives"
+      ],
+      "summary": {
+        "tr": "Dosyaları bzip2 ile sıkıştırır veya açar.",
+        "en": "Compress or decompress files with bzip2."
+      },
+      "intent": {
+        "tr": [
+          "bz2 aç",
+          "bzip2 ile sıkıştır",
+          "tar.bz2 aç"
+        ],
+        "en": [
+          "extract bz2",
+          "compress with bzip2",
+          "open tar.bz2"
+        ]
+      },
+      "concepts": [
+        "archives-compression"
       ]
     },
     {
@@ -860,6 +1193,43 @@
         "shell-builtin",
         "terminal-basics",
         "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "chattr",
+      "name": "chattr",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Dosya sistemi özniteliklerini değiştirir.",
+        "en": "Change file attributes on Linux file systems."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı silinemez yap",
+          "değiştirilemez dosya",
+          "operation not permitted root bile",
+          "immutable bayrağı"
+        ],
+        "en": [
+          "make file immutable",
+          "prevent file deletion",
+          "chattr +i",
+          "append only file"
+        ]
+      },
+      "concepts": [
+        "permissions"
       ]
     },
     {
@@ -1089,6 +1459,43 @@
     },
     {
       "type": "command",
+      "id": "clear",
+      "name": "clear",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Terminal ekranını temizler.",
+        "en": "Clear the terminal screen."
+      },
+      "intent": {
+        "tr": [
+          "ekranı temizle",
+          "terminali temizle",
+          "cls"
+        ],
+        "en": [
+          "clear screen",
+          "clear terminal",
+          "cls"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
       "id": "cmake",
       "name": "cmake",
       "category": "development",
@@ -1203,6 +1610,84 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "column",
+      "name": "column",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Girdiyi hizalı sütunlar halinde biçimlendirir.",
+        "en": "Format input into aligned columns."
+      },
+      "intent": {
+        "tr": [
+          "tablo olarak göster",
+          "sütunları hizala",
+          "csv dosyasını okunur yap",
+          "çıktıyı düzgün göster"
+        ],
+        "en": [
+          "show as table",
+          "align columns",
+          "pretty print csv",
+          "format output in columns"
+        ]
+      },
+      "concepts": [
+        "text-processing"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "comm",
+      "name": "comm",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "İki sıralı dosyanın ortak ve farklı satırlarını gösterir.",
+        "en": "Compare two sorted files line by line."
+      },
+      "intent": {
+        "tr": [
+          "iki dosyada ortak satırlar",
+          "iki listeyi karşılaştır",
+          "bir listede olup diğerinde olmayan",
+          "dosya farkı satır satır"
+        ],
+        "en": [
+          "common lines in two files",
+          "compare two lists",
+          "lines only in one file",
+          "set difference of files"
+        ]
+      },
+      "concepts": [
+        "text-processing"
       ]
     },
     {
@@ -1753,6 +2238,43 @@
     },
     {
       "type": "command",
+      "id": "dirname",
+      "name": "dirname",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Yolun klasör kısmını verir.",
+        "en": "Strip the last component from a path."
+      },
+      "intent": {
+        "tr": [
+          "yolun klasör kısmı",
+          "dosyanın bulunduğu dizin",
+          "betiğin klasörü"
+        ],
+        "en": [
+          "directory of path",
+          "parent folder of file",
+          "script directory"
+        ]
+      },
+      "concepts": [
+        "path"
+      ]
+    },
+    {
+      "type": "command",
       "id": "diskpart",
       "name": "diskpart",
       "category": "disks",
@@ -1888,6 +2410,43 @@
       },
       "concepts": [
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "dmidecode",
+      "name": "dmidecode",
+      "category": "hardware",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "hardware"
+      ],
+      "summary": {
+        "tr": "BIOS'tan donanım bilgisi okur.",
+        "en": "Read hardware info from the BIOS (DMI)."
+      },
+      "intent": {
+        "tr": [
+          "kaç ram takılı",
+          "bios sürümü",
+          "anakart modeli",
+          "seri numarası"
+        ],
+        "en": [
+          "installed ram modules",
+          "bios version",
+          "motherboard model",
+          "serial number"
+        ]
+      },
+      "concepts": [
+        "hardware-inspection"
       ]
     },
     {
@@ -2080,6 +2639,45 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "dos2unix",
+      "name": "dos2unix",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Windows satır sonlarını Unix biçimine çevirir.",
+        "en": "Convert Windows line endings to Unix."
+      },
+      "intent": {
+        "tr": [
+          "windows satır sonlarını düzelt",
+          "crlf lf çevir",
+          "\\r komut bulunamadı hatası",
+          "betik windows'ta yazıldı"
+        ],
+        "en": [
+          "convert crlf to lf",
+          "fix windows line endings",
+          "bad interpreter \\r",
+          "dos to unix"
+        ]
+      },
+      "concepts": [
+        "text-processing"
       ]
     },
     {
@@ -2584,6 +3182,45 @@
     },
     {
       "type": "command",
+      "id": "fd",
+      "name": "fd",
+      "category": "search",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "search"
+      ],
+      "summary": {
+        "tr": "Hızlı ve basit find alternatifi.",
+        "en": "Fast, user-friendly alternative to find."
+      },
+      "intent": {
+        "tr": [
+          "dosya bul",
+          "hızlı dosya arama",
+          "uzantıya göre dosya bul",
+          "find alternatifi"
+        ],
+        "en": [
+          "find files fast",
+          "search file by name",
+          "find by extension",
+          "find alternative"
+        ]
+      },
+      "concepts": [
+        "finding-files"
+      ]
+    },
+    {
+      "type": "command",
       "id": "fdisk",
       "name": "fdisk",
       "category": "disks",
@@ -2657,6 +3294,43 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "fg",
+      "name": "fg",
+      "category": "processes",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Arka plandaki işi öne getirir.",
+        "en": "Bring a job to the foreground."
+      },
+      "intent": {
+        "tr": [
+          "durdurduğum programa dön",
+          "ctrl+z ile duran işi aç",
+          "arka plandaki işi öne al"
+        ],
+        "en": [
+          "resume stopped program",
+          "return after ctrl+z",
+          "bring job to foreground"
+        ]
+      },
+      "concepts": [
+        "processes"
       ]
     },
     {
@@ -3041,6 +3715,82 @@
       },
       "concepts": [
         "storage"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "fuser",
+      "name": "fuser",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Bir dosyayı veya portu kullanan süreçleri bulur.",
+        "en": "Identify processes using files or sockets."
+      },
+      "intent": {
+        "tr": [
+          "port kullanımda hatası",
+          "address already in use",
+          "device is busy",
+          "dosyayı hangi süreç kullanıyor"
+        ],
+        "en": [
+          "who is using port",
+          "address already in use",
+          "device is busy umount",
+          "which process uses file"
+        ]
+      },
+      "concepts": [
+        "processes"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "fzf",
+      "name": "fzf",
+      "category": "search",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "search"
+      ],
+      "summary": {
+        "tr": "Etkileşimli bulanık arama aracı.",
+        "en": "Interactive fuzzy finder."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı hızlı bul",
+          "bulanık arama",
+          "listeden seç",
+          "komut geçmişinde ara"
+        ],
+        "en": [
+          "fuzzy find files",
+          "interactive search",
+          "pick from list",
+          "search command history"
+        ]
+      },
+      "concepts": [
+        "finding-files"
       ]
     },
     {
@@ -4108,6 +4858,41 @@
     },
     {
       "type": "command",
+      "id": "groupadd",
+      "name": "groupadd",
+      "category": "users",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "users"
+      ],
+      "summary": {
+        "tr": "Yeni kullanıcı grubu oluşturur.",
+        "en": "Create a new group."
+      },
+      "intent": {
+        "tr": [
+          "grup oluştur",
+          "yeni kullanıcı grubu",
+          "kullanıcıyı gruba ekle"
+        ],
+        "en": [
+          "create group",
+          "add new group",
+          "add user to group"
+        ]
+      },
+      "concepts": [
+        "permissions"
+      ]
+    },
+    {
+      "type": "command",
       "id": "groups",
       "name": "groups",
       "category": "users",
@@ -4566,6 +5351,45 @@
     },
     {
       "type": "command",
+      "id": "iconv",
+      "name": "iconv",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Metnin karakter kodlamasını dönüştürür.",
+        "en": "Convert text between character encodings."
+      },
+      "intent": {
+        "tr": [
+          "türkçe karakter bozuk",
+          "kodlamayı utf-8 yap",
+          "karakter kodlaması dönüştür",
+          "encoding değiştir"
+        ],
+        "en": [
+          "convert encoding",
+          "convert to utf-8",
+          "fix garbled characters",
+          "change file encoding"
+        ]
+      },
+      "concepts": [
+        "text-processing"
+      ]
+    },
+    {
+      "type": "command",
       "id": "id",
       "name": "id",
       "category": "users",
@@ -4639,6 +5463,44 @@
       "concepts": [
         "networking",
         "networking-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "iftop",
+      "name": "iftop",
+      "category": "network",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network"
+      ],
+      "summary": {
+        "tr": "Ağ trafiğini bağlantı bazında canlı gösterir.",
+        "en": "Live bandwidth usage per connection."
+      },
+      "intent": {
+        "tr": [
+          "ağ trafiğini izle",
+          "bant genişliği kim kullanıyor",
+          "canlı ağ kullanımı"
+        ],
+        "en": [
+          "monitor network traffic",
+          "bandwidth per connection",
+          "live network usage"
+        ]
+      },
+      "concepts": [
+        "networking-basics",
+        "monitoring-and-logs"
       ]
     },
     {
@@ -4902,6 +5764,41 @@
     },
     {
       "type": "command",
+      "id": "iw",
+      "name": "iw",
+      "category": "network",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network"
+      ],
+      "summary": {
+        "tr": "Kablosuz ağ aygıtlarını yönetir.",
+        "en": "Show and manage wireless devices."
+      },
+      "intent": {
+        "tr": [
+          "wifi sinyal gücü",
+          "kablosuz ağları tara",
+          "wifi kartı bilgisi"
+        ],
+        "en": [
+          "wifi signal strength",
+          "scan wireless networks",
+          "wifi interface info"
+        ]
+      },
+      "concepts": [
+        "networking-basics"
+      ]
+    },
+    {
+      "type": "command",
       "id": "java",
       "name": "java",
       "category": "development",
@@ -5053,6 +5950,43 @@
     },
     {
       "type": "command",
+      "id": "jobs",
+      "name": "jobs",
+      "category": "processes",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Kabuktaki arka plan işlerini listeler.",
+        "en": "List the shell's background jobs."
+      },
+      "intent": {
+        "tr": [
+          "arka plandaki işler",
+          "durdurduğum işler",
+          "ctrl+z sonrası"
+        ],
+        "en": [
+          "list background jobs",
+          "stopped jobs",
+          "after ctrl+z"
+        ]
+      },
+      "concepts": [
+        "processes"
+      ]
+    },
+    {
+      "type": "command",
       "id": "journalctl",
       "name": "journalctl",
       "category": "monitoring",
@@ -5171,6 +6105,41 @@
       },
       "concepts": [
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "killall",
+      "name": "killall",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Süreçleri adlarıyla sonlandırır.",
+        "en": "Kill processes by name."
+      },
+      "intent": {
+        "tr": [
+          "programı adıyla kapat",
+          "donan uygulamayı öldür",
+          "tüm süreçleri kapat"
+        ],
+        "en": [
+          "kill by name",
+          "kill frozen app",
+          "close all instances"
+        ]
+      },
+      "concepts": [
+        "processes"
       ]
     },
     {
@@ -5415,6 +6384,78 @@
     },
     {
       "type": "command",
+      "id": "locale",
+      "name": "locale",
+      "category": "system",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Dil ve bölge ayarlarını gösterir.",
+        "en": "Show language and region settings."
+      },
+      "intent": {
+        "tr": [
+          "dil ayarlarını gör",
+          "türkçe locale kurulu mu",
+          "lang değeri"
+        ],
+        "en": [
+          "show locale",
+          "installed locales",
+          "lang setting"
+        ]
+      },
+      "concepts": []
+    },
+    {
+      "type": "command",
+      "id": "localectl",
+      "name": "localectl",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Sistem dili ve klavye düzenini ayarlar.",
+        "en": "Control system locale and keyboard layout."
+      },
+      "intent": {
+        "tr": [
+          "sistem dilini değiştir",
+          "klavye düzeni türkçe",
+          "türkçe q klavye",
+          "dil ayarı"
+        ],
+        "en": [
+          "change system language",
+          "set keyboard layout",
+          "set locale",
+          "keyboard layout console"
+        ]
+      },
+      "concepts": [
+        "systemd"
+      ]
+    },
+    {
+      "type": "command",
       "id": "locate",
       "name": "locate",
       "category": "search",
@@ -5519,6 +6560,41 @@
     },
     {
       "type": "command",
+      "id": "losetup",
+      "name": "losetup",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "Dosyaları döngü (loop) aygıtı olarak bağlar.",
+        "en": "Set up loop devices for image files."
+      },
+      "intent": {
+        "tr": [
+          "disk imajını bağla",
+          "img dosyasını aç",
+          "loop aygıtı"
+        ],
+        "en": [
+          "mount disk image",
+          "open img file",
+          "loop device"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
       "id": "ls",
       "name": "ls",
       "category": "filesystem",
@@ -5563,6 +6639,41 @@
         "linux-directory-structure",
         "permissions",
         "finding-files"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "lsattr",
+      "name": "lsattr",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Dosya sistemi özniteliklerini listeler.",
+        "en": "List file attributes on Linux file systems."
+      },
+      "intent": {
+        "tr": [
+          "dosya öznitelikleri",
+          "dosya neden silinmiyor",
+          "immutable mi"
+        ],
+        "en": [
+          "file attributes",
+          "why cannot delete file",
+          "is file immutable"
+        ]
+      },
+      "concepts": [
+        "permissions"
       ]
     },
     {
@@ -5634,6 +6745,78 @@
       },
       "concepts": [
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "lshw",
+      "name": "lshw",
+      "category": "hardware",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "hardware"
+      ],
+      "summary": {
+        "tr": "Ayrıntılı donanım listesi çıkarır.",
+        "en": "List detailed hardware configuration."
+      },
+      "intent": {
+        "tr": [
+          "donanım listesi",
+          "hangi ekran kartı var",
+          "ağ kartı sürücüsü",
+          "bilgisayar özellikleri"
+        ],
+        "en": [
+          "hardware list",
+          "which graphics card",
+          "network card driver",
+          "computer specs"
+        ]
+      },
+      "concepts": [
+        "hardware-inspection"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "lsmod",
+      "name": "lsmod",
+      "category": "system",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Yüklü çekirdek modüllerini listeler.",
+        "en": "List loaded kernel modules."
+      },
+      "intent": {
+        "tr": [
+          "yüklü sürücüler",
+          "modül yüklü mü",
+          "nvidia sürücüsü yüklü mü"
+        ],
+        "en": [
+          "loaded drivers",
+          "is module loaded",
+          "list kernel modules"
+        ]
+      },
+      "concepts": [
+        "hardware-inspection"
       ]
     },
     {
@@ -5849,6 +7032,78 @@
         "packages",
         "package-managers"
       ]
+    },
+    {
+      "type": "command",
+      "id": "man",
+      "name": "man",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Komutların kılavuz sayfalarını gösterir.",
+        "en": "Show the manual page of a command."
+      },
+      "intent": {
+        "tr": [
+          "komutun kılavuzu",
+          "komut nasıl kullanılır",
+          "yardım sayfası",
+          "man sayfası aç"
+        ],
+        "en": [
+          "manual page",
+          "how to use command",
+          "command help",
+          "open man page"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "md5sum",
+      "name": "md5sum",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "MD5 özetini hesaplar veya doğrular.",
+        "en": "Compute or check MD5 checksums."
+      },
+      "intent": {
+        "tr": [
+          "md5 hesapla",
+          "md5 kontrol et",
+          "dosya bozuk mu"
+        ],
+        "en": [
+          "md5 checksum",
+          "verify md5",
+          "is file corrupted"
+        ]
+      },
+      "concepts": []
     },
     {
       "type": "command",
@@ -6123,6 +7378,111 @@
     },
     {
       "type": "command",
+      "id": "mkswap",
+      "name": "mkswap",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "Takas (swap) alanı hazırlar.",
+        "en": "Set up a swap area."
+      },
+      "intent": {
+        "tr": [
+          "swap dosyası oluştur",
+          "takas alanı ekle",
+          "bellek yetmiyor swap"
+        ],
+        "en": [
+          "create swap file",
+          "add swap space",
+          "make swap"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "mktemp",
+      "name": "mktemp",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Güvenli, benzersiz geçici dosya veya dizin oluşturur.",
+        "en": "Create a unique temporary file or directory."
+      },
+      "intent": {
+        "tr": [
+          "geçici dosya oluştur",
+          "geçici klasör",
+          "betikte temp dosya"
+        ],
+        "en": [
+          "create temp file",
+          "temporary directory",
+          "temp file in script"
+        ]
+      },
+      "concepts": []
+    },
+    {
+      "type": "command",
+      "id": "modprobe",
+      "name": "modprobe",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Çekirdek modüllerini yükler veya kaldırır.",
+        "en": "Add or remove kernel modules."
+      },
+      "intent": {
+        "tr": [
+          "sürücü yükle",
+          "çekirdek modülü yükle",
+          "modül kaldır"
+        ],
+        "en": [
+          "load driver",
+          "load kernel module",
+          "remove kernel module"
+        ]
+      },
+      "concepts": [
+        "hardware-inspection"
+      ]
+    },
+    {
+      "type": "command",
       "id": "mongosh",
       "name": "mongosh",
       "category": "databases",
@@ -6366,6 +7726,45 @@
     },
     {
       "type": "command",
+      "id": "nano",
+      "name": "nano",
+      "category": "development",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "development"
+      ],
+      "summary": {
+        "tr": "Basit terminal metin düzenleyicisi.",
+        "en": "Simple terminal text editor."
+      },
+      "intent": {
+        "tr": [
+          "dosya düzenle",
+          "kolay metin editörü",
+          "terminalde dosya düzenle",
+          "nano nasıl kaydedilir"
+        ],
+        "en": [
+          "edit file",
+          "easy text editor",
+          "edit file in terminal",
+          "how to save in nano"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nc",
       "name": "nc",
       "category": "network",
@@ -6403,6 +7802,45 @@
     },
     {
       "type": "command",
+      "id": "ncdu",
+      "name": "ncdu",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "Disk kullanımını etkileşimli gösterir.",
+        "en": "Interactive disk usage analyzer."
+      },
+      "intent": {
+        "tr": [
+          "disk neden dolu",
+          "en büyük klasörler",
+          "yer kaplayan dosyalar",
+          "disk kullanımı"
+        ],
+        "en": [
+          "why is disk full",
+          "largest folders",
+          "what uses disk space",
+          "disk usage analyzer"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nerdctl",
       "name": "nerdctl",
       "category": "containers",
@@ -6435,6 +7873,42 @@
       "concepts": [
         "containers",
         "kubernetes"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "nethogs",
+      "name": "nethogs",
+      "category": "network",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network"
+      ],
+      "summary": {
+        "tr": "Ağ kullanımını program bazında gösterir.",
+        "en": "Bandwidth usage per process."
+      },
+      "intent": {
+        "tr": [
+          "interneti hangi program kullanıyor",
+          "program bazında ağ kullanımı",
+          "indirme yapan program"
+        ],
+        "en": [
+          "which program uses internet",
+          "bandwidth per process",
+          "what is using network"
+        ]
+      },
+      "concepts": [
+        "networking-basics",
+        "monitoring-and-logs"
       ]
     },
     {
@@ -7049,6 +8523,43 @@
     },
     {
       "type": "command",
+      "id": "nl",
+      "name": "nl",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Satırları numaralandırarak yazar.",
+        "en": "Number lines of files."
+      },
+      "intent": {
+        "tr": [
+          "satır numarası ekle",
+          "satırları numarala",
+          "dosyayı numaralı göster"
+        ],
+        "en": [
+          "add line numbers",
+          "number lines",
+          "show file with line numbers"
+        ]
+      },
+      "concepts": [
+        "text-processing"
+      ]
+    },
+    {
+      "type": "command",
       "id": "nmap",
       "name": "nmap",
       "category": "network",
@@ -7170,6 +8681,43 @@
       "concepts": [
         "software",
         "development-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "nohup",
+      "name": "nohup",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Komutu oturum kapansa da çalışmaya devam ettirir.",
+        "en": "Run a command immune to hangups."
+      },
+      "intent": {
+        "tr": [
+          "terminal kapanınca komut durmasın",
+          "ssh kopunca çalışmaya devam etsin",
+          "arka planda çalıştır"
+        ],
+        "en": [
+          "keep running after logout",
+          "survive ssh disconnect",
+          "run in background after closing terminal"
+        ]
+      },
+      "concepts": [
+        "processes"
       ]
     },
     {
@@ -7296,6 +8844,45 @@
       "concepts": [
         "containers",
         "debugging"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "nslookup",
+      "name": "nslookup",
+      "category": "network",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network"
+      ],
+      "summary": {
+        "tr": "DNS kayıtlarını sorgular.",
+        "en": "Query DNS records."
+      },
+      "intent": {
+        "tr": [
+          "alan adının ip'si",
+          "dns sorgula",
+          "site hangi ip'de",
+          "mx kaydı"
+        ],
+        "en": [
+          "ip of domain",
+          "dns lookup",
+          "resolve hostname",
+          "mx record"
+        ]
+      },
+      "concepts": [
+        "networking-basics"
       ]
     },
     {
@@ -7722,6 +9309,45 @@
     },
     {
       "type": "command",
+      "id": "paste",
+      "name": "paste",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Dosyaların satırlarını yan yana birleştirir.",
+        "en": "Merge lines of files side by side."
+      },
+      "intent": {
+        "tr": [
+          "dosyaları yan yana birleştir",
+          "satırları tek satırda birleştir",
+          "sütunları birleştir",
+          "satırları virgülle ayır"
+        ],
+        "en": [
+          "merge files side by side",
+          "join lines into one",
+          "combine columns",
+          "join lines with comma"
+        ]
+      },
+      "concepts": [
+        "text-processing"
+      ]
+    },
+    {
+      "type": "command",
       "id": "patch",
       "name": "patch",
       "category": "development",
@@ -7908,6 +9534,41 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "pidof",
+      "name": "pidof",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Çalışan programın süreç numarasını (PID) bulur.",
+        "en": "Find the PID of a running program."
+      },
+      "intent": {
+        "tr": [
+          "programın pid'i",
+          "süreç numarası bul",
+          "çalışıyor mu"
+        ],
+        "en": [
+          "pid of program",
+          "find process id",
+          "is program running"
+        ]
+      },
+      "concepts": [
+        "processes"
       ]
     },
     {
@@ -8635,6 +10296,41 @@
     },
     {
       "type": "command",
+      "id": "pstree",
+      "name": "pstree",
+      "category": "processes",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "processes"
+      ],
+      "summary": {
+        "tr": "Süreçleri ağaç biçiminde gösterir.",
+        "en": "Show running processes as a tree."
+      },
+      "intent": {
+        "tr": [
+          "süreç ağacı",
+          "hangi süreç hangisini başlattı",
+          "alt süreçleri göster"
+        ],
+        "en": [
+          "process tree",
+          "parent child processes",
+          "show child processes"
+        ]
+      },
+      "concepts": [
+        "processes"
+      ]
+    },
+    {
+      "type": "command",
       "id": "pulumi",
       "name": "pulumi",
       "category": "devops",
@@ -8949,6 +10645,117 @@
     },
     {
       "type": "command",
+      "id": "readlink",
+      "name": "readlink",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Sembolik bağın hedefini yazar.",
+        "en": "Print where a symbolic link points."
+      },
+      "intent": {
+        "tr": [
+          "sembolik bağ hedefi",
+          "link nereye gidiyor",
+          "symlink çöz"
+        ],
+        "en": [
+          "symlink target",
+          "where does link point",
+          "resolve symlink"
+        ]
+      },
+      "concepts": [
+        "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "realpath",
+      "name": "realpath",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Dosyanın tam (mutlak) yolunu yazar.",
+        "en": "Print the resolved absolute path."
+      },
+      "intent": {
+        "tr": [
+          "dosyanın tam yolu",
+          "mutlak yol bul",
+          "göreli yolu tam yola çevir",
+          "sembolik bağ nereye gidiyor"
+        ],
+        "en": [
+          "full path of file",
+          "absolute path",
+          "resolve relative path",
+          "where does symlink point"
+        ]
+      },
+      "concepts": [
+        "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "reboot",
+      "name": "reboot",
+      "category": "system",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Sistemi yeniden başlatır.",
+        "en": "Reboot the system."
+      },
+      "intent": {
+        "tr": [
+          "bilgisayarı yeniden başlat",
+          "sunucuyu reboot et",
+          "restart at"
+        ],
+        "en": [
+          "restart computer",
+          "reboot server",
+          "restart system"
+        ]
+      },
+      "concepts": [
+        "systemd"
+      ]
+    },
+    {
+      "type": "command",
       "id": "redis-cli",
       "name": "redis-cli",
       "category": "databases",
@@ -9098,6 +10905,41 @@
       },
       "concepts": [
         "permissions"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "resize2fs",
+      "name": "resize2fs",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "ext2/3/4 dosya sistemini büyütür veya küçültür.",
+        "en": "Resize an ext2/3/4 file system."
+      },
+      "intent": {
+        "tr": [
+          "disk büyüttüm alan görünmüyor",
+          "dosya sistemini genişlet",
+          "ext4 boyutlandır"
+        ],
+        "en": [
+          "grow file system",
+          "resize ext4",
+          "extend partition file system"
+        ]
+      },
+      "concepts": [
+        "storage"
       ]
     },
     {
@@ -9292,6 +11134,43 @@
       "concepts": [
         "files",
         "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "rmdir",
+      "name": "rmdir",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Boş dizinleri siler.",
+        "en": "Remove empty directories."
+      },
+      "intent": {
+        "tr": [
+          "boş klasör sil",
+          "boş dizini kaldır",
+          "klasörü güvenle sil"
+        ],
+        "en": [
+          "remove empty directory",
+          "delete empty folder",
+          "rmdir"
+        ]
+      },
+      "concepts": [
+        "linux-directory-structure"
       ]
     },
     {
@@ -9713,6 +11592,43 @@
     },
     {
       "type": "command",
+      "id": "screen",
+      "name": "screen",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Ayrılabilir terminal oturumları açar.",
+        "en": "Detachable terminal sessions."
+      },
+      "intent": {
+        "tr": [
+          "ssh kopsa da devam etsin",
+          "terminal oturumunu ayır",
+          "oturuma geri bağlan"
+        ],
+        "en": [
+          "keep session after ssh disconnect",
+          "detach terminal session",
+          "reattach session"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
       "id": "scutil",
       "name": "scutil",
       "category": "network",
@@ -9814,6 +11730,80 @@
       },
       "concepts": [
         "files",
+        "shell-pipes-redirection"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "sensors",
+      "name": "sensors",
+      "category": "hardware",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "hardware"
+      ],
+      "summary": {
+        "tr": "İşlemci ve donanım sıcaklıklarını gösterir.",
+        "en": "Show hardware temperatures and fan speeds."
+      },
+      "intent": {
+        "tr": [
+          "işlemci sıcaklığı",
+          "cpu ısınıyor mu",
+          "fan hızı",
+          "sıcaklık ölç"
+        ],
+        "en": [
+          "cpu temperature",
+          "is cpu overheating",
+          "fan speed",
+          "hardware temperature"
+        ]
+      },
+      "concepts": [
+        "hardware-inspection"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "seq",
+      "name": "seq",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Sayı dizisi üretir.",
+        "en": "Print a sequence of numbers."
+      },
+      "intent": {
+        "tr": [
+          "sayı dizisi oluştur",
+          "1'den 10'a say",
+          "döngü için sayılar"
+        ],
+        "en": [
+          "number sequence",
+          "count from 1 to 10",
+          "numbers for loop"
+        ]
+      },
+      "concepts": [
         "shell-pipes-redirection"
       ]
     },
@@ -10004,6 +11994,154 @@
     },
     {
       "type": "command",
+      "id": "sha256sum",
+      "name": "sha256sum",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "SHA-256 özetini hesaplar veya doğrular.",
+        "en": "Compute or check SHA-256 checksums."
+      },
+      "intent": {
+        "tr": [
+          "dosya özetini kontrol et",
+          "sha256 hesapla",
+          "indirilen dosyayı doğrula",
+          "checksum kontrolü",
+          "iso doğrula"
+        ],
+        "en": [
+          "verify checksum",
+          "sha256 of file",
+          "verify download",
+          "check file integrity",
+          "verify iso"
+        ]
+      },
+      "concepts": [
+        "server-security-checklist"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "shellcheck",
+      "name": "shellcheck",
+      "category": "development",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "development"
+      ],
+      "summary": {
+        "tr": "Kabuk betiklerindeki hataları bulur.",
+        "en": "Find bugs in shell scripts."
+      },
+      "intent": {
+        "tr": [
+          "betikte hata bul",
+          "bash betiğini denetle",
+          "shell script lint"
+        ],
+        "en": [
+          "lint shell script",
+          "check bash script",
+          "find bugs in script"
+        ]
+      },
+      "concepts": [
+        "debugging"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "shred",
+      "name": "shred",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "destructive",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Dosyanın içeriğini üzerine yazarak geri getirilemez yapar.",
+        "en": "Overwrite a file to make recovery hard."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı geri getirilemez sil",
+          "güvenli silme",
+          "dosyayı kalıcı yok et"
+        ],
+        "en": [
+          "securely delete file",
+          "shred file",
+          "permanently erase file"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "shutdown",
+      "name": "shutdown",
+      "category": "system",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Sistemi kapatır veya yeniden başlatır.",
+        "en": "Power off or reboot the system."
+      },
+      "intent": {
+        "tr": [
+          "bilgisayarı kapat",
+          "sistemi kapat",
+          "zamanlanmış kapatma",
+          "kapatmayı iptal et"
+        ],
+        "en": [
+          "shut down computer",
+          "power off",
+          "schedule shutdown",
+          "cancel shutdown"
+        ]
+      },
+      "concepts": [
+        "systemd"
+      ]
+    },
+    {
+      "type": "command",
       "id": "slackpkg",
       "name": "slackpkg",
       "category": "packages",
@@ -10036,6 +12174,81 @@
         "packages",
         "package-managers",
         "package-managers-comparison"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "sleep",
+      "name": "sleep",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Belirtilen süre kadar bekler.",
+        "en": "Pause for a given time."
+      },
+      "intent": {
+        "tr": [
+          "bekle",
+          "betikte bekleme ekle",
+          "birkaç saniye dur"
+        ],
+        "en": [
+          "wait seconds",
+          "pause script",
+          "delay command"
+        ]
+      },
+      "concepts": []
+    },
+    {
+      "type": "command",
+      "id": "smartctl",
+      "name": "smartctl",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "Disk sağlığını (S.M.A.R.T.) kontrol eder.",
+        "en": "Check disk health with S.M.A.R.T."
+      },
+      "intent": {
+        "tr": [
+          "disk sağlığı",
+          "disk bozuluyor mu",
+          "ssd ömrü",
+          "smart testi"
+        ],
+        "en": [
+          "disk health",
+          "is disk failing",
+          "ssd wear",
+          "smart test"
+        ]
+      },
+      "concepts": [
+        "storage",
+        "hardware-inspection"
       ]
     },
     {
@@ -10184,6 +12397,85 @@
       "concepts": [
         "files",
         "shell-pipes-redirection"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "source",
+      "name": "source",
+      "category": "shell",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Bir dosyadaki komutları geçerli kabukta çalıştırır.",
+        "en": "Run a file's commands in the current shell."
+      },
+      "intent": {
+        "tr": [
+          "bashrc yeniden yükle",
+          "ayarları uygula",
+          "sanal ortamı etkinleştir",
+          "değişkenleri yükle"
+        ],
+        "en": [
+          "reload bashrc",
+          "apply shell config",
+          "activate virtualenv",
+          "load env file"
+        ]
+      },
+      "concepts": [
+        "terminal-basics",
+        "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "split",
+      "name": "split",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Dosyayı parçalara böler.",
+        "en": "Split a file into pieces."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı parçalara böl",
+          "büyük dosyayı böl",
+          "log dosyasını böl",
+          "parçaları birleştir"
+        ],
+        "en": [
+          "split a file",
+          "split large file",
+          "split file by size",
+          "split file by lines"
+        ]
+      },
+      "concepts": [
+        "text-processing"
       ]
     },
     {
@@ -10611,6 +12903,43 @@
     },
     {
       "type": "command",
+      "id": "strings",
+      "name": "strings",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "İkili dosyalardaki okunabilir metinleri bulur.",
+        "en": "Print printable strings in binary files."
+      },
+      "intent": {
+        "tr": [
+          "ikili dosyada metin ara",
+          "programın içindeki yazılar",
+          "binary içinden string çıkar"
+        ],
+        "en": [
+          "find text in binary",
+          "extract strings from binary",
+          "readable text in file"
+        ]
+      },
+      "concepts": [
+        "debugging"
+      ]
+    },
+    {
+      "type": "command",
       "id": "su",
       "name": "su",
       "category": "users",
@@ -10723,6 +13052,43 @@
     },
     {
       "type": "command",
+      "id": "swapon",
+      "name": "swapon",
+      "category": "disks",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "disks"
+      ],
+      "summary": {
+        "tr": "Takas alanlarını etkinleştirir veya listeler.",
+        "en": "Enable or show swap areas."
+      },
+      "intent": {
+        "tr": [
+          "swap açık mı",
+          "takas alanını göster",
+          "swap etkinleştir",
+          "swap kapat"
+        ],
+        "en": [
+          "is swap enabled",
+          "show swap",
+          "enable swap",
+          "disable swap"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
       "id": "swift",
       "name": "swift",
       "category": "development",
@@ -10792,6 +13158,43 @@
       },
       "concepts": [
         "storage"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "sysctl",
+      "name": "sysctl",
+      "category": "system",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "advanced",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "system"
+      ],
+      "summary": {
+        "tr": "Çekirdek parametrelerini okur ve değiştirir.",
+        "en": "Read and change kernel parameters."
+      },
+      "intent": {
+        "tr": [
+          "çekirdek ayarı değiştir",
+          "ip forwarding aç",
+          "swappiness ayarla",
+          "kernel parametresi"
+        ],
+        "en": [
+          "change kernel parameter",
+          "enable ip forwarding",
+          "set swappiness",
+          "sysctl setting"
+        ]
+      },
+      "concepts": [
+        "server-security-checklist"
       ]
     },
     {
@@ -10985,6 +13388,41 @@
       },
       "concepts": [
         "systemd"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "tac",
+      "name": "tac",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Dosyayı sondan başa doğru yazar.",
+        "en": "Print a file in reverse line order."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı ters yazdır",
+          "satırları ters çevir",
+          "sondan başa göster"
+        ],
+        "en": [
+          "reverse lines",
+          "print file backwards",
+          "reverse file order"
+        ]
+      },
+      "concepts": [
+        "text-processing"
       ]
     },
     {
@@ -11498,6 +13936,48 @@
     },
     {
       "type": "command",
+      "id": "tr",
+      "name": "tr",
+      "category": "text",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "text"
+      ],
+      "summary": {
+        "tr": "Karakterleri çevirir veya siler.",
+        "en": "Translate or delete characters."
+      },
+      "intent": {
+        "tr": [
+          "harfleri büyük yap",
+          "karakter değiştir",
+          "karakter sil",
+          "boşlukları sıkıştır",
+          "küçük harfe çevir"
+        ],
+        "en": [
+          "uppercase text",
+          "replace characters",
+          "delete characters",
+          "squeeze spaces",
+          "lowercase text"
+        ]
+      },
+      "concepts": [
+        "text-processing",
+        "shell-pipes-redirection"
+      ]
+    },
+    {
+      "type": "command",
       "id": "traceroute",
       "name": "traceroute",
       "category": "network",
@@ -11572,6 +14052,43 @@
     },
     {
       "type": "command",
+      "id": "truncate",
+      "name": "truncate",
+      "category": "filesystem",
+      "kind": "executable",
+      "risk": "dangerous",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "filesystem"
+      ],
+      "summary": {
+        "tr": "Dosyayı belirli bir boyuta kısaltır veya büyütür.",
+        "en": "Shrink or extend a file to a size."
+      },
+      "intent": {
+        "tr": [
+          "log dosyasını boşalt",
+          "dosyanın içini temizle",
+          "dosya boyutunu ayarla",
+          "boş disk imajı oluştur"
+        ],
+        "en": [
+          "empty a log file",
+          "clear file content",
+          "set file size",
+          "create sparse file"
+        ]
+      },
+      "concepts": [
+        "storage"
+      ]
+    },
+    {
+      "type": "command",
       "id": "tsc",
       "name": "tsc",
       "category": "development",
@@ -11606,6 +14123,43 @@
       },
       "concepts": [
         "software"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "type",
+      "name": "type",
+      "category": "shell",
+      "kind": "shell_builtin",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Bir adın komut, alias veya yerleşik olduğunu gösterir.",
+        "en": "Show how a name would be run."
+      },
+      "intent": {
+        "tr": [
+          "komut alias mı",
+          "komut nereden geliyor",
+          "yerleşik komut mu"
+        ],
+        "en": [
+          "is it an alias",
+          "where does command come from",
+          "is it builtin"
+        ]
+      },
+      "concepts": [
+        "path"
       ]
     },
     {
@@ -12352,6 +14906,43 @@
     },
     {
       "type": "command",
+      "id": "w",
+      "name": "w",
+      "category": "users",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "users"
+      ],
+      "summary": {
+        "tr": "Kimin oturum açtığını ve ne yaptığını gösterir.",
+        "en": "Show who is logged in and what they do."
+      },
+      "intent": {
+        "tr": [
+          "sunucuda kim var",
+          "oturum açmış kullanıcılar",
+          "kim ne yapıyor"
+        ],
+        "en": [
+          "who is logged in",
+          "logged in users",
+          "what are users doing"
+        ]
+      },
+      "concepts": [
+        "server-security-checklist"
+      ]
+    },
+    {
+      "type": "command",
       "id": "watch",
       "name": "watch",
       "category": "monitoring",
@@ -12491,6 +15082,43 @@
       "concepts": [
         "networking",
         "networking-basics"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "whatis",
+      "name": "whatis",
+      "category": "search",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "search"
+      ],
+      "summary": {
+        "tr": "Bir komutun tek satırlık açıklamasını gösterir.",
+        "en": "Show the one-line description of a command."
+      },
+      "intent": {
+        "tr": [
+          "bu komut ne işe yarar",
+          "komut açıklaması",
+          "kısa açıklama"
+        ],
+        "en": [
+          "what does command do",
+          "command description",
+          "short description"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
       ]
     },
     {
@@ -12641,6 +15269,45 @@
       },
       "concepts": [
         "permissions"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "whois",
+      "name": "whois",
+      "category": "network",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "network"
+      ],
+      "summary": {
+        "tr": "Alan adı ve IP kayıt bilgilerini gösterir.",
+        "en": "Look up domain and IP registration info."
+      },
+      "intent": {
+        "tr": [
+          "alan adı kimin",
+          "domain bitiş tarihi",
+          "ip kimin",
+          "domain sorgula"
+        ],
+        "en": [
+          "domain owner",
+          "domain expiry date",
+          "who owns ip",
+          "whois lookup"
+        ]
+      },
+      "concepts": [
+        "networking-basics"
       ]
     },
     {
@@ -12940,6 +15607,43 @@
     },
     {
       "type": "command",
+      "id": "xdg-open",
+      "name": "xdg-open",
+      "category": "shell",
+      "kind": "executable",
+      "risk": "safe",
+      "learning_level": "beginner",
+      "platforms": [
+        "linux"
+      ],
+      "verification": "draft",
+      "tags": [
+        "shell"
+      ],
+      "summary": {
+        "tr": "Dosya veya bağlantıyı varsayılan uygulamayla açar.",
+        "en": "Open a file or URL in the default app."
+      },
+      "intent": {
+        "tr": [
+          "dosyayı varsayılan uygulamayla aç",
+          "klasörü dosya yöneticisinde aç",
+          "terminalden pdf aç",
+          "tarayıcıda aç"
+        ],
+        "en": [
+          "open file with default app",
+          "open folder in file manager",
+          "open pdf from terminal",
+          "open url in browser"
+        ]
+      },
+      "concepts": [
+        "terminal-basics"
+      ]
+    },
+    {
+      "type": "command",
       "id": "xz",
       "name": "xz",
       "category": "archives",
@@ -13209,6 +15913,43 @@
         "terminal-basics",
         "shell-builtin",
         "path"
+      ]
+    },
+    {
+      "type": "command",
+      "id": "zstd",
+      "name": "zstd",
+      "category": "archives",
+      "kind": "executable",
+      "risk": "caution",
+      "learning_level": "intermediate",
+      "platforms": [
+        "linux",
+        "macos",
+        "bsd"
+      ],
+      "verification": "draft",
+      "tags": [
+        "archives"
+      ],
+      "summary": {
+        "tr": "Hızlı Zstandard sıkıştırması.",
+        "en": "Fast Zstandard compression."
+      },
+      "intent": {
+        "tr": [
+          "zst dosyası aç",
+          "zstd ile sıkıştır",
+          "hızlı sıkıştırma"
+        ],
+        "en": [
+          "extract zst",
+          "compress with zstd",
+          "fast compression"
+        ]
+      },
+      "concepts": [
+        "archives-compression"
       ]
     },
     {
@@ -17002,9 +19743,9 @@
       ]
     }
   ],
-  "content_sha256": "891d971e18ea638fe58fd008b89342205a2db52f8e8fc544f77a48b4549d8411",
-  "generated_at": "2026-12-06T13:12:05Z",
-  "command_count": 348,
+  "content_sha256": "92f5356ee8b6844b489f27268de35a4d69e38318384cce613bbfa5ae0aa0f0da",
+  "generated_at": "2026-12-09T13:17:27Z",
+  "command_count": 422,
   "concept_count": 31,
   "task_count": 36,
   "profile_count": 14
