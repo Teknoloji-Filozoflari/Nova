@@ -250,13 +250,13 @@ mod tests {
             bank.command_count.unwrap_or(bank.commands.len()),
             bank.commands.len()
         );
-        // Canlı banka schema v2 + beklenen digest (Nova-Commands: paket komutları + zengin bağlamlar @ 891d971e…).
+        // Canlı banka schema v2 + beklenen digest (Nova-Commands: 74 günlük Linux komutu (tldr boşluk listesi) @ 92f5356e…).
         assert_eq!(bank.schema_version, 2);
         assert_eq!(
             man.content_sha256,
-            "891d971e18ea638fe58fd008b89342205a2db52f8e8fc544f77a48b4549d8411"
+            "92f5356ee8b6844b489f27268de35a4d69e38318384cce613bbfa5ae0aa0f0da"
         );
-        assert_eq!(bank.command_count, Some(348));
+        assert_eq!(bank.command_count, Some(422));
         assert_eq!(bank.concept_count, Some(31));
         assert!(
             bank.concepts.iter().any(|c| !c.learning_path.is_empty()

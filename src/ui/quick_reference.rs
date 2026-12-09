@@ -404,9 +404,17 @@ fn command_row(app: &App, cmd: &CommandEntry, cols: Cols, selected: bool) -> Lin
     } else {
         let short = truncate(example, cols.example.saturating_sub(2));
         let colored = highlight_prompt_line(&short, pal);
-        let used: usize = colored.iter().map(|s| s.content.chars().count()).sum();
+        // Renklendirici belirteçlerin arasına boşluk koyabilir (`|…` → `| …`);
+        // sütunu taşırmamak için toplam genişlik burada kırpılır.
+        let mut used = 0usize;
         for s in colored {
-            spans.push(Span::styled(s.content, s.style));
+            let room = cols.example.saturating_sub(used);
+            if room == 0 {
+                break;
+            }
+            let text: String = s.content.chars().take(room).collect();
+            used += text.chars().count();
+            spans.push(Span::styled(text, s.style));
         }
         if used < cols.example {
             spans.push(Span::styled(
