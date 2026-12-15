@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Değişti
+- Asgari Rust sürümü `Cargo.toml`'da `rust-version = "1.88"` olarak yazıldı
+  (en yüksek gereksinim `zip` 9'dan). CI'daki yeni `msrv` işi bu sürümle derler.
+  Eskimiş `zeroize = "=1.8.1"` sabitlemesi (Rust 1.83 için) kaldırıldı; 1.9.2.
+
+### Düzeltildi
+- Testler ağa çıkmıyor: indirici testi `example.org`'a gerçek istek atıyor ve
+  sonucu doğrulamıyordu. Durum kodu denetimi `ensure_success` olarak ayrıldı ve
+  sunucusuz test ediliyor; bağlantı hatası kapalı bir yerel portla deneniyor.
+
 ## [0.3.4] — 2026-12-08
 
 ### Düzeltildi
