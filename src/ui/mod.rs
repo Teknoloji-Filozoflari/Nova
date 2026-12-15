@@ -27,7 +27,7 @@ pub use syntax::{
 };
 pub use theme::{heading_caps, ThemePalette, UiTheme};
 
-use crate::app::{App, PanelFocus};
+use crate::app::{App, PanelFocus, Tab};
 use crate::catalog::CATEGORIES;
 use crate::commands::CommandsBrowseMode;
 use crate::detection::InstalledStatus;
@@ -950,17 +950,17 @@ fn draw_screen(f: &mut Frame, app: &App) {
 
     let wide = area.width >= WIDE_MIN_WIDTH;
     let panes = app.pane_widths();
-    let store_detail_side = app.store_tab
+    let store_detail_side = app.tab == Tab::Store
         && wide
         && area.width >= detail_side_min_width(panes.tabs, panes.secondary, 1);
     // secondary_cols==2 ⇒ Mod+Grup görünür; yan detay 4. panel olur → kapalı.
     let cmd_cols = app.pane_secondary_cols();
     // Hızlı referans: tablo birincil görünüm — yan detay açılmaz, kart
     // alt şeritte **açılınca** görünür (tablo tam yükseklikte kalır).
-    let commands_quick = app.commands_tab && app.commands_mode.is_quick_reference();
+    let commands_quick = app.tab == Tab::Commands && app.commands_mode.is_quick_reference();
     let commands_quick_card = commands_quick && app.commands_quick_card;
     let _ = cmd_cols;
-    let commands_detail_side = app.commands_tab
+    let commands_detail_side = app.tab == Tab::Commands
         && wide
         && commands_wide_cols(
             area.width,
@@ -969,7 +969,7 @@ fn draw_screen(f: &mut Frame, app: &App) {
             commands_quick,
         )
         .detail_side;
-    let tools_tab = !app.store_tab && !app.settings_tab && !app.commands_tab;
+    let tools_tab = app.tab == Tab::Tools;
     let tool_detail_side = tools_tab && tool_detail_side_layout(wide, area.width, panes.tabs);
     let show_detail = area.width >= MEDIUM_MIN_WIDTH && area.height >= 10;
     let tall = area.height >= TALL_MIN_HEIGHT;
@@ -979,7 +979,7 @@ fn draw_screen(f: &mut Frame, app: &App) {
 
     // Detay: geniş mağaza / Komut Rehberi / Kurulu sağ sütun; dar/orta alt şerit.
     let detail_h = if show_detail {
-        if app.store_tab {
+        if app.tab == Tab::Store {
             if store_detail_side {
                 0
             } else {
@@ -988,7 +988,7 @@ fn draw_screen(f: &mut Frame, app: &App) {
                         .saturating_sub(CONTENT_MIN_HEIGHT + 3 + actions_h),
                 )
             }
-        } else if app.commands_tab {
+        } else if app.tab == Tab::Commands {
             if commands_detail_side {
                 0
             } else if commands_quick && !commands_quick_card {
@@ -1002,7 +1002,7 @@ fn draw_screen(f: &mut Frame, app: &App) {
                         .saturating_sub(CONTENT_MIN_HEIGHT + 3 + actions_h),
                 )
             }
-        } else if app.settings_tab || tool_detail_side {
+        } else if app.tab == Tab::Settings || tool_detail_side {
             0
         } else {
             panes.detail_height
@@ -1017,11 +1017,12 @@ fn draw_screen(f: &mut Frame, app: &App) {
     // satırlar kırpılır (bkz. `draw_help`).
     let help_height = if app.show_help {
         let reserved = 1 + 1 + CONTENT_MIN_HEIGHT + if show_detail { 2 } else { 0 } + 1;
-        let reserved = if app.store_tab || app.commands_tab || tool_detail_side || actions_h > 0 {
-            1 + 1 + CONTENT_MIN_HEIGHT + actions_h + detail_h + 1
-        } else {
-            reserved
-        };
+        let reserved =
+            if matches!(app.tab, Tab::Store | Tab::Commands) || tool_detail_side || actions_h > 0 {
+                1 + 1 + CONTENT_MIN_HEIGHT + actions_h + detail_h + 1
+            } else {
+                reserved
+            };
         area.height
             .saturating_sub(reserved)
             .clamp(1, HELP_HELP_MAX_HEIGHT)
@@ -1060,14 +1061,14 @@ fn draw_screen(f: &mut Frame, app: &App) {
 
 fn draw_header(f: &mut Frame, app: &App, area: Rect) {
     let pal = palette(app);
-    let tools_tab = !app.store_tab && !app.settings_tab && !app.commands_tab;
+    let tools_tab = app.tab == Tab::Tools;
     // Araçlarım'a dönüş tuşu Esc'dir; başka sekmedeyken bunu göster.
     let tools_key = if tools_tab { "" } else { "Esc" };
     let tabs: [(&str, &str, bool); 4] = [
         (tools_key, "Araçlarım", tools_tab),
-        ("M", "Mağaza", app.store_tab),
-        ("G", "Komutlar", app.commands_tab),
-        ("S", "Ayarlar", app.settings_tab),
+        ("M", "Mağaza", app.tab == Tab::Store),
+        ("G", "Komutlar", app.tab == Tab::Commands),
+        ("S", "Ayarlar", app.tab == Tab::Settings),
     ];
     let mut spans = vec![Span::styled(
         " ◆ Nova ",
@@ -1218,9 +1219,9 @@ fn draw_search(f: &mut Frame, app: &App, area: Rect) {
     let lang = app.ui_lang();
     let pal = palette(app);
     let (text, style) = if app.search_active || !app.search_query.is_empty() {
-        let prefix = if app.commands_tab {
+        let prefix = if app.tab == Tab::Commands {
             crate::i18n::commands_search_prefix(app.commands_mode, lang)
-        } else if app.store_tab {
+        } else if app.tab == Tab::Store {
             "mağaza / "
         } else {
             "/ "
@@ -1229,7 +1230,7 @@ fn draw_search(f: &mut Frame, app: &App, area: Rect) {
             format!("{prefix}{}", app.search_query),
             Style::default().fg(pal.search),
         )
-    } else if app.commands_tab {
+    } else if app.tab == Tab::Commands {
         // Progressive breadcrumb when drilled; otherwise search hint.
         let text = if app.commands_guide_committed || app.commands_task_drill.is_some() {
             app.commands_breadcrumb()
@@ -1250,7 +1251,7 @@ fn draw_search(f: &mut Frame, app: &App, area: Rect) {
             Style::default().fg(pal.muted),
         )
     };
-    if app.commands_tab && area.width >= WIDE_MIN_WIDTH {
+    if app.tab == Tab::Commands && area.width >= WIDE_MIN_WIDTH {
         draw_commands_route_row(f, app, area, (text, style));
         return;
     }
@@ -1260,11 +1261,11 @@ fn draw_search(f: &mut Frame, app: &App, area: Rect) {
 
 fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
     let panes = app.pane_widths();
-    if app.commands_tab {
+    if app.tab == Tab::Commands {
         draw_commands_content(f, app, area, wide, panes);
-    } else if app.store_tab {
+    } else if app.tab == Tab::Store {
         draw_store_content(f, app, area, wide, panes);
-    } else if app.settings_tab {
+    } else if app.tab == Tab::Settings {
         if wide {
             if app.settings_side_picker_open() {
                 // Sekme (`tabs`) + ayar (`secondary`) + seçici (`list`).
@@ -1954,8 +1955,7 @@ fn draw_categories(f: &mut Frame, app: &App, area: Rect) {
                         && (!app.favorite_only || e.favorite)
                 })
                 .count();
-            let selected =
-                i == app.category_index && !app.store_tab && !app.settings_tab && !app.commands_tab;
+            let selected = i == app.category_index && app.tab == Tab::Tools;
             let focused = selected && app.focus == PanelFocus::Category;
             let style = if focused {
                 Style::default()
@@ -1985,7 +1985,7 @@ fn draw_categories(f: &mut Frame, app: &App, area: Rect) {
     // Komut Rehberi, ardından Mağaza, ardından Ayarlar.
     let lang = app.ui_lang();
     let commands_count = app.commands_bank.commands.len();
-    let commands_selected = app.commands_tab;
+    let commands_selected = app.tab == Tab::Commands;
     let commands_focused = commands_selected && app.focus == PanelFocus::Category;
     let commands_style = if commands_focused {
         Style::default()
@@ -2012,7 +2012,7 @@ fn draw_categories(f: &mut Frame, app: &App, area: Rect) {
     ])));
 
     let store_count = app.store.entries().len();
-    let store_selected = app.store_tab;
+    let store_selected = app.tab == Tab::Store;
     let store_focused = store_selected && app.focus == PanelFocus::Category;
     let store_style = if store_focused {
         Style::default()
@@ -2038,7 +2038,7 @@ fn draw_categories(f: &mut Frame, app: &App, area: Rect) {
         Span::styled(store_label, store_style),
     ])));
 
-    let settings_selected = app.settings_tab;
+    let settings_selected = app.tab == Tab::Settings;
     let settings_focused = settings_selected && app.focus == PanelFocus::Category;
     let settings_style = if settings_focused {
         Style::default()
@@ -2620,14 +2620,14 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
         return;
     }
     let lang = app.ui_lang();
-    if app.commands_tab {
+    if app.tab == Tab::Commands {
         let block = Block::default()
             .borders(Borders::TOP)
             .title(guide_detail::detail_panel_title(app));
         render_commands_detail(f, app, area, block);
         return;
     }
-    if app.store_tab {
+    if app.tab == Tab::Store {
         let lines = store_detail_lines(app, area);
         let detail = Paragraph::new(lines).wrap(Wrap { trim: true }).block(
             Block::default()
@@ -2643,8 +2643,9 @@ fn draw_detail(f: &mut Frame, app: &App, area: Rect) {
 }
 
 fn commands_detail_lines(app: &App, wrap_w: usize) -> Vec<Line<'static>> {
-    let card_strip =
-        app.commands_tab && app.commands_mode.is_quick_reference() && app.commands_quick_card;
+    let card_strip = app.tab == Tab::Commands
+        && app.commands_mode.is_quick_reference()
+        && app.commands_quick_card;
     use crate::commands::{CommandsBrowseMode, CommandsSource, RiskLevel, VerificationStatus};
     let lang = app.ui_lang();
     let lang_id = lang.id();
@@ -4009,7 +4010,7 @@ fn draw_status(f: &mut Frame, app: &App, area: Rect) {
             Style::default().fg(color),
         ));
         Line::from(spans)
-    } else if app.commands_tab && app.commands_mode == CommandsBrowseMode::QuickReference {
+    } else if app.tab == Tab::Commands && app.commands_mode == CommandsBrowseMode::QuickReference {
         // Hızlı referans: bağlam cümlesi (tasarım-2).
         Line::from(Span::styled(
             truncate(
@@ -4055,7 +4056,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         } else {
             lang.t(Msg::HintFooterSearch)
         }
-    } else if app.commands_tab {
+    } else if app.tab == Tab::Commands {
         if app.commands_mode == CommandsBrowseMode::QuickReference {
             if tight {
                 "↑↓ · b · y · r · ?"
@@ -4067,7 +4068,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         } else {
             lang.t(Msg::HintFooterCommands)
         }
-    } else if app.store_tab {
+    } else if app.tab == Tab::Store {
         match app.focus {
             PanelFocus::Category => {
                 if tight {
@@ -4091,7 +4092,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
                 }
             }
         }
-    } else if app.settings_tab {
+    } else if app.tab == Tab::Settings {
         if tight {
             "↑↓ · −/+ · ?"
         } else {
@@ -4139,7 +4140,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
         Some(pal),
     )];
 
-    let compact = if app.store_tab {
+    let compact = if app.tab == Tab::Store {
         vec![help_line_themed(
             &[
                 ("↑↓", "seç"),
@@ -4158,7 +4159,7 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
             ],
             Some(pal),
         )]
-    } else if app.commands_tab {
+    } else if app.tab == Tab::Commands {
         vec![help_line_themed(
             &[
                 ("↑↓", "seç"),
@@ -4221,9 +4222,9 @@ fn draw_help(f: &mut Frame, app: &App, area: Rect, tall: bool) {
 /// Enter satır etiketi — Hızlı referansta kart, diğer Komut Rehberi’nde bilgi.
 fn help_enter_label(app: &App) -> &'static str {
     let lang = app.ui_lang();
-    if app.commands_tab && app.commands_mode.is_quick_reference() {
+    if app.tab == Tab::Commands && app.commands_mode.is_quick_reference() {
         lang.t(Msg::CommandsHelpEnterCard)
-    } else if app.commands_tab {
+    } else if app.tab == Tab::Commands {
         lang.t(Msg::CommandsHelpEnterInfo)
     } else {
         lang.t(Msg::HelpLaunch)
@@ -4276,7 +4277,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
             ("Ctrl+C", lang.t(Msg::HelpQuit)),
         ]),
     ];
-    if app.commands_tab {
+    if app.tab == Tab::Commands {
         lines.push(hl(&[(
             lang.t(Msg::CommandsGuide),
             lang.t(Msg::CommandsHelpIa),
@@ -4331,7 +4332,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
     // Mağaza sekmesinin kendi tuşları ayrı satırda anlatılır; sekme
     // görünümü farklı bir gezinme düzeni sunduğu için tek satırlık tablo
     // yetersiz kalır.
-    if app.store_tab {
+    if app.tab == Tab::Store {
         lines.push(hl(&[(lang.t(Msg::Store), lang.t(Msg::HelpStoreNav))]));
         lines.push(hl(&[("U", lang.t(Msg::HelpStoreUpdate))]));
         lines.push(hl(&[

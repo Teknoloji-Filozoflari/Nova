@@ -49,6 +49,25 @@ fn real_launch(
     crate::launcher::launch_with_options(entry, home, options, &crate::launcher::CommandSpawner)
 }
 
+/// Ana ekran sekmesi (sol paneldeki sıra ile).
+///
+/// Sol panelde görünür araç kategorileri, ardından Komut Rehberi, Mağaza ve
+/// en altta Ayarlar gelir. Tek bir değer olduğu için iki sekmenin aynı anda
+/// açık kalması mümkün değildir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Tab {
+    /// Araçlarım: kurulu araçların kategorileri.
+    #[default]
+    Tools,
+    /// Komut Rehberi: Nova-Commands bankası + yerel PATH keşfi; Mağaza ile
+    /// karışmaz.
+    Commands,
+    /// Mağaza: ayrı bir modal değil, ana ekran sekmesi.
+    Store,
+    /// Ayarlar (Mağaza'nın altındaki satır).
+    Settings,
+}
+
 /// Arayüzde odaklı panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelFocus {
@@ -182,19 +201,8 @@ pub struct App {
     pub focus: PanelFocus,
     /// Seçili kategorinin indeksi.
     pub category_index: usize,
-    /// Komut Rehberi sekmesi etkin mi?
-    ///
-    /// Sol panelde araç kategorilerinden sonra, Mağaza'dan önce gelir.
-    /// Nova-Commands bankası + yerel PATH keşfi; Mağaza ile karışmaz.
-    pub commands_tab: bool,
-    /// Mağaza sekmesi etkin mi?
-    ///
-    /// Sol panelde Komut Rehberi'nden sonra, Ayarlar'dan hemen önce gelir.
-    /// `settings_tab` / `commands_tab` ile aynı anda açılmaz; mağaza ayrı bir
-    /// modal değil, ana ekran sekmesidir.
-    pub store_tab: bool,
-    /// Ayarlar sekmesi etkin mi? (Mağaza'nın altındaki satır)
-    pub settings_tab: bool,
+    /// Etkin ana ekran sekmesi. Aynı anda tek sekme açıktır; bkz. [`Tab`].
+    pub tab: Tab,
     /// Ayarlar sekmesinde seçili eylem:
     /// 0 = Nova güncelle, 1 = Mağaza kataloğu, 2 = Komut bankası,
     /// 3 = Özel araç, 4 = Tema, 5 = Dil.
@@ -463,9 +471,7 @@ impl App {
             catalog,
             focus: PanelFocus::Category,
             category_index: 0,
-            commands_tab: false,
-            store_tab: false,
-            settings_tab: false,
+            tab: Tab::Tools,
             settings_action_index: 0,
             theme_picker_open: false,
             theme_picker_index: 0,
@@ -620,7 +626,7 @@ impl App {
             Some(s) => s,
             None => return Ok(()),
         };
-        let tools_tab = !self.store_tab && !self.settings_tab && !self.commands_tab;
+        let tools_tab = self.tab == Tab::Tools;
         let panes = self.pane_widths();
         let tool_detail_side = tools_tab
             && crate::ui::tool_detail_side_layout(
@@ -638,13 +644,13 @@ impl App {
         let areas = crate::ui::click_areas_ex(crate::ui::ClickAreasInput {
             size,
             show_help: self.show_help,
-            store_tab: self.store_tab,
-            commands_tab: self.commands_tab,
+            store_tab: self.tab == Tab::Store,
+            commands_tab: self.tab == Tab::Commands,
             tool_detail_side,
             actions_count,
             panes,
             secondary_cols: self.pane_secondary_cols(),
-            commands_quick: self.commands_tab && self.commands_mode.is_quick_reference(),
+            commands_quick: self.tab == Tab::Commands && self.commands_mode.is_quick_reference(),
             commands_quick_card: self.commands_quick_card,
             commands_grouped: self.commands_mode.needs_group_column(),
         });
@@ -671,8 +677,7 @@ impl App {
         use crate::ui::list_index_at_y;
 
         // Dikey aksiyon paneli içerik alanının altında; önce onu dene.
-        if !self.store_tab
-            && !self.settings_tab
+        if !matches!(self.tab, Tab::Store | Tab::Settings)
             && areas.actions_height > 0
             && y >= areas.actions_top
             && y < areas.actions_top.saturating_add(areas.actions_height)
@@ -691,7 +696,7 @@ impl App {
         }
 
         // Komut Rehberi rota satırı (başlığın altındaki satır).
-        if self.commands_tab && areas.wide && y + 1 == areas.content_top {
+        if self.tab == Tab::Commands && areas.wide && y + 1 == areas.content_top {
             if let Some(index) = crate::ui::commands_route_at_x(self, x) {
                 self.select_commands_route(index);
             }
@@ -718,17 +723,17 @@ impl App {
             return;
         }
 
-        if self.commands_tab {
+        if self.tab == Tab::Commands {
             self.handle_commands_mouse_click(x, y, areas);
             return;
         }
 
-        if self.store_tab {
+        if self.tab == Tab::Store {
             self.handle_store_mouse_click(x, y, areas);
             return;
         }
 
-        if self.settings_tab {
+        if self.tab == Tab::Settings {
             self.handle_settings_mouse_click(x, y, areas);
             return;
         }
@@ -1068,7 +1073,7 @@ impl App {
                     self.close_language_picker();
                 } else if self.show_help {
                     self.show_help = false;
-                } else if self.commands_tab && self.commands_task_drill.is_some() {
+                } else if self.tab == Tab::Commands && self.commands_task_drill.is_some() {
                     // Görev drill-down'dan komut listesine çık — çalıştırma yok.
                     self.commands_task_drill = None;
                     self.commands_entry_index = 0;
@@ -1076,10 +1081,10 @@ impl App {
                         .ui_lang()
                         .t(crate::i18n::Msg::CommandsStatusTaskBack)
                         .to_string();
-                } else if self.commands_tab && self.commands_quick_card {
+                } else if self.tab == Tab::Commands && self.commands_quick_card {
                     // Hızlı referans: kart şeridini kapat, tabloya dön.
                     self.close_quick_reference_card();
-                } else if self.commands_tab && self.commands_guide_committed {
+                } else if self.tab == Tab::Commands && self.commands_guide_committed {
                     // Progressive breadcrumb: grup/liste seviyesinden moda geri.
                     self.commands_guide_committed = false;
                     self.focus = PanelFocus::CommandsSource;
@@ -1096,7 +1101,7 @@ impl App {
                         self.prev_focus()
                     };
                     self.esc_quit_armed = false;
-                } else if self.commands_tab || self.store_tab || self.settings_tab {
+                } else if self.tab != Tab::Tools {
                     // Geri gidilecek adım kalmadı: uygulamadan çıkmak yerine
                     // Araçlarım'a dön. Çıkış yalnızca Araçlarım'dan (Esc Esc / q).
                     self.select_tools_tab();
@@ -1107,32 +1112,32 @@ impl App {
                     self.status_message = "Çıkmak için tekrar Esc'ye veya q'ya bas.".into();
                 }
             }
-            KeyCode::Char('i') | KeyCode::Char('I') if self.store_tab => {
+            KeyCode::Char('i') | KeyCode::Char('I') if self.tab == Tab::Store => {
                 self.store_details_expanded = !self.store_details_expanded;
             }
-            KeyCode::Char('x') | KeyCode::Char('X') if self.store_tab => {
+            KeyCode::Char('x') | KeyCode::Char('X') if self.tab == Tab::Store => {
                 self.request_store_uninstall();
             }
-            KeyCode::Char('y') | KeyCode::Char('Y') if self.store_tab => {
+            KeyCode::Char('y') | KeyCode::Char('Y') if self.tab == Tab::Store => {
                 self.toggle_store_popular_sort();
             }
-            KeyCode::Char('t') | KeyCode::Char('T') if self.store_tab => {
+            KeyCode::Char('t') | KeyCode::Char('T') if self.tab == Tab::Store => {
                 self.open_store_profiles();
             }
-            KeyCode::Char('w') | KeyCode::Char('W') if self.store_tab => {
+            KeyCode::Char('w') | KeyCode::Char('W') if self.tab == Tab::Store => {
                 self.store_detail_link_index = 0;
                 self.open_selected_store_detail_link();
             }
-            KeyCode::Char(c @ '1'..='7') if self.commands_tab => {
+            KeyCode::Char(c @ '1'..='7') if self.tab == Tab::Commands => {
                 // Rota satırı: 1 Başlangıç … 7 Hızlı referans.
                 let index = (c as usize) - ('1' as usize);
                 self.select_commands_route(index);
             }
-            KeyCode::Char(c @ '1'..='9') if self.store_tab => {
+            KeyCode::Char(c @ '1'..='9') if self.tab == Tab::Store => {
                 let index = (c as usize) - ('1' as usize);
                 self.launch_store_extra_action(index);
             }
-            KeyCode::Char(' ') if self.commands_tab => {
+            KeyCode::Char(' ') if self.tab == Tab::Commands => {
                 if self.commands_mode == CommandsBrowseMode::ServerSecurity {
                     self.cycle_selected_checklist_state();
                 } else if self.commands_mode == CommandsBrowseMode::Context
@@ -1145,61 +1150,66 @@ impl App {
                 }
             }
             KeyCode::Char('t') | KeyCode::Char('T')
-                if self.commands_tab
+                if self.tab == Tab::Commands
                     && self.commands_mode == CommandsBrowseMode::ServerSecurity =>
             {
                 self.open_checklist_target_picker();
             }
-            KeyCode::PageUp if self.commands_tab && self.focus == PanelFocus::CommandsDetail => {
+            KeyCode::PageUp
+                if self.tab == Tab::Commands && self.focus == PanelFocus::CommandsDetail =>
+            {
                 self.commands_detail_scroll = self
                     .commands_detail_scroll
                     .min(self.commands_detail_scroll_max.get())
                     .saturating_sub(3);
             }
-            KeyCode::PageDown if self.commands_tab && self.focus == PanelFocus::CommandsDetail => {
+            KeyCode::PageDown
+                if self.tab == Tab::Commands && self.focus == PanelFocus::CommandsDetail =>
+            {
                 self.scroll_commands_detail_down(3);
             }
-            KeyCode::Char('e') | KeyCode::Char('E') if self.commands_tab => {
+            KeyCode::Char('e') | KeyCode::Char('E') if self.tab == Tab::Commands => {
                 // Kısa kart ↔ tüm bölümler (sözdizimi, seçenekler, platform…).
                 self.commands_card_expanded = !self.commands_card_expanded;
                 self.commands_detail_scroll = 0;
             }
-            KeyCode::Char('o') | KeyCode::Char('O') if self.commands_tab => {
+            KeyCode::Char('o') | KeyCode::Char('O') if self.tab == Tab::Commands => {
                 self.cycle_commands_os_filter();
             }
             // Pratik modu: seçili komutu geçici klasörde dene.
-            KeyCode::Char('d') | KeyCode::Char('D') if self.commands_tab => {
+            KeyCode::Char('d') | KeyCode::Char('D') if self.tab == Tab::Commands => {
                 self.open_practice();
             }
             // Kopya kâğıdı: Space ekle/çıkar (aşağıda), `w` dışa aktar.
-            KeyCode::Char('w') | KeyCode::Char('W') if self.commands_tab => {
+            KeyCode::Char('w') | KeyCode::Char('W') if self.tab == Tab::Commands => {
                 self.modal = modal::Modal::CheatSheet { message: None };
             }
-            KeyCode::Char('i') | KeyCode::Char('I') if self.commands_tab => {
+            KeyCode::Char('i') | KeyCode::Char('I') if self.tab == Tab::Commands => {
                 self.cycle_commands_distro_filter();
             }
-            KeyCode::Char('s') | KeyCode::Char('S') if self.commands_tab => {
+            KeyCode::Char('s') | KeyCode::Char('S') if self.tab == Tab::Commands => {
                 self.cycle_commands_shell_filter();
             }
-            KeyCode::Char('y') | KeyCode::Char('Y') if self.commands_tab => {
+            KeyCode::Char('y') | KeyCode::Char('Y') if self.tab == Tab::Commands => {
                 self.cycle_commands_learning_filter();
             }
-            KeyCode::Char('r') | KeyCode::Char('R') if self.commands_tab => {
+            KeyCode::Char('r') | KeyCode::Char('R') if self.tab == Tab::Commands => {
                 self.cycle_commands_risk_filter();
             }
             // Hızlı referans: bölüm süzgeci (`b`).
             KeyCode::Char('b') | KeyCode::Char('B')
-                if self.commands_tab
+                if self.tab == Tab::Commands
                     && self.commands_mode == CommandsBrowseMode::QuickReference =>
             {
                 self.cycle_quick_reference_category();
             }
             KeyCode::Char('p') | KeyCode::Char('P')
-                if self.commands_tab && self.commands_mode != CommandsBrowseMode::Context =>
+                if self.tab == Tab::Commands
+                    && self.commands_mode != CommandsBrowseMode::Context =>
             {
                 self.cycle_commands_profile_filter();
             }
-            KeyCode::Char('x') | KeyCode::Char('X') if self.commands_tab => {
+            KeyCode::Char('x') | KeyCode::Char('X') if self.tab == Tab::Commands => {
                 self.commands_filters.clear();
                 // Hızlı referans bölüm süzgeci de temizlenir.
                 self.commands_quick_category = None;
@@ -1224,10 +1234,10 @@ impl App {
                 self.focus = self.search_target_focus();
             }
             KeyCode::Char('f') | KeyCode::Char('F') => {
-                if self.store_tab {
+                if self.tab == Tab::Store {
                     self.status_message =
                         "Favoriler Mağaza'da yok — araç listesi veya Komut Rehberi bankası.".into();
-                } else if self.commands_tab {
+                } else if self.tab == Tab::Commands {
                     // Banka favorileri (command_favorites); PATH / Mağaza ile karışmaz.
                     self.toggle_selected_command_favorite();
                 } else {
@@ -1247,7 +1257,7 @@ impl App {
                 // Dikey aksiyon panelinde ← araç listesine döner (↑↓ seçer).
                 if self.focus == PanelFocus::ToolActions {
                     self.focus = PanelFocus::Tool;
-                } else if self.narrow_mode && !self.store_tab {
+                } else if self.narrow_mode && self.tab != Tab::Store {
                     // Dar terminalde araç kategorisi paneli gizli olduğundan odak
                     // listede kalır; yön tuşları yanıltıcı olmasın.
                     self.status_message =
@@ -1337,7 +1347,7 @@ impl App {
             KeyCode::Char('u') | KeyCode::Char('U') => {
                 // Mağaza sekmesindeyken bu tuş Nova'nın kendi güncellemesini
                 // değil, mağaza uygulamalarının canlı sürüm denetimini yapar.
-                if self.store_tab {
+                if self.tab == Tab::Store {
                     self.check_store_updates();
                 } else {
                     self.start_nova_update_check();
@@ -1355,17 +1365,17 @@ impl App {
                 self.modal = modal::Modal::ToolForm(Box::default());
             }
             KeyCode::Char('d') | KeyCode::Char('D') => {
-                if self.store_tab {
+                if self.tab == Tab::Store {
                     self.request_store_try();
                 } else {
                     self.request_delete_selected();
                 }
             }
             KeyCode::Char('c') | KeyCode::Char('C') => {
-                if self.store_tab {
+                if self.tab == Tab::Store {
                     self.status_message =
                         "Favori filtresi Mağaza'da yok — araç veya Komut Rehberi.".into();
-                } else if self.commands_tab {
+                } else if self.tab == Tab::Commands {
                     if self.commands_mode == CommandsBrowseMode::SystemPath {
                         self.status_message =
                             "Favori filtresi yalnız katalog komutlarında (PATH değil).".into();
@@ -1557,7 +1567,7 @@ impl App {
         match self.focus {
             PanelFocus::Category => self.move_tab_down(),
             PanelFocus::Tool => {
-                if self.settings_tab {
+                if self.tab == Tab::Settings {
                     self.settings_action_index = (self.settings_action_index + 1).min(6);
                     return;
                 }
@@ -1637,7 +1647,7 @@ impl App {
         match self.focus {
             PanelFocus::Category => self.move_tab_up(),
             PanelFocus::Tool => {
-                if self.settings_tab {
+                if self.tab == Tab::Settings {
                     self.settings_action_index = self.settings_action_index.saturating_sub(1);
                     return;
                 }
@@ -1700,23 +1710,20 @@ impl App {
     /// Görünür (kurulu araçlı) kategoriler → Komut Rehberi → Mağaza → Ayarlar.
     /// Odak Category panelinde kalır (`m` / `select_store_tab` odak değiştirir).
     fn move_tab_down(&mut self) {
-        if self.settings_tab {
-            return;
-        }
-        if self.store_tab {
-            self.store_tab = false;
-            self.commands_tab = false;
-            self.settings_tab = true;
-            self.settings_action_index = 0;
-            return;
-        }
-        if self.commands_tab {
-            self.commands_tab = false;
-            self.store_tab = true;
-            self.settings_tab = false;
-            self.store_category_index = 0;
-            self.store_app_index = 0;
-            return;
+        match self.tab {
+            Tab::Settings => return,
+            Tab::Store => {
+                self.tab = Tab::Settings;
+                self.settings_action_index = 0;
+                return;
+            }
+            Tab::Commands => {
+                self.tab = Tab::Store;
+                self.store_category_index = 0;
+                self.store_app_index = 0;
+                return;
+            }
+            Tab::Tools => {}
         }
         let visible = self.visible_category_indices();
         if visible.is_empty() {
@@ -1732,9 +1739,6 @@ impl App {
             } else {
                 self.select_commands_tab();
                 self.focus = PanelFocus::Category;
-                if self.focus == PanelFocus::ToolActions {
-                    self.focus = PanelFocus::Category;
-                }
             }
         } else {
             self.category_index = visible[0];
@@ -1745,30 +1749,27 @@ impl App {
 
     /// Sekme listesinde yukarı hareket eder.
     fn move_tab_up(&mut self) {
-        if self.settings_tab {
-            self.settings_tab = false;
-            self.theme_picker_open = false;
-            self.language_picker_open = false;
-            self.select_store_tab();
-            self.focus = PanelFocus::Category;
-            return;
-        }
-        if self.store_tab {
-            self.store_tab = false;
-            self.settings_tab = false;
-            self.select_commands_tab();
-            self.focus = PanelFocus::Category;
-            return;
-        }
-        if self.commands_tab {
-            self.commands_tab = false;
-            self.store_tab = false;
-            self.settings_tab = false;
-            let visible = self.visible_category_indices();
-            self.category_index = visible.last().copied().unwrap_or(0);
-            self.tool_index = 0;
-            self.reset_tool_action_index();
-            return;
+        match self.tab {
+            Tab::Settings => {
+                // select_store_tab tema/dil seçicilerini de kapatır.
+                self.select_store_tab();
+                self.focus = PanelFocus::Category;
+                return;
+            }
+            Tab::Store => {
+                self.select_commands_tab();
+                self.focus = PanelFocus::Category;
+                return;
+            }
+            Tab::Commands => {
+                self.tab = Tab::Tools;
+                let visible = self.visible_category_indices();
+                self.category_index = visible.last().copied().unwrap_or(0);
+                self.tool_index = 0;
+                self.reset_tool_action_index();
+                return;
+            }
+            Tab::Tools => {}
         }
         let visible = self.visible_category_indices();
         if let Some(pos) = visible.iter().position(|&i| i == self.category_index) {
@@ -1786,9 +1787,7 @@ impl App {
 
     /// Araçlarım ekranına döner (Komutlar / Mağaza / Ayarlar'dan Esc).
     pub fn select_tools_tab(&mut self) {
-        self.commands_tab = false;
-        self.store_tab = false;
-        self.settings_tab = false;
+        self.tab = Tab::Tools;
         self.theme_picker_open = false;
         self.language_picker_open = false;
         self.esc_quit_armed = false;
@@ -1811,9 +1810,7 @@ impl App {
     /// Görev odaklı IA: Başlangıç → görev → bağlam → tüm komutlar → PATH.
     /// Mağaza kataloğu buraya karışmaz; komutlar otomatik çalıştırılmaz.
     pub fn select_commands_tab(&mut self) {
-        self.commands_tab = true;
-        self.store_tab = false;
-        self.settings_tab = false;
+        self.tab = Tab::Commands;
         self.theme_picker_open = false;
         self.language_picker_open = false;
         self.commands_mode = CommandsBrowseMode::Start;
@@ -1864,9 +1861,7 @@ impl App {
     /// `m` kısayolu da budur. Odağı doğrudan uygulama listesine götürür:
     /// kullanıcı kurulum eylemini hemen görebilsin diye.
     pub fn select_store_tab(&mut self) {
-        self.store_tab = true;
-        self.commands_tab = false;
-        self.settings_tab = false;
+        self.tab = Tab::Store;
         self.theme_picker_open = false;
         self.language_picker_open = false;
         self.store_category_index = 0;
@@ -1878,9 +1873,7 @@ impl App {
 
     /// Ayarlar sekmesine geçer (Mağaza'nın altı).
     pub fn select_settings_tab(&mut self) {
-        self.settings_tab = true;
-        self.store_tab = false;
-        self.commands_tab = false;
+        self.tab = Tab::Settings;
         self.theme_picker_open = false;
         self.language_picker_open = false;
         self.settings_action_index = 0;
@@ -1893,18 +1886,16 @@ impl App {
     ///
     /// Satırlar: görünür kategoriler + Komut Rehberi + Mağaza + Ayarlar.
     pub fn selected_tab_index(&self) -> usize {
-        let n = self.visible_category_indices().len();
-        if self.settings_tab {
-            n + 2
-        } else if self.store_tab {
-            n + 1
-        } else if self.commands_tab {
-            n
-        } else {
-            self.visible_category_indices()
+        let visible = self.visible_category_indices();
+        let n = visible.len();
+        match self.tab {
+            Tab::Settings => n + 2,
+            Tab::Store => n + 1,
+            Tab::Commands => n,
+            Tab::Tools => visible
                 .iter()
                 .position(|&i| i == self.category_index)
-                .unwrap_or(0)
+                .unwrap_or(0),
         }
     }
 
@@ -1914,9 +1905,7 @@ impl App {
     pub fn set_tab_index(&mut self, row: usize) {
         let visible = self.visible_category_indices();
         if row < visible.len() {
-            self.commands_tab = false;
-            self.store_tab = false;
-            self.settings_tab = false;
+            self.tab = Tab::Tools;
             self.theme_picker_open = false;
             self.language_picker_open = false;
             self.category_index = visible[row];
@@ -2085,7 +2074,7 @@ impl App {
 
     /// Komut sekmesinde seçili banka komutu (görev / kavram satırı değilse).
     pub fn selected_bank_command(&self) -> Option<&commands::CommandEntry> {
-        if !self.commands_tab
+        if self.tab != Tab::Commands
             || self.commands_mode == CommandsBrowseMode::SystemPath
             || self.commands_list_shows_tasks()
             || self.commands_list_shows_concepts()
@@ -2152,9 +2141,7 @@ impl App {
         self.search_query.clear();
         self.search_active = false;
         self.favorite_only = false;
-        self.commands_tab = false;
-        self.store_tab = false;
-        self.settings_tab = false;
+        self.tab = Tab::Tools;
         self.category_index = cat_idx;
         let Some(ti) = self.filtered_tools().iter().position(|e| e.id == tool_id) else {
             return false;
@@ -2167,7 +2154,7 @@ impl App {
 
     /// `K`: araç kartı ↔ komut kartı arasında geçiş.
     fn jump_between_tool_and_command(&mut self) {
-        if self.commands_tab {
+        if self.tab == Tab::Commands {
             let target = self
                 .selected_bank_command()
                 .and_then(|c| self.launcher_tool_for_command(c))
@@ -2180,7 +2167,7 @@ impl App {
                     self.status_message = "Bu komut Araçlarım'da kurulu bir araç değil.".into();
                 }
             }
-        } else if !self.store_tab && !self.settings_tab {
+        } else if !matches!(self.tab, Tab::Store | Tab::Settings) {
             let target = self
                 .selected_tool()
                 .and_then(|e| self.bank_command_for_tool(e))
@@ -2237,7 +2224,7 @@ impl App {
     }
 
     fn maybe_commit_commands_guide_on_focus(&mut self) {
-        if !self.commands_tab {
+        if self.tab != Tab::Commands {
             return;
         }
         if matches!(
@@ -2960,11 +2947,11 @@ impl App {
     /// Aktif ana sekme (boyut kalıcılığı anahtarı).
     pub fn ui_screen(&self) -> crate::config::state::UiScreen {
         use crate::config::state::UiScreen;
-        if self.store_tab {
+        if self.tab == Tab::Store {
             UiScreen::Store
-        } else if self.commands_tab {
+        } else if self.tab == Tab::Commands {
             UiScreen::Commands
-        } else if self.settings_tab {
+        } else if self.tab == Tab::Settings {
             UiScreen::Settings
         } else {
             UiScreen::Tools
@@ -2976,7 +2963,7 @@ impl App {
     /// Gruplu + mod görünür: 2 (Mod+Grup). Commit sonrası veya Başlangıç/PATH: 1.
     /// Pane-resize davranışı aynı kalır: yalnızca Commands ekranı `secondary_cols` kullanır.
     pub fn pane_secondary_cols(&self) -> u16 {
-        if self.commands_tab
+        if self.tab == Tab::Commands
             && self.commands_mode.needs_group_column()
             && self.commands_mode_panel_visible()
         {
@@ -2994,7 +2981,9 @@ impl App {
             return false;
         };
         // Hızlı referansta kart şeridi yalnız açıkken görünür.
-        if self.commands_tab && self.commands_mode.is_quick_reference() && !self.commands_quick_card
+        if self.tab == Tab::Commands
+            && self.commands_mode.is_quick_reference()
+            && !self.commands_quick_card
         {
             return false;
         }
@@ -3012,8 +3001,8 @@ impl App {
             PanelFocus::ToolDetail => !self.tool_detail_side_layout_active(),
             PanelFocus::StoreDetail => !self.store_detail_side_active(),
             PanelFocus::CommandsDetail => !self.commands_detail_side_active(),
-            PanelFocus::StoreCategory if self.narrow_mode && self.store_tab => true,
-            PanelFocus::CommandsSource if self.narrow_mode && self.commands_tab => true,
+            PanelFocus::StoreCategory if self.narrow_mode && self.tab == Tab::Store => true,
+            PanelFocus::CommandsSource if self.narrow_mode && self.tab == Tab::Commands => true,
             _ => false,
         };
 
@@ -3034,7 +3023,7 @@ impl App {
             | PanelFocus::ThemePicker
             | PanelFocus::LanguagePicker => {
                 // Ayarlar: picker açıkken ayar paneli `secondary`, liste `list`.
-                if self.settings_tab
+                if self.tab == Tab::Settings
                     && focus == PanelFocus::Tool
                     && self.settings_side_picker_open()
                 {
@@ -3187,7 +3176,7 @@ impl App {
     pub fn focus_panel_name(&self) -> &'static str {
         match self.focus {
             PanelFocus::Category => "Sekmeler",
-            PanelFocus::Tool if self.settings_tab => "Ayarlar",
+            PanelFocus::Tool if self.tab == Tab::Settings => "Ayarlar",
             PanelFocus::Tool => "Araçlar",
             PanelFocus::ToolDetail => "Detay",
             PanelFocus::ToolActions => "Aksiyonlar",
@@ -3208,7 +3197,7 @@ impl App {
         let Some((w, _)) = self.terminal_size else {
             return false;
         };
-        let tools_tab = !self.store_tab && !self.settings_tab && !self.commands_tab;
+        let tools_tab = self.tab == Tab::Tools;
         tools_tab && crate::ui::tool_detail_side_layout(true, w, self.pane_widths().tabs)
     }
 
@@ -3221,7 +3210,7 @@ impl App {
             return false;
         };
         let panes = self.pane_widths();
-        self.commands_tab
+        self.tab == Tab::Commands
             && w >= crate::ui::WIDE_MIN_WIDTH
             && crate::ui::commands_wide_cols(
                 w,
@@ -3238,7 +3227,7 @@ impl App {
     /// aksiyon paneli görünürken zincire eklenir.
     fn focus_chain(&self) -> Vec<PanelFocus> {
         let detail_vis = self.detail_panel_visible();
-        if self.commands_tab {
+        if self.tab == Tab::Commands {
             let mut v = Vec::with_capacity(6);
             // Geniş: rota satırı (CommandsSource) her zaman ilk durak; sol
             // kategori sütunu Komutlar ekranında yok.
@@ -3254,7 +3243,7 @@ impl App {
             }
             return v;
         }
-        if self.store_tab {
+        if self.tab == Tab::Store {
             let mut v = Vec::with_capacity(5);
             if !self.narrow_mode {
                 v.push(PanelFocus::Category);
@@ -3266,7 +3255,7 @@ impl App {
             }
             return v;
         }
-        if self.settings_tab {
+        if self.tab == Tab::Settings {
             let mut v = Vec::with_capacity(3);
             if !self.narrow_mode {
                 v.push(PanelFocus::Category);
@@ -3289,7 +3278,7 @@ impl App {
             v.push(PanelFocus::ToolDetail);
         }
         // AI aksiyonları alt panel değil; Enter → ToolActionsMenu modal.
-        if detail_vis && !self.tool_detail_side_layout_active() && !self.settings_tab {
+        if detail_vis && !self.tool_detail_side_layout_active() && self.tab != Tab::Settings {
             v.push(PanelFocus::ToolDetail);
         }
         v
@@ -3306,7 +3295,7 @@ impl App {
             return false;
         };
         let panes = self.pane_widths();
-        self.store_tab
+        self.tab == Tab::Store
             && w >= crate::ui::WIDE_MIN_WIDTH
             && w >= crate::ui::detail_side_min_width(panes.tabs, panes.secondary, 1)
     }
@@ -3491,9 +3480,9 @@ impl App {
 
     /// Aramadan sonra odaklanılacak panel.
     fn search_target_focus(&self) -> PanelFocus {
-        if self.commands_tab {
+        if self.tab == Tab::Commands {
             PanelFocus::CommandsList
-        } else if self.store_tab {
+        } else if self.tab == Tab::Store {
             PanelFocus::StoreApp
         } else {
             PanelFocus::Tool
@@ -3502,9 +3491,9 @@ impl App {
 
     /// Arama sonuç sayısı (etkin panele göre).
     fn search_result_count(&self) -> usize {
-        if self.commands_tab {
+        if self.tab == Tab::Commands {
             self.commands_list_len()
-        } else if self.store_tab {
+        } else if self.tab == Tab::Store {
             self.filtered_store_apps().len()
         } else {
             self.filtered_tools().len()
@@ -3703,7 +3692,7 @@ impl App {
     /// AI aksiyonları olan araçlarda Enter Mağaza kurulu menüsü gibi
     /// ortalanmış aksiyon modalını açar; diğerlerinde doğrudan başlatır.
     pub fn select_tool(&mut self) {
-        if self.settings_tab {
+        if self.tab == Tab::Settings {
             self.activate_settings_action();
             return;
         }
@@ -5785,11 +5774,11 @@ impl App {
     ///
     /// Yalnızca `release.repo` veya `repository_url` (Kurulu’da özel `repo_url`).
     pub fn visible_detail_github_repo(&self) -> Option<crate::store::stars::VerifiedGithubRepo> {
-        if self.store_tab {
+        if self.tab == Tab::Store {
             let entry = self.selected_store_app()?;
             return crate::store::stars::verified_repo_for_store_entry(entry);
         }
-        if self.settings_tab || self.commands_tab {
+        if matches!(self.tab, Tab::Settings | Tab::Commands) {
             return None;
         }
         let tool = self.selected_tool()?;
@@ -7313,11 +7302,11 @@ mod tests {
         for _ in 0..CATEGORIES.len() + 5 {
             app.move_down();
         }
-        assert!(app.settings_tab, "son satır Ayarlar olmalı");
+        assert_eq!(app.tab, Tab::Settings, "son satır Ayarlar olmalı");
         for _ in 0..CATEGORIES.len() + 5 {
             app.move_up();
         }
-        assert!(!app.store_tab && !app.settings_tab);
+        assert!(!matches!(app.tab, Tab::Store | Tab::Settings));
         assert_eq!(app.category_index, visible[0]);
     }
 
@@ -7391,7 +7380,7 @@ mod tests {
         // S artık Ayarlar sekmesine gider; gelişmiş modal ayrı açılır.
         let mut app = sample_app();
         app.handle_key(typed('S')).unwrap();
-        assert!(app.settings_tab);
+        assert_eq!(app.tab, Tab::Settings);
         assert!(!app.modal.is_open());
         app.open_advanced_settings_modal();
         assert!(matches!(app.modal, modal::Modal::Settings { .. }));
@@ -7663,8 +7652,8 @@ mod tests {
         crate::ui::click_areas_ex(crate::ui::ClickAreasInput {
             size,
             show_help: app.show_help,
-            store_tab: app.store_tab,
-            commands_tab: app.commands_tab,
+            store_tab: app.tab == Tab::Store,
+            commands_tab: app.tab == Tab::Commands,
             tool_detail_side: false,
             actions_count: 0,
             panes: app.pane_widths(),
@@ -7760,7 +7749,7 @@ mod tests {
         app.store_status
             .insert("aider".into(), crate::detection::InstalledStatus::Missing);
         app.handle_key(typed('m')).unwrap();
-        assert!(app.store_tab, "mağaza sekmesi seçili olmalı");
+        assert_eq!(app.tab, Tab::Store, "mağaza sekmesi seçili olmalı");
         assert!(matches!(app.modal, modal::Modal::None));
         // AI kategorisinde aider (pipx) — sıra değişse bile id ile seç.
         let apps = app.filtered_store_apps();
@@ -8098,18 +8087,18 @@ mod tests {
         let visible = app.visible_category_indices();
         app.category_index = *visible.last().expect("görünür kategori");
         app.handle_key(typed('j')).unwrap();
-        assert!(app.commands_tab, "önce Komut Rehberi");
+        assert_eq!(app.tab, Tab::Commands, "önce Komut Rehberi");
         assert_eq!(app.selected_tab_index(), visible.len());
         app.handle_key(typed('j')).unwrap();
-        assert!(app.store_tab);
-        assert!(!app.commands_tab);
+        assert_eq!(app.tab, Tab::Store);
+        assert_ne!(app.tab, Tab::Commands);
         assert_eq!(app.selected_tab_index(), visible.len() + 1);
         app.handle_key(typed('j')).unwrap();
-        assert!(app.settings_tab);
+        assert_eq!(app.tab, Tab::Settings);
         assert_eq!(app.selected_tab_index(), visible.len() + 2);
         app.handle_key(typed('k')).unwrap();
-        assert!(app.store_tab);
-        assert!(!app.settings_tab);
+        assert_eq!(app.tab, Tab::Store);
+        assert_ne!(app.tab, Tab::Settings);
     }
 
     #[test]
@@ -8139,8 +8128,8 @@ mod tests {
     fn commands_tab_keeps_bank_and_local_kinds_distinct() {
         let mut app = sample_app();
         app.select_commands_tab();
-        assert!(app.commands_tab);
-        assert!(!app.store_tab);
+        assert_eq!(app.tab, Tab::Commands);
+        assert_ne!(app.tab, Tab::Store);
         assert_eq!(app.commands_bank.kind, crate::commands::BANK_KIND);
         assert_eq!(app.commands_local.kind, crate::commands::LOCAL_KIND);
         assert_ne!(app.commands_bank.kind, app.commands_local.kind);
@@ -8213,17 +8202,17 @@ mod tests {
     fn store_tab_leaving_returns_to_tool_categories() {
         let mut app = sample_app();
         app.handle_key(typed('m')).unwrap();
-        assert!(app.store_tab);
+        assert_eq!(app.tab, Tab::Store);
         // Sekme listesine dön ve yukarı hareketle mağazadan çık.
         app.handle_key(typed('h')).unwrap();
         app.handle_key(typed('h')).unwrap();
         assert_eq!(app.focus, PanelFocus::Category);
         app.handle_key(typed('k')).unwrap();
         // Mağaza → Komut Rehberi (araç kategorilerinden hemen önce).
-        assert!(app.commands_tab);
-        assert!(!app.store_tab);
+        assert_eq!(app.tab, Tab::Commands);
+        assert_ne!(app.tab, Tab::Store);
         app.handle_key(typed('k')).unwrap();
-        assert!(!app.commands_tab);
+        assert_ne!(app.tab, Tab::Commands);
         // Araç listesi yeniden çizilir; odak zinciri iki panele döner.
         app.handle_key(typed('l')).unwrap();
         assert_eq!(app.focus, PanelFocus::Tool);
@@ -9040,7 +9029,7 @@ mod tests {
         }
         app.handle_key(key(crossterm::event::KeyCode::Enter))
             .unwrap();
-        assert!(app.commands_tab);
+        assert_eq!(app.tab, Tab::Commands);
         assert_eq!(
             app.selected_bank_command().map(|c| c.id.as_str()),
             Some("tar")
@@ -9361,7 +9350,7 @@ mod tests {
     #[test]
     fn github_stars_use_verified_release_repo_only() {
         let mut app = sample_app();
-        app.store_tab = true;
+        app.tab = Tab::Store;
         let git_idx = crate::store::STORE_CATEGORIES
             .iter()
             .position(|c| *c == "Git")
@@ -9410,7 +9399,7 @@ mod tests {
     #[test]
     fn github_stars_session_cache_skips_repeat_fetch() {
         let mut app = sample_app();
-        app.store_tab = true;
+        app.tab = Tab::Store;
         let git_idx = crate::store::STORE_CATEGORIES
             .iter()
             .position(|c| *c == "Git")
