@@ -540,7 +540,7 @@ kullanıcıya durum satırında açıklanır.
 - **Form aracı düzenleme yok**; türler sınırlı; boşluklu argüman formdan yok.
 - **Fare: ana listelerde var, modallarda yok.**
 - **Arama alaka sıralaması yok.**
-- **Asgari Rust sürümü pin’li değil** (`rust-version` yok).
+- **Asgari Rust sürümü 1.88** (`rust-version`; CI `msrv` işi derler).
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.
 - **GitHub Releases ikili yayınları vardır**; crates.io / AUR / distro paketi (ve CHANGELOG disiplini) paketleme işine bağlı. SPDX `MIT OR Apache-2.0`.
 - **Mağaza sürüm denetimi kullanıcı isteğine bağlı** (`U`); otomatik yok.
