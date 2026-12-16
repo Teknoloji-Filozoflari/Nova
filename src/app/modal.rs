@@ -262,6 +262,36 @@ impl Modal {
     pub fn blocks_main_keys(&self) -> bool {
         self.is_open()
     }
+
+    /// Fare tekerleği bu pencerede ↑/↓ tuşu olarak işlenir mi?
+    ///
+    /// Yalnızca ↑↓'nin liste ya da günlük gezintisi olduğu pencerelerde.
+    /// Formlarda ↑↓ alan değiştirir; tekerlek odağı kaydırmasın. Onay
+    /// penceresi ve öbürleri tekerleği yoksayar.
+    pub fn wheel_navigates(&self) -> bool {
+        matches!(
+            self,
+            Modal::ProjectPicker { .. }
+                | Modal::ChecklistTargetPicker { .. }
+                | Modal::History
+                | Modal::Updates { .. }
+                | Modal::StoreProfiles { .. }
+                | Modal::StoreInstalledMenu { .. }
+                | Modal::StoreManualMenu { .. }
+                | Modal::ToolActionsMenu { .. }
+                | Modal::Onboarding { .. }
+                | Modal::FilePicker { .. }
+                | Modal::JobProgress { .. }
+        )
+    }
+
+    /// Seçili satıra tık, satırı açar mı (Enter)?
+    ///
+    /// Listelerde evet: tıkla seç, yeniden tıkla aç. Formlarda hayır:
+    /// Enter formu gönderir, tık yalnızca alana odaklanır.
+    pub fn click_opens_selected(&self) -> bool {
+        !matches!(self, Modal::ToolForm(_) | Modal::Settings { .. })
+    }
 }
 
 /// Açık pratik oturumu.

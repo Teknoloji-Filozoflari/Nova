@@ -40,7 +40,7 @@ değiştirmez; onları bir araya getirir.
 | **Komut Rehberi** | Görev odaklı bilgi bankası (Başlangıç → Göreve göre…); PATH ≠ katalog; çalıştırma yok; en fazla 3 içerik paneli |
 | **Hızlı referans** | Komut Rehberi’nin 7. modu: geniş tabloda `KOMUT · NE YAPAR · ÖRNEK · SEVİYE · RİSK` + bölüm/seviye/risk/arama süzgeci; `Enter` komut kartını açar |
 | **Tema + dil** | Dokuz tema; `tr` varsayılan — en / ru / az / uz / kk / tk |
-| **Klavye + fare** | Liste tıklama/kaydırma; `Tab`/`Shift+Tab` panel odağı; odaklı panel `-`/`+` ile boyutlanır (ekran başına `state.toml`) |
+| **Klavye + fare** | Liste tıklama/kaydırma; açılır pencerelerde de: tıkla seç, seçili satıra yeniden tıkla aç, formda tık alana odaklanır (onay yalnızca klavyeyle); `Tab`/`Shift+Tab` panel odağı; odaklı panel `-`/`+` ile boyutlanır (ekran başına `state.toml`) |
 
 <p align="center">
   <img alt="Nova Mağaza" src="docs/screenshots/store.png" width="820">

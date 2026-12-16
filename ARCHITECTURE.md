@@ -18,7 +18,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::modal` | Modal durumları, ayar/form ekranları ve onay eylemleri (saf veri) | `app::form` |
 | `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
 | `app::{tools_tab, commands_tab, store_tab, settings_tab}` | `App` metotlarının sekme başına bölümü (Araçlarım, Komut Rehberi, Mağaza, Ayarlar) | `app` |
-| `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları ve onaylanan eylemler | `app`, `store`, `update` |
+| `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları, faresi ve onaylanan eylemler | `app`, `store`, `update`, `ui::modal` (satır eşlemesi) |
 | `ui` | Ratatui çizimi, uyarlanabilir düzen, tema, sözdizimi vurgusu, rehber detay/hızlı ref | `app` (salt okunur), `i18n`, `commands` |
 | `ui::theme` | 9 UI teması + palet (`varsayilan` … `kizil`) | — |
 | `i18n` | Arayüz dili (`Msg` tabloları, 7 dil) + kategori etiketleri | — |
@@ -540,6 +540,29 @@ olduğu için ana ekran kısayolları (arama, `U`, gezinme) mağaza sekmesinde d
 `d` sil/gizle) mağazada karşılığı olmadığı için bilinçli olarak yoksayılır ve
 kullanıcıya durum satırında açıklanır.
 
+### Pencerelerde fare
+
+Modal açıkken fare olayı ana ekrana değil `handle_modal_mouse`'a gider:
+
+- **Tekerlek** ↑/↓ tuşu olarak `handle_modal_key`'e gönderilir; yalnızca ↑↓'nin
+  liste ya da günlük gezintisi olduğu pencerelerde (`Modal::wheel_navigates`).
+  Formlarda ↑↓ alan değiştirir; tekerlek odağı kaydırmaz.
+- **Sol tık** satırı seçer; zaten seçili satıra tık Enter'dır (tıkla seç,
+  yeniden tıkla aç). Dosya seçicide seçili klasöre tık içine girer (→).
+  Formlarda (`ToolForm`, gelişmiş ayarlar) tık yalnızca alana odaklanır
+  (`Modal::click_opens_selected`).
+- **Onay penceresi fareyle onaylanmaz.** "Kaldır"a çift tık ilk tıkta onay
+  penceresini açar; ikinci tık onu onaylamamalı.
+- Kutunun dışına, başlık ve ipucu satırlarına tık yoksayılır; pencere kapanmaz,
+  formda yazılan metin kaybolmaz.
+
+Satır eşlemesi **tek kaynaktan** gelir: satırlarla çizilen pencereler
+(`ui::modal::plan_*`) bir `ModalPlan` üretir: kutu, satırlar, her satırın ait
+olduğu öğe (başlık, boşluk ve ipucu satırlarında `None`) ve vurgulu öğe. Çizim bu
+planı boyar, `ui::modal::row_at` aynı plana bakar. Sarılan satırlar
+`Paragraph::line_count` ile sayılır; uzun bir başlık iki satıra sarılırsa
+tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
+
 ## Bilinen Eksiklikler (güncel)
 
 - **`ui` monolit.** `ui/mod.rs` (~4.700 satır) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
@@ -554,7 +577,7 @@ kullanıcıya durum satırında açıklanır.
 - **Sekme açıldığı doğrulanmıyor.** Mesaj bilinçli olarak "istendi" der; IPC yok.
 - **`background` / `detached` yok**; reddedilir.
 - **Form aracı düzenleme yok**; türler sınırlı; boşluklu argüman formdan yok.
-- **Fare: ana listelerde var, modallarda yok.**
+- **Fare: onay, metin girişi ve bilgi pencereleri yalnızca klavyeyle.** Listelerde, dosya seçicide ve formlarda tık/tekerlek var (bkz. Pencerelerde fare). Kutunun dışına tık pencereyi kapatmaz; çift tık algılanmaz (seçili satıra tık açar).
 - **Arama alaka sıralaması yok.**
 - **Asgari Rust sürümü 1.88** (`rust-version`; CI `msrv` işi derler).
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.

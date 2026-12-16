@@ -25,10 +25,6 @@ impl App {
         Ok(())
     }
 
-    /// Fare olayını işler: kategori/araç tıklaması ve kaydırma. Tıklama
-    /// alanları mevcut terminal boyutundan yeniden hesaplanır; liste
-    /// panellerinde `Borders::ALL` ve seçime bağlı kaydırma penceresi
-    /// hesaba katılır.
     /// Geçerli düzenin fare tıklama alanları (`ui` çizimiyle aynı hesap).
     /// Terminal boyutu henüz bilinmiyorsa `None`.
     pub(super) fn click_areas(&self) -> Option<crate::ui::ClickAreas> {
@@ -63,15 +59,20 @@ impl App {
         }))
     }
 
+    /// Fare olayını işler: kategori/araç tıklaması ve kaydırma. Tıklama
+    /// alanları mevcut terminal boyutundan yeniden hesaplanır; liste
+    /// panellerinde `Borders::ALL` ve seçime bağlı kaydırma penceresi
+    /// hesaba katılır.
     pub(super) fn handle_mouse(
         &mut self,
         mouse: crossterm::event::MouseEvent,
     ) -> Result<(), NovaError> {
         use crossterm::event::{MouseButton, MouseEventKind};
 
-        // Modal açıkken ana ekran fare olayları yoksayılır (klavye gibi).
+        // Pencere açıkken olay pencereye gider; ana ekran fareye de kapalıdır
+        // (klavye gibi).
         if self.modal.is_open() {
-            return Ok(());
+            return self.handle_modal_mouse(mouse);
         }
 
         let Some(areas) = self.click_areas() else {

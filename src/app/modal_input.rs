@@ -1,4 +1,5 @@
-//! Pencere (modal) tuşları: açık modalın tuşlarını işler ve onaylanan eylemleri uygular.
+//! Pencere (modal) tuşları ve faresi: açık modalın tuş ve fare olaylarını işler,
+//! onaylanan eylemleri uygular.
 
 use super::*;
 
@@ -24,6 +25,77 @@ impl App {
             Err(e) => return Err(e),
         }
         Ok(())
+    }
+
+    /// Pencere açıkken gelen fare olayı.
+    ///
+    /// Tekerlek, listelerde ve iş günlüğünde ↑/↓ tuşudur. Sol tık liste
+    /// satırını seçer; zaten seçili satıra tık Enter'dır (tıkla seç, yeniden
+    /// tıkla aç). Formlarda tık yalnızca alana odaklanır. Kutunun dışına,
+    /// başlık ve ipucu satırlarına tık yoksayılır: pencere kapanmaz, yazılan
+    /// metin kaybolmaz. Onay penceresi fareyle onaylanmaz; önceki penceredeki
+    /// çift tık yanlışlıkla bir kaldırmayı onaylayamaz.
+    pub(super) fn handle_modal_mouse(
+        &mut self,
+        mouse: crossterm::event::MouseEvent,
+    ) -> Result<(), NovaError> {
+        use crossterm::event::{KeyCode, MouseButton, MouseEventKind};
+
+        match mouse.kind {
+            MouseEventKind::ScrollUp if self.modal.wheel_navigates() => {
+                self.handle_modal_key(KeyCode::Up)
+            }
+            MouseEventKind::ScrollDown if self.modal.wheel_navigates() => {
+                self.handle_modal_key(KeyCode::Down)
+            }
+            MouseEventKind::Down(MouseButton::Left) => {
+                self.click_modal_row(mouse.column, mouse.row)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Pencerede tıklanan satırı seçer; zaten seçiliyse açar.
+    fn click_modal_row(&mut self, x: u16, y: u16) -> Result<(), NovaError> {
+        use crossterm::event::KeyCode;
+
+        let Some((w, h)) = self.terminal_size else {
+            return Ok(());
+        };
+        let screen = ratatui::layout::Rect::new(0, 0, w, h);
+        let Some(hit) = crate::ui::modal::row_at(self, screen, x, y) else {
+            return Ok(());
+        };
+        let opens = hit.selected == Some(hit.item) && self.modal.click_opens_selected();
+        self.select_modal_item(hit.item);
+        if !opens {
+            return Ok(());
+        }
+        // Dosya seçicide Enter yalnızca dosya açar; klasöre tık içine girer (→).
+        let key = match &self.modal {
+            modal::Modal::FilePicker { state } if state.selected_is_dir() => KeyCode::Right,
+            _ => KeyCode::Enter,
+        };
+        self.handle_modal_key(key)
+    }
+
+    /// Fareyle tıklanan öğeyi pencerede seçer: liste satırı ya da form alanı.
+    fn select_modal_item(&mut self, item: usize) {
+        match &mut self.modal {
+            modal::Modal::ProjectPicker { index }
+            | modal::Modal::ChecklistTargetPicker { index }
+            | modal::Modal::Updates { index }
+            | modal::Modal::StoreProfiles { index }
+            | modal::Modal::StoreInstalledMenu { index, .. }
+            | modal::Modal::StoreManualMenu { index, .. }
+            | modal::Modal::ToolActionsMenu { index, .. }
+            | modal::Modal::Onboarding { index } => *index = item,
+            modal::Modal::History => self.quick_access_index = item,
+            modal::Modal::ToolForm(form) => form.focus = item,
+            modal::Modal::Settings { focus, .. } => *focus = item,
+            modal::Modal::FilePicker { state } => state.selected = item,
+            _ => {}
+        }
     }
 
     /// `handle_modal_key`ün gövdesi: sonucu döndürür, `self.modal`e yazmaz.

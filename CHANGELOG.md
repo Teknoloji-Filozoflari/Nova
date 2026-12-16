@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- Açılır pencerelerde fare. Listelerde (proje ve checklist hedefi seçiciler,
+  favoriler/geçmiş, güncellemeler, araç takımları, Kurulu ve manuel kurulum
+  menüleri, araç eylemleri, ilk açılış sorusu) tekerlek seçimi taşır; tık satırı
+  seçer, seçili satıra yeniden tık açar. Dosya seçicide klasöre ikinci tık içine
+  girer. Formlarda tık alana odaklanır; formu göndermez. Kurulum günlüğü
+  tekerlekle kayar. Onay penceresi bilerek yalnızca klavyeyle onaylanır.
+
 ### Değişti
 - Asgari Rust sürümü `Cargo.toml`'da `rust-version = "1.88"` olarak yazıldı
   (en yüksek gereksinim `zip` 9'dan). CI'daki yeni `msrv` işi bu sürümle derler.
