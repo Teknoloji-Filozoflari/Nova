@@ -7697,13 +7697,23 @@ mod tests {
         app.narrow_mode = true;
         app.select_settings_tab();
         app.open_theme_picker();
-        let areas = crate::ui::click_areas((50, 30), false, false, false);
+        // Açılış odağı ve dizini zaten seçiciyi gösterir; tıklamanın etkisini
+        // görmek için odağı listeye al ve ilk satır dışında bir yere tıkla.
+        app.focus = PanelFocus::Tool;
+        let areas = app.click_areas().expect("boyut biliniyor");
+        assert!(!areas.wide);
         let half = (areas.content_height / 2).max(3);
-        // Alt yarıda tema paneli; kenarlık sonrası ilk tema.
-        let y = areas.content_top + half + 1;
+        // Alt yarıda tema paneli; kenarlık sonrası ikinci tema.
+        let y = areas.content_top + half + 1 + 1;
         app.handle_mouse(mouse_down(10, y)).unwrap();
         assert_eq!(app.focus, PanelFocus::ThemePicker);
-        assert_eq!(app.theme_picker_index, 0);
+        assert_eq!(app.theme_picker_index, 1);
+
+        // Üst yarı hâlâ eylem listesi: ilk satır (Güncelle) seçiciyi kapatır.
+        app.handle_mouse(mouse_down(10, areas.content_top + 1))
+            .unwrap();
+        assert_eq!(app.settings_action_index, 0);
+        assert_eq!(app.settings_picker, None);
     }
 
     #[test]
