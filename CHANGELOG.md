@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
 
 ### Düzeltildi
+- Dosya seçici (`o`): arkadaki ana ekranın yazıları satır aralarından
+  görünüyordu, tuş ipucu bulunulan klasörü gösteren başlığı örtüyordu ve seçili
+  satırda iki ▶ vardı. Pencere artık ekranı temizliyor, ipucu alt kenarda,
+  başlıkta klasör ve öğe sayısı görünüyor. Okunamayan klasörün hatası listenin
+  ilk satırında; başlığı örtmüyor.
 - Ayarlar'da tema/dil seçicisi açıkken `R` ile bir araç başlatılınca seçici
   arka planda açık kalıyordu; Araçlarım'da basılan ilk Esc görünmeyen seçiciyi
   kapatmaya gidiyordu ("Tema paneli kapatıldı."). Seçici artık sekme değişince

@@ -1187,15 +1187,15 @@ fn current_version() -> Option<Version> {
 
 /// Dosya seçici ekranını çizer: mevcut dizin, dosya/dizin listesi ve ipuç çubuğu.
 fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
+    // Tam ekran pencere: alttaki ana ekran silinir, yoksa satır aralarından görünür.
+    f.render_widget(Clear, area);
     let inner_w = area.width.saturating_sub(2) as usize;
     let items: Vec<ListItem> = state
         .entries
         .iter()
         .enumerate()
         .map(|(i, entry)| {
-            let selected = i == state.selected;
-            let focused = selected;
-            let style = if focused {
+            let style = if i == state.selected {
                 Style::default()
                     .bg(modal_accent())
                     .fg(modal_accent_on())
@@ -1205,16 +1205,13 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
             } else {
                 Style::default()
             };
-            let prefix = if selected { "▶ " } else { "  " };
+            // Seçim işaretini (▶) liste kendisi koyar; satır ikincisini eklemez.
             let marker = if entry.is_dir { "📁 " } else { "📄 " };
             let name = truncate(
                 &format!("{marker}{}", entry.name),
-                inner_w.saturating_sub(4),
+                inner_w.saturating_sub(2),
             );
-            ListItem::new(Line::from(vec![
-                Span::styled(prefix, Style::default().add_modifier(Modifier::BOLD)),
-                Span::styled(name, style),
-            ]))
+            ListItem::new(Line::from(Span::styled(name, style)))
         })
         .collect();
 
@@ -1227,12 +1224,18 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
         state.entries.len()
     );
 
+    // İpucu alt kenarda: üstteki başlık (geçerli klasör, öğe sayısı) görünür kalır.
+    let hint = "↑↓: gezin   ←/h: yukarı   →/l: gir   Enter: seç   Esc: kapat";
     let list = List::new(items)
         .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(modal_accent()))
-                .title(title),
+                .title(title)
+                .title_bottom(Line::from(Span::styled(
+                    hint,
+                    Style::default().fg(Color::DarkGray),
+                ))),
         )
         .highlight_style(
             Style::default()
@@ -1247,26 +1250,20 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
     }
     f.render_stateful_widget(list, area, &mut state_list);
 
+    // Okunamayan klasörde liste boştur; hata listenin ilk satırında görünür.
     if let Some(err) = &state.error {
-        let err_area = Rect::new(area.x, area.y.saturating_sub(1), area.width, 1);
+        let inner = Block::default().borders(Borders::ALL).inner(area);
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
                 format!("Hata: {err}"),
                 Style::default().fg(Color::Red),
             ))),
-            err_area,
+            Rect {
+                height: inner.height.min(1),
+                ..inner
+            },
         );
     }
-
-    let hint = "↑↓: gezin   ←/h: yukarı   →/l: gir   Enter: seç   Esc: kapat";
-    let hint_area = Rect::new(area.x, area.y, area.width, 1);
-    f.render_widget(
-        Paragraph::new(Line::from(Span::styled(
-            hint,
-            Style::default().fg(Color::DarkGray),
-        ))),
-        hint_area,
-    );
 }
 
 /// Kutuyu temizleyip kenarlıkla çizer.
@@ -2578,5 +2575,69 @@ mod tests {
         assert_eq!(wrapped_lines("abc", 10), 1);
         assert_eq!(wrapped_lines("a\nb", 10), 2);
         assert_eq!(wrapped_lines(&"x".repeat(25), 10), 3);
+    }
+
+    /// Ana ekranın üstüne açılmış dosya seçicinin ekran satırları.
+    fn file_picker_screen(dir: &std::path::Path) -> Vec<String> {
+        let catalog = crate::catalog::loader::builtin_catalog().expect("gömülü katalog");
+        let catalog = crate::catalog::Catalog::from_entries(catalog).expect("katalog");
+        let mut app = App::new(catalog);
+        app.modal = Modal::FilePicker {
+            state: FilePickerState::new(dir),
+        };
+        let (w, h) = (100u16, 30u16);
+        let backend = ratatui::backend::TestBackend::new(w, h);
+        let mut terminal = ratatui::Terminal::new(backend).unwrap();
+        terminal.draw(|f| crate::ui::draw(f, &app)).unwrap();
+        let buf = terminal.backend().buffer();
+        (0..h)
+            .map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn file_picker_covers_the_screen_and_shows_its_folder() {
+        let dir = std::env::temp_dir().join(format!(
+            "nova-dosya-secici-cizim-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        for sub in ["alfa", "beta"] {
+            std::fs::create_dir_all(dir.join(sub)).unwrap();
+        }
+        std::fs::write(dir.join("gama.txt"), "x").unwrap();
+        let rows = file_picker_screen(&dir);
+        let screen = rows.join("\n");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // Tam ekran pencere: ana ekranın yazıları satır aralarından görünmez.
+        for text in ["Araçlarım", "Kategoriler", "Yardımcılar"] {
+            assert!(!screen.contains(text), "'{text}' sızıyor:\n{screen}");
+        }
+        // Başlık hangi klasörde olunduğunu ve kaç öğe olduğunu gösterir.
+        let folder = dir.file_name().unwrap().to_string_lossy().to_string();
+        assert!(
+            rows[0].contains(&folder) && rows[0].contains("(3)"),
+            "başlık görünmüyor:\n{screen}"
+        );
+        // Tuş ipucu hâlâ ekranda.
+        assert!(screen.contains("Esc: kapat"), "ipucu yok:\n{screen}");
+        // Seçili satırda tek işaret.
+        let selected = rows.iter().find(|r| r.contains("alfa")).unwrap();
+        assert_eq!(selected.matches('▶').count(), 1, "{selected}");
+    }
+
+    #[test]
+    fn file_picker_error_keeps_the_title_and_the_hint_visible() {
+        let missing =
+            std::env::temp_dir().join(format!("nova-dosya-secici-yok-{}", std::process::id()));
+        let rows = file_picker_screen(&missing);
+        let screen = rows.join("\n");
+        assert!(screen.contains("Hata: Dizin okunamadı"), "{screen}");
+        assert!(rows[0].contains("(0)"), "başlık örtüldü:\n{screen}");
+        assert!(screen.contains("Esc: kapat"), "ipucu örtüldü:\n{screen}");
     }
 }
