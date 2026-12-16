@@ -4,6 +4,7 @@ use super::*;
 use crate::detection::InstalledStatus;
 
 mod modal_mouse;
+mod search_ranking;
 
 /// Test için kategori adını `CATEGORIES` indeksine çevirir.
 fn category_index(name: &str) -> usize {

@@ -559,13 +559,18 @@ fn launch_hint_explains_non_interactive_kinds() {
 #[test]
 fn search_matches_short_category_name() {
     let cat = builtin_catalog();
-    let ai_by_short: Vec<&str> = cat.search("AI").iter().map(|e| e.id.as_str()).collect();
-    let ai_by_full: Vec<&str> = cat
+    let mut ai_by_short: Vec<&str> = cat.search("AI").iter().map(|e| e.id.as_str()).collect();
+    let mut ai_by_full: Vec<&str> = cat
         .search("AI ve Kodlama")
         .iter()
         .map(|e| e.id.as_str())
         .collect();
-    // Kısa ve tam kategori adı aynı AI & Kodlama aracılarını döndürmeli.
+    // "AI" adda da geçer ("OpenAI Codex CLI"): ad eşleşmesi kategoriden önce
+    // sıralandığı için yalnızca sıra değişir.
+    assert_eq!(ai_by_short.first(), Some(&"codex"));
+    // Kısa ve tam kategori adı aynı AI & Kodlama araçlarını döndürmeli.
+    ai_by_short.sort_unstable();
+    ai_by_full.sort_unstable();
     assert_eq!(ai_by_short, ai_by_full);
     assert!(ai_by_short.contains(&"opencode"));
     assert!(ai_by_short.contains(&"codex"));

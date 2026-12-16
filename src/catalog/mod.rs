@@ -296,34 +296,19 @@ impl CatalogEntry {
         self.resolved_path = path;
     }
 
-    /// Alanlar zaten normalize edilmiş bir sorguyla eşleşiyor mu?
-    fn matches_normalized(&self, normalized_query: &str) -> bool {
-        normalize(&self.name).contains(normalized_query)
-            || normalize(&self.executable).contains(normalized_query)
-            || normalize(&self.category).contains(normalized_query)
-            || short_category_name(&self.category)
-                .map(|s| normalize(s).contains(normalized_query))
-                .unwrap_or(false)
-            || normalize(&self.description).contains(normalized_query)
+    /// Girdinin sorguyla eşleşme düzeyi; eşleşmiyorsa `None`.
+    ///
+    /// Ad ve komut, sonra kategori (tam ya da kısa ad), sonra açıklama
+    /// aranır (bkz. [`crate::search::Relevance`]).
+    pub fn search_rank(&self, query: &crate::search::Query) -> Option<crate::search::Relevance> {
+        let short = short_category_name(&self.category).unwrap_or("");
+        query.rank(&crate::search::Fields {
+            names: &[self.name.as_str(), self.executable.as_str()],
+            categories: &[self.category.as_str(), short],
+            description: &self.description,
+            extra: &[],
+        })
     }
-}
-
-/// Arama karşılaştırması için metni sadeleştirir.
-///
-/// Rust'ın `to_lowercase` fonksiyonu Türkçe metinlerde iki tuzak yaratır:
-/// - `İ` harfi `i` + birleşik nokta (U+0307) olarak açılır; bu yüzden
-///   "SİSTEM" araması "Sistem" ile eşleşmez.
-/// - Büyük `I` ASCII `i` (U+0069) olur, ama Türkçe küçük `ı` U+0131'dir;
-///   bu yüzden "BAĞLANTI" araması "Bağlantı" ile eşleşmez.
-///
-/// Arama amacıyla bu farklar önemsizdir; birleşik nokta atılır ve `ı`
-/// yerine `i` kullanılır.
-pub(crate) fn normalize(text: &str) -> String {
-    text.to_lowercase()
-        .chars()
-        .filter(|c| *c != '\u{307}')
-        .map(|c| if c == 'ı' { 'i' } else { c })
-        .collect()
 }
 
 /// Önceden tanımlanmış kategoriler.
@@ -612,16 +597,13 @@ impl Catalog {
     }
 
     /// İsim, çalıştırılabilir, kategori ve açıklamada arama yapar
-    /// (büyük/küçük harfe duyarsız).
+    /// (büyük/küçük harfe duyarsız). En iyi eşleşme üsttedir
+    /// ([`CatalogEntry::search_rank`]); aynı düzeydekiler katalog sırasında.
     pub fn search(&self, query: &str) -> Vec<&CatalogEntry> {
-        if query.is_empty() {
+        let Some(query) = crate::search::Query::new(query) else {
             return Vec::new();
-        }
-        let q = normalize(query);
-        self.entries
-            .iter()
-            .filter(|e| e.matches_normalized(&q))
-            .collect()
+        };
+        crate::search::ranked(&self.entries, |e| e.search_rank(&query))
     }
 
     /// Kesin olarak kurulu olmadığı bilinen girdileri döner.

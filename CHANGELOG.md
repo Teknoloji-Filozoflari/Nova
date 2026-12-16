@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   tekerlekle kayar. Onay penceresi bilerek yalnızca klavyeyle onaylanır.
 
 ### Değişti
+- Arama sonuçları en iyi eşleşme üstte sıralanıyor (Araçlarım ve Mağaza):
+  önce adı ya da komutu aynen sorgu olan, sonra adı sorguyla başlayan, adının
+  bir kelimesi sorguyla başlayan ve adında geçen; ardından kategori, açıklama
+  ve (Mağaza'da) kaynak deposu. Mağaza'da `rg` ripgrep'i, `docker` docker'ı ilk
+  sıraya getiriyor. Popülerlik sıralaması (`y`) açıkken her düzey kendi içinde
+  popülerliğe göre diziliyor.
+- Mağaza araması komut adına da bakıyor (`mc` → Midnight Commander). Kaynak
+  adresinde alan adı değil yalnızca depo yolu aranıyor (`sharkdp` → bat, fd,
+  hexyl, hyperfine); "git" 493 yerine 41, "hub" 472 yerine 7 sonuç veriyor.
 - Asgari Rust sürümü `Cargo.toml`'da `rust-version = "1.88"` olarak yazıldı
   (en yüksek gereksinim `zip` 9'dan). CI'daki yeni `msrv` işi bu sürümle derler.
   Eskimiş `zeroize = "=1.8.1"` sabitlemesi (Rust 1.83 için) kaldırıldı; 1.9.2.
@@ -26,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
 
 ### Düzeltildi
+- Mağaza aramasında Türkçe büyük harf: "SİSTEM" hiçbir şey bulamıyordu
+  (`to_lowercase` "İ"yi "i" ile birleşik noktaya açar). Mağaza artık
+  Araçlarım'la aynı sadeleştirmeyi (`search::normalize`) kullanıyor.
 - Dosya seçici (`o`): arkadaki ana ekranın yazıları satır aralarından
   görünüyordu, tuş ipucu bulunulan klasörü gösteren başlığı örtüyordu ve seçili
   satırda iki ▶ vardı. Pencere artık ekranı temizliyor, ipucu alt kenarda,

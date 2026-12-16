@@ -136,7 +136,8 @@ impl App {
     /// Mağaza için filtrelenmiş uygulama listesi (kategori ve arama filtresi).
     ///
     /// Arama sırasında kategori filtresi uygulanmaz: kullanıcı bütün
-    /// mağazada aradığını bulabilmelidir.
+    /// mağazada aradığını bulabilmelidir. Sonuçlar en iyi eşleşme üstte
+    /// gelir ([`crate::store::Store::search`]).
     pub fn filtered_store_apps(&self) -> Vec<&StoreEntry> {
         let category = self.selected_store_category();
         let searching = !self.search_query.is_empty();
@@ -159,8 +160,16 @@ impl App {
                 .collect()
         };
         if self.store_sort_popular {
-            // Kararlı sıralama: eşit puanlılar katalog sırasını korur.
-            apps.sort_by_key(|e| std::cmp::Reverse(e.popularity()));
+            // Kararlı sıralama: eşit puanlılar katalog sırasını korur. Arama
+            // sırasında alaka düzeyi önce gelir (komutu aynen sorgu olan,
+            // deposunda geçenden önce); popülerlik her düzeyin içini sıralar.
+            let query = crate::search::Query::new(&self.search_query);
+            apps.sort_by_cached_key(|e| {
+                (
+                    query.as_ref().and_then(|q| e.search_rank(q)),
+                    std::cmp::Reverse(e.popularity()),
+                )
+            });
         }
         apps
     }

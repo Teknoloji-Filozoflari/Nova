@@ -465,17 +465,8 @@ impl App {
     /// Bir girişin mevcut arama sorgusuyla eşleşip eşleşmediğini döner.
     /// Ad, komut, kategori ve açıklamaya bakar; büyük/küçük harfe duyarsızdır.
     pub fn matches_search(&self, entry: &crate::catalog::CatalogEntry) -> bool {
-        if self.search_query.is_empty() {
-            return true;
-        }
-        let q = crate::catalog::normalize(&self.search_query);
-        crate::catalog::normalize(&entry.name).contains(&q)
-            || crate::catalog::normalize(&entry.executable).contains(&q)
-            || crate::catalog::normalize(&entry.category).contains(&q)
-            || crate::catalog::short_category_name(&entry.category)
-                .map(|s| crate::catalog::normalize(s).contains(&q))
-                .unwrap_or(false)
-            || crate::catalog::normalize(&entry.description).contains(&q)
+        crate::search::Query::new(&self.search_query)
+            .is_none_or(|query| entry.search_rank(&query).is_some())
     }
 
     /// Seçili kategoriyi döner.
@@ -484,6 +475,8 @@ impl App {
     }
 
     /// Filtrelenmiş araç listesini döner (kategori, arama, favori filtresi uygulanmış).
+    /// Arama sırasında en iyi eşleşme üsttedir; aynı düzeydekiler katalog
+    /// sırasında kalır.
     ///
     /// Ana başlatıcı **yalnızca kurulu** araçları gösterir. Kurulu olmayanlar
     /// Mağaza sekmesinde kalır (`filtered_store_apps` her iki durumu da listeler).
@@ -506,8 +499,9 @@ impl App {
             self.catalog.by_category(category)
         };
 
-        if searching {
-            tools.retain(|e| self.matches_search(e));
+        // Arama sonuçları en iyi eşleşme üstte (ad, kategori, açıklama).
+        if let Some(query) = crate::search::Query::new(&self.search_query) {
+            tools = crate::search::ranked(tools, |e| e.search_rank(&query));
         }
         if !self.hidden.is_empty() {
             tools.retain(|e| !self.hidden.contains(&e.id));

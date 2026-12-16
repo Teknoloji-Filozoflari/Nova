@@ -26,7 +26,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
-| `catalog` | Araç modeli, filtreleme, arama, Türkçe normalizasyon, çalışma dizini modeli | `config`, `detection`, `launcher::resolve_directory` |
+| `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
 | `commands` | Komut Rehberi: banka modeli, filtreler, checklist, PATH keşfi, repo senkronu | `serde_json`, `store::net` |
 | `commands::bank` | `nova-commands-bank` şeması (komut/konsept/görev/profil, verification) | — |
@@ -36,7 +36,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `launcher::request` | `LaunchRequest` ve çalışma dizini doğrulaması | `catalog`, `error` |
 | `launcher::terminal` | `TerminalAdapter` + emülatör listesi (yalnızca argüman üretir) | `launcher::request`, `error` |
 | `detection` | PATH **ve mağaza `bin` dizinleri** üzerinden kurulum durumu (üç durumlu) | `which`, `store` |
-| `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde` |
+| `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde`, `search` |
 | `store::loader` | Gömülü mağaza kataloğu (`assets/store/*.toml`) | `store` |
 | `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq` |
 | `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote` |
@@ -44,6 +44,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
+| `search` | Arama metnini sadeleştirme (Türkçe `İ`/`ı`), alaka düzeyi (`Relevance`) ve sıralama | — |
 | `file_picker` | Salt okunur dosya seçici durumu | — |
 | `media_launcher` | Dosyayı yapılandırılmış uygulamayla **kabuksuz** açma | `error` |
 | `update` | Nova self-update (Releases ikili + `cargo install --git`), asset seçimi, restart | `ureq`, `sha2` |
@@ -155,14 +156,42 @@ Doğrulama yalnızca PATH taramasıdır (`which`). Hiçbir araç tespit için ç
 
 ## Arama ve Normalizasyon
 
-Arama dört alanda yapılır: ad, komut adı, kategori, açıklama. Karşılaştırma `catalog::normalize()` üzerinden yapılır.
+Araçlarım ad, komut adı, kategori (tam ya da kısa ad) ve açıklamada arar.
+Mağaza bunlara ek olarak kaynak deposunun yolunda arar (`sahip/depo`, ör.
+`sharkdp`). Kaynak adresinin alan adı aranmaz: kaynakların çoğu `github.com`'da
+olduğu için "git" ya da "hub" araması neredeyse bütün mağazayı getirirdi.
 
-`normalize()` yalnızca `to_lowercase()` değildir; Türkçe için iki düzeltme yapar:
+Karşılaştırma `search::normalize()` üzerinden yapılır. Bu fonksiyon yalnızca
+`to_lowercase()` değildir; Türkçe için iki düzeltme yapar:
 
 - `İ` → `i` + birleşik nokta (`U+0307`) olarak açılır; birleşik nokta atılır. Aksi hâlde `"SİSTEM"` araması `"Sistem"` ile eşleşmez.
 - Büyük `I` ASCII `i` (`U+0069`) olur, ancak Türkçe küçük `ı` `U+0131`'dir; `ı` da `i`'ye çevrilir. Aksi hâlde `"BAĞLANTI"` araması `"Bağlantı"` ile eşleşmez.
 
-Bu, tam bir Unicode case-folding değildir; arama amacıyla yeterli, öngörülebilir bir sadeleştirmedir. Hem `Catalog::search()` hem `App::matches_search()` aynı fonksiyonu kullanır, böylece iki arama yolu birbirinden ayrışmaz.
+Bu, tam bir Unicode case-folding değildir; arama amacıyla yeterli, öngörülebilir bir sadeleştirmedir.
+
+**Sıralama.** Sonuçlar en iyi eşleşme üstte gelir. Bir kaydın düzeyi
+(`search::Relevance`) eşleştiği en güçlü yerdir:
+
+1. Ad ya da komut aynen sorgu (`rg` → ripgrep)
+2. Ad ya da komut sorguyla başlıyor (`git` → GitHub CLI)
+3. Adda bir kelime sorguyla başlıyor (`cli` → GitHub CLI)
+4. Sorgu adın içinde geçiyor (`git` → lazygit)
+5. Kategori
+6. Açıklamada bir kelime sorguyla başlıyor
+7. Sorgu açıklamanın içinde geçiyor
+8. Yalnızca kaynak deposunun yolu (Mağaza)
+
+Aynı düzeydekiler katalog sırasını korur. Mağaza'da popülerlik sıralaması
+(`y`) açıkken düzey yine önce gelir; popülerlik her düzeyin içini sıralar.
+Böylece komutu aynen `rg` olan ripgrep, deposunun yolunda "rg" geçen daha
+popüler llama.cpp'nin (`ggml-org/…`) üstünde kalır.
+
+Eşleşme ve sıra tek yerden gelir: `CatalogEntry::search_rank()` ve
+`StoreEntry::search_rank()`. `Catalog::search()`, `App::matches_search()`,
+`App::filtered_tools()` ve `Store::search()` bunları kullanır; süzme ile
+sıralama birbirinden ayrışmaz. Sorgu tek parça aranır: `"nova test"` yalnızca
+bu iki kelimeyi yan yana içeren alanlarla eşleşir. Komut Rehberi'nin araması
+ayrıdır (tam ad, ad başı ve niyet puanı; bkz. `filtered_bank_commands`).
 
 **Arama ile kategori ilişkisi:** Arama sırasında seçili kategori filtresi uygulanmaz. Aksi hâlde kullanıcı "AI ve Kodlama" seçiliyken `tmux` gibi başka kategorideki bir aracı asla bulamazdı. Arama favori filtresinin üzerine uygulanır (favoriler açıksa yalnızca favoriler içinde arar).
 
@@ -578,7 +607,10 @@ tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
 - **`background` / `detached` yok**; reddedilir.
 - **Form aracı düzenleme yok**; türler sınırlı; boşluklu argüman formdan yok.
 - **Fare: onay, metin girişi ve bilgi pencereleri yalnızca klavyeyle.** Listelerde, dosya seçicide ve formlarda tık/tekerlek var (bkz. Pencerelerde fare). Kutunun dışına tık pencereyi kapatmaz; çift tık algılanmaz (seçili satıra tık açar).
-- **Arama alaka sıralaması yok.**
+- **Arama alt dizgi tabanlı.** Sorgu kelimelere bölünmez, yazım hatası hoş
+  görülmez. Kısa sorgular kelime içinde de eşleşir: "ağ" Araçlarım'da
+  "SSH bağlantısı"nı bulur ve ad eşleşmesi olduğu için Ağ kategorisindeki
+  araçların üstüne koyar.
 - **Asgari Rust sürümü 1.88** (`rust-version`; CI `msrv` işi derler).
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.
 - **GitHub Releases ikili yayınları vardır**; crates.io / AUR / distro paketi (ve CHANGELOG disiplini) paketleme işine bağlı. SPDX `MIT OR Apache-2.0`.

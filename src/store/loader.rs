@@ -195,7 +195,7 @@ pub fn load_store() -> Store {
 
 #[cfg(test)]
 mod tests {
-    use super::{load_builtin_store, BUILTIN_STORE_SOURCES, STORE_CATEGORIES};
+    use super::{load_builtin_store, Store, BUILTIN_STORE_SOURCES, STORE_CATEGORIES};
 
     #[test]
     fn builtin_profiles_point_at_real_apps() {
@@ -267,6 +267,53 @@ mod tests {
         let results = store.search("Git");
         assert!(!results.is_empty(), "Git kategorisinde araç olmalı");
         assert!(store.search("").is_empty());
+    }
+
+    fn search_ids<'a>(store: &'a Store, query: &str) -> Vec<&'a str> {
+        store.search(query).iter().map(|e| e.id.as_str()).collect()
+    }
+
+    #[test]
+    fn store_search_puts_the_exact_command_first() {
+        let store = load_builtin_store().expect("mağaza kataloğu yüklenmeli");
+        // "rg" başka depoların yolunda da geçer (ggml-org/llama.cpp).
+        let rg = search_ids(&store, "rg");
+        assert_eq!(rg.first(), Some(&"ripgrep"), "{rg:?}");
+        // Komut adı da aranır: Midnight Commander'ın komutu `mc`.
+        let mc = search_ids(&store, "mc");
+        assert_eq!(mc.first(), Some(&"mc"), "{mc:?}");
+    }
+
+    #[test]
+    fn store_search_skips_the_code_host_but_keeps_the_repository_path() {
+        let store = load_builtin_store().expect("mağaza kataloğu yüklenmeli");
+        // Kaynakların çoğu github.com'da: "git" ya da "hub" araması bunun
+        // için bütün mağazayı getirmemeli.
+        let git = search_ids(&store, "git");
+        assert!(
+            !git.contains(&"hexyl"),
+            "hexyl'in yalnız adresi github.com: {git:?}"
+        );
+        assert!(
+            git.contains(&"lazygit") && git.contains(&"gitui"),
+            "{git:?}"
+        );
+        assert!(!search_ids(&store, "hub").contains(&"hexyl"));
+        // Deponun sahibi ve adı aranmaya devam eder.
+        let sharkdp = search_ids(&store, "sharkdp");
+        for id in ["bat", "fd", "hexyl", "hyperfine"] {
+            assert!(sharkdp.contains(&id), "{id} yok: {sharkdp:?}");
+        }
+    }
+
+    #[test]
+    fn store_search_folds_turkish_capitals() {
+        let store = load_builtin_store().expect("mağaza kataloğu yüklenmeli");
+        // `to_lowercase` "İ"yi "i" + birleşik nokta yapar: "SİSTEM"
+        // "Sistem" kategorisini bulamazdı.
+        let upper = search_ids(&store, "SİSTEM");
+        assert!(upper.contains(&"htop"), "{upper:?}");
+        assert_eq!(upper, search_ids(&store, "sistem"));
     }
 
     #[test]
