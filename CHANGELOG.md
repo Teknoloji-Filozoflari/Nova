@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Asgari Rust sürümü `Cargo.toml`'da `rust-version = "1.88"` olarak yazıldı
   (en yüksek gereksinim `zip` 9'dan). CI'daki yeni `msrv` işi bu sürümle derler.
   Eskimiş `zeroize = "=1.8.1"` sabitlemesi (Rust 1.83 için) kaldırıldı; 1.9.2.
+- İç yapı (davranış değişmedi): 9.500 satırlık `src/app/mod.rs` bölündü.
+  `mod.rs`'de tipler, kurulum ve ana döngü kalır; `App` metotları `input`,
+  `navigation`, `tools_tab`, `commands_tab`, `store_tab`, `store_jobs`,
+  `settings_tab`, `modal_input` dosyalarında, testler `app/tests.rs`'te.
+  Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
 
 ### Düzeltildi
 - Ayarlar'da tema/dil seçicisi açıkken `R` ile bir araç başlatılınca seçici

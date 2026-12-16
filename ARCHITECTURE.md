@@ -16,6 +16,9 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::state` | `AppState`: favoriler/geçmiş/proje dizinleri yardımcıları, yol normalizasyonu, göreli zaman | `config::state` |
 | `app::form` | Özel araç formu: alanlar, doğrulama, gözden geçirme satırları, kimlik üretimi — yan etkisiz | `catalog`, `config` |
 | `app::modal` | Modal durumları, ayar/form ekranları ve onay eylemleri (saf veri) | `app::form` |
+| `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
+| `app::{tools_tab, commands_tab, store_tab, settings_tab}` | `App` metotlarının sekme başına bölümü (Araçlarım, Komut Rehberi, Mağaza, Ayarlar) | `app` |
+| `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları ve onaylanan eylemler | `app`, `store`, `update` |
 | `ui` | Ratatui çizimi, uyarlanabilir düzen, tema, sözdizimi vurgusu, rehber detay/hızlı ref | `app` (salt okunur), `i18n`, `commands` |
 | `ui::theme` | 9 UI teması + palet (`varsayilan` … `kizil`) | — |
 | `i18n` | Arayüz dili (`Msg` tabloları, 7 dil) + kategori etiketleri | — |
@@ -539,7 +542,7 @@ kullanıcıya durum satırında açıklanır.
 
 ## Bilinen Eksiklikler (güncel)
 
-- **`app` / `ui` monolit.** `app/mod.rs` ve `ui/mod.rs` hâlâ büyük gövdeler; yeni özellik maliyeti yüksek. Bölme (ör. `app/commands`, `ui/footer`) bilinçli olarak kademeli.
+- **`ui` monolit.** `ui/mod.rs` (~4.700 satır) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
 - **Komut bankası imzalı Releases istemcisi yok.** `commands::repo_sync` yalnızca imzasız `main` HTTPS + `content_sha256`. Nova-Commands sözleşmesindeki `catalog-v*` + minisign yolu henüz uygulanmadı (ayrı iş akışı).
 - **Nova-Store imzalı Releases kanalı boş olabilir.** İstemci (`store::remote`) hazır; yayın yoksa soft-fail → gömülü / son güvenilen kopya. Runtime’da “imzalı güncel” sanılmamalı.
 - **Bank içerik i18n fiilen TR/EN.** `LocalizedString` 7 dil alanlı; gömülü içerik çoğunlukla `tr`/`en`. Chrome i18n (7 dil) içerik dilinden ayrıdır.
