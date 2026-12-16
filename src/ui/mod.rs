@@ -27,7 +27,7 @@ pub use syntax::{
 };
 pub use theme::{heading_caps, ThemePalette, UiTheme};
 
-use crate::app::{App, PanelFocus, Tab};
+use crate::app::{App, PanelFocus, SettingsPicker, Tab};
 use crate::catalog::CATEGORIES;
 use crate::commands::CommandsBrowseMode;
 use crate::detection::InstalledStatus;
@@ -1267,7 +1267,7 @@ fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
         draw_store_content(f, app, area, wide, panes);
     } else if app.tab == Tab::Settings {
         if wide {
-            if app.settings_side_picker_open() {
+            if let Some(picker) = app.settings_picker {
                 // Sekme (`tabs`) + ayar (`secondary`) + seçici (`list`).
                 let after_tabs = area
                     .width
@@ -1284,11 +1284,7 @@ fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
                     .split(area);
                 draw_categories(f, app, panels[0]);
                 draw_settings_panel(f, app, panels[1]);
-                if app.language_picker_open {
-                    draw_language_picker(f, app, panels[2]);
-                } else {
-                    draw_theme_picker(f, app, panels[2]);
-                }
+                draw_settings_picker(f, app, picker, panels[2]);
             } else {
                 // Sol sekme `tabs`; ayar paneli `list`.
                 let list_w =
@@ -1304,18 +1300,14 @@ fn draw_content(f: &mut Frame, app: &App, area: Rect, wide: bool) {
                 draw_categories(f, app, panels[0]);
                 draw_settings_panel(f, app, panels[1]);
             }
-        } else if app.settings_side_picker_open() {
+        } else if let Some(picker) = app.settings_picker {
             let half = (area.height / 2).max(3);
             let panels = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([Constraint::Length(half), Constraint::Min(3)])
                 .split(area);
             draw_settings_panel(f, app, panels[0]);
-            if app.language_picker_open {
-                draw_language_picker(f, app, panels[1]);
-            } else {
-                draw_theme_picker(f, app, panels[1]);
-            }
+            draw_settings_picker(f, app, picker, panels[1]);
         } else {
             draw_settings_panel(f, app, area);
         }
@@ -2077,11 +2069,19 @@ fn draw_categories(f: &mut Frame, app: &App, area: Rect) {
 }
 
 /// Ayarlar sekmesi: Güncelle + Tema + Dil + taslak gizle.
+/// Ayarlar'ın açık yan panelini (tema ya da dil seçici) çizer.
+fn draw_settings_picker(f: &mut Frame, app: &App, picker: SettingsPicker, area: Rect) {
+    match picker {
+        SettingsPicker::Theme => draw_theme_picker(f, app, area),
+        SettingsPicker::Language => draw_language_picker(f, app, area),
+    }
+}
+
 fn draw_settings_panel(f: &mut Frame, app: &App, area: Rect) {
     let pal = palette(app);
     let lang = app.ui_lang();
     let theme = app.ui_theme();
-    let theme_hint = if app.theme_picker_open {
+    let theme_hint = if app.settings_picker == Some(SettingsPicker::Theme) {
         format!("{} — {}", theme.label_for(lang), lang.t(Msg::ThemeHintOpen))
     } else {
         format!(
@@ -2092,7 +2092,7 @@ fn draw_settings_panel(f: &mut Frame, app: &App, area: Rect) {
         )
     };
     let language = app.ui_lang();
-    let language_hint = if app.language_picker_open {
+    let language_hint = if app.settings_picker == Some(SettingsPicker::Language) {
         format!(
             "{} — {}",
             language.native_name(),

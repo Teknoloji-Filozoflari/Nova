@@ -339,6 +339,19 @@ Sıra önemlidir: kurulum durumu ve çalışma dizini, süreç başlatılmadan *
 
 Her karede yeniden çizim yapıldığı için yeniden boyutlandırma ayrı bir "durum" tutmaz; bir sonraki kare yeni boyutla çizilir. Düzenler `Constraint` tabanlı olduğundan taşma üretmez.
 
+### Sekme durumu ve Esc sırası
+
+Etkin ekran tek bir `App::tab` değeridir (`Tab::{Tools, Commands, Store, Settings}`)
+ve yalnız `App::set_tab` ile değişir. Ayarlar'ın tema/dil yan paneli
+`settings_picker: Option<SettingsPicker>` olarak tutulur: iki seçici aynı anda
+açık olamaz ve `set_tab` Ayarlar'dan çıkarken seçiciyi kapatır, bu yüzden seçici
+başka bir sekmede açık kalamaz (ör. `R` ile Ayarlar'dan araç başlatınca).
+
+Modal yoksa `Esc` `handle_esc` üzerinden şu sırayı izler: Ayarlar seçicisi →
+klavye yardımı (`?`) → Komut Rehberi'nde bir seviye yukarı (`commands_esc_back`)
+→ odak bir panel geri → Araçlarım → çıkış onayı. Uygulama yalnız Araçlarım'da art
+arda iki `Esc` (ya da `q`) ile kapanır.
+
 ## Terminal Yaşam Döngüsü (`main.rs` + `terminal_guard.rs`)
 
 Tüm geri yükleme mantığı `src/terminal_guard.rs` içindedir; `main.rs` yalnızca sırayı kurar (`TerminalGuard` RAII + panik hook'u):

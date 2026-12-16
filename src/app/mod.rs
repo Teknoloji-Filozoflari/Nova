@@ -68,6 +68,18 @@ pub enum Tab {
     Settings,
 }
 
+/// Ayarlar sekmesinin yan paneli: tema ya da dil seçici.
+///
+/// Tek değer olduğu için iki seçici aynı anda açık olamaz; Ayarlar'dan
+/// çıkınca [`App::set_tab`] seçiciyi kapatır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingsPicker {
+    /// Tema seçici.
+    Theme,
+    /// Dil seçici.
+    Language,
+}
+
 /// Arayüzde odaklı panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PanelFocus {
@@ -202,17 +214,17 @@ pub struct App {
     /// Seçili kategorinin indeksi.
     pub category_index: usize,
     /// Etkin ana ekran sekmesi. Aynı anda tek sekme açıktır; bkz. [`Tab`].
+    /// [`App::set_tab`] ile değiştirilir (Ayarlar seçicisini o kapatır).
     pub tab: Tab,
     /// Ayarlar sekmesinde seçili eylem:
     /// 0 = Nova güncelle, 1 = Mağaza kataloğu, 2 = Komut bankası,
     /// 3 = Özel araç, 4 = Tema, 5 = Dil.
     pub settings_action_index: usize,
-    /// Tema seçici yan paneli açık mı?
-    pub theme_picker_open: bool,
+    /// Ayarlar'da açık yan panel (tema / dil seçici); yalnız Ayarlar
+    /// sekmesinde `Some` olabilir.
+    pub settings_picker: Option<SettingsPicker>,
     /// Tema seçici listesindeki seçili indeks.
     pub theme_picker_index: usize,
-    /// Dil seçici yan paneli açık mı?
-    pub language_picker_open: bool,
     /// Dil seçici listesindeki seçili indeks.
     pub language_picker_index: usize,
     /// Seçili mağaza kategorisinin indeksi.
@@ -473,9 +485,8 @@ impl App {
             category_index: 0,
             tab: Tab::Tools,
             settings_action_index: 0,
-            theme_picker_open: false,
+            settings_picker: None,
             theme_picker_index: 0,
-            language_picker_open: false,
             language_picker_index: 0,
             store_category_index: 0,
             store_app_index: 0,
@@ -614,18 +625,10 @@ impl App {
     /// alanları mevcut terminal boyutundan yeniden hesaplanır; liste
     /// panellerinde `Borders::ALL` ve seçime bağlı kaydırma penceresi
     /// hesaba katılır.
-    fn handle_mouse(&mut self, mouse: crossterm::event::MouseEvent) -> Result<(), NovaError> {
-        use crossterm::event::{MouseButton, MouseEventKind};
-
-        // Modal açıkken ana ekran fare olayları yoksayılır (klavye gibi).
-        if self.modal.is_open() {
-            return Ok(());
-        }
-
-        let size = match self.terminal_size {
-            Some(s) => s,
-            None => return Ok(()),
-        };
+    /// Geçerli düzenin fare tıklama alanları (`ui` çizimiyle aynı hesap).
+    /// Terminal boyutu henüz bilinmiyorsa `None`.
+    fn click_areas(&self) -> Option<crate::ui::ClickAreas> {
+        let size = self.terminal_size?;
         let tools_tab = self.tab == Tab::Tools;
         let panes = self.pane_widths();
         let tool_detail_side = tools_tab
@@ -641,7 +644,7 @@ impl App {
         } else {
             0
         };
-        let areas = crate::ui::click_areas_ex(crate::ui::ClickAreasInput {
+        Some(crate::ui::click_areas_ex(crate::ui::ClickAreasInput {
             size,
             show_help: self.show_help,
             store_tab: self.tab == Tab::Store,
@@ -653,7 +656,20 @@ impl App {
             commands_quick: self.tab == Tab::Commands && self.commands_mode.is_quick_reference(),
             commands_quick_card: self.commands_quick_card,
             commands_grouped: self.commands_mode.needs_group_column(),
-        });
+        }))
+    }
+
+    fn handle_mouse(&mut self, mouse: crossterm::event::MouseEvent) -> Result<(), NovaError> {
+        use crossterm::event::{MouseButton, MouseEventKind};
+
+        // Modal açıkken ana ekran fare olayları yoksayılır (klavye gibi).
+        if self.modal.is_open() {
+            return Ok(());
+        }
+
+        let Some(areas) = self.click_areas() else {
+            return Ok(());
+        };
 
         match mouse.kind {
             MouseEventKind::Down(MouseButton::Left) => {
@@ -921,89 +937,56 @@ impl App {
         let panel_h = areas.content_height;
         const SETTINGS_ACTIONS: usize = 7;
 
-        if self.settings_side_picker_open() && areas.wide {
-            let side_start = areas.category_end_x.saturating_add(areas.secondary_width);
-            if x >= side_start {
-                if self.language_picker_open {
-                    let langs = crate::i18n::Language::all().len();
-                    if let Some(row) =
-                        list_index_at_y(y, panel_top, panel_h, self.language_picker_index, langs)
-                    {
-                        self.language_picker_index = row;
-                        self.focus = PanelFocus::LanguagePicker;
-                    }
-                } else {
-                    let themes = crate::ui::UiTheme::all().len();
-                    if let Some(row) =
-                        list_index_at_y(y, panel_top, panel_h, self.theme_picker_index, themes)
-                    {
-                        self.theme_picker_index = row;
-                        self.focus = PanelFocus::ThemePicker;
-                    }
-                }
-            } else if let Some(row) = list_index_at_y(
-                y,
-                panel_top,
-                panel_h,
-                self.settings_action_index,
-                SETTINGS_ACTIONS,
-            ) {
-                self.apply_settings_action_click(row);
+        // Alanlar `draw_content` ile aynı: geniş ekranda seçici eylemlerin
+        // sağında, dar ekranda alt yarıda. `picker_hit`: (seçici, üst, yükseklik).
+        let (actions_h, picker_hit) = match self.settings_picker {
+            Some(picker) if areas.wide => {
+                let side_start = areas.category_end_x.saturating_add(areas.secondary_width);
+                let hit = x >= side_start;
+                (panel_h, hit.then_some((picker, panel_top, panel_h)))
             }
-            return;
-        }
-
-        if self.settings_side_picker_open() && !areas.wide {
-            // `draw_content` ile aynı: üst yarı eylemler, alt yarı tema/dil.
-            let half = (panel_h / 2).max(3);
-            if y < panel_top.saturating_add(half) {
-                if let Some(row) = list_index_at_y(
-                    y,
-                    panel_top,
+            Some(picker) => {
+                let half = (panel_h / 2).max(3);
+                let picker_top = panel_top.saturating_add(half);
+                let hit = y >= picker_top;
+                (
                     half,
-                    self.settings_action_index,
-                    SETTINGS_ACTIONS,
-                ) {
-                    self.apply_settings_action_click(row);
-                }
-            } else if self.language_picker_open {
-                let langs = crate::i18n::Language::all().len();
-                let side_h = panel_h.saturating_sub(half);
-                if let Some(row) = list_index_at_y(
-                    y,
-                    panel_top.saturating_add(half),
-                    side_h,
-                    self.language_picker_index,
-                    langs,
-                ) {
-                    self.language_picker_index = row;
-                    self.focus = PanelFocus::LanguagePicker;
-                }
-            } else {
-                let themes = crate::ui::UiTheme::all().len();
-                let theme_h = panel_h.saturating_sub(half);
-                if let Some(row) = list_index_at_y(
-                    y,
-                    panel_top.saturating_add(half),
-                    theme_h,
-                    self.theme_picker_index,
-                    themes,
-                ) {
-                    self.theme_picker_index = row;
-                    self.focus = PanelFocus::ThemePicker;
-                }
+                    hit.then_some((picker, picker_top, panel_h.saturating_sub(half))),
+                )
             }
-            return;
-        }
+            None => (panel_h, None),
+        };
 
-        if let Some(row) = list_index_at_y(
+        if let Some((picker, top, height)) = picker_hit {
+            self.click_settings_picker(picker, y, top, height);
+        } else if let Some(row) = list_index_at_y(
             y,
             panel_top,
-            panel_h,
+            actions_h,
             self.settings_action_index,
             SETTINGS_ACTIONS,
         ) {
             self.apply_settings_action_click(row);
+        }
+    }
+
+    /// Ayarlar seçicisinde tıklanan satırı seçer ve odağı seçiciye verir.
+    fn click_settings_picker(&mut self, picker: SettingsPicker, y: u16, top: u16, height: u16) {
+        let (index, len, focus) = match picker {
+            SettingsPicker::Theme => (
+                &mut self.theme_picker_index,
+                crate::ui::UiTheme::all().len(),
+                PanelFocus::ThemePicker,
+            ),
+            SettingsPicker::Language => (
+                &mut self.language_picker_index,
+                crate::i18n::Language::all().len(),
+                PanelFocus::LanguagePicker,
+            ),
+        };
+        if let Some(row) = crate::ui::list_index_at_y(y, top, height, *index, len) {
+            *index = row;
+            self.focus = focus;
         }
     }
 
@@ -1015,18 +998,15 @@ impl App {
             4 => self.open_theme_picker(),
             5 => self.open_language_picker(),
             3 => {
-                self.theme_picker_open = false;
-                self.language_picker_open = false;
+                self.settings_picker = None;
                 self.modal = modal::Modal::ToolForm(Box::default());
             }
             6 => {
-                self.theme_picker_open = false;
-                self.language_picker_open = false;
+                self.settings_picker = None;
                 let _ = self.toggle_hide_command_drafts();
             }
             _ => {
-                self.theme_picker_open = false;
-                self.language_picker_open = false;
+                self.settings_picker = None;
             }
         }
     }
@@ -1066,52 +1046,7 @@ impl App {
         }
 
         match key.code {
-            KeyCode::Esc => {
-                if self.theme_picker_open {
-                    self.close_theme_picker();
-                } else if self.language_picker_open {
-                    self.close_language_picker();
-                } else if self.show_help {
-                    self.show_help = false;
-                } else if self.tab == Tab::Commands && self.commands_task_drill.is_some() {
-                    // Görev drill-down'dan komut listesine çık — çalıştırma yok.
-                    self.commands_task_drill = None;
-                    self.commands_entry_index = 0;
-                    self.status_message = self
-                        .ui_lang()
-                        .t(crate::i18n::Msg::CommandsStatusTaskBack)
-                        .to_string();
-                } else if self.tab == Tab::Commands && self.commands_quick_card {
-                    // Hızlı referans: kart şeridini kapat, tabloya dön.
-                    self.close_quick_reference_card();
-                } else if self.tab == Tab::Commands && self.commands_guide_committed {
-                    // Progressive breadcrumb: grup/liste seviyesinden moda geri.
-                    self.commands_guide_committed = false;
-                    self.focus = PanelFocus::CommandsSource;
-                    self.status_message = self
-                        .ui_lang()
-                        .t(crate::i18n::Msg::CommandsStatusNavBack)
-                        .to_string();
-                } else if self.prev_focus() != self.focus && self.focus != PanelFocus::Category {
-                    // Esc bir adım geri gider (detay → liste → kategoriler);
-                    // uygulamadan yanlışlıkla çıkılmaz.
-                    self.focus = if self.focus == PanelFocus::ToolActions {
-                        PanelFocus::Tool
-                    } else {
-                        self.prev_focus()
-                    };
-                    self.esc_quit_armed = false;
-                } else if self.tab != Tab::Tools {
-                    // Geri gidilecek adım kalmadı: uygulamadan çıkmak yerine
-                    // Araçlarım'a dön. Çıkış yalnızca Araçlarım'dan (Esc Esc / q).
-                    self.select_tools_tab();
-                } else if self.esc_quit_armed {
-                    self.running = false;
-                } else {
-                    self.esc_quit_armed = true;
-                    self.status_message = "Çıkmak için tekrar Esc'ye veya q'ya bas.".into();
-                }
-            }
+            KeyCode::Esc => self.handle_esc(),
             KeyCode::Char('i') | KeyCode::Char('I') if self.tab == Tab::Store => {
                 self.store_details_expanded = !self.store_details_expanded;
             }
@@ -1410,6 +1345,72 @@ impl App {
             _ => {}
         }
         Ok(())
+    }
+
+    /// Esc: en içteki açık şeyi kapatır, yoksa bir adım geri gider.
+    ///
+    /// Sıra: Ayarlar seçicisi → klavye yardımı → Komut Rehberi'nde bir seviye
+    /// yukarı → odak bir panel geri → Araçlarım → çıkış onayı. Uygulama yalnız
+    /// Araçlarım'da art arda iki Esc ile kapanır.
+    fn handle_esc(&mut self) {
+        if self.settings_picker.is_some() {
+            self.close_settings_picker();
+            return;
+        }
+        if self.show_help {
+            self.show_help = false;
+            return;
+        }
+        if self.tab == Tab::Commands && self.commands_esc_back() {
+            return;
+        }
+        if self.prev_focus() != self.focus && self.focus != PanelFocus::Category {
+            // Esc bir adım geri gider (detay → liste → kategoriler);
+            // uygulamadan yanlışlıkla çıkılmaz.
+            self.focus = if self.focus == PanelFocus::ToolActions {
+                PanelFocus::Tool
+            } else {
+                self.prev_focus()
+            };
+            self.esc_quit_armed = false;
+        } else if self.tab != Tab::Tools {
+            // Geri gidilecek adım kalmadı: uygulamadan çıkmak yerine
+            // Araçlarım'a dön. Çıkış yalnızca Araçlarım'dan (Esc Esc / q).
+            self.select_tools_tab();
+        } else if self.esc_quit_armed {
+            self.running = false;
+        } else {
+            self.esc_quit_armed = true;
+            self.status_message = "Çıkmak için tekrar Esc'ye veya q'ya bas.".into();
+        }
+    }
+
+    /// Komut Rehberi'nde Esc: bir seviye yukarı çıkar. Gidilecek seviye
+    /// yoksa `false` döner (Esc ortak geri adımlarla sürer).
+    fn commands_esc_back(&mut self) -> bool {
+        if self.commands_task_drill.is_some() {
+            // Görev drill-down'dan komut listesine çık — çalıştırma yok.
+            self.commands_task_drill = None;
+            self.commands_entry_index = 0;
+            self.status_message = self
+                .ui_lang()
+                .t(crate::i18n::Msg::CommandsStatusTaskBack)
+                .to_string();
+        } else if self.commands_quick_card {
+            // Hızlı referans: kart şeridini kapat, tabloya dön.
+            self.close_quick_reference_card();
+        } else if self.commands_guide_committed {
+            // Progressive breadcrumb: grup/liste seviyesinden moda geri.
+            self.commands_guide_committed = false;
+            self.focus = PanelFocus::CommandsSource;
+            self.status_message = self
+                .ui_lang()
+                .t(crate::i18n::Msg::CommandsStatusNavBack)
+                .to_string();
+        } else {
+            return false;
+        }
+        true
     }
 
     /// Arama modundaki tuşları işler.
@@ -1713,12 +1714,12 @@ impl App {
         match self.tab {
             Tab::Settings => return,
             Tab::Store => {
-                self.tab = Tab::Settings;
+                self.set_tab(Tab::Settings);
                 self.settings_action_index = 0;
                 return;
             }
             Tab::Commands => {
-                self.tab = Tab::Store;
+                self.set_tab(Tab::Store);
                 self.store_category_index = 0;
                 self.store_app_index = 0;
                 return;
@@ -1762,7 +1763,7 @@ impl App {
                 return;
             }
             Tab::Commands => {
-                self.tab = Tab::Tools;
+                self.set_tab(Tab::Tools);
                 let visible = self.visible_category_indices();
                 self.category_index = visible.last().copied().unwrap_or(0);
                 self.tool_index = 0;
@@ -1785,11 +1786,19 @@ impl App {
         }
     }
 
+    /// Etkin sekmeyi değiştirir. Sekme yalnız buradan değişir: Ayarlar'dan
+    /// çıkınca tema/dil seçicisi kapanır, böylece başka bir sekmede açık
+    /// kalamaz.
+    pub fn set_tab(&mut self, tab: Tab) {
+        if tab != Tab::Settings {
+            self.settings_picker = None;
+        }
+        self.tab = tab;
+    }
+
     /// Araçlarım ekranına döner (Komutlar / Mağaza / Ayarlar'dan Esc).
     pub fn select_tools_tab(&mut self) {
-        self.tab = Tab::Tools;
-        self.theme_picker_open = false;
-        self.language_picker_open = false;
+        self.set_tab(Tab::Tools);
         self.esc_quit_armed = false;
         let visible = self.visible_category_indices();
         if !visible.contains(&self.category_index) {
@@ -1810,9 +1819,7 @@ impl App {
     /// Görev odaklı IA: Başlangıç → görev → bağlam → tüm komutlar → PATH.
     /// Mağaza kataloğu buraya karışmaz; komutlar otomatik çalıştırılmaz.
     pub fn select_commands_tab(&mut self) {
-        self.tab = Tab::Commands;
-        self.theme_picker_open = false;
-        self.language_picker_open = false;
+        self.set_tab(Tab::Commands);
         self.commands_mode = CommandsBrowseMode::Start;
         self.commands_category_index = 0;
         self.commands_entry_index = 0;
@@ -1861,9 +1868,7 @@ impl App {
     /// `m` kısayolu da budur. Odağı doğrudan uygulama listesine götürür:
     /// kullanıcı kurulum eylemini hemen görebilsin diye.
     pub fn select_store_tab(&mut self) {
-        self.tab = Tab::Store;
-        self.theme_picker_open = false;
-        self.language_picker_open = false;
+        self.set_tab(Tab::Store);
         self.store_category_index = 0;
         self.store_app_index = 0;
         self.focus = PanelFocus::StoreApp;
@@ -1873,9 +1878,8 @@ impl App {
 
     /// Ayarlar sekmesine geçer (Mağaza'nın altı).
     pub fn select_settings_tab(&mut self) {
-        self.tab = Tab::Settings;
-        self.theme_picker_open = false;
-        self.language_picker_open = false;
+        self.set_tab(Tab::Settings);
+        self.settings_picker = None;
         self.settings_action_index = 0;
         self.focus = PanelFocus::Tool;
         self.status_message = "Ayarlar: Nova güncelle / Mağaza kataloğu / Komut bankası / Özel araç / Tema / Dil. Enter uygular."
@@ -1905,9 +1909,7 @@ impl App {
     pub fn set_tab_index(&mut self, row: usize) {
         let visible = self.visible_category_indices();
         if row < visible.len() {
-            self.tab = Tab::Tools;
-            self.theme_picker_open = false;
-            self.language_picker_open = false;
+            self.set_tab(Tab::Tools);
             self.category_index = visible[row];
             self.tool_index = 0;
             self.store_app_index = 0;
@@ -2141,7 +2143,7 @@ impl App {
         self.search_query.clear();
         self.search_active = false;
         self.favorite_only = false;
-        self.tab = Tab::Tools;
+        self.set_tab(Tab::Tools);
         self.category_index = cat_idx;
         let Some(ti) = self.filtered_tools().iter().position(|e| e.id == tool_id) else {
             return false;
@@ -3261,10 +3263,10 @@ impl App {
                 v.push(PanelFocus::Category);
             }
             v.push(PanelFocus::Tool);
-            if self.theme_picker_open {
-                v.push(PanelFocus::ThemePicker);
-            } else if self.language_picker_open {
-                v.push(PanelFocus::LanguagePicker);
+            match self.settings_picker {
+                Some(SettingsPicker::Theme) => v.push(PanelFocus::ThemePicker),
+                Some(SettingsPicker::Language) => v.push(PanelFocus::LanguagePicker),
+                None => {}
             }
             return v;
         }
@@ -3286,7 +3288,7 @@ impl App {
 
     /// Ayarlar yan paneli (tema veya dil) açık mı?
     pub fn settings_side_picker_open(&self) -> bool {
-        self.theme_picker_open || self.language_picker_open
+        self.settings_picker.is_some()
     }
 
     /// Geniş mağazada sağ detay paneli etkin mi?
@@ -4042,40 +4044,37 @@ impl App {
 
     /// Tema seçici yan panelini açar.
     pub fn open_theme_picker(&mut self) {
-        self.language_picker_open = false;
-        self.theme_picker_open = true;
+        self.settings_picker = Some(SettingsPicker::Theme);
         self.theme_picker_index = self.ui_theme().index();
         self.settings_action_index = 4;
         self.focus = PanelFocus::ThemePicker;
         self.status_message = self.ui_lang().t(crate::i18n::Msg::ThemePickHint).into();
     }
 
-    /// Tema seçiciyi kapatır (Ayarlar listesine döner).
-    pub fn close_theme_picker(&mut self) {
-        self.theme_picker_open = false;
-        if self.focus == PanelFocus::ThemePicker {
-            self.focus = PanelFocus::Tool;
-        }
-        self.status_message = self.ui_lang().t(crate::i18n::Msg::ThemeClosed).into();
-    }
-
     /// Dil seçici yan panelini açar.
     pub fn open_language_picker(&mut self) {
-        self.theme_picker_open = false;
-        self.language_picker_open = true;
+        self.settings_picker = Some(SettingsPicker::Language);
         self.language_picker_index = self.ui_lang().index();
         self.settings_action_index = 5;
         self.focus = PanelFocus::LanguagePicker;
         self.status_message = self.ui_lang().t(crate::i18n::Msg::LanguagePickHint).into();
     }
 
-    /// Dil seçiciyi kapatır (Ayarlar listesine döner).
-    pub fn close_language_picker(&mut self) {
-        self.language_picker_open = false;
-        if self.focus == PanelFocus::LanguagePicker {
+    /// Açık tema/dil seçicisini kapatır (Ayarlar listesine döner).
+    pub fn close_settings_picker(&mut self) {
+        let Some(picker) = self.settings_picker.take() else {
+            return;
+        };
+        let (picker_focus, closed) = match picker {
+            SettingsPicker::Theme => (PanelFocus::ThemePicker, crate::i18n::Msg::ThemeClosed),
+            SettingsPicker::Language => {
+                (PanelFocus::LanguagePicker, crate::i18n::Msg::LanguageClosed)
+            }
+        };
+        if self.focus == picker_focus {
             self.focus = PanelFocus::Tool;
         }
-        self.status_message = self.ui_lang().t(crate::i18n::Msg::LanguageClosed).into();
+        self.status_message = self.ui_lang().t(closed).into();
     }
 
     /// Seçici satırındaki temayı uygular.
@@ -7686,7 +7685,7 @@ mod tests {
         // İlk Ayarlar satırı (Güncelle) y=3; eski kod kenarlık yüzünden Tema açıyordu.
         app.handle_mouse(mouse_down(40, 3)).unwrap();
         assert_eq!(app.settings_action_index, 0);
-        assert!(!app.theme_picker_open);
+        assert_eq!(app.settings_picker, None);
         assert_eq!(app.focus, PanelFocus::Tool);
     }
 
@@ -7705,6 +7704,74 @@ mod tests {
         app.handle_mouse(mouse_down(10, y)).unwrap();
         assert_eq!(app.focus, PanelFocus::ThemePicker);
         assert_eq!(app.theme_picker_index, 0);
+    }
+
+    #[test]
+    fn mouse_click_wide_picker_column_selects_row_and_actions_stay_clickable() {
+        let mut app = sample_app();
+        mark_all_installed(&mut app);
+        app.terminal_size = Some((120, 30));
+        app.select_settings_tab();
+        app.open_language_picker();
+        // Odak başka yerdeyken tıklama hem satırı seçmeli hem odağı vermeli.
+        app.focus = PanelFocus::Tool;
+        let areas = app.click_areas().expect("boyut biliniyor");
+        assert!(areas.wide);
+        let side_start = areas.category_end_x + areas.secondary_width;
+        // Sağdaki dil sütununda üçüncü satır (kenarlıktan sonra).
+        app.handle_mouse(mouse_down(side_start + 2, areas.content_top + 1 + 2))
+            .unwrap();
+        assert_eq!(app.language_picker_index, 2);
+        assert_eq!(app.focus, PanelFocus::LanguagePicker);
+        assert_eq!(app.settings_picker, Some(SettingsPicker::Language));
+
+        // Seçicinin solundaki eylem sütunu: ilk satır (Güncelle) uygulanır.
+        app.handle_mouse(mouse_down(side_start - 2, areas.content_top + 1))
+            .unwrap();
+        assert_eq!(app.settings_action_index, 0);
+        assert_eq!(app.settings_picker, None);
+        assert_eq!(app.focus, PanelFocus::Tool);
+    }
+
+    #[test]
+    fn esc_closes_open_settings_picker_with_its_message() {
+        let mut app = sample_app();
+        app.select_settings_tab();
+        for (picker, closed) in [
+            (SettingsPicker::Theme, crate::i18n::Msg::ThemeClosed),
+            (SettingsPicker::Language, crate::i18n::Msg::LanguageClosed),
+        ] {
+            match picker {
+                SettingsPicker::Theme => app.open_theme_picker(),
+                SettingsPicker::Language => app.open_language_picker(),
+            }
+            app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
+            assert_eq!(app.settings_picker, None);
+            assert_eq!(app.focus, PanelFocus::Tool);
+            assert_eq!(app.tab, Tab::Settings, "ilk Esc yalnız seçiciyi kapatır");
+            assert_eq!(app.status_message, app.ui_lang().t(closed));
+        }
+    }
+
+    #[test]
+    fn every_way_out_of_settings_closes_the_picker() {
+        type Leave = fn(&mut App);
+        let ways_out: [(&str, Leave); 5] = [
+            ("Araçlarım", App::select_tools_tab),
+            ("Komutlar", App::select_commands_tab),
+            ("Mağaza", App::select_store_tab),
+            ("sekme satırı", |a| a.set_tab_index(0)),
+            ("yukarı ok", |a| a.move_tab_up()),
+        ];
+        for (name, leave) in ways_out {
+            let mut app = sample_app();
+            mark_all_installed(&mut app);
+            app.select_settings_tab();
+            app.open_language_picker();
+            leave(&mut app);
+            assert_ne!(app.tab, Tab::Settings, "{name}");
+            assert_eq!(app.settings_picker, None, "{name}");
+        }
     }
 
     #[test]
@@ -7971,7 +8038,7 @@ mod tests {
         app.settings_action_index = 4;
         app.focus = PanelFocus::Tool;
         app.activate_settings_action();
-        assert!(app.theme_picker_open);
+        assert_eq!(app.settings_picker, Some(SettingsPicker::Theme));
         assert_eq!(app.focus, PanelFocus::ThemePicker);
         assert_eq!(app.ui_theme(), before, "Enter temayı hemen değiştirmemeli");
         // Seçici satırını sonraki temaya alıp uygula.
@@ -7988,8 +8055,7 @@ mod tests {
         app.settings_action_index = 5;
         app.focus = PanelFocus::Tool;
         app.activate_settings_action();
-        assert!(app.language_picker_open);
-        assert!(!app.theme_picker_open);
+        assert_eq!(app.settings_picker, Some(SettingsPicker::Language));
         assert_eq!(app.focus, PanelFocus::LanguagePicker);
         app.language_picker_index = crate::i18n::Language::En.index();
         app.apply_language_at_picker_index().unwrap();
@@ -7998,8 +8064,7 @@ mod tests {
         assert_eq!(app.ui_lang().t(crate::i18n::Msg::Settings), "Settings");
         // Dil paneli açıkken tema paneli açılırsa dil kapanır.
         app.open_theme_picker();
-        assert!(app.theme_picker_open);
-        assert!(!app.language_picker_open);
+        assert_eq!(app.settings_picker, Some(SettingsPicker::Theme));
     }
 
     #[test]
@@ -9037,6 +9102,52 @@ mod tests {
     }
 
     #[test]
+    fn quick_access_launch_from_settings_leaves_no_picker_open() {
+        fn ok_launcher(
+            _e: &crate::catalog::CatalogEntry,
+            _h: &std::path::Path,
+            _o: &crate::launcher::LaunchOptions,
+        ) -> Result<crate::launcher::LaunchOutcome, NovaError> {
+            Ok(crate::launcher::LaunchOutcome {
+                tool: "Test".into(),
+                action: crate::launcher::LaunchAction::Program,
+                terminal: "Konsole",
+                working_directory: PathBuf::from("/home/kullanici"),
+                emulator_pid: 7,
+            })
+        }
+        let mut app = sample_app();
+        for e in app.catalog.entries_mut() {
+            e.status = crate::detection::InstalledStatus::Installed;
+        }
+        let fav = app.catalog.entries()[0].id.clone();
+        for e in app.catalog.entries_mut() {
+            e.favorite = e.id == fav;
+        }
+        app.set_launcher(ok_launcher);
+        app.select_settings_tab();
+        app.open_theme_picker();
+
+        // `R` her sekmede çalışır: tema seçici açıkken favori aracı başlat.
+        app.handle_key(key(crossterm::event::KeyCode::Char('r')))
+            .unwrap();
+        assert_eq!(app.modal, modal::Modal::History);
+        app.handle_key(key(crossterm::event::KeyCode::Enter))
+            .unwrap();
+
+        assert_eq!(app.tab, Tab::Tools);
+        assert!(
+            !app.settings_side_picker_open(),
+            "Ayarlar'dan çıkınca seçici açık kalmamalı"
+        );
+        // Araçlarım'da Esc görünmeyen bir seçiciyi kapatmaya harcanmamalı:
+        // odak bir adım geri (araç listesi → sekmeler) gider.
+        assert_eq!(app.focus, PanelFocus::Tool);
+        app.handle_key(key(crossterm::event::KeyCode::Esc)).unwrap();
+        assert_eq!(app.focus, PanelFocus::Category, "{}", app.status_message);
+    }
+
+    #[test]
     fn store_enter_confirms_pm_update_after_u() {
         let mut app = sample_app();
         quiet_pm_probe(&mut app);
@@ -9350,7 +9461,7 @@ mod tests {
     #[test]
     fn github_stars_use_verified_release_repo_only() {
         let mut app = sample_app();
-        app.tab = Tab::Store;
+        app.set_tab(Tab::Store);
         let git_idx = crate::store::STORE_CATEGORIES
             .iter()
             .position(|c| *c == "Git")
@@ -9399,7 +9510,7 @@ mod tests {
     #[test]
     fn github_stars_session_cache_skips_repeat_fetch() {
         let mut app = sample_app();
-        app.tab = Tab::Store;
+        app.set_tab(Tab::Store);
         let git_idx = crate::store::STORE_CATEGORIES
             .iter()
             .position(|c| *c == "Git")

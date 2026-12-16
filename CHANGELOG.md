@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Eskimiş `zeroize = "=1.8.1"` sabitlemesi (Rust 1.83 için) kaldırıldı; 1.9.2.
 
 ### Düzeltildi
+- Ayarlar'da tema/dil seçicisi açıkken `R` ile bir araç başlatılınca seçici
+  arka planda açık kalıyordu; Araçlarım'da basılan ilk Esc görünmeyen seçiciyi
+  kapatmaya gidiyordu ("Tema paneli kapatıldı."). Seçici artık sekme değişince
+  kapanıyor.
 - Testler ağa çıkmıyor: indirici testi `example.org`'a gerçek istek atıyor ve
   sonucu doğrulamıyordu. Durum kodu denetimi `ensure_success` olarak ayrıldı ve
   sunucusuz test ediliyor; bağlantı hatası kapalı bir yerel portla deneniyor.
