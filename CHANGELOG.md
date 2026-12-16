@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ve (Mağaza'da) kaynak deposu. Mağaza'da `rg` ripgrep'i, `docker` docker'ı ilk
   sıraya getiriyor. Popülerlik sıralaması (`y`) açıkken her düzey kendi içinde
   popülerliğe göre diziliyor.
+- GitHub yıldız sayıları diske yazılıyor (`<store>/stars-cache.toml`) ve 7 gün
+  boyunca yeniden sorulmuyor; önceden her açılışta baştan soruluyordu
+  (kimliksiz API saatte 60 istek). Süresi geçen sayı ekranda kalır, detay
+  açılınca bir kez yenilenir; yenileme başarısız olursa eski sayı silinmez.
 - Mağaza araması komut adına da bakıyor (`mc` → Midnight Commander). Kaynak
   adresinde alan adı değil yalnızca depo yolu aranıyor (`sharkdp` → bat, fd,
   hexyl, hyperfine); "git" 493 yerine 41, "hub" 472 yerine 7 sonuç veriyor.

@@ -3694,16 +3694,12 @@ fn store_detail_lines<'a>(app: &'a App, area: Rect) -> Vec<Line<'a>> {
         ]));
     }
 
-    // 3b) Popülerlik: canlı GitHub yıldızı (yoksa katalogdaki haftalık sayı)
+    // 3b) Popülerlik: GitHub yıldızı (önbellekten; yoksa katalogdaki haftalık sayı)
     // ve Homebrew'un herkese açık yıllık kurulum sayısı.
     let verified_repo = crate::store::stars::verified_repo_for_store_entry(entry);
-    let live_stars =
-        verified_repo
-            .as_ref()
-            .and_then(|repo| match app.github_stars_cache.get(&repo.key()) {
-                Some(crate::store::stars::StarsCacheEntry::Ready(n)) => Some(*n),
-                _ => None,
-            });
+    let live_stars = verified_repo
+        .as_ref()
+        .and_then(|repo| app.github_stars_cache.stars(&repo.key()));
     if let Some(line) = store_popularity_line(live_stars.or(entry.stars), entry.installs) {
         // Kırpılmaz: dar panelde ikinci satıra sarar.
         lines.push(Line::from(vec![Span::styled(

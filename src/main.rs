@@ -118,6 +118,11 @@ fn run() -> Result<(), NovaError> {
 
     // Uygulamayı çalıştır. Durum dosyası yoksa gömülü favoriler tohumlanır.
     let mut app = App::with_state(catalog, app_state, !loaded.existed);
+    // GitHub yıldızları önceki açılışlardan: kimliksiz API saatte 60 istekle
+    // sınırlı, taze sayı yeniden sorulmaz.
+    if let Some(path) = nova::store::stars::cache_path() {
+        app.github_stars_cache = nova::store::stars::StarsCache::load(path);
+    }
     app.persist_first_run();
     app.open_onboarding_if_needed();
     app.set_config_tool_ids(config_tool_ids);

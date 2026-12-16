@@ -40,7 +40,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `store::loader` | Gömülü mağaza kataloğu (`assets/store/*.toml`) | `store` |
 | `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq` |
 | `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote` |
-| `store::stars` | GitHub yıldız oturum önbelleği (kimliksiz rate limit duyarlı) | `ureq` |
+| `store::stars` | GitHub yıldız sayısı; 7 günlük kalıcı önbellek (`<store>/stars-cache.toml`) | `ureq`, `toml` |
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
@@ -617,7 +617,11 @@ tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
 - **Mağaza sürüm denetimi kullanıcı isteğine bağlı** (`U`); otomatik yok.
 - **Gömülü mağaza ~519 uygulama** (`assets/store/*.toml`). İndirilebilir / PM / manual karışımı; “Kur” yalnızca doğrulanabilir kurulum yollarında.
 - **Tek çalıştırılabilir dosya kurulur** (man/completion yok).
-- **GitHub stars oturum önbelleği**; kalıcı cache yok; kimliksiz 60 req/saat.
+- **GitHub yıldızları en fazla 7 gün eski.** Sayılar `<store>/stars-cache.toml`'da
+  saklanır; süresi geçen sayı gösterilir ve detay açılınca bir kez yenilenir.
+  Kimliksiz API saatte 60 istek; yenileme olmazsa eski sayı (yoksa katalogdaki
+  haftalık sayı) kalır. Hatalar (404, hız sınırı) saklanmaz; sonraki açılışta
+  yeniden sorulur.
 - **Nova ikili imzası yok** (SHA256SUMS var; minisign/cosign yok) — store katalog modeliyle asimetrik.
 - **Bağımlılık güvenliği CI'da.** `cargo audit` / `cargo deny`; Dependabot açık.
 
@@ -811,6 +815,10 @@ Bu nedenle:
   sınırdan sayılmaz.
 - `GITHUB_TOKEN` verilirse istekler kimlikli yapılır (saatte 5000).
 - Sınıra takılıldığında kullanıcıya ne yapması gerektiği açıkça söylenir.
+- Detaydaki yıldız sayısı da aynı sınırdan düşer. Bu yüzden sayılar ayrı bir
+  önbellekte (`stars-cache.toml`, `store::stars`) 7 gün saklanır; taze sayı için
+  istek atılmaz, aynı anda en fazla bir istek yapılır ve bir depo bir oturumda
+  en fazla bir kez sorulur.
 
 ### Katmanlar
 

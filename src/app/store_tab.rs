@@ -892,29 +892,31 @@ impl App {
 
     /// Detay görünürken yıldız sayısını (gerekirse) arka planda ister.
     ///
-    /// Oturum önbelleğinde varsa veya aynı depo zaten sorgulanıyorsa ağ yok.
-    /// Aynı anda en fazla bir istek (hız sınırı dostu).
+    /// Taze sayı önbellekteyse, depo bu oturumda zaten sorulduysa ya da başka
+    /// bir sorgu sürüyorsa ağa çıkılmaz. Süresi geçmiş sayı yenilenirken
+    /// ekranda kalır. Aynı anda en fazla bir istek (hız sınırı dostu).
     pub fn ensure_github_stars_for_visible_detail(&mut self) {
         let Some(repo) = self.visible_detail_github_repo() else {
             return;
         };
         let key = repo.key();
-        if self.github_stars_cache.contains_key(&key) {
+        if !self
+            .github_stars_cache
+            .needs_fetch(&key, crate::store::manifest::now_secs())
+        {
             return;
         }
-        if let Some(job) = &self.github_stars_job {
-            if job.key == key {
-                return;
-            }
-            // Başka bir depo sorgulanıyor; bitmesini bekle (sıralı).
+        // Bir sorgu sürüyor (bu depo ya da başkası); bitmesini bekle (sıralı).
+        if self.github_stars_job.is_some() {
             return;
         }
         let (tx, rx) = mpsc::channel();
         let owner = repo.owner.clone();
         let name = repo.name.clone();
         let key_for_thread = key.clone();
+        let fetch = self.github_stars_fetcher;
         std::thread::spawn(move || {
-            let result = crate::store::stars::fetch_stargazers_count(&owner, &name);
+            let result = fetch(&owner, &name);
             let _ = tx.send(crate::store::stars::StarsFetchOutcome {
                 key: key_for_thread,
                 result,
@@ -923,22 +925,27 @@ impl App {
         self.github_stars_job = Some(GithubStarsJob { key, receiver: rx });
     }
 
-    /// Arka plan yıldız sorgusunu kontrol eder; sonucu oturum önbelleğine yazar.
+    /// Arka plan yıldız sorgusunu kontrol eder; sonucu önbelleğe (ve
+    /// kalıcıysa diske) yazar.
     pub fn poll_github_stars(&mut self) {
         let Some(job) = self.github_stars_job.take() else {
             return;
         };
+        let now = crate::store::manifest::now_secs();
         match job.receiver.try_recv() {
-            Ok(outcome) => {
-                crate::store::stars::cache_outcome(&mut self.github_stars_cache, outcome);
-            }
+            Ok(outcome) => self.github_stars_cache.record(outcome, now),
             Err(TryRecvError::Empty) => {
                 self.github_stars_job = Some(job);
             }
             Err(TryRecvError::Disconnected) => {
-                // Sessiz: detayda "Yıldız: —" için Failed yaz.
-                self.github_stars_cache
-                    .insert(job.key, crate::store::stars::StarsCacheEntry::Failed);
+                // Sessiz: bilinen sayı kalır, yoksa detayda "Yıldız: —".
+                self.github_stars_cache.record(
+                    crate::store::stars::StarsFetchOutcome {
+                        key: job.key,
+                        result: Err("yıldız sorgusu sonlandı".into()),
+                    },
+                    now,
+                );
             }
         }
     }

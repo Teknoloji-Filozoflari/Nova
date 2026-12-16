@@ -2464,8 +2464,8 @@ fn github_stars_use_verified_release_repo_only() {
     );
 }
 
-#[test]
-fn github_stars_session_cache_skips_repeat_fetch() {
+/// Mağaza'da lazygit seçili örnek uygulama; yıldız sorgusu ağa çıkmaz.
+fn app_on_lazygit(fetcher: crate::store::stars::StarsFetchFn) -> App {
     let mut app = sample_app();
     app.set_tab(Tab::Store);
     let git_idx = crate::store::STORE_CATEGORIES
@@ -2479,17 +2479,129 @@ fn github_stars_session_cache_skips_repeat_fetch() {
         .position(|e| e.id == "lazygit")
         .expect("lazygit");
     app.store_app_index = i;
-    app.github_stars_cache.insert(
-        "jesseduffield/lazygit".into(),
-        crate::store::stars::StarsCacheEntry::Ready(12345),
-    );
+    app.github_stars_fetcher = fetcher;
+    app
+}
+
+/// Bu teste özel, henüz var olmayan yıldız önbelleği dosyası.
+fn test_stars_path(tag: &str) -> PathBuf {
+    let path = crate::store::test_store_dir().join(format!("stars-cache-{tag}.toml"));
+    let _ = std::fs::remove_file(&path);
+    path
+}
+
+fn wait_for_stars(app: &mut App) {
+    for _ in 0..400 {
+        app.poll_github_stars();
+        if app.github_stars_job.is_none() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("yıldız sorgusu bitmedi");
+}
+
+const LAZYGIT: &str = "jesseduffield/lazygit";
+
+#[test]
+fn github_stars_session_cache_skips_repeat_fetch() {
+    let mut app = app_on_lazygit(|_, _| panic!("taze sayı varken ağa çıkılmamalı"));
+    app.github_stars_cache
+        .insert(LAZYGIT, 12345, crate::store::manifest::now_secs());
     app.ensure_github_stars_for_visible_detail();
     assert!(
         app.github_stars_job.is_none(),
         "önbellekte varken ağ işi başlamamalı"
     );
-    let shown =
-        crate::store::stars::stars_display_line(&app.github_stars_cache, "jesseduffield/lazygit");
+    let shown = crate::store::stars::stars_display_line(&app.github_stars_cache, LAZYGIT);
     assert_eq!(shown, "Yıldız: 12345");
     assert!(!shown.to_lowercase().contains("token"));
+}
+
+#[test]
+fn github_stars_from_an_earlier_run_need_no_request() {
+    let path = test_stars_path("onceki");
+    let mut first = app_on_lazygit(|_, _| Ok(84_392));
+    first.github_stars_cache = crate::store::stars::StarsCache::load(path.clone());
+    first.ensure_github_stars_for_visible_detail();
+    wait_for_stars(&mut first);
+
+    // Yeni açılış: sayı diskten gelir, istek yok.
+    let mut next = app_on_lazygit(|_, _| panic!("taze sayı diskte varken ağa çıkılmamalı"));
+    next.github_stars_cache = crate::store::stars::StarsCache::load(path.clone());
+    next.ensure_github_stars_for_visible_detail();
+    assert!(next.github_stars_job.is_none());
+    assert_eq!(next.github_stars_cache.stars(LAZYGIT), Some(84_392));
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn github_stars_refresh_an_old_count_once_and_save_it() {
+    let path = test_stars_path("bayat");
+    let mut app = app_on_lazygit(|_, _| Ok(90_000));
+    app.github_stars_cache = crate::store::stars::StarsCache::load(path.clone());
+    app.github_stars_cache.insert(LAZYGIT, 100, 0);
+    app.ensure_github_stars_for_visible_detail();
+    assert!(
+        app.github_stars_job.is_some(),
+        "süresi geçmiş sayı yenilenir"
+    );
+    // Yenilenirken eski sayı ekranda kalır.
+    assert_eq!(
+        crate::store::stars::stars_display_line(&app.github_stars_cache, LAZYGIT),
+        "Yıldız: 100"
+    );
+    wait_for_stars(&mut app);
+    assert_eq!(app.github_stars_cache.stars(LAZYGIT), Some(90_000));
+    assert_eq!(
+        crate::store::stars::StarsCache::load(path.clone()).stars(LAZYGIT),
+        Some(90_000),
+        "yeni sayı diske yazılır"
+    );
+    // Aynı oturumda yeniden sorulmaz.
+    app.ensure_github_stars_for_visible_detail();
+    assert!(app.github_stars_job.is_none());
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn github_stars_ask_one_repository_at_a_time() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    fn slow_fetch(_: &str, _: &str) -> Result<u64, String> {
+        CALLS.fetch_add(1, Ordering::SeqCst);
+        std::thread::sleep(Duration::from_millis(100));
+        Ok(1)
+    }
+    let mut app = app_on_lazygit(slow_fetch);
+    // Ana döngü her turda sorar; sorgu sürerken yenisi başlamamalı.
+    for _ in 0..3 {
+        app.ensure_github_stars_for_visible_detail();
+    }
+    wait_for_stars(&mut app);
+    app.ensure_github_stars_for_visible_detail();
+    assert!(app.github_stars_job.is_none());
+    assert_eq!(CALLS.load(Ordering::SeqCst), 1, "tek istek");
+}
+
+#[test]
+fn github_stars_failed_refresh_keeps_the_old_count() {
+    let mut app = app_on_lazygit(|_, _| Err("GitHub API hız sınırına ulaşıldı".into()));
+    app.github_stars_cache.insert(LAZYGIT, 100, 0);
+    app.ensure_github_stars_for_visible_detail();
+    assert!(
+        app.github_stars_job.is_some(),
+        "süresi geçmiş sayı yenilenir"
+    );
+    wait_for_stars(&mut app);
+    assert_eq!(
+        crate::store::stars::stars_display_line(&app.github_stars_cache, LAZYGIT),
+        "Yıldız: 100",
+        "hız sınırı eski sayıyı silmez"
+    );
+    app.ensure_github_stars_for_visible_detail();
+    assert!(
+        app.github_stars_job.is_none(),
+        "bu oturumda yeniden denenmez"
+    );
 }

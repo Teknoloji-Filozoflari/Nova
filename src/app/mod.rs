@@ -397,13 +397,16 @@ pub struct App {
     /// Doğrulama poll anında yapılır; geçersizse alan `None` kalır ve oturum
     /// bozulmadan devam eder.
     pub pending_self_restart: Option<PathBuf>,
-    /// Oturum boyunca GitHub yıldız önbelleği (`owner/repo` → sayı / kalıcı hata).
+    /// GitHub yıldız önbelleği (`owner/repo` → sayı ve alındığı zaman).
     ///
     /// Yalnızca doğrulanmış `release.repo` / `repository_url` için doldurulur.
-    /// Token veya ham API gövdesi tutulmaz.
-    pub github_stars_cache: BTreeMap<String, crate::store::stars::StarsCacheEntry>,
+    /// Token veya ham API gövdesi tutulmaz. `App::new` bellekte tutar;
+    /// `main` diskteki kopyayı (`<store>/stars-cache.toml`) yükler.
+    pub github_stars_cache: crate::store::stars::StarsCache,
     /// Arka planda süren tek yıldız sorgusu (hız sınırı dostu; sırayla).
     pub github_stars_job: Option<GithubStarsJob>,
+    /// Yıldız sayısını çeken fonksiyon (testlerde ağsız sahtesi verilir).
+    pub github_stars_fetcher: crate::store::stars::StarsFetchFn,
 }
 
 /// Arka plan GitHub yıldız sorgusu.
@@ -577,8 +580,9 @@ impl App {
             store_outdated_override: None,
             store_host_tools_override: None,
             pending_self_restart: None,
-            github_stars_cache: BTreeMap::new(),
+            github_stars_cache: crate::store::stars::StarsCache::in_memory(),
             github_stars_job: None,
+            github_stars_fetcher: crate::store::stars::fetch_stargazers_count,
         };
         // Mağaza uygulamalarının kurulum durumu başlangıçta bir kez hesaplanır;
         // liste her karede bu önbellekten okur. Kurulu mağaza uygulamaları
