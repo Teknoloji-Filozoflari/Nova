@@ -357,7 +357,7 @@ Mağaza kataloğunun uzun vadeli sahibi:
 
 - Katkı: kategori TOML/JSON PR’ları Nova-Store’a (Nova Rust’ına uygulama kaydı eklemeyin).
 - Yayın: CI şema / benzersiz id / SPDX / kaynak URL / kurulum yöntemi doğrular; imzalı `store-catalog.toml` (+ `.minisig`) Releases’a konur.
-- Nova: gömülü minisign genel anahtarıyla doğrular (`assets/keys/nova-store-catalog.pub`); başarısızlığa karşı son güvenilen kopyaya düşer. Repo `main` senkronu imzasızdır — UI bunu açıkça belirtir.
+- Nova: gömülü minisign genel anahtarıyla doğrular (`assets/keys/nova-store-catalog.pub`); başarısızlığa karşı son güvenilen kopyaya düşer. Repo `main` senkronu imzasızdır — UI bunu açıkça belirtir. Yalnızca imzalı yayına ulaşılamazken ve makinede daha önce doğrulanmış imzalı kopya yokken kullanılır; imzalı kataloğu ezmez.
 
 | Ortam değişkeni | Anlam |
 | --- | --- |

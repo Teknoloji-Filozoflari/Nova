@@ -353,21 +353,23 @@ impl App {
         }
     }
 
-    /// Mağaza kataloğunu imzalı Releases + Nova-Store repo (main) ile yeniler.
+    /// Mağaza kataloğunu yeniler: önce imzalı Releases; imzasız Nova-Store
+    /// `main` yalnızca yedek ([`crate::store::channel::signed_first`]).
     pub fn start_store_catalog_refresh(&mut self) {
-        self.status_message = "Mağaza kataloğu yenileniyor (imzalı Releases + repo main)…".into();
+        self.status_message = "Mağaza kataloğu yenileniyor (imzalı Releases)…".into();
         let (store, note) = crate::store::repo_sync::refresh_signed_then_repo(&self.store);
         self.store = store;
         self.refresh_store_status();
         self.status_message = note;
     }
 
-    /// Komut bankasını imzalı Releases + Nova-Commands repo (main) ile yeniler.
+    /// Komut bankasını yeniler: önce imzalı Releases; imzasız Nova-Commands
+    /// `main` yalnızca yedek ([`crate::store::channel::signed_first`]).
     ///
     /// Mağaza kataloğundan ayrıdır; `kind: nova-commands-bank` korunur.
-    /// İmzasız `main` yalnızca yedek yoldur — durum satırında açıkça etiketlenir.
+    /// Durum satırı hangi yolun kullanıldığını söyler.
     pub fn start_commands_bank_refresh(&mut self) {
-        self.status_message = "Komut bankası yenileniyor (imzalı Releases + repo main)…".into();
+        self.status_message = "Komut bankası yenileniyor (imzalı Releases)…".into();
         let current_sha = self
             .commands_bank
             .content_sha256

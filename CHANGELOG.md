@@ -38,6 +38,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `settings_tab`, `modal_input` dosyalarında, testler `app/tests.rs`'te.
   Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
 
+### Güvenlik
+- İmzasız `main` artık imzalı yayını ezemiyor. Ayarlar'daki "Komut bankasını
+  yenile" ve "Mağaza kataloğunu yenile" imzalı Releases yayınını doğrulasa da
+  ardından Nova-Commands / Nova-Store `main`'ini çekiyor, içerik farklıysa onu
+  uyguluyordu; imza böylece hiçbir şeyi korumuyordu. Şimdi `main` yalnızca
+  imzalı yayına ulaşılamazken (ağ, 404) ve diskte doğrulanmış imzalı kopya
+  yokken deneniyor. İmzası ya da içeriği tutmayan yayında `main`'e
+  geçilmiyor; bir kez doğrulanan imzalı kanal yayın kaldırılınca imzasız
+  yola geri düşmüyor. Durum satırı hangisinin olduğunu söylüyor.
+
 ### Düzeltildi
 - Mağaza aramasında Türkçe büyük harf: "SİSTEM" hiçbir şey bulamıyordu
   (`to_lowercase` "İ"yi "i" ile birleşik noktaya açar). Mağaza artık

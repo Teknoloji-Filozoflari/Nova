@@ -6,9 +6,10 @@
 //! sınırlıdır. UI bunu açıkça söylemeli — tercih edilen yol
 //! [`crate::commands::remote`] (minisign + `catalog-v*` Releases).
 //!
-//! **Hazırlık notu:** Nova-Commands `catalog-v*` + minisign sözleşmesi için
-//! ayrı bir `commands/remote` istemcisi (Store `remote` aynası) henüz yok;
-//! bu modül bilinçli olarak imzasız `main` yedek kanalıdır.
+//! Bu yol yalnızca yedektir ([`crate::store::channel::signed_first`]): imzalı
+//! yayın doğrulanırsa ya da reddedilirse denenmez; yayına ulaşılamadığında da
+//! diskte doğrulanmış imzalı bir kopya varsa denenmez. İmzalı yayın henüz
+//! yokken tek güncelleme yolu budur.
 //!
 //! Başarılı senkron bellek içi bankayı günceller ve isteğe bağlı olarak
 //! `~/.local/share/nova/commands/` altına önbellek yazar (gömülü
@@ -21,7 +22,10 @@ use crate::commands::loader::{
     load_bank_from_str, load_manifest_from_str, load_search_index_from_str, CommandsManifest,
     SearchIndex, MANIFEST_KIND, SEARCH_INDEX_KIND,
 };
+use crate::commands::remote::{self, TrustedBankPaths};
+use crate::store::channel::signed_first;
 use crate::store::net::{self, MAX_TEXT_BYTES};
+use minisign_verify::PublicKey;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -319,42 +323,36 @@ pub fn format_sync_note(sync: &CommandsRepoSync) -> String {
     }
 }
 
-/// İmzalı Releases + imzasız repo (`main`) yollarını birlikte dener.
+/// İmzalı Releases yayınını önce dener; imzasız `main`'e yalnızca güvenli
+/// olduğunda düşer (kural: [`crate::store::channel::signed_first`]).
 ///
-/// Önce [`crate::commands::remote`]; başarısızsa veya istenirse repo raw HTTPS.
-/// Dönüş: (uygulanan banka — yoksa mevcut korunur, insan özeti).
+/// Dönüş: (uygulanacak banka — `None` ise mevcut korunur, insan özeti).
 pub fn refresh_signed_then_repo(
     current_sha: Option<&str>,
 ) -> (Option<FetchedCommandsBank>, String) {
-    let mut notes = Vec::new();
-    let paths = crate::commands::remote::TrustedBankPaths::default_paths();
+    let paths = TrustedBankPaths::default_paths();
+    match remote::bank_public_key() {
+        Ok(key) => refresh_signed_then_repo_at(current_sha, paths.as_ref(), &key),
+        Err(reason) => (None, reason),
+    }
+}
 
-    let after_signed = match crate::commands::remote::try_refresh_from_remote(paths.as_ref()) {
-        Ok((fetched, refresh)) => {
-            notes.push(crate::commands::remote::format_refresh_note(&refresh));
-            Some(fetched)
-        }
-        Err(reason) => {
-            notes.push(format!("Releases imzalı banka: {reason}"));
-            None
-        }
-    };
-
-    let sha_for_repo = after_signed
-        .as_ref()
-        .map(|f| f.manifest.content_sha256.as_str())
-        .or(current_sha);
-
-    let (repo_fetched, repo_sync) = refresh_commands_from_repo(sha_for_repo);
-    notes.push(format_sync_note(&repo_sync));
-
-    // Repo başarılı güncelleme → onu uygula; değilse imzalı sonucu (veya None) koru.
-    let final_bank = match (&repo_fetched, &repo_sync) {
-        (Some(fetched), CommandsRepoSync::Updated { .. }) => Some(fetched.clone()),
-        _ => after_signed.or(repo_fetched),
-    };
-
-    (final_bank, notes.join(" "))
+/// [`refresh_signed_then_repo`] gövdesi: güvenilen kopya `paths` altında
+/// aranır ve `trusted_key` ile doğrulanır.
+fn refresh_signed_then_repo_at(
+    current_sha: Option<&str>,
+    paths: Option<&TrustedBankPaths>,
+    trusted_key: &PublicKey,
+) -> (Option<FetchedCommandsBank>, String) {
+    signed_first(
+        remote::try_refresh_from_remote(paths)
+            .map(|(bank, refresh)| (bank, remote::format_refresh_note(&refresh))),
+        || paths.is_some_and(|p| remote::load_last_trusted_with(p, trusted_key).is_ok()),
+        || {
+            let (bank, sync) = refresh_commands_from_repo(current_sha);
+            (bank, format_sync_note(&sync))
+        },
+    )
 }
 
 #[cfg(test)]
@@ -429,6 +427,38 @@ mod tests {
             reason: "ağ yok".into(),
         });
         assert!(f.contains("imzasız main"), "{f}");
+    }
+
+    #[test]
+    fn a_verified_trusted_copy_keeps_unsigned_main_out() {
+        use crate::commands::remote::test_fixtures::{fixture_arts, fixture_public_key, temp_path};
+        let _g = crate::test_env::lock();
+        let dir = temp_path("nova-commands-sticky");
+        let paths = TrustedBankPaths::under(&dir);
+        let pk = fixture_public_key();
+        remote::save_last_trusted(&paths, &fixture_arts(), &pk).expect("güvenilen kopya");
+        let (fetched, note) = refresh_signed_then_repo_at(None, Some(&paths), &pk);
+        let _ = fs::remove_dir_all(&dir);
+        assert!(fetched.is_none(), "{note}");
+        assert!(note.contains("imzasız main kullanılmadı"), "{note}");
+        assert!(
+            !note.contains("uzak komut bankası atlandı"),
+            "main denenmemeliydi: {note}"
+        );
+    }
+
+    #[test]
+    fn without_a_trusted_copy_unsigned_main_is_tried() {
+        use crate::commands::remote::test_fixtures::{fixture_public_key, temp_path};
+        let _g = crate::test_env::lock();
+        let paths = TrustedBankPaths::under(&temp_path("nova-commands-no-trusted"));
+        let (fetched, note) =
+            refresh_signed_then_repo_at(None, Some(&paths), &fixture_public_key());
+        assert!(fetched.is_none(), "testte ağ yok: {note}");
+        assert!(
+            note.contains("uzak komut bankası atlandı"),
+            "main denenmeliydi: {note}"
+        );
     }
 
     #[test]

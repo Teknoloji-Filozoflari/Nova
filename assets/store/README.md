@@ -38,9 +38,10 @@ Yeni uygulama: **Nova-Store** deposuna PR açın; gömülü kopyayı yenilemek i
 ```
 
 Nova-Store genişletme PR’ı açıkken dal adıyla, birleştikten sonra `main`
-ile senkronlayıp Nova’da revendor PR açın. Çalışma zamanında imzalı Releases (`store::remote`) ve
-isteğe bağlı repo `main` senkronu (`store::repo_sync`) gömülü kopyanın
-üzerine güvenli şekilde binebilir; gömülü TOML çevrimdışı yedektir
+ile senkronlayıp Nova’da revendor PR açın. Çalışma zamanında imzalı Releases (`store::remote`)
+gömülü kopyanın üzerine binebilir; imzasız repo `main` senkronu
+(`store::repo_sync`) yalnızca imzalı yayına ulaşılamazken ve diskte doğrulanmış
+imzalı kopya yokken denenir. Gömülü TOML çevrimdışı yedektir
 (`assets/keys/nova-store-catalog.pub`).
 
 ## Şema notları

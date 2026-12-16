@@ -6,8 +6,16 @@
 //! açıkça söylemeli. Başarılı senkron bellek içi kataloğu günceller ve
 //! isteğe bağlı olarak `repo-store.json` olarak saklar (minisign
 //! `trusted-store` dosyasının üzerine yazmaz).
+//!
+//! Bu yol yalnızca yedektir ([`crate::store::channel::signed_first`]): imzalı
+//! yayın doğrulanırsa ya da reddedilirse denenmez; yayına ulaşılamadığında da
+//! diskte doğrulanmış imzalı bir kopya varsa denenmez.
 
-use crate::store::remote::{fetch_https_text, TrustedCatalogPaths};
+use crate::store::channel::signed_first;
+use crate::store::remote::{
+    fetch_https_text, load_last_trusted, try_refresh_from_remote, CatalogRefresh,
+    TrustedCatalogPaths,
+};
 use crate::store::{store_install_dir, InstallMethod, Store, StoreEntry, STORE_CATEGORIES};
 use serde::Deserialize;
 use std::fs;
@@ -213,50 +221,79 @@ pub fn sync_repo_or_keep(current: &Store) -> (Store, RepoCatalogSync) {
     }
 }
 
-/// İmzalı Releases + repo yollarını birlikte dener.
+/// İmzalı Releases yayınını önce dener; imzasız `main`'e yalnızca güvenli
+/// olduğunda düşer (kural: [`crate::store::channel::signed_first`]).
 ///
-/// Önce imzalı Releases; başarısızsa veya istenirse repo `catalog.json`.
-/// Dönüş: (uygulanan katalog, insan özeti).
+/// Dönüş: (uygulanacak katalog — yenilenemezse `current`, insan özeti).
 pub fn refresh_signed_then_repo(current: &Store) -> (Store, String) {
-    let paths = TrustedCatalogPaths::default_paths();
-    let mut notes = Vec::new();
+    refresh_signed_then_repo_at(current, TrustedCatalogPaths::default_paths().as_ref())
+}
 
-    let after_signed = match crate::store::remote::try_refresh_from_remote(paths.as_ref()) {
-        Ok((store, crate::store::remote::CatalogRefresh::Updated { entries })) => {
-            notes.push(format!(
-                "Releases imzalı katalog uygulandı ({entries} kayıt)."
-            ));
-            store
-        }
-        Ok((_, crate::store::remote::CatalogRefresh::KeptTrusted { reason })) => {
-            notes.push(format!("Releases: korundu — {reason}"));
-            current.clone()
-        }
-        Err(reason) => {
-            notes.push(format!("Releases: {reason}"));
-            current.clone()
-        }
-    };
-
-    let (final_store, repo) = sync_repo_or_keep(&after_signed);
-    match repo {
-        RepoCatalogSync::Updated { entries, source } => {
-            notes.push(format!(
-                "Repo ({source}) senkronu uygulandı ({entries} kayıt; imzasız main)."
-            ));
-            (final_store, notes.join(" "))
-        }
-        RepoCatalogSync::Failed { reason } => {
-            notes.push(format!("Repo: {reason}"));
-            // Repo başarısızsa imzalı sonucu (veya eskiyi) koru.
-            (after_signed, notes.join(" "))
-        }
-    }
+/// [`refresh_signed_then_repo`] gövdesi: güvenilen kopya `paths` altında aranır.
+fn refresh_signed_then_repo_at(
+    current: &Store,
+    paths: Option<&TrustedCatalogPaths>,
+) -> (Store, String) {
+    let (store, note) = signed_first(
+        try_refresh_from_remote(paths).map(|(store, refresh)| {
+            let note = match refresh {
+                CatalogRefresh::Updated { entries } => {
+                    format!("Releases imzalı katalog uygulandı ({entries} kayıt).")
+                }
+                CatalogRefresh::KeptTrusted { reason } => format!("Releases: korundu — {reason}"),
+            };
+            (store, note)
+        }),
+        || paths.is_some_and(|p| load_last_trusted(p).is_ok()),
+        || match sync_repo_or_keep(current) {
+            (store, RepoCatalogSync::Updated { entries, source }) => (
+                Some(store),
+                format!("Repo ({source}) senkronu uygulandı ({entries} kayıt; imzasız main)."),
+            ),
+            (_, RepoCatalogSync::Failed { reason }) => {
+                (None, format!("Repo (imzasız main): {reason}"))
+            }
+        },
+    );
+    (store.unwrap_or_else(|| current.clone()), note)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_verified_trusted_copy_keeps_unsigned_main_out() {
+        use crate::store::remote::test_fixtures::{fixture_catalog, fixture_sig, temp_path};
+        let _g = crate::test_env::lock();
+        let dir = temp_path("nova-store-sticky");
+        let paths = TrustedCatalogPaths::under(&dir);
+        crate::store::remote::save_last_trusted(&paths, &fixture_catalog(), &fixture_sig())
+            .expect("güvenilen kopya");
+        let current = crate::store::loader::load_builtin_store().expect("gömülü katalog");
+        let (store, note) = refresh_signed_then_repo_at(&current, Some(&paths));
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(store, current, "{note}");
+        assert!(note.contains("imzasız main kullanılmadı"), "{note}");
+        assert!(
+            !note.contains("repo katalog atlandı"),
+            "main denenmemeliydi: {note}"
+        );
+    }
+
+    #[test]
+    fn without_a_trusted_copy_unsigned_main_is_tried() {
+        use crate::store::remote::test_fixtures::temp_path;
+        let _g = crate::test_env::lock();
+        let paths = TrustedCatalogPaths::under(&temp_path("nova-store-no-trusted"));
+        let current = crate::store::loader::load_builtin_store().expect("gömülü katalog");
+        let (store, note) = refresh_signed_then_repo_at(&current, Some(&paths));
+        assert_eq!(store, current, "{note}");
+        assert!(
+            note.contains("repo katalog atlandı"),
+            "main denenmeliydi: {note}"
+        );
+    }
 
     #[test]
     fn maps_short_categories() {

@@ -9,6 +9,8 @@
 //!    (veya gömülü `assets/commands`) korunur; bozuk uzak veri uygulanmaz.
 //! 3. Başarılı doğrulamada üç JSON + imzalar `trusted-*` olarak diske
 //!    yazılır; sonraki açılışlarda bu kopya yeniden doğrulanır.
+//! 4. İmzasız `main` yedeği ([`crate::commands::repo_sync`]) doğrulanmış
+//!    imzalı bankayı ezemez; kural [`crate::store::channel::signed_first`].
 //!
 //! Uzak adresler Nova-Commands GitHub Releases’a stub’lanmıştır; yayın yokken
 //! istekler yumuşak başarısız olur. `NOVA_COMMANDS_RELEASE_*_URL` ile
@@ -20,6 +22,7 @@
 use crate::commands::repo_sync::{
     accept_commands_artifacts, commands_cache_dir, FetchedCommandsBank,
 };
+use crate::store::channel::SignedRefreshError;
 use minisign_verify::{PublicKey, Signature};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -249,8 +252,16 @@ pub fn fetch_https_text(url: &str) -> Result<String, String> {
         .map_err(|e| format!("'{url}' okunamadı: {e}"))
 }
 
-/// Diskteki son güvenilen (imzalı) bankayı imza doğrulayarak yükler.
+/// Diskteki son güvenilen (imzalı) bankayı gömülü anahtarla doğrulayarak yükler.
 pub fn load_last_trusted(paths: &TrustedBankPaths) -> Result<FetchedCommandsBank, String> {
+    load_last_trusted_with(paths, &bank_public_key()?)
+}
+
+/// Diskteki son güvenilen bankayı verilen anahtarla doğrulayarak yükler.
+pub fn load_last_trusted_with(
+    paths: &TrustedBankPaths,
+    pk: &PublicKey,
+) -> Result<FetchedCommandsBank, String> {
     let arts = SignedBankArtifacts {
         catalog: fs::read(&paths.catalog).map_err(|e| {
             format!(
@@ -289,8 +300,7 @@ pub fn load_last_trusted(paths: &TrustedBankPaths) -> Result<FetchedCommandsBank
             )
         })?,
     };
-    let pk = bank_public_key()?;
-    arts.verify_with(&pk)?;
+    arts.verify_with(pk)?;
     arts.accept(paths.catalog.display().to_string())
 }
 
@@ -332,36 +342,63 @@ pub fn load_trusted_bank() -> Option<FetchedCommandsBank> {
 
 /// Uzak Nova-Commands bankasını indirip imza doğrular; başarılıysa kaydeder.
 ///
-/// Başarısızlıkta mevcut güvenilen banka **değiştirilmez**.
+/// Başarısızlıkta mevcut güvenilen banka **değiştirilmez**. Hata, yayına
+/// ulaşılamadığını mı yoksa yayının reddedildiğini mi söyler
+/// ([`SignedRefreshError`]); imzasız yedeğe geçilip geçilmeyeceği buna bağlıdır.
 pub fn try_refresh_from_remote(
     paths: Option<&TrustedBankPaths>,
-) -> Result<(FetchedCommandsBank, BankCatalogRefresh), String> {
+) -> Result<(FetchedCommandsBank, BankCatalogRefresh), SignedRefreshError> {
     if remote_fetch_disabled() {
-        return Err("uzak komut bankası denemesi kapalı (NOVA_COMMANDS_DISABLE_REMOTE)".into());
+        return Err(SignedRefreshError::Unreachable(
+            "uzak komut bankası denemesi kapalı (NOVA_COMMANDS_DISABLE_REMOTE)".into(),
+        ));
     }
-    // Birim testlerde ağa çıkma; imza/kabul `accept_signed_bank_bytes` ile test edilir.
+    // Birim testlerde ağa çıkma; indirme sonrası adımlar `refresh_with` ile test edilir.
     #[cfg(test)]
     if std::env::var_os("NOVA_COMMANDS_ALLOW_REMOTE_IN_TESTS").is_none() {
-        return Err("test: uzak imzalı banka atlandı".into());
+        return Err(SignedRefreshError::Unreachable(
+            "test: uzak imzalı banka atlandı".into(),
+        ));
     }
 
     let urls = remote_bank_urls();
-    let arts = SignedBankArtifacts {
+    let pk = bank_public_key().map_err(SignedRefreshError::Rejected)?;
+    let save_paths = paths.cloned().or_else(TrustedBankPaths::default_paths);
+    refresh_with(
+        || download_signed_bank(&urls),
+        &urls.catalog,
+        save_paths.as_ref(),
+        &pk,
+    )
+}
+
+/// Üç JSON'u ve imzalarını indirir.
+fn download_signed_bank(urls: &RemoteBankUrls) -> Result<SignedBankArtifacts, String> {
+    Ok(SignedBankArtifacts {
         catalog: fetch_https_text(&urls.catalog)?.into_bytes(),
         catalog_sig: fetch_https_text(&urls.catalog_sig)?,
         manifest: fetch_https_text(&urls.manifest)?.into_bytes(),
         manifest_sig: fetch_https_text(&urls.manifest_sig)?,
         search_index: fetch_https_text(&urls.search_index)?.into_bytes(),
         search_index_sig: fetch_https_text(&urls.search_index_sig)?,
-    };
+    })
+}
 
-    let pk = bank_public_key()?;
-    arts.verify_with(&pk)?;
-    let fetched = arts.accept(urls.catalog.clone())?;
-
-    let save_paths = paths.cloned().or_else(TrustedBankPaths::default_paths);
-    if let Some(ref p) = save_paths {
-        save_last_trusted(p, &arts, &pk)?;
+/// İndirilen yayını doğrular, `paths` verilmişse güvenilen kopya olarak saklar.
+///
+/// İndirme hatası [`SignedRefreshError::Unreachable`] olur; indirmeden sonraki
+/// her hata (imza, içerik, kayıt) [`SignedRefreshError::Rejected`].
+fn refresh_with(
+    download: impl FnOnce() -> Result<SignedBankArtifacts, String>,
+    source: &str,
+    paths: Option<&TrustedBankPaths>,
+    pk: &PublicKey,
+) -> Result<(FetchedCommandsBank, BankCatalogRefresh), SignedRefreshError> {
+    let arts = download().map_err(SignedRefreshError::Unreachable)?;
+    arts.verify_with(pk).map_err(SignedRefreshError::Rejected)?;
+    let fetched = arts.accept(source).map_err(SignedRefreshError::Rejected)?;
+    if let Some(p) = paths {
+        save_last_trusted(p, &arts, pk).map_err(SignedRefreshError::Rejected)?;
     }
 
     let refresh = BankCatalogRefresh::Updated {
@@ -380,7 +417,12 @@ pub fn refresh_or_keep_trusted(
     let paths = TrustedBankPaths::default_paths();
     match try_refresh_from_remote(paths.as_ref()) {
         Ok((fetched, outcome)) => (Some(fetched), outcome),
-        Err(reason) => (current.cloned(), BankCatalogRefresh::KeptTrusted { reason }),
+        Err(err) => (
+            current.cloned(),
+            BankCatalogRefresh::KeptTrusted {
+                reason: err.to_string(),
+            },
+        ),
     }
 }
 
@@ -426,9 +468,14 @@ pub fn format_refresh_note(refresh: &BankCatalogRefresh) -> String {
     }
 }
 
+/// `tests/fixtures/nova-commands` altındaki imzalı banka (diğer modüllerin
+/// testleri de kullanır).
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) mod test_fixtures {
+    use super::SignedBankArtifacts;
+    use minisign_verify::PublicKey;
+    use std::fs;
+    use std::path::PathBuf;
 
     fn fixture_dir() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/nova-commands")
@@ -444,12 +491,12 @@ mod tests {
     }
 
     /// Fixture imzaları üretim anahtarıyla değil, test anahtarıyla atılmıştır.
-    fn fixture_public_key() -> PublicKey {
+    pub(crate) fn fixture_public_key() -> PublicKey {
         let b64 = fixture_text("minisign.pub.b64");
         PublicKey::from_base64(b64.trim()).expect("fixture pubkey")
     }
 
-    fn fixture_arts() -> SignedBankArtifacts {
+    pub(crate) fn fixture_arts() -> SignedBankArtifacts {
         SignedBankArtifacts {
             catalog: fixture_bytes("catalog.json"),
             catalog_sig: fixture_text("catalog.json.minisig"),
@@ -459,6 +506,21 @@ mod tests {
             search_index_sig: fixture_text("search-index.json.minisig"),
         }
     }
+
+    /// Bu teste özgü, henüz var olmayan bir geçici yol.
+    pub(crate) fn temp_path(prefix: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::test_fixtures::{fixture_arts, fixture_public_key, temp_path};
+    use super::*;
 
     #[test]
     fn embedded_public_key_parses() {
@@ -573,8 +635,9 @@ mod tests {
         let _g = crate::test_env::lock();
         std::env::set_var("NOVA_COMMANDS_DISABLE_REMOTE", "1");
         let err = try_refresh_from_remote(None).unwrap_err();
-        assert!(err.contains("kapalı"), "{err}");
         std::env::remove_var("NOVA_COMMANDS_DISABLE_REMOTE");
+        assert!(matches!(err, SignedRefreshError::Unreachable(_)), "{err:?}");
+        assert!(err.reason().contains("kapalı"), "{err}");
     }
 
     #[test]
@@ -583,7 +646,72 @@ mod tests {
         std::env::remove_var("NOVA_COMMANDS_DISABLE_REMOTE");
         std::env::remove_var("NOVA_COMMANDS_ALLOW_REMOTE_IN_TESTS");
         let err = try_refresh_from_remote(None).unwrap_err();
-        assert!(err.contains("test:"), "{err}");
+        assert!(matches!(err, SignedRefreshError::Unreachable(_)), "{err:?}");
+        assert!(err.reason().contains("test:"), "{err}");
+    }
+
+    #[test]
+    fn a_failed_download_is_unreachable() {
+        let err = refresh_with(
+            || Err("'https://example.org/catalog.json' sunucusu 404 yanıtı verdi".into()),
+            "https://example.org/catalog.json",
+            None,
+            &fixture_public_key(),
+        )
+        .unwrap_err();
+        assert!(matches!(err, SignedRefreshError::Unreachable(_)), "{err:?}");
+        assert!(err.reason().contains("404"), "{err}");
+    }
+
+    #[test]
+    fn a_bank_with_a_bad_signature_is_rejected() {
+        // İçerik sağlam ve okunabilir; yalnızca imza başka dosyanın imzası.
+        // Kayıt yolu verilmez: kayıt da imzayı denetlediği için yol verilirse
+        // `refresh_with` içindeki denetim silinse bile hata yakalanırdı.
+        let mut arts = fixture_arts();
+        arts.catalog_sig = arts.manifest_sig.clone();
+        let err = refresh_with(move || Ok(arts), "src", None, &fixture_public_key()).unwrap_err();
+        assert!(matches!(err, SignedRefreshError::Rejected(_)), "{err:?}");
+        assert!(err.reason().contains("catalog.json"), "{err}");
+    }
+
+    #[test]
+    fn a_verified_bank_that_cannot_be_saved_is_rejected() {
+        // `trusted/` bir dosyanın altında kalınca dizin oluşturulamaz.
+        let file = temp_path("nova-trusted-bank-blocked");
+        fs::write(&file, b"dizin degil").unwrap();
+        let paths = TrustedBankPaths::under(&file);
+        let err = refresh_with(
+            || Ok(fixture_arts()),
+            "src",
+            Some(&paths),
+            &fixture_public_key(),
+        )
+        .unwrap_err();
+        let _ = fs::remove_file(&file);
+        assert!(matches!(err, SignedRefreshError::Rejected(_)), "{err:?}");
+    }
+
+    #[test]
+    fn a_verified_bank_is_applied_and_kept_as_the_trusted_copy() {
+        let dir = temp_path("nova-trusted-bank-refresh");
+        let paths = TrustedBankPaths::under(&dir);
+        let pk = fixture_public_key();
+        let (fetched, refresh) = refresh_with(
+            || Ok(fixture_arts()),
+            "https://example.org/catalog.json",
+            Some(&paths),
+            &pk,
+        )
+        .expect("refresh");
+        assert_eq!(fetched.bank.commands[0].id, "fixture-echo");
+        assert!(
+            matches!(refresh, BankCatalogRefresh::Updated { commands: 1, .. }),
+            "{refresh:?}"
+        );
+        let trusted = load_last_trusted_with(&paths, &pk).expect("güvenilen kopya");
+        assert_eq!(trusted.bank.commands[0].id, "fixture-echo");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

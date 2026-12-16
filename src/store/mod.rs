@@ -33,6 +33,7 @@
 //! doğrulanmış yerel kopya tercih edilir; mağazada `U` ile Nova-Store
 //! Releases’tan imzalı uzak katalog denenir (`remote`).
 
+pub mod channel;
 pub mod github;
 pub mod host;
 pub mod http;

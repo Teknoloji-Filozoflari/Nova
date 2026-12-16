@@ -31,15 +31,17 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `commands` | Komut Rehberi: banka modeli, filtreler, checklist, PATH keşfi, repo senkronu | `serde_json`, `store::net` |
 | `commands::bank` | `nova-commands-bank` şeması (komut/konsept/görev/profil, verification) | — |
 | `commands::local` | `nova-local-commands` PATH keşfi v1 (`stub` = kesildi mi) | `commands::bank` |
-| `commands::repo_sync` | İmzasız `main` HTTPS banka senkronu + `content_sha256` | `commands::loader`, `store::net` |
+| `commands::remote` | İmzalı Nova-Commands Releases istemcisi (minisign + `trusted/` kopya) | `minisign_verify`, `ureq`, `store::channel` |
+| `commands::repo_sync` | İmzasız `main` yedek banka senkronu (`content_sha256`); imzalı yenilemeyle birleştirir | `commands::loader`, `commands::remote`, `store::channel`, `store::net` |
 | `launcher` | Başlatma orkestrasyonu: istek → adapter → ayrık süreç | `catalog`, `error`, `which` |
 | `launcher::request` | `LaunchRequest` ve çalışma dizini doğrulaması | `catalog`, `error` |
 | `launcher::terminal` | `TerminalAdapter` + emülatör listesi (yalnızca argüman üretir) | `launcher::request`, `error` |
 | `detection` | PATH **ve mağaza `bin` dizinleri** üzerinden kurulum durumu (üç durumlu) | `which`, `store` |
 | `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde`, `search` |
 | `store::loader` | Gömülü mağaza kataloğu (`assets/store/*.toml`) | `store` |
-| `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq` |
-| `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote` |
+| `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq`, `store::channel` |
+| `store::channel` | İmzalı yayın ile imzasız `main` yedeği arasındaki seçim kuralı (`signed_first`) | — |
+| `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote`, `store::channel` |
 | `store::stars` | GitHub yıldız sayısı; 7 günlük kalıcı önbellek (`<store>/stars-cache.toml`) | `ureq`, `toml` |
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
@@ -595,8 +597,7 @@ tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
 ## Bilinen Eksiklikler (güncel)
 
 - **`ui` monolit.** `ui/mod.rs` (~4.700 satır) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
-- **Komut bankası imzalı Releases istemcisi yok.** `commands::repo_sync` yalnızca imzasız `main` HTTPS + `content_sha256`. Nova-Commands sözleşmesindeki `catalog-v*` + minisign yolu henüz uygulanmadı (ayrı iş akışı).
-- **Nova-Store imzalı Releases kanalı boş olabilir.** İstemci (`store::remote`) hazır; yayın yoksa soft-fail → gömülü / son güvenilen kopya. Runtime’da “imzalı güncel” sanılmamalı.
+- **İmzalı Releases kanalları boş olabilir.** İstemciler (`commands::remote`, `store::remote`) hazır; Nova-Commands ya da Nova-Store yayımlamamışsa istek 404 ile yumuşak başarısız olur ve tek güncelleme yolu imzasız `main` olur. Bir makinede ilk imzalı yayın doğrulandıktan sonra orada `main` kullanılmaz. Runtime’da “imzalı güncel” sanılmamalı.
 - **Bank içerik i18n fiilen TR/EN.** `LocalizedString` 7 dil alanlı; gömülü içerik çoğunlukla `tr`/`en`. Chrome i18n (7 dil) içerik dilinden ayrıdır.
 - **PATH keşfi v1 sınırlı.** `$PATH` salt okunur taranır; paket eşlemesi / shell-hash yok. Limit aşımında `stub: true`.
 - **Draft-ağır banka.** Gömülü bankada draft oranı yüksek; liste rozetleri + isteğe bağlı “taslakları gizle” tercihi var, içerik doğrulama oranı Commands tarafında yükseltilmeli.
@@ -786,6 +787,17 @@ Store::from_entries + trusted-store.toml[.minisig] yaz
   mevcut güvenilen kopyayı korur.
 - Canlı sürüm takibi (uygulama başına GitHub Releases) ayrı kalır; katalog
   yenileme mağazada `U` ile aynı turda denenir.
+
+Ayarlar'daki katalog ve komut bankası yenilemesi aynı kuralı izler
+(`store::channel::signed_first`). İmzasız `main` yalnızca yedektir:
+
+- İmzalı yayın doğrulanırsa `main` denenmez; imzalı sonucu ezemez.
+- Yayın indirildi ama imza, içerik ya da kayıt tutmadıysa `main` denenmez.
+  Bozuk imza kurcalama işareti olabilir; imzasız yola düşmek onu susturur.
+- Yayına ulaşılamazsa (ağ, 404) ve diskte imzası doğrulanan bir kopya varsa
+  `main` denenmez. Yayını kaldırmak istemciyi imzasız yola geri düşüremez.
+- Diskte hiç doğrulanmış imzalı kopya yoksa ve yayına ulaşılamıyorsa tek
+  güncelleme yolu `main`'dir (yayın yokken bugünkü durum).
 
 ### Trust class (A/B/C/D)
 
