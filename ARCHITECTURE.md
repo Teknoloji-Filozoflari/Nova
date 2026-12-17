@@ -27,6 +27,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
+| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `export`/`import`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
 | `config::transfer` | `nova export` / `nova import`: taşınabilir yedek biçimi, birleştirme, komut satırı | `config::state`, `serde`, `toml` |
 | `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
@@ -614,11 +615,38 @@ planı boyar, `ui::modal::row_at` aynı plana bakar. Sarılan satırlar
 `Paragraph::line_count` ile sayılır; uzun bir başlık iki satıra sarılırsa
 tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
 
+### Komut satırı (`cli`)
+
+`main` argümanları terminal ham moda alınmadan önce `cli::parse`'a verir.
+Argüman yoksa arayüz açılır; dahili sayfalayıcı argümanı ondan da önce ayrılır.
+Bilinmeyen bir komut kullanım hatasıdır (2): betikte yazım hatası sessizce bir
+arayüz açıp beklememeli.
+
+- **Yan etkisiz çekirdek.** `cli::execute(komut, &CliContext, &mut dyn
+  CliSystem)` yalnızca karar verir. Yazdırma, PATH araması, süreç çalıştırma,
+  evet/hayır sorusu ve kurulum `CliSystem` üzerindendir; testler sahtesini
+  verir. Gerçek kurulum ya da ağ çağrısı yapan test yoktur.
+- **Aynı kaynaklar.** Katalog `load_default` + `state.toml`'daki özel araçlar,
+  Mağaza `load_store` (son imzalı kopya ya da gömülü; ağ yok). Durum sıkı okunur
+  (`transfer::read_state`): bozuk dosya kenara taşınmaz, uyarı verilip özel
+  araçlar atlanır.
+- **`launch` bu terminalde.** Arayüz aracı yeni bir emülatör sekmesinde açar ve
+  `Current` dizini orada ev dizinidir. Komut satırında kabuğun dizini anlamlı
+  olduğu için `Current` kabuğun dizinine çözülür; diğer seçimler arayüzdeki gibi
+  doğrulanır. Kayıtlı `args` yalnızca `CustomCommand`'da geçer, `--` sonrası
+  her türde eklenir. `CommandHelp` / `ShellIntegrationInfo` metni yazdırır.
+  Çıkış kodu aracınkidir (Unix'te sinyal 128+n).
+- **`install` onayı.** Arayüzdeki `prepare_confirmation` metni yazılır, sonra
+  `[e/H]` sorulur. Standart giriş terminal değilse soru sorulamaz ve `--yes`
+  olmadan kurulmaz (2). Paket yöneticisi her zaman `PmIoMode::Inherited` ile
+  çalışır: arayüz yok, çıktıyı ve sudo parolasını kullanıcı görür. Başarıdan
+  sonra uygulama Araçlarım'da yoksa `sync::tool_entry_from_store` ile durum
+  dosyasına özel araç olarak yazılır (arayüzün `sync_store_app_to_catalog`'u).
+
 ### Yedekleme ve taşıma (`config::transfer`)
 
-`nova export` / `nova import` arayüz açılmadan, terminal ham moda alınmadan
-önce `main` içinde ayrıştırılır (`transfer::parse_args`); ilk argüman bunlardan
-biri değilse eski akış sürer.
+`nova export` / `nova import` da `cli::parse` üzerinden gelir
+(`transfer::parse_args`) ve terminal ham moda alınmadan çalışır.
 
 - **Ayrı biçim, `state.toml`'un kopyası değil.** `NovaExport` yalnızca
   taşınabilir olanı içerir ve `format = 1` taşır. Daha yeni bir biçim

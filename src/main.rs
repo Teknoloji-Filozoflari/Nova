@@ -160,42 +160,59 @@ fn run() -> Result<(), NovaError> {
     Ok(())
 }
 
-/// `nova export` / `nova import`: arayüz açılmadan çalışır ve çıkar.
-fn run_transfer(command: Result<nova::config::transfer::TransferCommand, String>) -> ! {
-    let result = command.and_then(|command| {
-        nova::config::transfer::run_command(
-            command,
-            nova::config::state::state_path().as_deref(),
-            nova::config::home_dir().as_deref(),
-        )
-    });
-    match result {
-        Ok(text) => {
-            use std::io::Write;
-            let mut out = stdout();
-            if out
-                .write_all(text.as_bytes())
-                .and_then(|()| out.flush())
-                .is_err()
-            {
-                std::process::exit(1);
-            }
-            std::process::exit(0);
-        }
+/// Komut satırı alt komutu: arayüz açılmadan çalışır ve çıkar.
+fn run_cli(command: Result<nova::cli::CliCommand, String>) -> ! {
+    use nova::cli::{CliCommand, CliContext, RealSystem};
+    let mut sys = RealSystem;
+    let command = match command {
+        Ok(command) => command,
         Err(message) => {
             eprintln!("nova: {message}");
-            std::process::exit(2);
+            std::process::exit(nova::cli::EXIT_USAGE);
+        }
+    };
+    let state_path = nova::config::state::state_path();
+    let home = nova::config::home_dir();
+    let needs_catalogs = matches!(
+        command,
+        CliCommand::List { .. }
+            | CliCommand::Launch { .. }
+            | CliCommand::StoreSearch { .. }
+            | CliCommand::Install { .. }
+    );
+    let mut ctx = CliContext {
+        catalog: Default::default(),
+        store: Default::default(),
+        state_path,
+        home,
+        cwd: std::env::current_dir().unwrap_or_default(),
+        hidden: Vec::new(),
+    };
+    if needs_catalogs {
+        // Arayüzle aynı kaynaklar; ağ çağrısı yok (Mağaza: son imzalı kopya
+        // ya da gömülü katalog).
+        ctx.catalog = match nova::catalog::loader::load_default() {
+            Ok(catalog) => catalog,
+            Err(e) => {
+                eprintln!("nova: araç kataloğu yüklenemedi: {e}");
+                std::process::exit(nova::cli::EXIT_USAGE);
+            }
+        };
+        ctx.store = nova::store::loader::load_store();
+        if let Some(path) = ctx.state_path.clone() {
+            match nova::config::transfer::read_state(&path) {
+                Ok((state, _)) => ctx = ctx.with_state(&state),
+                Err(e) => eprintln!("nova: uyarı: {e}; özel araçlar atlandı."),
+            }
         }
     }
+    std::process::exit(nova::cli::execute(command, &ctx, &mut sys));
 }
 
 /// Ana giriş noktası.
 fn main() -> Result<(), NovaError> {
     let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    if let Some(command) = nova::config::transfer::parse_args(&all) {
-        run_transfer(command);
-    }
-    let mut args = all.into_iter();
+    let mut args = all.clone().into_iter();
     if args.next().as_deref()
         == Some(std::ffi::OsStr::new(
             nova::launcher::INTERNAL_PAGER_ARGUMENT,
@@ -213,6 +230,9 @@ fn main() -> Result<(), NovaError> {
             ));
         }
         return nova::launcher::run_internal_pager(Path::new(&pager), Path::new(&help_file));
+    }
+    if let Some(command) = nova::cli::parse(&all) {
+        run_cli(command);
     }
     run()
 }

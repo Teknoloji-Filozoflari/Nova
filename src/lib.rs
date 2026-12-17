@@ -15,6 +15,7 @@
 pub mod app;
 pub mod browser;
 pub mod catalog;
+pub mod cli;
 pub mod commands;
 pub mod config;
 pub mod detection;

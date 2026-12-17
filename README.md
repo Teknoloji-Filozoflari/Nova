@@ -263,6 +263,36 @@ için ek program gerekmez.
   <img alt="Nova Komut kartı" src="docs/screenshots/commands-quick-reference-card.png" width="820">
 </p>
 
+### Komut satırından
+
+`nova` argümansız arayüzü açar. Argümanla arayüz açılmadan çalışır; betiklerde
+kullanılabilir:
+
+```sh
+nova list                    # kurulu araçlar: kimlik<TAB>ad<TAB>kategori
+nova list --all              # hepsi, dördüncü sütunda durum
+nova launch btop             # aracı bu terminalde çalıştırır, çıkış kodunu döndürür
+nova launch sunucu -- uptime # '--' sonrası araca eklenir
+nova store search ripgrep    # kimlik<TAB>ad<TAB>kurulu/-<TAB>açıklama, en iyi eşleşme üstte
+nova install ripgrep         # arayüzdeki onay bilgisini yazar, [e/H] sorar
+nova install ripgrep --yes   # betikte: sormadan kurar
+nova --version
+```
+
+- `launch` aracı yeni sekmede değil **bu terminalde** çalıştırır. Aracın
+  çalışma dizini "geçerli" ise kabuğun dizini kullanılır; ev ya da özel dizin
+  tanımlıysa o. Kayıtlı argümanlar arayüzdeki gibi yalnızca özel komutlarda
+  geçer. Kullanım metni araçları metni yazar, programı çalıştırmaz. Geçmişe
+  kaydedilmez.
+- `install` terminal yoksa (boru, cron) `--yes` olmadan kurmaz ve 2 ile çıkar.
+  Zaten kuruluysa hiçbir şey yapmaz. Paket yöneticisinin çıktısı ve sudo
+  parolası bu terminalde görünür. Kurulan uygulama Araçlarım'da yoksa arayüzdeki
+  gibi özel araç olarak eklenir. Elle kurulan kayıtlar yönergeyi yazar.
+- `store search` ağa çıkmaz: son imzalı Mağaza kopyası ya da gömülü katalog.
+- Çıkış kodları: 0 başarı, 1 başarısız ya da sonuç yok, 2 kullanım hatası;
+  `launch` aracın kendi kodunu döndürür. Bilinmeyen bir komut arayüzü açmaz,
+  kullanım metniyle 2 döner.
+
 ## Kurulu uygulamalar vs Mağaza
 
 Nova’da **iki katalog** vardır; karıştırmayın:

@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   yöneticisi başına gruplar. Onay penceresi grupları ve sudo parolası
   sorulabilecek yöneticileri gösterir. Biri başarısız olursa sıradakine
   geçilir ve sonda güncellenemeyenler tek satırda yazılır.
+- Komut satırı: `nova list [--all]`, `nova launch <id> [-- argümanlar]`,
+  `nova store search <sorgu>`, `nova install <id> [--yes]`, `nova help`,
+  `nova --version`. Arayüz açılmadan çalışır, çıktısı sekmeyle ayrılmış
+  satırlardır. `launch` aracı bu terminalde çalıştırıp onun çıkış kodunu
+  döndürür; `install` arayüzdeki onay bilgisini yazıp `[e/H]` sorar, terminal
+  yoksa `--yes` ister. Bilinmeyen bir argüman artık arayüzü açmıyor, kullanım
+  metniyle 2 döndürüyor.
 - Yedekleme ve taşıma: `nova export [--force] [DOSYA]` ve
   `nova import [--dry-run] DOSYA`. Favoriler, kopya kâğıdı, gizlenen araçlar,
   proje dizinleri, özel araçlar ve tercihler tek TOML dosyasına yazılır; ev

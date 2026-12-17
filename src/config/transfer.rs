@@ -423,7 +423,7 @@ pub fn apply_import(
 /// `state.toml`'u okur; yoksa boş durum. Bozuksa dosyaya **dokunmadan**
 /// hata döner (Nova'nın kendisi açılışta bozuk dosyayı yedekleyip boş
 /// başlar; dışa/içe aktarma bunu kullanıcının haberi olmadan yapmamalı).
-fn read_state(path: &Path) -> Result<(StateFile, bool), String> {
+pub fn read_state(path: &Path) -> Result<(StateFile, bool), String> {
     match fs::read_to_string(path) {
         Ok(text) => toml::from_str(&text).map(|s| (s, true)).map_err(|e| {
             format!(
