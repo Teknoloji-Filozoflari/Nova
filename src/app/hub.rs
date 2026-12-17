@@ -226,4 +226,86 @@ impl App {
             },
         };
     }
+
+    /// `A`: bekleyen güncellemelerin hepsi için tek onay penceresi açar.
+    ///
+    /// Sıra: önce doğrudan indirilen sürümler, sonra paket yöneticisi başına
+    /// bir grup (yöneticinin adına göre); her grubun içi ad sırasındadır.
+    /// Böylece aynı yöneticinin işleri art arda çalışır ve sudo parolası
+    /// isteyen bir yönetici, önbelleği varken bir kez sorar. Bekleyen
+    /// güncelleme yoksa pencere değişmez ve `false` döner.
+    pub(super) fn confirm_update_all(&mut self) -> bool {
+        let items = self.update_center_items();
+        if items.is_empty() {
+            self.status_message = if self.update_check_running() {
+                "Denetim sürüyor; bekleyen güncelleme yok (henüz).".into()
+            } else {
+                "Bekleyen güncelleme yok.".into()
+            };
+            return false;
+        }
+        // (grup sırası, grup adı) → satırlar.
+        let mut groups: std::collections::BTreeMap<(u8, String), Vec<&UpdateItem>> =
+            Default::default();
+        let mut sudo_groups: Vec<String> = Vec::new();
+        for item in &items {
+            let key = if item.via_pm {
+                (1, item.to.clone())
+            } else {
+                (0, "Doğrudan indirme".to_string())
+            };
+            if item.via_pm
+                && self
+                    .store_pm_update_for(&item.id)
+                    .is_some_and(|p| p.argv.first().is_some_and(|a| a == "sudo"))
+                && !sudo_groups.contains(&item.to)
+            {
+                sudo_groups.push(item.to.clone());
+            }
+            groups.entry(key).or_default().push(item);
+        }
+        // Uzun listede onay penceresi ekrana sığsın diye en çok bu kadar satır
+        // yazılır; tam liste güncelleme merkezinde görünür.
+        const LISTED: usize = 12;
+        let mut question = format!("{} uygulama sırayla güncellensin mi?", items.len());
+        let mut ids = Vec::with_capacity(items.len());
+        let mut listed = 0usize;
+        for ((_, group), rows) in &groups {
+            if listed < LISTED {
+                question.push('\n');
+                question.push_str(group);
+            }
+            for item in rows {
+                ids.push(item.id.clone());
+                if listed >= LISTED {
+                    continue;
+                }
+                listed += 1;
+                let change = if item.via_pm {
+                    String::new()
+                } else if item.from.is_empty() {
+                    format!(" → {}", item.to)
+                } else {
+                    format!(" {} → {}", item.from, item.to)
+                };
+                question.push_str(&format!("\n  {}{change}", item.name));
+            }
+        }
+        if items.len() > listed {
+            question.push_str(&format!("\n  … ve {} uygulama daha", items.len() - listed));
+        }
+        if !sudo_groups.is_empty() {
+            question.push_str(&format!(
+                "\nsudo?: {} için terminalde parolan sorulabilir",
+                sudo_groups.join(", ")
+            ));
+        }
+        question.push_str("\nBiri başarısız olursa sıradakine geçilir; sonda özet yazılır.");
+        question.push_str("\nEnter onaylar, Esc vazgeçer.");
+        self.modal = modal::Modal::Confirm {
+            question,
+            action: modal::ConfirmAction::UpdateAllStoreApps { ids },
+        };
+        true
+    }
 }

@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   güncelleme denetimi, yeni araç, proje dizinleri, dosya seçici, yardım) tek
   aramada; sıralama Araçlarım ve Mağaza aramasıyla aynıdır. `Enter` araca ya da
   kayda gidip seçer, başlatmaz; eylemler doğrudan çalışır. Fareyle de seçilir.
+- Güncelleme merkezinde (`v`) hepsini güncelle: `A`. Bekleyen güncellemelerin
+  hepsi tek onayla sırayla çalışır; önce doğrudan indirmeler, sonra paket
+  yöneticisi başına gruplar. Onay penceresi grupları ve sudo parolası
+  sorulabilecek yöneticileri gösterir. Biri başarısız olursa sıradakine
+  geçilir ve sonda güncellenemeyenler tek satırda yazılır.
 - Açılır pencerelerde fare. Listelerde (proje ve checklist hedefi seçiciler,
   favoriler/geçmiş, güncellemeler, araç takımları, Kurulu ve manuel kurulum
   menüleri, araç eylemleri, ilk açılış sorusu) tekerlek seçimi taşır; tık satırı

@@ -743,6 +743,25 @@ ayrı bir iş parçacığında yürür (`App::start_store_install`). Sonuç bir 
 alınır ve ana döngü her karede `App::poll_install` ile kontrol eder. Bu sayede
 Nova'nın TUI'si kurulum sırasında donmaz, durum satırında ilerleme görünür.
 
+### İş kuyruğu: takım kurulumu ve toplu güncelleme
+
+Birden çok iş tek onayla sırayla çalışır: araç takımı kurulumu (`T`) ve
+güncelleme merkezindeki "hepsini güncelle" (`V` → `A`). İkisi de
+`App::store_queue`'ya `StoreQueueItem::{Install, Update}` adımları koyar;
+ana döngü her turda `advance_store_install_queue` ile, önceki iş (arka plan
+işi ya da sudo için askıya alınmış terminal) bitince ve kullanıcı başka bir
+pencere açmamışken sıradakini başlatır. Başlayamayan ya da hatayla biten
+adımların adları toplanır; kuyruk bitince durum satırına tek özet yazılır
+(`store_queue_failed_label`: "Takımda kurulamayanlar" / "Güncellenemeyenler").
+
+Toplu güncellemede sıra bilerek gruplanır: önce doğrudan indirilen sürümler,
+sonra paket yöneticisi başına bir grup. Aynı yöneticinin işleri art arda
+çalışır; sudo isteyen bir yöneticide parola önbelleği sürdükçe parola bir kez
+sorulur. Onay penceresi her grubu ve satırları gösterir (uzun listede ilk 12
+satır ve kalan sayısı), sudo parolası sorulabilecek yöneticileri ayrıca
+belirtir. Tek onay, listedeki işlerin hepsini kapsar; yeni bir güncelleme
+eklenmez, tek tek güncelleme (`Enter`) her zamanki gibi kendi onayını ister.
+
 ### Tespit entegrasyonu
 
 Mağaza, uygulamayı `<store>/<id>/bin/` altına kurar; bu dizin PATH'te değildir.

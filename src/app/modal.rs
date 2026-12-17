@@ -50,6 +50,12 @@ pub enum ConfirmAction {
         /// Sırayla kurulacak mağaza kimlikleri.
         apps: Vec<String>,
     },
+    /// Güncelleme merkezindeki bekleyen güncellemelerin hepsini sırayla
+    /// uygula (`A`).
+    UpdateAllStoreApps {
+        /// Çalışma sırasıyla mağaza kimlikleri.
+        ids: Vec<String>,
+    },
     /// Mağaza uygulamasını kurmadan, geçici ortamda bir kez çalıştır.
     TryStoreApp {
         id: String,

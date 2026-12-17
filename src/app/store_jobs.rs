@@ -4,9 +4,10 @@
 use super::*;
 
 impl App {
-    /// Takım kuyruğundaki bir sonraki aracı, önceki iş bitince başlatır.
+    /// Kuyruktaki bir sonraki işi (kurulum ya da güncelleme), önceki iş
+    /// bitince başlatır.
     pub fn advance_store_install_queue(&mut self) {
-        if self.store_install_queue.is_empty()
+        if self.store_queue.is_empty()
             || self.install_job.is_some()
             || self.pending_tty_pm.is_some()
         {
@@ -26,11 +27,15 @@ impl App {
             // Kullanıcı başka bir pencere açtıysa onu bölme.
             _ => return,
         }
-        let Some(id) = self.store_install_queue.pop_front() else {
+        let Some(item) = self.store_queue.pop_front() else {
             return;
         };
-        let left = self.store_install_queue.len();
-        self.start_store_install(&id);
+        let left = self.store_queue.len();
+        match &item {
+            StoreQueueItem::Install(id) => self.start_store_install(id),
+            StoreQueueItem::Update(id) => self.start_store_update(id),
+        }
+        let id = item.id().to_string();
         if self.install_job.is_none() && self.pending_tty_pm.is_none() {
             // Başlayamadı (ör. desteklenmeyen mimari): adı kaydet, sıradakine geç.
             let name = self
@@ -43,13 +48,14 @@ impl App {
                 self.modal = modal::Modal::None;
             }
         } else if left > 0 {
-            self.status_message = format!("{} — sırada {left} araç daha var.", self.status_message);
+            self.status_message = format!("{} — sırada {left} iş daha var.", self.status_message);
         }
-        if self.store_install_queue.is_empty() && !self.store_queue_failed.is_empty() {
+        if self.store_queue.is_empty() && !self.store_queue_failed.is_empty() {
             let failed = std::mem::take(&mut self.store_queue_failed);
             self.status_message = format!(
-                "{} · Takımda kurulamayanlar: {}",
+                "{} · {}: {}",
                 self.status_message,
+                self.store_queue_failed_label,
                 failed.join(", ")
             );
         }

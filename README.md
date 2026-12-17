@@ -171,7 +171,7 @@ tmux, …). Emülatör yokken arayüz gezilebilir; başlatma backend bulamazsa h
 | `f` | Favori |
 | `c` / `p` | Yalnızca favoriler / proje dizinleri |
 | `r` | Favoriler ve geçmiş: favori araçlar, favori komutlar, son kullanılanlar; `Enter` başlatır ya da komut kartını açar |
-| `v` | Güncellemeler: kurulu uygulamaların bekleyen sürüm / paket yöneticisi güncellemeleri; `Enter` onaylı günceller, `U` yeniden denetler |
+| `v` | Güncellemeler: kurulu uygulamaların bekleyen sürüm / paket yöneticisi güncellemeleri; `Enter` seçileni onaylı günceller, `A` hepsini tek onayla sırayla günceller (önce doğrudan indirmeler, sonra paket yöneticisi başına), `U` yeniden denetler |
 | `s` | Ayarlar |
 | `m` | Mağaza |
 | `g` | Komut Rehberi |

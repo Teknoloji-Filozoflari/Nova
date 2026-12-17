@@ -6,6 +6,7 @@ use crate::detection::InstalledStatus;
 mod modal_mouse;
 mod palette;
 mod search_ranking;
+mod update_all;
 
 /// Test için kategori adını `CATEGORIES` indeksine çevirir.
 fn category_index(name: &str) -> usize {
@@ -1957,10 +1958,11 @@ fn store_profile_confirm_skips_installed_apps() {
 #[test]
 fn store_install_queue_waits_for_open_windows() {
     let mut app = sample_app();
-    app.store_install_queue.push_back("ripgrep".into());
+    app.store_queue
+        .push_back(StoreQueueItem::Install("ripgrep".into()));
     app.modal = modal::Modal::StoreProfiles { index: 0 };
     app.advance_store_install_queue();
-    assert_eq!(app.store_install_queue.len(), 1, "açık pencere bölünmemeli");
+    assert_eq!(app.store_queue.len(), 1, "açık pencere bölünmemeli");
 }
 
 #[test]

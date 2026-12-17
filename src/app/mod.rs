@@ -183,6 +183,24 @@ pub struct InstallJob {
     progress_rx: Receiver<crate::progress::ProgressEvent>,
 }
 
+/// Mağaza iş kuyruğundaki bir adım: takım kurulumu ya da toplu güncelleme.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StoreQueueItem {
+    /// Bu kimlikli kaydı kur.
+    Install(String),
+    /// Bu kimlikli kaydı güncelle.
+    Update(String),
+}
+
+impl StoreQueueItem {
+    /// Kaydın Mağaza kimliği.
+    pub fn id(&self) -> &str {
+        match self {
+            StoreQueueItem::Install(id) | StoreQueueItem::Update(id) => id,
+        }
+    }
+}
+
 /// sudo parola isteyen apt/dnf planı — ana döngüde TUI askıya alınarak çalışır.
 #[derive(Debug, Clone)]
 pub struct PendingTtyPm {
@@ -224,10 +242,14 @@ pub struct App {
     pub store_details_expanded: bool,
     /// Mağaza listesi popülerliğe (yıldız, sonra kurulum) göre mi sıralı? (`y`)
     pub store_sort_popular: bool,
-    /// Araç takımı kurulumunda sırada bekleyen mağaza kimlikleri.
-    pub store_install_queue: std::collections::VecDeque<String>,
-    /// Takım kurulumunda kurulamayan araçların adları (özet için).
+    /// Sırada bekleyen Mağaza işleri (takım kurulumu, toplu güncelleme);
+    /// önceki iş bitince sıradaki başlar.
+    pub store_queue: std::collections::VecDeque<StoreQueueItem>,
+    /// Kuyrukta başaramayan işlerin adları (özet için).
     pub store_queue_failed: Vec<String>,
+    /// Kuyruk bitince başarısızların önüne yazılan etiket
+    /// ("Takımda kurulamayanlar", "Güncellenemeyenler").
+    pub store_queue_failed_label: &'static str,
     /// Komut kartında tüm bölümler (`e`) açık mı? Kapalıyken kart kısadır.
     pub commands_card_expanded: bool,
     /// Bu bilgisayarın dağıtımı (`arch`, `ubuntu`, `nixos`, `macos`…); bilinmiyorsa `None`.
@@ -505,7 +527,8 @@ impl App {
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,
-            store_install_queue: Default::default(),
+            store_queue: Default::default(),
+            store_queue_failed_label: "Kurulamayanlar",
             store_queue_failed: Vec::new(),
             commands_card_expanded: false,
             host_distro: commands::install_line::detect_host_distro(),

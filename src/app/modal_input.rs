@@ -725,6 +725,11 @@ impl App {
                 KeyCode::Char('u') | KeyCode::Char('U') => {
                     self.check_store_updates();
                 }
+                KeyCode::Char('a') | KeyCode::Char('A') => {
+                    if self.confirm_update_all() {
+                        return Ok(Some(std::mem::replace(&mut self.modal, modal::Modal::None)));
+                    }
+                }
                 KeyCode::Enter => {
                     let i = *index;
                     if !self.update_center_items().is_empty() {
@@ -964,8 +969,17 @@ impl App {
             }
             modal::ConfirmAction::InstallStoreProfile { name, apps } => {
                 self.store_queue_failed.clear();
-                self.store_install_queue = apps.into_iter().collect();
+                self.store_queue_failed_label = "Takımda kurulamayanlar";
+                self.store_queue = apps.into_iter().map(StoreQueueItem::Install).collect();
                 self.status_message = format!("'{name}' takımı kuruluyor...");
+                self.advance_store_install_queue();
+            }
+            modal::ConfirmAction::UpdateAllStoreApps { ids } => {
+                self.store_queue_failed.clear();
+                self.store_queue_failed_label = "Güncellenemeyenler";
+                let count = ids.len();
+                self.store_queue = ids.into_iter().map(StoreQueueItem::Update).collect();
+                self.status_message = format!("{count} uygulama sırayla güncelleniyor...");
                 self.advance_store_install_queue();
             }
             modal::ConfirmAction::TryStoreApp { id, name, argv } => {

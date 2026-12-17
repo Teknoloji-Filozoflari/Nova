@@ -1296,6 +1296,7 @@ fn draw_confirm(f: &mut Frame, screen: Rect, question: &str, action: &ConfirmAct
         action,
         ConfirmAction::InstallStoreApp { .. }
             | ConfirmAction::UpdateStoreApp { .. }
+            | ConfirmAction::UpdateAllStoreApps { .. }
             | ConfirmAction::UninstallStoreApp { .. }
             | ConfirmAction::TryStoreApp { .. }
     );
@@ -1339,6 +1340,7 @@ fn draw_store_confirm(f: &mut Frame, screen: Rect, question: &str, action: &Conf
     let (title, accent) = match action {
         ConfirmAction::InstallStoreApp { .. } => ("Kurulum onayı", modal_accent()),
         ConfirmAction::UpdateStoreApp { .. } => ("Güncelleme onayı", Color::Yellow),
+        ConfirmAction::UpdateAllStoreApps { .. } => ("Toplu güncelleme onayı", Color::Yellow),
         ConfirmAction::UninstallStoreApp { .. } => ("Kaldırma onayı", Color::Red),
         ConfirmAction::TryStoreApp { .. } => ("Kurmadan dene", Color::Green),
         _ => ("Onay gerekli", modal_accent()),
@@ -2180,7 +2182,11 @@ fn plan_updates<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
     rows.push(Line::from(""));
     rows.push(Line::from(Span::styled(
         truncate(
-            "↑↓ seç   Enter güncelle (onay ister)   U yeniden denetle   Esc kapat",
+            if items.is_empty() {
+                "U yeniden denetle   Esc kapat"
+            } else {
+                "↑↓ seç   Enter güncelle   A hepsini güncelle   U yeniden denetle   Esc kapat"
+            },
             inner_w,
         ),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
