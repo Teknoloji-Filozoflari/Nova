@@ -18,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   yöneticisi başına gruplar. Onay penceresi grupları ve sudo parolası
   sorulabilecek yöneticileri gösterir. Biri başarısız olursa sıradakine
   geçilir ve sonda güncellenemeyenler tek satırda yazılır.
+- Yedekleme ve taşıma: `nova export [--force] [DOSYA]` ve
+  `nova import [--dry-run] DOSYA`. Favoriler, kopya kâğıdı, gizlenen araçlar,
+  proje dizinleri, özel araçlar ve tercihler tek TOML dosyasına yazılır; ev
+  dizini yolları `~/…` olarak taşınır. İçe aktarma yalnızca birleştirir, önce
+  mevcut durumu `state.toml.import-yedek-<zaman>` olarak yedekler; `--dry-run`
+  yalnızca değişecekleri gösterir. Geçmiş ve checklist taşınmaz.
 - Açılır pencerelerde fare. Listelerde (proje ve checklist hedefi seçiciler,
   favoriler/geçmiş, güncellemeler, araç takımları, Kurulu ve manuel kurulum
   menüleri, araç eylemleri, ilk açılış sorusu) tekerlek seçimi taşır; tık satırı

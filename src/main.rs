@@ -160,9 +160,42 @@ fn run() -> Result<(), NovaError> {
     Ok(())
 }
 
+/// `nova export` / `nova import`: arayüz açılmadan çalışır ve çıkar.
+fn run_transfer(command: Result<nova::config::transfer::TransferCommand, String>) -> ! {
+    let result = command.and_then(|command| {
+        nova::config::transfer::run_command(
+            command,
+            nova::config::state::state_path().as_deref(),
+            nova::config::home_dir().as_deref(),
+        )
+    });
+    match result {
+        Ok(text) => {
+            use std::io::Write;
+            let mut out = stdout();
+            if out
+                .write_all(text.as_bytes())
+                .and_then(|()| out.flush())
+                .is_err()
+            {
+                std::process::exit(1);
+            }
+            std::process::exit(0);
+        }
+        Err(message) => {
+            eprintln!("nova: {message}");
+            std::process::exit(2);
+        }
+    }
+}
+
 /// Ana giriş noktası.
 fn main() -> Result<(), NovaError> {
-    let mut args = std::env::args_os().skip(1);
+    let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    if let Some(command) = nova::config::transfer::parse_args(&all) {
+        run_transfer(command);
+    }
+    let mut args = all.into_iter();
     if args.next().as_deref()
         == Some(std::ffi::OsStr::new(
             nova::launcher::INTERNAL_PAGER_ARGUMENT,

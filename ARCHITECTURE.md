@@ -27,6 +27,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
+| `config::transfer` | `nova export` / `nova import`: taşınabilir yedek biçimi, birleştirme, komut satırı | `config::state`, `serde`, `toml` |
 | `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
 | `commands` | Komut Rehberi: banka modeli, filtreler, checklist, PATH keşfi, repo senkronu | `serde_json`, `store::net` |
@@ -612,6 +613,30 @@ olduğu öğe (başlık, boşluk ve ipucu satırlarında `None`) ve vurgulu öğ
 planı boyar, `ui::modal::row_at` aynı plana bakar. Sarılan satırlar
 `Paragraph::line_count` ile sayılır; uzun bir başlık iki satıra sarılırsa
 tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
+
+### Yedekleme ve taşıma (`config::transfer`)
+
+`nova export` / `nova import` arayüz açılmadan, terminal ham moda alınmadan
+önce `main` içinde ayrıştırılır (`transfer::parse_args`); ilk argüman bunlardan
+biri değilse eski akış sürer.
+
+- **Ayrı biçim, `state.toml`'un kopyası değil.** `NovaExport` yalnızca
+  taşınabilir olanı içerir ve `format = 1` taşır. Daha yeni bir biçim
+  reddedilir ("Nova'yı güncelle"); bilinmeyen alanlar yoksayılır, böylece eski
+  Nova yeni bir dosyadaki ek alanlara takılmaz. Geçmiş, checklist ve panel
+  boyutları makineye özgüdür, dışarıda kalır.
+- **Yollar `~/…`.** Ev dizini altındaki proje ve çalışma dizinleri dışa
+  aktarırken `~` ile yazılır, içe aktarırken o makinenin ev dizinine açılır.
+- **Yalnızca birleştirme.** Kümeler birleşir, hiçbir şey silinmez. Aynı `id`'li
+  özel araç dosyadakiyle değişir ve özet bunu komutuyla gösterir (başka
+  makineden gelen bir komutun sessizce yerleşmemesi için). Tercihler yalnızca
+  dosyada varsa yazılır. Bu makinede olmayan dizinler atlanır.
+- **Sıkı okuma.** Arayüzün `load_state`'i bozuk dosyayı kenara taşır; taşıma
+  komutları bunu yapmaz (`read_state`), bozuk durumda hata verip çıkar.
+- **Geri alınabilir yazma.** Değişiklik varsa önce `state.toml.import-yedek-<sn>`
+  kopyası alınır, sonra `save_state` atomik yazar. `--dry-run` ve "değişecek bir
+  şey yok" hiçbir dosyaya dokunmaz. `export` var olan dosyanın üzerine
+  `--force` olmadan yazmaz.
 
 ## Bilinen Eksiklikler (güncel)
 

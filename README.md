@@ -401,6 +401,29 @@ launch_kind = "custom_command"
 Program ve argümanlar ayrıdır; `args` içinde kabuk genişletmesi / boru /
 yönlendirme yoktur. Şema: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+### Yedekleme ve başka makineye taşıma
+
+```sh
+nova export ~/dotfiles/nova.toml     # dosyaya yazar (var olanı --force olmadan ezmez)
+nova export > nova.toml              # dosya verilmezse ya da '-' ise standart çıktı
+nova import --dry-run nova.toml      # neyin değişeceğini gösterir, hiçbir şey yazmaz
+nova import nova.toml                # birleştirir
+```
+
+Taşınanlar: favori araçlar ve komutlar, kopya kâğıdı, gizlenen araçlar, proje
+dizinleri, Nova içinden eklenen özel araçlar ve tercihler (terminal, varsayılan
+çalışma dizini, tema, dil, varsayılan AI/görsel/video uygulaması, Komut Rehberi
+düzeyi). Ev dizini altındaki yollar `~/…` olarak yazılır; dosya dotfiles
+reposunda tutulabilir ve kullanıcı adı farklı makinede de çalışır.
+
+İçe aktarma yalnızca ekler, hiçbir şeyi silmez. Aynı kimlikli özel araç
+dosyadakiyle değiştirilir ve özet satırında komutuyla gösterilir; bu makinede
+olmayan proje dizinleri atlanır. Yazmadan önce mevcut `state.toml`
+`state.toml.import-yedek-<zaman>` olarak kopyalanır. Geçmiş, checklist ve panel
+boyutları makineye özgü olduğu için taşınmaz; elle yazılan `config.toml`
+zaten bir dosya olduğu için olduğu gibi kopyalanabilir. İçe aktarırken Nova'yı
+kapalı tut: açık bir oturum kapanırken kendi durumunu yazar.
+
 ## Güvenlik
 
 - Shell birleştirme yok: `Command` + ayrı argv.
