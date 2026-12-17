@@ -39,6 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
 
 ### Güvenlik
+- Nova'nın kendi güncellemesi (Releases ikilisi) indirdiği arşivi artık hiç
+  denetlemeden kurmuyor. Önce yayındaki `SHA256SUMS.txt` indiriliyor, arşivin
+  SHA-256'sı onunla karşılaştırılıyor; dosya yoksa ya da özet tutmazsa arşiv
+  silinip kurulum yapılmıyor ve mevcut ikili yerinde kalıyor. İstemci
+  `SHA256SUMS.txt.minisig` imzasına da hazır: sürüm anahtarı
+  (`NOVA_RELEASE_PUBLIC_KEY`, `assets/keys/nova-release.pub`) sabitlendiğinde
+  imzası olmayan ya da tutmayan yayın kurulmaz. Release iş akışı o anahtar
+  dosyası varken secret olmadan yayımlamıyor ve imzayı yayımlamadan önce
+  doğruluyor.
 - İmzasız `main` artık imzalı yayını ezemiyor. Ayarlar'daki "Komut bankasını
   yenile" ve "Mağaza kataloğunu yenile" imzalı Releases yayınını doğrulasa da
   ardından Nova-Commands / Nova-Store `main`'ini çekiyor, içerik farklıysa onu

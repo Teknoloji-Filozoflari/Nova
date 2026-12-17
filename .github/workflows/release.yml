@@ -227,13 +227,22 @@ jobs:
           echo "SHA256SUMS.txt" >> "$GITHUB_WORKSPACE/release-files.txt"
           ls -la
 
-      - name: Optional minisign
+      - name: minisign imzası
         env:
           MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
           MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
         run: |
           set -euo pipefail
+          # Nova self-update, src/update/verify.rs'deki NOVA_RELEASE_PUBLIC_KEY
+          # sabitlenince SHA256SUMS.txt.minisig olmadan güncelleme kurmaz. Bu
+          # anahtar assets/keys/nova-release.pub'da da durur; dosya varken
+          # imzasız yayın, istemcilerin self-update'ini kırardı.
+          PUBKEY="$GITHUB_WORKSPACE/assets/keys/nova-release.pub"
           if [ -z "${MINISIGN_PRIVATE_KEY:-}" ]; then
+            if [ -f "$PUBKEY" ]; then
+              echo "::error::assets/keys/nova-release.pub sabitlenmiş ama MINISIGN_PRIVATE_KEY secret'ı yok; imzasız yayın self-update'i kırar."
+              exit 1
+            fi
             echo "MINISIGN_PRIVATE_KEY yok — paketler imzasız yayımlanacak (SHA256SUMS yeterli)."
             echo "İmza için repo secret: MINISIGN_PRIVATE_KEY (+ isteğe bağlı MINISIGN_PASSWORD)."
             exit 0
@@ -252,6 +261,14 @@ jobs:
             minisign -S -s "$KEY" -m "$f" <<< "${MINISIGN_PASSWORD:-}"
             echo "$f.minisig" >> "$SIGS"
           done < "$GITHUB_WORKSPACE/release-files.txt"
+          rm -f "$KEY"
+          if [ -f "$PUBKEY" ]; then
+            # Secret ile sabitlenmiş anahtar eşleşmiyorsa yayımlama: istemci
+            # bu imzayı reddederdi.
+            minisign -Vm SHA256SUMS.txt -p "$PUBKEY"
+          else
+            echo "::warning::assets/keys/nova-release.pub yok; imza atıldı ama Nova istemcisi henüz doğrulamıyor."
+          fi
           cat "$SIGS" >> "$GITHUB_WORKSPACE/release-files.txt"
 
       - name: GitHub Release yayımla
@@ -282,8 +299,9 @@ jobs:
             echo "| Nix expression | \`nova-${TAG}-nix-expr.tar.gz\` |"
             echo "| Checksums | \`SHA256SUMS.txt\` |"
             echo
-            echo "See README / CHANGELOG / packaging/README.md. Binary signing"
-            echo "(minisign) is optional; checksums are always attached."
+            echo "See README / CHANGELOG / packaging/README.md. Checksums are always"
+            echo "attached. When the release is signed, \`SHA256SUMS.txt.minisig\` verifies"
+            echo "them: \`minisign -Vm SHA256SUMS.txt -p nova-release.pub\`."
             echo
             echo "### Checksums"
             echo

@@ -1335,6 +1335,8 @@ fn nova_update_check_reports_available_and_up_to_date() {
             "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.2.0/nova.tar.gz"
                 .into(),
         ),
+        checksums_url: None,
+        checksums_sig_url: None,
     };
 
     let mut app = sample_app();

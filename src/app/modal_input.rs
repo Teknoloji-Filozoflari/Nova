@@ -960,9 +960,9 @@ impl App {
                                 "Zaten süren bir kurulum var; önce onun bitmesini bekle.".into();
                             return;
                         }
-                        let ver = release.version.clone();
                         let url = url.to_string();
                         let asset = asset.to_string();
+                        let release = release.clone();
                         let (tx, progress_tx) = self.begin_job(
                             crate::progress::JobKind::NovaRelease,
                             format!("Nova v{version} kuruluyor"),
@@ -975,9 +975,9 @@ impl App {
                             let _ = progress_tx
                                 .send(crate::progress::ProgressEvent::Phase("İndiriliyor".into()));
                             let _ = progress_tx.send(crate::progress::ProgressEvent::Log(format!(
-                                "İndiriliyor: {url}"
+                                "İndiriliyor ve SHA256SUMS.txt ile doğrulanıyor: {url}"
                             )));
-                            let result = crate::update::install_nova_from_url(&ver, &url, &asset);
+                            let result = crate::update::install_nova_release(&release);
                             let _ = tx.send(JobResult::Nova(result));
                         });
                     }

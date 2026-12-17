@@ -1,0 +1,2 @@
+103ff22a7093a68c1f89e54af83b30833837ec72b8d5bbaf542ad5cbec292d9c  nova-v9.9.9-x86_64-pc-windows-msvc.zip
+a286331744167e01146a0907ead6cd758ab8b1e271bd251f3f6f14c4330b189c  nova-v9.9.9-x86_64-unknown-linux-gnu.tar.gz

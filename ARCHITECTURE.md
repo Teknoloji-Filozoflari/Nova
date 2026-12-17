@@ -50,6 +50,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `file_picker` | Salt okunur dosya seçici durumu | — |
 | `media_launcher` | Dosyayı yapılandırılmış uygulamayla **kabuksuz** açma | `error` |
 | `update` | Nova self-update (Releases ikili + `cargo install --git`), asset seçimi, restart | `ureq`, `sha2` |
+| `update::verify` | Releases ikilisini kurmadan önce `SHA256SUMS.txt` (+ sabitlenmiş anahtarla `.minisig`) doğrulaması | `minisign_verify`, `store::install` |
 | `progress` / `browser` | İlerleme durumları; `xdg-open` tarayıcı yardımcısı | — |
 
 **Kural:** `ui` modülü sadece çizer; iş mantığı içermez. `app` modülü durum tutar, karar verir ve `ui` üzerinden render edilir.
@@ -623,7 +624,7 @@ tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
   Kimliksiz API saatte 60 istek; yenileme olmazsa eski sayı (yoksa katalogdaki
   haftalık sayı) kalır. Hatalar (404, hız sınırı) saklanmaz; sonraki açılışta
   yeniden sorulur.
-- **Nova ikili imzası yok** (SHA256SUMS var; minisign/cosign yok) — store katalog modeliyle asimetrik.
+- **Nova sürüm imza anahtarı henüz sabitlenmedi.** Self-update arşivi `SHA256SUMS.txt` ile doğrular ve istemci imzaya hazır, ama `NOVA_RELEASE_PUBLIC_KEY` `None` olduğu sürece imza denetlenmez: bu bozuk indirmeyi yakalar, yayınları değiştirebilen birine karşı korumaz (bkz. “Nova self-update doğrulaması”).
 - **Bağımlılık güvenliği CI'da.** `cargo audit` / `cargo deny`; Dependabot açık.
 
 ## Proje Dizinini Geçersiz Kılma (Faz 5)
@@ -798,6 +799,35 @@ Ayarlar'daki katalog ve komut bankası yenilemesi aynı kuralı izler
   `main` denenmez. Yayını kaldırmak istemciyi imzasız yola geri düşüremez.
 - Diskte hiç doğrulanmış imzalı kopya yoksa ve yayına ulaşılamıyorsa tek
   güncelleme yolu `main`'dir (yayın yokken bugünkü durum).
+
+### Nova self-update doğrulaması
+
+Releases ikili güncellemesi (`update::install_nova_release`) arşivi kurmadan
+önce `update::verify::download_verified_asset` ile denetler:
+
+```
+SHA256SUMS.txt indir ──yok──► reddet (repo `main` yolu önerilir)
+   │
+   ├─ NOVA_RELEASE_PUBLIC_KEY Some ─► SHA256SUMS.txt.minisig zorunlu,
+   │                                  doğrulanmazsa reddet
+   ▼
+arşivin özeti SHA256SUMS'ta (tam ad, tek satır) ──yok──► reddet
+   ▼
+arşivi indir, SHA-256 karşılaştır ──uyuşmaz──► dosyayı sil, reddet
+   ▼
+çıkar ve ~/.local/bin/nova'ya yaz
+```
+
+- İmza tek dosyada: Release iş akışı `SHA256SUMS.txt`'yi imzalar, arşivler
+  o dosyadaki özetle bağlanır. Böylece istemci her platform için ayrı imza
+  indirmez.
+- Anahtar sabitlendiyse imzasız ya da imzası tutmayan yayın **kurulmaz**;
+  imzasız yola düşmek, imzalı katalog kuralındaki gibi kurcalamayı gizlerdi.
+- Anahtar `update/verify.rs`'deki sabittir; ortam değişkeniyle değiştirilmez.
+  Aynı satır `assets/keys/nova-release.pub`'da durur, birim testi ikisini
+  eşler. Release iş akışı o dosya varken secret olmadan yayımlamaz ve
+  yayımlamadan önce imzayı o anahtarla doğrular.
+- Doğrulama başarısızsa mevcut ikili yerinde kalır.
 
 ### Trust class (A/B/C/D)
 

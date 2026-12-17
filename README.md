@@ -53,8 +53,13 @@ x86_64/aarch64, Debian/Fedora paketleri, Nix ifadesi, Windows zip ve macOS
 arşivleri yayımlanır. Windows/macOS’ta Linux paket yöneticisi yolları
 (pacman/dnf/apt) yok; brew/cargo/npm ve arşiv kurulumu kullanılabilir.
 
-Tüm varlıklar için `SHA256SUMS.txt` vardır. İsteğe bağlı minisign imzası
-yalnızca repo secret’ları (`MINISIGN_PRIVATE_KEY`) tanımlıysa eklenir.
+Tüm varlıklar için `SHA256SUMS.txt` vardır. Nova’nın kendi güncellemesi
+(Releases ikilisi) arşivi kurmadan önce bu dosyayla doğrular; dosya yoksa ya
+da özet tutmazsa kurmaz. minisign imzası repo secret’ı (`MINISIGN_PRIVATE_KEY`)
+tanımlıysa eklenir; sürüm anahtarı Nova’ya sabitlendiğinde
+(`assets/keys/nova-release.pub`) self-update `SHA256SUMS.txt.minisig`
+olmadan güncellemez. Elle doğrulama:
+`minisign -Vm SHA256SUMS.txt -p nova-release.pub`, ardından `sha256sum -c --ignore-missing SHA256SUMS.txt`.
 
 ### Linux — tar.gz (önerilen, kullanıcı alanı)
 
