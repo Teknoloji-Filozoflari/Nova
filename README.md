@@ -167,6 +167,7 @@ tmux, …). Emülatör yokken arayüz gezilebilir; başlatma backend bulamazsa h
 | `Tab` / `Shift+Tab` | Paneller arası (görsel sırada, başa/sona sarar) |
 | `Enter` | Kategoriye gir / başlat / mağazada kur·onay |
 | `/` | Ara |
+| `:` / `Ctrl+P` | Komut paleti: kurulu araçlar, Mağaza kayıtları, Komut Rehberi komutları ve Nova eylemleri (Ayarlar, Güncellemeler, Mağaza…) tek aramada. `Enter` araca veya kayda gider ve seçer (başlatmak için bir `Enter` daha); eylemleri doğrudan çalıştırır |
 | `f` | Favori |
 | `c` / `p` | Yalnızca favoriler / proje dizinleri |
 | `r` | Favoriler ve geçmiş: favori araçlar, favori komutlar, son kullanılanlar; `Enter` başlatır ya da komut kartını açar |

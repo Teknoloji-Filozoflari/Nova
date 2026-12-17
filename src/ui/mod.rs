@@ -4247,6 +4247,7 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
             ("Enter", lang.t(Msg::HelpLaunchInfo)),
             ("Esc", lang.t(Msg::HelpCloseSearch)),
             ("?", lang.t(Msg::HelpHelp)),
+            (":/Ctrl+P", lang.t(Msg::PaletteTitle)),
         ]),
         hl(&[
             ("F", lang.t(Msg::HelpFavorite)),
@@ -4350,10 +4351,11 @@ fn help_full_lines(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
 /// kısmın en az kritik tuşlar olmasını sağlar.
 fn help_full_lines_narrow(app: &App, pal: ThemePalette) -> Vec<Line<'static>> {
     let lang = app.ui_lang();
-    let entries: [(&'static str, &'static str); 18] = [
+    let entries: [(&'static str, &'static str); 19] = [
         ("↑↓", lang.t(Msg::HelpNavigate)),
         ("←→", lang.t(Msg::HelpPanel)),
         ("/", lang.t(Msg::HelpSearch)),
+        (":", lang.t(Msg::PaletteTitle)),
         ("Enter", help_enter_label(app)),
         ("?", lang.t(Msg::HelpHelp)),
         ("F", lang.t(Msg::HelpFavorite)),

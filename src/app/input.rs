@@ -198,7 +198,19 @@ impl App {
     /// Genel API'dir: ana döngü bu metodu çağırır ve entegrasyon testleri de
     /// aynı yolu kullanarak davranışı sınar.
     pub fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> Result<(), NovaError> {
-        use crossterm::event::KeyCode;
+        use crossterm::event::{KeyCode, KeyModifiers};
+
+        // Ctrl+P aramanın ortasında da komut paletini açar; açık bir
+        // pencerenin metin alanına `p` yazılması bozulmasın diye pencere
+        // açıkken devre dışıdır.
+        if key.code == KeyCode::Char('p')
+            && key.modifiers.contains(KeyModifiers::CONTROL)
+            && !self.modal.is_open()
+        {
+            self.esc_quit_armed = false;
+            self.open_palette();
+            return Ok(());
+        }
 
         if self.search_active {
             return self.handle_search_key(key);
@@ -332,6 +344,7 @@ impl App {
             KeyCode::Char('?') => {
                 self.show_help = !self.show_help;
             }
+            KeyCode::Char(':') => self.open_palette(),
             KeyCode::Char('/') => {
                 self.search_active = true;
                 self.search_query.clear();

@@ -19,6 +19,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
 | `app::{tools_tab, commands_tab, store_tab, settings_tab}` | `App` metotlarının sekme başına bölümü (Araçlarım, Komut Rehberi, Mağaza, Ayarlar) | `app` |
 | `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları, faresi ve onaylanan eylemler | `app`, `store`, `update`, `ui::modal` (satır eşlemesi) |
+| `app::palette` | Komut paleti: araç, Mağaza, banka komutu ve eylem araması; Enter hedefi | `app`, `search`, `i18n` |
 | `ui` | Ratatui çizimi, uyarlanabilir düzen, tema, sözdizimi vurgusu, rehber detay/hızlı ref | `app` (salt okunur), `i18n`, `commands` |
 | `ui::theme` | 9 UI teması + palet (`varsayilan` … `kizil`) | — |
 | `i18n` | Arayüz dili (`Msg` tabloları, 7 dil) + kategori etiketleri | — |
@@ -195,6 +196,23 @@ Eşleşme ve sıra tek yerden gelir: `CatalogEntry::search_rank()` ve
 sıralama birbirinden ayrışmaz. Sorgu tek parça aranır: `"nova test"` yalnızca
 bu iki kelimeyi yan yana içeren alanlarla eşleşir. Komut Rehberi'nin araması
 ayrıdır (tam ad, ad başı ve niyet puanı; bkz. `filtered_bank_commands`).
+
+**Komut paleti (`app::palette`, `:` / `Ctrl+P`):** Kurulu ve gizli olmayan
+araçları, bu makinenin mimarisinde gösterilen Mağaza kayıtlarını, banka
+komutlarını (ad, kimlik, kategori ve özet) ve Nova eylemlerini aynı
+`search::Query::rank()` ile tek listede sıralar. Sıra önce alaka düzeyi, eşitse
+tür (eylem, araç, komut, Mağaza) ve kaynak sırasıdır; en fazla
+`PALETTE_LIMIT` (50) sonuç gösterilir. Boş sorgu yalnızca eylemleri listeler.
+Eylem adları kısayol yardımındaki yerelleştirilmiş etiketlerdir, böylece
+palette arayüz dilinde aranır. Enter bilerek **başlatmaz**: araç, kayıt ya da
+komut kendi sekmesinde seçilir (`open_tool_in_launcher`,
+`select_store_app_by_id`, `open_command_card`); başlatma bir Enter daha
+ister. Yanlış satırda Enter böylece bir programı ya da kurulumu tetiklemez.
+Eylemler kısayol tuşlarının çağırdığı yöntemleri çağırır; eylem bir pencere
+açarsa (ör. güncelleme merkezi) palette onun yerine geçer. `Ctrl+P` arama
+sırasında da çalışır, açık bir pencere varken çalışmaz (pencerenin metin
+alanına yazılan `p` bozulmasın). Paletteyken harfler (`j`, `k`, `q` dahil)
+sorguya gider; gezinme yalnızca ↑↓ ve fare tekerleğiyledir.
 
 **Arama ile kategori ilişkisi:** Arama sırasında seçili kategori filtresi uygulanmaz. Aksi hâlde kullanıcı "AI ve Kodlama" seçiliyken `tmux` gibi başka kategorideki bir aracı asla bulamazdı. Arama favori filtresinin üzerine uygulanır (favoriler açıksa yalnızca favoriler içinde arar).
 

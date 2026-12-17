@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Komut paleti (`:` veya `Ctrl+P`). Kurulu araçlar, Mağaza kayıtları, Komut
+  Rehberi banka komutları ve Nova eylemleri (sekmeler, güncellemeler, Nova
+  güncelleme denetimi, yeni araç, proje dizinleri, dosya seçici, yardım) tek
+  aramada; sıralama Araçlarım ve Mağaza aramasıyla aynıdır. `Enter` araca ya da
+  kayda gidip seçer, başlatmaz; eylemler doğrudan çalışır. Fareyle de seçilir.
 - Açılır pencerelerde fare. Listelerde (proje ve checklist hedefi seçiciler,
   favoriler/geçmiş, güncellemeler, araç takımları, Kurulu ve manuel kurulum
   menüleri, araç eylemleri, ilk açılış sorusu) tekerlek seçimi taşır; tık satırı

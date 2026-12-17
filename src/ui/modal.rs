@@ -78,6 +78,7 @@ fn plan_for(app: &App, screen: Rect) -> Option<ModalPlan<'_>> {
         Modal::ProjectPicker { index } => plan_picker(screen, app, *index),
         Modal::ChecklistTargetPicker { index } => plan_checklist_target_picker(screen, app, *index),
         Modal::History => plan_history(screen, app),
+        Modal::Palette { query, index } => plan_palette(screen, app, query, *index),
         Modal::Updates { index } => plan_updates(screen, app, *index),
         Modal::StoreProfiles { index } => plan_store_profiles(screen, app, *index),
         Modal::StoreInstalledMenu { name, index, .. } => {
@@ -256,6 +257,7 @@ pub fn draw(f: &mut Frame, app: &App) {
             draw_checklist_target_add(f, area, app, input, error.as_deref())
         }
         Modal::History => draw_history(f, area, app),
+        Modal::Palette { query, index } => draw_palette(f, area, app, query, *index),
         Modal::Updates { index } => draw_updates(f, area, app, *index),
         Modal::StoreProfiles { index } => draw_store_profiles(f, area, app, *index),
         Modal::Settings {
@@ -1977,6 +1979,103 @@ fn plan_store_profiles<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'
         .saturating_sub(2);
     let area = modal_area(screen, width, rows.height().min(max_h.max(6)));
     rows.plan(area, (!profiles.is_empty()).then_some(selected), false)
+}
+
+fn draw_palette(f: &mut Frame, screen: Rect, app: &App, query: &str, index: usize) {
+    let plan = plan_palette(screen, app, query, index);
+    let inner = frame(
+        f,
+        plan.area,
+        app.ui_lang().t(crate::i18n::Msg::PaletteTitle),
+    );
+    plan.render(f, inner);
+}
+
+/// Komut paleti: üstte sorgu, altında seçime göre kaydırılan sonuçlar.
+///
+/// Sonuç satırları, `palette_items` sırasındaki dizinleriyle eklenir; fare
+/// tıklaması aynı plandan eşlenir.
+fn plan_palette<'a>(screen: Rect, app: &App, query: &str, index: usize) -> ModalPlan<'a> {
+    use crate::i18n::Msg;
+    let lang = app.ui_lang();
+    let width = MODAL_MAX_WIDTH
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(30);
+    let inner_w = width.saturating_sub(2) as usize;
+    let accent = modal_accent();
+    let items = app.palette_items(query);
+    let selected = index.min(items.len().saturating_sub(1));
+
+    let mut rows = Rows::default();
+    rows.push(Line::from(vec![
+        Span::styled(
+            "› ",
+            Style::default().fg(accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            truncate(&format!("{query}▏"), inner_w.saturating_sub(2)),
+            Style::default().fg(Color::White),
+        ),
+    ]));
+    rows.push(Line::from(""));
+
+    // Sorgu, boşluk, boşluk ve ipucu satırları dışında kalan yükseklik.
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let budget = usize::from(max_h.saturating_sub(4)).clamp(1, 16);
+    if items.is_empty() {
+        rows.push(Line::from(Span::styled(
+            lang.t(Msg::PaletteEmpty),
+            Style::default().fg(Color::DarkGray),
+        )));
+    } else {
+        let start = (selected + 1).saturating_sub(budget);
+        let kind_w = items
+            .iter()
+            .map(|i| i.kind.label(lang).chars().count())
+            .max()
+            .unwrap_or(0)
+            .min(16);
+        for (i, item) in items.iter().enumerate().skip(start).take(budget) {
+            let marker = if i == selected { "▶" } else { " " };
+            let kind = truncate(item.kind.label(lang), kind_w);
+            let head = format!(
+                "{marker} {kind}{}  {}",
+                " ".repeat(kind_w.saturating_sub(kind.chars().count())),
+                item.name
+            );
+            let detail_w = inner_w.saturating_sub(head.chars().count() + 3);
+            let detail = if detail_w >= 6 && !item.detail.is_empty() {
+                format!("   {}", truncate(&item.detail, detail_w))
+            } else {
+                String::new()
+            };
+            let line = if i == selected {
+                Line::from(Span::styled(
+                    truncate(&format!("{head}{detail}"), inner_w),
+                    Style::default()
+                        .fg(modal_accent_on())
+                        .bg(accent)
+                        .add_modifier(Modifier::BOLD),
+                ))
+            } else {
+                Line::from(vec![
+                    Span::styled(truncate(&head, inner_w), Style::default().fg(Color::White)),
+                    Span::styled(detail, Style::default().fg(Color::DarkGray)),
+                ])
+            };
+            rows.push_item(i, line);
+        }
+    }
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
+        truncate(lang.t(Msg::PaletteHint), inner_w),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    let area = modal_area(screen, width, rows.height().min(max_h.max(5)));
+    rows.plan(area, (!items.is_empty()).then_some(selected), false)
 }
 
 fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {

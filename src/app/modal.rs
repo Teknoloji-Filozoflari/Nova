@@ -105,6 +105,14 @@ pub enum Modal {
     },
     /// Geçmiş görünümü (salt okunur; `X` onaylı temizleme).
     History,
+    /// Komut paleti (`:` veya `Ctrl+P`): araç, Mağaza, komut ve eylem
+    /// araması.
+    Palette {
+        /// Yazılan sorgu.
+        query: String,
+        /// Sonuç listesinde seçili satır.
+        index: usize,
+    },
     /// Kullanıcı tercihleri: terminal, çalışma dizini, tema, dil ve varsayılan
     /// uygulamalar.
     Settings {
@@ -274,6 +282,7 @@ impl Modal {
             Modal::ProjectPicker { .. }
                 | Modal::ChecklistTargetPicker { .. }
                 | Modal::History
+                | Modal::Palette { .. }
                 | Modal::Updates { .. }
                 | Modal::StoreProfiles { .. }
                 | Modal::StoreInstalledMenu { .. }

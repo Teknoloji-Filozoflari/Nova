@@ -53,6 +53,7 @@ mod learn;
 pub mod modal;
 mod modal_input;
 mod navigation;
+pub mod palette;
 mod settings_tab;
 pub mod state;
 mod store_jobs;

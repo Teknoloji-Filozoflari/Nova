@@ -335,3 +335,46 @@ fn clicks_before_the_terminal_size_is_known_are_ignored() {
     click(&mut app, (40, 14));
     assert_eq!(app.modal, installed_menu("Deneme", 1));
 }
+
+#[test]
+fn palette_click_selects_result_then_second_click_activates_it() {
+    let mut app = modal_app();
+    app.open_palette();
+    let items = app.palette_items("");
+    let second = items[1].name.clone();
+    click_on(&mut app, &second);
+    assert!(
+        matches!(app.modal, modal::Modal::Palette { index: 1, .. }),
+        "{:?}",
+        app.modal
+    );
+    let target = items[1].target.clone();
+    click_on(&mut app, &second);
+    assert!(
+        !matches!(app.modal, modal::Modal::Palette { .. }),
+        "ikinci tık {target:?} hedefine gitmeliydi"
+    );
+}
+
+#[test]
+fn palette_scrolls_with_selection_and_clicks_map_to_scrolled_rows() {
+    let mut app = sample_app();
+    app.terminal_size = Some((W, 12));
+    mark_all_installed(&mut app);
+    app.modal = modal::Modal::Palette {
+        query: "e".into(),
+        index: 0,
+    };
+    let items = app.palette_items("e");
+    assert!(items.len() > 10, "kaydırma için yeterli sonuç olmalı");
+    for _ in 0..9 {
+        app.handle_key(key(crossterm::event::KeyCode::Down))
+            .unwrap();
+    }
+    // Seçili satır görünür olmalı (pencere seçime göre kaydı).
+    let selected = items[9].name.clone();
+    let (x, y) = spot(&app, &selected);
+    click(&mut app, (x, y));
+    // Seçili satıra tık Enter'dır: palet kapanır.
+    assert!(!matches!(app.modal, modal::Modal::Palette { .. }));
+}

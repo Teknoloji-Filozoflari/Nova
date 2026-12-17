@@ -89,7 +89,8 @@ impl App {
             | modal::Modal::StoreInstalledMenu { index, .. }
             | modal::Modal::StoreManualMenu { index, .. }
             | modal::Modal::ToolActionsMenu { index, .. }
-            | modal::Modal::Onboarding { index } => *index = item,
+            | modal::Modal::Onboarding { index }
+            | modal::Modal::Palette { index, .. } => *index = item,
             modal::Modal::History => self.quick_access_index = item,
             modal::Modal::ToolForm(form) => form.focus = item,
             modal::Modal::Settings { focus, .. } => *focus = item,
@@ -207,6 +208,31 @@ impl App {
                             action: modal::ConfirmAction::RemoveProject { path: path.clone() },
                         });
                     }
+                }
+                _ => {}
+            },
+            modal::Modal::Palette { query, index } => match code {
+                KeyCode::Esc => take(modal::Modal::None),
+                KeyCode::Up => *index = index.saturating_sub(1),
+                KeyCode::Down => {
+                    let max = self.palette_items(query).len().saturating_sub(1);
+                    *index = (*index + 1).min(max);
+                }
+                KeyCode::Backspace => {
+                    query.pop();
+                    *index = 0;
+                }
+                KeyCode::Enter => {
+                    if let Some(item) = self.palette_items(query).into_iter().nth(*index) {
+                        self.activate_palette_target(item.target);
+                        // Eylem kendi penceresini açtıysa (ör. güncelleme
+                        // merkezi) o kalır; açmadıysa palet kapanır.
+                        take(std::mem::replace(&mut self.modal, modal::Modal::None));
+                    }
+                }
+                KeyCode::Char(c) if !c.is_control() => {
+                    query.push(c);
+                    *index = 0;
                 }
                 _ => {}
             },
