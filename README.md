@@ -403,6 +403,32 @@ Mağaza kataloğunun uzun vadeli sahibi:
 | `NOVA_STORE_CATALOG_DISABLE_REMOTE=1` | Uzak katalog denemesini kapat |
 | `NOVA_GIT_SOURCE_URL` / `NOVA_GIT_BRANCH` | Nova kaynak güncellemesi (`cargo install --git`) |
 
+### Man sayfaları ve kabuk tamamlamaları
+
+Mağazadan arşivle kurulan bir aracın paketinde man sayfası ya da kabuk
+tamamlaması varsa Nova onları da `$XDG_DATA_HOME` (yoksa `~/.local/share`)
+altına kopyalar. Kurulum özeti hangilerinin yerleştiğini yazar
+(`man/tamamlama: man 1, bash, zsh, fish`).
+
+| Dosya | Hedef | Kendiliğinden okunur mu? |
+| --- | --- | --- |
+| Man sayfası (`rg.1`, `eza.1.gz`) | `man/man<N>/` | Evet, `~/.local/bin` `PATH`'teyse `man` bu dizini de tarar |
+| bash (`rg.bash`, `completions/bash/rg`) | `bash-completion/completions/<araç>` | Evet, `bash-completion` 2.x yüklüyse |
+| fish (`rg.fish`) | `fish/vendor_completions.d/` | Evet |
+| zsh (`_rg`, `bat.zsh`) | `zsh/site-functions/_<araç>` | Hayır, aşağıdaki satır gerekir |
+
+zsh bu dizine kendiliğinden bakmaz. `~/.zshrc` içinde `compinit` satırından
+**önce** şunu ekleyin:
+
+```zsh
+fpath=(~/.local/share/zsh/site-functions $fpath)
+```
+
+Var olan bir dosyanın üzerine yazılmaz; yalnızca aynı aracın önceki
+kurulumunun yazdıkları yenilenir. Kaldırma ve başarısız kurulumun geri alınması
+bu dosyaları da siler. Paket yöneticisiyle kurulanlarda (pacman, apt, brew…)
+bu işi paket yöneticisi zaten yapar; Nova dokunmaz.
+
 ## Yapılandırma
 
 | Dosya | Amaç |

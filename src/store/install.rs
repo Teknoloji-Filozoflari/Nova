@@ -234,6 +234,10 @@ pub struct InstallFileManifest {
     /// `~/.local/bin` shim adı (varsa).
     #[serde(default)]
     pub shim_name: Option<String>,
+    /// Kullanıcı veri dizinine (`~/.local/share`) kopyalanan man sayfaları ve
+    /// kabuk tamamlamaları; mutlak yollar. Kaldırmada bunlar da silinir.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extras: Vec<PathBuf>,
 }
 
 impl InstallFileManifest {
@@ -243,7 +247,11 @@ impl InstallFileManifest {
     }
 
     pub fn load(app_id: &str) -> Option<Self> {
-        let path = Self::path_for(app_id)?;
+        Self::load_from(&Self::path_for(app_id)?)
+    }
+
+    /// Belirli bir manifest dosyasını okur.
+    pub fn load_from(path: &Path) -> Option<Self> {
         let text = fs::read_to_string(path).ok()?;
         toml::from_str(&text).ok()
     }
@@ -274,10 +282,12 @@ pub fn rollback_archive_install(
     install_dir: &Path,
     files: &[String],
     shim_name: Option<&str>,
+    extras: &[PathBuf],
 ) -> Result<(), InstallError> {
     if let Some(name) = shim_name {
         let _ = crate::store::path::remove_path_shim(name);
     }
+    crate::store::extras::remove(extras);
     for rel in files.iter().rev() {
         let path = install_dir.join(rel);
         if path.is_file() || path.is_symlink() {
@@ -1110,7 +1120,7 @@ pub fn uninstall_archive_app(entry: &StoreEntry) -> Result<InstallOutcome, Insta
             .shim_name
             .as_deref()
             .unwrap_or(entry.executable.as_str());
-        rollback_archive_install(&dir, &manifest.files, Some(shim))?;
+        rollback_archive_install(&dir, &manifest.files, Some(shim), &manifest.extras)?;
         // Manifest’te listelenmeyen artıkları da temizle.
         if dir.exists() {
             let _ = fs::remove_dir_all(&dir);
@@ -1276,6 +1286,12 @@ fn install_with_source(
 
     let mut placed_files: Vec<String> = Vec::new();
     let mut shim_written: Option<String> = None;
+    // Önceki kurulumun yazdığı man/tamamlama dosyaları: yenilenebilir,
+    // yeni sürümde yoksa silinir. Başka hiçbir dosyanın üzerine yazılmaz.
+    let previous_extras = InstallFileManifest::load_from(&dest_dir.join("install-manifest.toml"))
+        .map(|m| m.extras)
+        .unwrap_or_default();
+    let mut extras_placed: Vec<PathBuf> = Vec::new();
 
     let result = (|| -> Result<InstallOutcome, InstallError> {
         // 2) İndir.
@@ -1353,6 +1369,24 @@ fn install_with_source(
             }
         }
 
+        // 5b) Man sayfaları ve kabuk tamamlamaları (varsa). Yerleştirme
+        // hatası kurulumu bozmaz; yalnızca özette görünür.
+        let extras = crate::store::extras::discover(&staging_dir, &entry.executable);
+        if let Some(data_dir) = crate::store::extras::user_data_dir() {
+            let placement = crate::store::extras::place(&extras, &data_dir, &previous_extras);
+            extras_placed = placement.paths();
+            if let Some(done) = placement.summary() {
+                summary.push_str(&format!(" · man/tamamlama: {done}"));
+            }
+            if !placement.skipped.is_empty() {
+                summary.push_str(&format!(
+                    " · {} ek dosya atlandı ({})",
+                    placement.skipped.len(),
+                    placement.skipped.join("; ")
+                ));
+            }
+        }
+
         // 6) Dosya manifest’i — kaldırma / geri alma için.
         let manifest = InstallFileManifest {
             app_id: entry.id.clone(),
@@ -1364,9 +1398,18 @@ fn install_with_source(
             installed_at_unix: unix_now(),
             files: placed_files.clone(),
             shim_name: shim_written.clone(),
+            extras: extras_placed.clone(),
         };
         manifest.save(dest_dir)?;
         placed_files.push("install-manifest.toml".into());
+
+        // Önceki sürümün yazıp bu sürümde olmayan ek dosyaları.
+        let stale: Vec<PathBuf> = previous_extras
+            .iter()
+            .filter(|p| !extras_placed.contains(p))
+            .cloned()
+            .collect();
+        crate::store::extras::remove(&stale);
 
         Ok(InstallOutcome {
             app_id: entry.id.clone(),
@@ -1384,8 +1427,16 @@ fn install_with_source(
     let _ = fs::remove_dir(&work_dir);
 
     // 8) Kalıcı dosya yazıldıktan sonra hata → rollback.
+    // Manifest de silindiği için önceki kurulumun ek dosyaları da gider;
+    // yoksa sahipsiz kalırlar.
     if result.is_err() && !placed_files.is_empty() {
-        let _ = rollback_archive_install(dest_dir, &placed_files, shim_written.as_deref());
+        let mut extras = extras_placed;
+        for path in previous_extras {
+            if !extras.contains(&path) {
+                extras.push(path);
+            }
+        }
+        let _ = rollback_archive_install(dest_dir, &placed_files, shim_written.as_deref(), &extras);
     }
 
     result
@@ -1423,11 +1474,18 @@ mod tests {
         let _guard = crate::test_env::lock();
         let dir = temp_dir("shim-home");
         let old_home = std::env::var_os("HOME");
+        let old_data = std::env::var_os("XDG_DATA_HOME");
         std::env::set_var("HOME", &dir);
+        // Man/tamamlama dosyaları da geçici dizine gitsin.
+        std::env::set_var("XDG_DATA_HOME", dir.join(".local/share"));
         f();
         match old_home {
             Some(h) => std::env::set_var("HOME", h),
             None => std::env::remove_var("HOME"),
+        }
+        match old_data {
+            Some(d) => std::env::set_var("XDG_DATA_HOME", d),
+            None => std::env::remove_var("XDG_DATA_HOME"),
         }
         let _ = fs::remove_dir_all(&dir);
     }
@@ -2070,6 +2128,133 @@ mod tests {
             assert_eq!(manifest.checksum.as_deref(), Some(sum.as_str()));
             uninstall_archive_app(&entry).unwrap();
             assert!(!dest.exists(), "kurulum dizini rollback sonrası silinmeli");
+            let _ = crate::store::path::remove_path_shim(TEST_EXE);
+        });
+    }
+
+    fn extras_payload(with_fish: bool, zsh_body: &[u8]) -> Vec<u8> {
+        let exe = format!("paket/{TEST_EXE}");
+        let man = format!("paket/doc/{TEST_EXE}.1");
+        let bash = format!("paket/complete/{TEST_EXE}.bash");
+        let zsh = format!("paket/complete/_{TEST_EXE}");
+        let fish = format!("paket/complete/{TEST_EXE}.fish");
+        let mut entries: Vec<(&str, &[u8], bool)> = vec![
+            (&exe, b"#!/bin/sh\n", true),
+            (&man, b".TH T 1\n", false),
+            (&bash, b"complete -F _t t\n", false),
+            (&zsh, zsh_body, false),
+        ];
+        if with_fish {
+            entries.push((&fish, b"complete -c t\n", false));
+        }
+        make_tar_gz(&entries)
+    }
+
+    fn isolated_data_dir() -> PathBuf {
+        PathBuf::from(std::env::var_os("XDG_DATA_HOME").expect("izole XDG_DATA_HOME"))
+    }
+
+    #[test]
+    fn archive_install_places_man_and_completions_and_uninstall_removes_them() {
+        with_isolated_home(|| {
+            let data = isolated_data_dir();
+            // Kullanıcının kendi dosyası: dokunulmamalı.
+            let foreign = data
+                .join("fish/vendor_completions.d")
+                .join(format!("{TEST_EXE}.fish"));
+            fs::create_dir_all(foreign.parent().unwrap()).unwrap();
+            fs::write(&foreign, b"# benim\n").unwrap();
+
+            let payload = extras_payload(true, b"#compdef t\n");
+            let sum = hex(&Sha256::digest(&payload));
+            let entry = installable_entry(&sum);
+            let dest = crate::store::store_app_dir(&entry.id).expect("store app dir");
+            let outcome =
+                install_app(&entry, &dest, &FakeDownloader::with_payload(payload)).unwrap();
+
+            let man = data.join("man/man1").join(format!("{TEST_EXE}.1"));
+            let bash = data.join("bash-completion/completions").join(TEST_EXE);
+            let zsh = data.join("zsh/site-functions").join(format!("_{TEST_EXE}"));
+            assert_eq!(fs::read(&man).unwrap(), b".TH T 1\n");
+            assert!(bash.is_file() && zsh.is_file());
+            assert_eq!(fs::read(&foreign).unwrap(), b"# benim\n");
+            assert!(
+                outcome.summary.contains("man/tamamlama: man 1, bash, zsh"),
+                "{}",
+                outcome.summary
+            );
+            assert!(
+                outcome.summary.contains("1 ek dosya atlandı"),
+                "{}",
+                outcome.summary
+            );
+
+            let manifest = InstallFileManifest::load(&entry.id).unwrap();
+            assert_eq!(
+                manifest.extras,
+                vec![bash.clone(), zsh.clone(), man.clone()]
+            );
+
+            uninstall_archive_app(&entry).unwrap();
+            assert!(!man.exists() && !bash.exists() && !zsh.exists());
+            assert!(foreign.is_file(), "sahiplenilmeyen dosya kalmalı");
+            let _ = crate::store::path::remove_path_shim(TEST_EXE);
+        });
+    }
+
+    #[test]
+    fn archive_reinstall_refreshes_own_extras_and_drops_stale_ones() {
+        with_isolated_home(|| {
+            let data = isolated_data_dir();
+            let fish = data
+                .join("fish/vendor_completions.d")
+                .join(format!("{TEST_EXE}.fish"));
+            let zsh = data.join("zsh/site-functions").join(format!("_{TEST_EXE}"));
+
+            let first = extras_payload(true, b"#compdef t\n# v1\n");
+            let entry = installable_entry(&hex(&Sha256::digest(&first)));
+            let dest = crate::store::store_app_dir(&entry.id).expect("store app dir");
+            install_app(&entry, &dest, &FakeDownloader::with_payload(first)).unwrap();
+            assert!(fish.is_file());
+
+            // Yeni sürümde fish tamamlaması yok, zsh değişti.
+            let second = extras_payload(false, b"#compdef t\n# v2\n");
+            let entry = installable_entry(&hex(&Sha256::digest(&second)));
+            let outcome =
+                install_app(&entry, &dest, &FakeDownloader::with_payload(second)).unwrap();
+            assert!(!fish.exists(), "eski sürümün fazladan dosyası silinmeli");
+            assert_eq!(fs::read(&zsh).unwrap(), b"#compdef t\n# v2\n");
+            assert!(!outcome.summary.contains("atlandı"), "{}", outcome.summary);
+            assert!(!InstallFileManifest::load(&entry.id)
+                .unwrap()
+                .extras
+                .contains(&fish));
+
+            uninstall_archive_app(&entry).unwrap();
+            assert!(!zsh.exists());
+            let _ = crate::store::path::remove_path_shim(TEST_EXE);
+        });
+    }
+
+    #[test]
+    fn failed_archive_install_removes_placed_extras() {
+        with_isolated_home(|| {
+            let data = isolated_data_dir();
+            let payload = extras_payload(false, b"#compdef t\n");
+            let entry = installable_entry(&hex(&Sha256::digest(&payload)));
+            let dest = crate::store::store_app_dir(&entry.id).expect("store app dir");
+            // Manifest yazılamasın: aynı adda bir dizin.
+            fs::create_dir_all(dest.join("install-manifest.toml")).unwrap();
+            let err = install_app(&entry, &dest, &FakeDownloader::with_payload(payload));
+            assert!(err.is_err());
+            let man = data.join("man/man1").join(format!("{TEST_EXE}.1"));
+            let zsh = data.join("zsh/site-functions").join(format!("_{TEST_EXE}"));
+            assert!(
+                !man.exists() && !zsh.exists(),
+                "geri alma ek dosyaları da silmeli"
+            );
+            assert!(!dest.join("bin").join(TEST_EXE).exists());
+            let _ = fs::remove_dir_all(&dest);
             let _ = crate::store::path::remove_path_shim(TEST_EXE);
         });
     }

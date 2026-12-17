@@ -47,6 +47,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote`, `store::channel` |
 | `store::stars` | GitHub yıldız sayısı; 7 günlük kalıcı önbellek (`<store>/stars-cache.toml`) | `ureq`, `toml` |
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
+| `store::extras` | Arşivdeki man sayfaları ve kabuk tamamlamalarını bulup `$XDG_DATA_HOME` altına kopyalama / silme | `config` (ev dizini) |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
 | `search` | Arama metnini sadeleştirme (Türkçe `İ`/`ı`), alaka düzeyi (`Relevance`) ve sıralama | — |
@@ -770,7 +771,8 @@ resmî kurulum yönergesi gösterilir.
 ### Kurulum akışı (güvenlik sırası)
 
 ```
-onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabiliri bul → yerleştir → temizle
+onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabiliri bul → yerleştir
+     → man/tamamlama → manifest → temizle
 ```
 
 - **Onay zorunludur.** Kurulum başlamadan önce uygulama, sürüm, kaynak, hedef
@@ -788,6 +790,41 @@ onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabil
   yol sözlü olarak normalleştirilir, var olan en derin atası çözümlenir;
   `..` ile kaçış denemeleri reddedilir. `sudo`/root yok, sistem dizinlerine
   yazılmaz.
+
+### Man sayfaları ve kabuk tamamlamaları (`store::extras`)
+
+Arşiv kurulumunda çalıştırılabilir yerleştikten sonra `extras::discover`
+çıkarılmış arşivi (en fazla 5 düzey, sıralı, sembolik bağ izlenmeden) tarar.
+Yalnızca kurulan komutun adına bağlı dosyalar alınır:
+
+| Tür | Tanınan adlar | Hedef (`$XDG_DATA_HOME` altında) | İçerik denetimi |
+| --- | --- | --- | --- |
+| man | `ad.N`, `ad.N.gz` (N = 1–9) | `man/manN/` | roff başlığı (`.` / `'\"`) ya da gzip imzası |
+| bash | `<exe>.bash`, `<exe>.bash-completion`, `<exe>-completion.bash`, adı `bash` içeren dizinde `<exe>` | `bash-completion/completions/<exe>` | metin (NUL yok) |
+| zsh | `_<exe>`, `<exe>.zsh` | `zsh/site-functions/_<exe>` | ilk satır `#compdef` |
+| fish | `<exe>.fish` | `fish/vendor_completions.d/<exe>.fish` | metin |
+
+Kararlar:
+
+- **Yalnızca arşiv kurulumu.** Paket yöneticileri bu dosyaları kendi
+  yerlerine koyar; Nova ikinci bir kopya yazmaz.
+- **Kopya, bağ değil.** Hazırlık dizini kurulum sonunda silinir; dosyalar
+  `0644` ile, önce geçici adla yazılıp yerine taşınır (yarım dosya kalmaz).
+- **Yabancı dosyaya dokunulmaz.** Hedef zaten varsa ve önceki kurulumun
+  manifestinde (`extras`) yoksa atlanır, özette nedeni yazılır. Manifestte
+  olanlar yenilenir; yeni sürümde olmayanlar silinir.
+- **Kurulumu bozmaz.** Yazılamayan ek dosya kurulumu başarısız yapmaz;
+  özetteki "ek dosya atlandı" notunda görünür.
+- **Silme dar kapsamlıdır.** `extras::remove` yalnızca manifestteki,
+  bilinen dört dizinden birinde duran düz dosyaları siler. Kaldırma
+  (`uninstall_archive_app`) ve başarısız kurulumun geri alınması
+  (`rollback_archive_install`) bunu çağırır.
+- **zsh için kullanıcı adımı.** zsh'nin kullanıcı başına öntanımlı bir
+  tamamlama dizini yoktur; README `fpath` satırını söyler. bash-completion,
+  fish ve man-db `~/.local/share` altındaki bu dizinleri kendiliğinden okur.
+
+Testler hedef dizini açıkça verir ya da `HOME` ile `XDG_DATA_HOME`'u geçici
+bir dizine çevirir; ağ ve gerçek kurulum yoktur.
 
 ### Arka planda yürütme
 

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Mağazadan arşivle kurulan araçların man sayfaları ve bash, zsh, fish
+  tamamlamaları `~/.local/share` (`$XDG_DATA_HOME`) altına yerleştirilir:
+  `man/manN`, `bash-completion/completions`, `zsh/site-functions`,
+  `fish/vendor_completions.d`. Var olan dosyanın üzerine yazılmaz; güncelleme
+  yalnızca aracın kendi dosyalarını yeniler, kaldırma ve başarısız kurulum
+  onları da siler. zsh için `fpath` satırı README'de.
 - Komut paleti (`:` veya `Ctrl+P`). Kurulu araçlar, Mağaza kayıtları, Komut
   Rehberi banka komutları ve Nova eylemleri (sekmeler, güncellemeler, Nova
   güncelleme denetimi, yeni araç, proje dizinleri, dosya seçici, yardım) tek

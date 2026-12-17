@@ -34,6 +34,7 @@
 //! Releases’tan imzalı uzak katalog denenir (`remote`).
 
 pub mod channel;
+pub mod extras;
 pub mod github;
 pub mod host;
 pub mod http;
