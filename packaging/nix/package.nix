@@ -1,6 +1,7 @@
 {
   lib,
   rustPlatform,
+  installShellFiles,
   src,
 }:
 
@@ -20,6 +21,17 @@ rustPlatform.buildRustPackage {
   cargoTestFlags = [
     "--lib"
   ];
+
+  nativeBuildInputs = [ installShellFiles ];
+
+  # Same files as `nova man` / `nova completions <shell>`.
+  postInstall = ''
+    installManPage assets/man/nova.1
+    installShellCompletion --cmd nova \
+      --bash assets/shell/nova.bash \
+      --zsh assets/shell/_nova \
+      --fish assets/shell/nova.fish
+  '';
 
   meta = with lib; {
     description = "TUI launcher for terminal applications";

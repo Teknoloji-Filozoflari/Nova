@@ -12,6 +12,19 @@ Deterministic helpers used by `.github/workflows/release.yml`.
 | `macos/` | macOS archive notes |
 | `deb/`, `rpm/` | Distro install notes |
 
+## Man page and shell completions
+
+Sources: `assets/man/nova.1`, `assets/shell/{nova.bash,_nova,nova.fish}`
+(also embedded in the binary as `nova man` / `nova completions <shell>`).
+
+| Package | Where they go |
+|---------|---------------|
+| tar.gz (Linux, macOS) | `man/nova.1`, `completions/` inside the archive |
+| `.deb` | `/usr/share/man/man1/nova.1.gz`, `/usr/share/bash-completion/completions/nova`, `/usr/share/zsh/vendor-completions/_nova`, `/usr/share/fish/vendor_completions.d/nova.fish` |
+| `.rpm` | same, zsh under `/usr/share/zsh/site-functions/_nova` |
+| Nix | `installManPage` + `installShellCompletion` |
+| Windows zip | not included |
+
 ## Release assets (v0.2.0+)
 
 - `nova-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`

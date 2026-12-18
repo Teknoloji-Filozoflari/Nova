@@ -4,6 +4,7 @@
 use super::*;
 use crate::config::ToolEntry;
 use crate::store::install::InstallOutcome;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -546,4 +547,212 @@ fn yes_answers() {
     for no in ["", "h", "hayır", "n", "no", "ee"] {
         assert!(!is_yes(no), "{no:?}");
     }
+}
+
+// --- man sayfası ve tamamlamalar ----------------------------------------
+
+#[test]
+fn parses_completions_and_man() {
+    for shell in Shell::ALL {
+        assert_eq!(
+            parsed(&["completions", shell.name()]),
+            CliCommand::Completions(shell)
+        );
+    }
+    assert_eq!(parsed(&["man"]), CliCommand::Man);
+    assert_eq!(parsed(&["completions", "--help"]), CliCommand::Help);
+    assert!(parse_error(&["completions"]).contains("Kabuk adı ver"));
+    assert!(parse_error(&["completions", "tcsh"]).contains("Bilinmeyen kabuk: tcsh"));
+    assert!(parse_error(&["completions", "bash", "zsh"]).contains("Tek bir kabuk"));
+    assert!(parse_error(&["man", "x"]).contains("argüman almaz"));
+}
+
+#[test]
+fn completions_and_man_print_the_shipped_files() {
+    let dir = temp_dir("shell-files");
+    let c = ctx(&dir);
+    for shell in Shell::ALL {
+        let mut sys = Fake::default();
+        assert_eq!(execute(CliCommand::Completions(shell), &c, &mut sys), 0);
+        assert_eq!(sys.out, shell.completion_script());
+        assert!(sys.err.is_empty());
+    }
+    let mut sys = Fake::default();
+    assert_eq!(execute(CliCommand::Man, &c, &mut sys), 0);
+    assert_eq!(sys.out, MAN_PAGE);
+    assert!(MAN_PAGE.starts_with(".\\\""), "roff yorumuyla başlamalı");
+    assert!(MAN_PAGE.contains("\n.TH NOVA 1 "));
+    assert!(ZSH_COMPLETION.starts_with("#compdef nova\n"));
+}
+
+/// Kullanım metninden komutlar, alt komutlar ve uzun seçenekler.
+struct UsageSpec {
+    commands: BTreeSet<String>,
+    subcommands: BTreeSet<String>,
+    flags: BTreeSet<String>,
+    shells: BTreeSet<String>,
+}
+
+fn usage_spec() -> UsageSpec {
+    let mut spec = UsageSpec {
+        commands: BTreeSet::new(),
+        subcommands: BTreeSet::new(),
+        flags: BTreeSet::new(),
+        shells: BTreeSet::new(),
+    };
+    for line in USAGE.lines() {
+        let Some(rest) = line.strip_prefix("  nova ") else {
+            continue;
+        };
+        // Sözdizimi ile açıklama arasında en az iki boşluk var.
+        let syntax = rest.split("  ").next().unwrap_or("").trim();
+        let mut tokens = syntax.split_whitespace();
+        let Some(command) = tokens.next() else {
+            continue;
+        };
+        spec.commands.insert(command.to_string());
+        for (i, token) in tokens.enumerate() {
+            let bare = token.trim_matches(|c| matches!(c, '[' | ']' | '<' | '>'));
+            if i == 0 && !token.starts_with(['[', '<', '-']) {
+                spec.subcommands.insert(token.to_string());
+            }
+            if bare.starts_with("--") && bare != "--" {
+                spec.flags.insert(bare.to_string());
+            }
+            if token.starts_with('<') && bare.contains('|') {
+                spec.shells.extend(bare.split('|').map(str::to_string));
+            }
+        }
+    }
+    spec
+}
+
+/// `word` metinde tek başına (harf, rakam, `-`, `_` ile bitişik olmadan) geçer mi?
+fn has_word(text: &str, word: &str) -> bool {
+    let part = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
+    text.match_indices(word).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + word.len()..].chars().next();
+        !before.is_some_and(part) && !after.is_some_and(part)
+    })
+}
+
+fn set(items: &[&str]) -> BTreeSet<String> {
+    items.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+fn usage_spec_reads_the_usage_text() {
+    let spec = usage_spec();
+    assert_eq!(
+        spec.commands,
+        set(&[
+            "--version",
+            "completions",
+            "export",
+            "help",
+            "import",
+            "install",
+            "launch",
+            "list",
+            "man",
+            "store",
+        ])
+    );
+    assert_eq!(spec.subcommands, set(&["search"]));
+    assert_eq!(spec.flags, set(&["--all", "--dry-run", "--force", "--yes"]));
+    assert_eq!(spec.shells, set(&["bash", "fish", "zsh"]));
+    let names: BTreeSet<String> = Shell::ALL.iter().map(|s| s.name().to_string()).collect();
+    assert_eq!(
+        spec.shells, names,
+        "kullanım metni ile Shell::ALL aynı olmalı"
+    );
+}
+
+#[test]
+fn every_usage_command_and_option_is_in_man_and_completions() {
+    let spec = usage_spec();
+    let man = MAN_PAGE.replace("\\-", "-");
+    let files = [
+        ("man", man.as_str()),
+        ("bash", BASH_COMPLETION),
+        ("zsh", ZSH_COMPLETION),
+        ("fish", FISH_COMPLETION),
+    ];
+    for (name, text) in files {
+        for word in spec
+            .commands
+            .iter()
+            .chain(&spec.subcommands)
+            .chain(&spec.shells)
+            .chain(&spec.flags)
+        {
+            // fish uzun seçeneği `-l all` diye yazar.
+            let fish_form = word
+                .strip_prefix("--")
+                .map(|long| format!("-l {long}"))
+                .filter(|_| name == "fish");
+            assert!(
+                has_word(text, word) || fish_form.is_some_and(|f| has_word(text, &f)),
+                "{name}: '{word}' yok"
+            );
+        }
+    }
+}
+
+#[test]
+fn completions_offer_no_command_missing_from_usage() {
+    let spec = usage_spec();
+    let without_version: BTreeSet<String> = spec
+        .commands
+        .iter()
+        .filter(|c| *c != "--version")
+        .cloned()
+        .collect();
+
+    let bash: BTreeSet<String> = BASH_COMPLETION
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("local commands=\""))
+        .expect("bash: commands satırı")
+        .trim_end_matches('"')
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let mut expected = spec.commands.clone();
+    expected.insert("--help".into());
+    assert_eq!(bash, expected, "bash");
+
+    let zsh_block = ZSH_COMPLETION
+        .split("commands=(")
+        .nth(1)
+        .and_then(|b| b.split("\n  )").next())
+        .expect("zsh: commands dizisi");
+    let zsh: BTreeSet<String> = zsh_block
+        .lines()
+        .filter_map(|l| {
+            let l = l.trim().trim_start_matches(['\'', '"']);
+            l.split_once(':').map(|(name, _)| name.to_string())
+        })
+        .collect();
+    assert_eq!(zsh, without_version, "zsh");
+
+    let fish: BTreeSet<String> = FISH_COMPLETION
+        .lines()
+        .filter(|l| l.contains("\"not __fish_seen_subcommand_from $__nova_commands\" -a "))
+        .filter_map(|l| l.split(" -a ").nth(1)?.split_whitespace().next())
+        .map(str::to_string)
+        .collect();
+    assert_eq!(fish, without_version, "fish");
+
+    let man: BTreeSet<String> = MAN_PAGE
+        .lines()
+        .filter_map(|l| l.strip_prefix(".B nova "))
+        .filter_map(|rest| {
+            rest.replace("\\-", "-")
+                .split_whitespace()
+                .next()
+                .map(str::to_string)
+        })
+        .collect();
+    assert_eq!(man, spec.commands, "man ÖZET");
 }

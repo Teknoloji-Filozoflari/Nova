@@ -22,6 +22,10 @@ mkdir -p "$OUT_DIR"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
+# Debian policy wants compressed man pages; -n keeps the gzip deterministic.
+MAN_GZ="$TMP/nova.1.gz"
+gzip -9n -c "${ROOT}/assets/man/nova.1" >"$MAN_GZ"
+
 render() {
   local arch="$1"
   local out="$2"
@@ -32,6 +36,8 @@ render() {
     -e "s|\${LICENSE_MIT}|${ROOT}/LICENSE-MIT|g" \
     -e "s|\${LICENSE_APACHE}|${ROOT}/LICENSE-APACHE|g" \
     -e "s|\${README}|${ROOT}/README.md|g" \
+    -e "s|\${MAN_GZ}|${MAN_GZ}|g" \
+    -e "s|\${SHELL_DIR}|${ROOT}/assets/shell|g" \
     "${ROOT}/packaging/nfpm.yaml.tmpl" >"$out"
 }
 

@@ -1,0 +1,136 @@
+.\" -*- coding: utf-8 -*-
+.\" Nova man sayfası. Kurulum: ~/.local/share/man/man1/nova.1 ya da
+.\" /usr/share/man/man1/nova.1. Üretmek için: nova man
+.TH NOVA 1 "" "nova" "Kullanıcı Komutları"
+.SH AD
+nova \- terminal uygulamaları için TUI başlatıcı
+.SH ÖZET
+.B nova
+.br
+.B nova list
+.RB [ \-\-all ]
+.br
+.B nova launch
+.I id
+.RB [ \-\-
+.IR argümanlar ...]
+.br
+.B nova store search
+.I sorgu
+.br
+.B nova install
+.I id
+.RB [ \-\-yes ]
+.br
+.B nova export
+.RB [ \-\-force ]
+.RI [ DOSYA ]
+.br
+.B nova import
+.RB [ \-\-dry\-run ]
+.I DOSYA
+.br
+.B nova completions
+.RB { bash | zsh | fish }
+.br
+.B nova man
+.br
+.B nova \-\-version
+.br
+.B nova help
+.SH AÇIKLAMA
+Argümansız
+.B nova
+klavyeyle kullanılan arayüzü açar: kurulu komut satırı araçları, Mağaza ve
+Komut Rehberi. Argümanla arayüz açılmadan çalışır ve betiklerde kullanılabilir.
+Liste çıktıları sekmeyle ayrılmış satırlardır.
+.SH KOMUTLAR
+.TP
+.BR list " [" \-\-all ]
+Kurulu araçları listeler: kimlik, ad ve kategori.
+.B \-\-all
+(\fB\-a\fR) kurulu olmayanları ve gizlenenleri de listeler; dördüncü sütun
+durumdur.
+.TP
+.BI launch " id " "\fR[\fB\-\-\fR \fIargümanlar\fR...]"
+Aracı yeni sekmede değil bu terminalde çalıştırır ve aracın çıkış kodunu
+döndürür.
+.B \-\-
+sonrasındaki argümanlar araca eklenir. Geçmişe kaydedilmez.
+.TP
+.BI "store search " sorgu
+Mağaza'da arar; en iyi eşleşme üsttedir. Ağa çıkmaz: son imzalı Mağaza kopyası
+ya da gömülü katalog kullanılır.
+.TP
+.BI install " id " "\fR[\fB\-\-yes\fR]"
+Mağaza'dan kurar. Arayüzdeki onay bilgisini yazıp sorar. Terminal yoksa
+(boru, cron)
+.B \-\-yes
+(\fB\-y\fR) olmadan kurmaz. Zaten kuruluysa hiçbir şey yapmaz.
+.TP
+.BR export " [" \-\-force "] [\fIDOSYA\fR]"
+Favorileri, özel araçları, gizlenenleri, proje dizinlerini ve tercihleri tek
+bir TOML dosyasına yazar. DOSYA yoksa ya da
+.B \-
+ise standart çıktıya yazar.
+.B \-\-force
+var olan dosyanın üzerine yazar.
+.TP
+.BR import " [" \-\-dry\-run "] \fIDOSYA\fR"
+Yedeği var olan ayarlarla birleştirir; yazmadan önce eski dosyayı yedekler.
+.B \-\-dry\-run
+yalnızca neyin değişeceğini gösterir.
+.TP
+.BR completions " {" bash | zsh | fish }
+Kabuk tamamlama betiğini standart çıktıya yazar.
+.TP
+.B man
+Bu man sayfasını standart çıktıya yazar.
+.TP
+.BR \-\-version ", " \-V
+Sürümü yazar.
+.TP
+.BR help ", " \-\-help ", " \-h
+Kullanım metnini yazar.
+.SH ÇIKIŞ KODLARI
+.TP
+.B 0
+Başarı.
+.TP
+.B 1
+Başarısız ya da sonuç yok.
+.TP
+.B 2
+Kullanım hatası. Bilinmeyen bir komut arayüzü açmaz, kullanım metniyle 2 döner.
+.PP
+.B launch
+aracın kendi çıkış kodunu döndürür.
+.SH DOSYALAR
+.TP
+.I ~/.config/nova/config.toml
+Elle araç ayarları ve özel girdiler. Nova bu dosyanın üzerine yazmaz.
+.TP
+.I ~/.config/nova/state.toml
+Favoriler, geçmiş, proje dizinleri, dil ve tema.
+.TP
+.I ~/.local/share/nova/store/
+Mağaza'dan arşivle kurulan uygulamalar.
+.SH ORTAM
+.TP
+.B XDG_CONFIG_HOME
+Tanımlıysa yapılandırma dosyaları bunun altındaki
+.I nova/
+dizinine gider.
+.TP
+.B XDG_DATA_HOME
+Tanımlıysa Mağaza kurulumları ve bunların man sayfaları ile tamamlamaları
+bunun altına gider.
+.TP
+.B NOVA_STORE_DIR
+Mağaza kurulum kökü.
+.TP
+.B NOVA_STORE_CATALOG_DISABLE_REMOTE
+.B 1
+ise uzak Mağaza kataloğu denenmez.
+.SH AYRICA BAKINIZ
+https://github.com/Teknoloji\-Filozoflari/Nova

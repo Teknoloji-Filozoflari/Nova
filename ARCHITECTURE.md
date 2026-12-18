@@ -27,7 +27,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
-| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `export`/`import`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
+| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `export`/`import`, `completions`, `man`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
 | `config::transfer` | `nova export` / `nova import`: taşınabilir yedek biçimi, birleştirme, komut satırı | `config::state`, `serde`, `toml` |
 | `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
@@ -643,6 +643,32 @@ arayüz açıp beklememeli.
   çalışır: arayüz yok, çıktıyı ve sudo parolasını kullanıcı görür. Başarıdan
   sonra uygulama Araçlarım'da yoksa `sync::tool_entry_from_store` ile durum
   dosyasına özel araç olarak yazılır (arayüzün `sync_store_app_to_catalog`'u).
+
+### Nova'nın man sayfası ve tamamlamaları
+
+Tek kaynak `assets/man/nova.1` ve `assets/shell/{nova.bash,_nova,nova.fish}`.
+`cli` bunları `include_str!` ile gömer (`nova man`, `nova completions
+<kabuk>`); yayın betikleri (`make-archive.sh`, `linux-packages.sh` + nfpm,
+Nix `installShellFiles`) aynı dosyaları kurar. Böylece paketle gelen ile
+ikilinin yazdığı ayrışamaz.
+
+- **Elle yazılır, üretilmez.** Ayrıştırıcı el yazımı olduğu için (clap yok)
+  tamamlama üretecek bir model yoktur; yeni bağımlılık yerine dosyalar elle
+  tutulur ve testlerle `cli::USAGE`'a bağlanır.
+- **Kullanım metniyle tutarlılık.** `cli::tests` kullanım metnindeki her
+  komutu, alt komutu, uzun seçeneği ve kabuk adını man sayfasında ve üç
+  betikte arar; ters yönde betiklerin ve man ÖZET'inin önerdiği komut
+  kümesinin kullanım metnindekiyle aynı olduğunu denetler. Yeni bir komut
+  eklenip dosyalar güncellenmezse test kırılır.
+- **Gerçek kabuklarla.** `tests/completions_test.rs` bash ve fish'te
+  tamamlamayı yalıtılmış bir ev dizininde ve sahte bir `nova` ile çalıştırır,
+  zsh betiğini `zsh -n` ile ayrıştırır, man sayfasını `groff -ww` ile uyarısız
+  derler. Kabuk ya da groff yoksa o test not düşüp geçer.
+- **Araç kimlikleri.** `launch` tamamlaması `command nova list` çıktısının ilk
+  sütununu kullanır; ağ yok, yalnızca kurulu ve görünür araçlar.
+- **zsh yolu.** Debian/Ubuntu `/usr/share/zsh/vendor-completions`, Fedora
+  `/usr/share/zsh/site-functions` okur; nfpm girdisi `packager:` ile ayrılır.
+  `.deb` içindeki man sayfası Debian kuralı gereği gzip'lidir (`gzip -9n`).
 
 ### Yedekleme ve taşıma (`config::transfer`)
 

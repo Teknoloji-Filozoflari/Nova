@@ -42,6 +42,8 @@ pub const USAGE: &str = "Kullanım:
   nova install <id> [--yes]         Mağaza'dan kurar (--yes: onay sormadan)
   nova export [--force] [DOSYA]     Favorileri ve ayarları yedekler
   nova import [--dry-run] DOSYA     Yedeği birleştirir
+  nova completions <bash|zsh|fish>  Kabuk tamamlama betiğini yazar
+  nova man                          Man sayfasını yazar
   nova --version                    Sürümü yazar
   nova help                         Bu metni yazar
 
@@ -81,7 +83,56 @@ pub enum CliCommand {
     },
     /// `nova export` / `nova import`.
     Transfer(TransferCommand),
+    /// `nova completions <kabuk>`.
+    Completions(Shell),
+    /// `nova man`.
+    Man,
 }
+
+/// Tamamlama betiği yazılabilen kabuklar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shell {
+    Bash,
+    Zsh,
+    Fish,
+}
+
+impl Shell {
+    /// Hepsi, kullanım metnindeki sırayla.
+    pub const ALL: [Shell; 3] = [Shell::Bash, Shell::Zsh, Shell::Fish];
+
+    /// Komut satırındaki adı.
+    pub fn name(self) -> &'static str {
+        match self {
+            Shell::Bash => "bash",
+            Shell::Zsh => "zsh",
+            Shell::Fish => "fish",
+        }
+    }
+
+    /// Tamamlama betiği. Yayın paketleri aynı dosyaları kurar
+    /// (`assets/shell/`).
+    pub fn completion_script(self) -> &'static str {
+        match self {
+            Shell::Bash => BASH_COMPLETION,
+            Shell::Zsh => ZSH_COMPLETION,
+            Shell::Fish => FISH_COMPLETION,
+        }
+    }
+
+    fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.name() == name)
+    }
+}
+
+/// bash tamamlaması (`assets/shell/nova.bash`).
+pub const BASH_COMPLETION: &str = include_str!("../assets/shell/nova.bash");
+/// zsh tamamlaması (`assets/shell/_nova`).
+pub const ZSH_COMPLETION: &str = include_str!("../assets/shell/_nova");
+/// fish tamamlaması (`assets/shell/nova.fish`).
+pub const FISH_COMPLETION: &str = include_str!("../assets/shell/nova.fish");
+/// Man sayfası (`assets/man/nova.1`).
+pub const MAN_PAGE: &str = include_str!("../assets/man/nova.1");
 
 fn usage_error(message: &str) -> String {
     format!("{message}\n\n{USAGE}")
@@ -198,6 +249,29 @@ fn parse_command(first: &OsString, rest: &[OsString]) -> Result<CliCommand, Stri
                 None => Err(usage_error("Kurulacak uygulamanın kimliğini ver.")),
             }
         }
+        "completions" => match rest {
+            [] => Err(usage_error(
+                "Kabuk adı ver: nova completions <bash|zsh|fish>",
+            )),
+            [shell] => match utf8(shell)? {
+                "-h" | "--help" => Ok(CliCommand::Help),
+                name => Shell::parse(name)
+                    .map(CliCommand::Completions)
+                    .ok_or_else(|| {
+                        usage_error(&format!("Bilinmeyen kabuk: {name} (bash, zsh ya da fish)"))
+                    }),
+            },
+            _ => Err(usage_error("Tek bir kabuk adı ver.")),
+        },
+        "man" => {
+            if wants_help(rest) {
+                return Ok(CliCommand::Help);
+            }
+            match rest {
+                [] => Ok(CliCommand::Man),
+                _ => Err(usage_error("'nova man' argüman almaz.")),
+            }
+        }
         other => Err(usage_error(&format!("Bilinmeyen komut: {other}"))),
     }
 }
@@ -270,6 +344,14 @@ pub fn execute(command: CliCommand, ctx: &CliContext, sys: &mut dyn CliSystem) -
         CliCommand::Launch { id, args } => launch(ctx, sys, &id, &args),
         CliCommand::StoreSearch { query } => store_search(ctx, sys, &query),
         CliCommand::Install { id, yes } => install(ctx, sys, &id, yes),
+        CliCommand::Completions(shell) => {
+            sys.out(shell.completion_script());
+            EXIT_OK
+        }
+        CliCommand::Man => {
+            sys.out(MAN_PAGE);
+            EXIT_OK
+        }
         CliCommand::Transfer(command) => {
             match transfer::run_command(command, ctx.state_path.as_deref(), ctx.home.as_deref()) {
                 Ok(text) => {

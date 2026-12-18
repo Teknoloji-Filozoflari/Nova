@@ -74,7 +74,16 @@ TARGET=x86_64-unknown-linux-gnu   # veya aarch64-unknown-linux-gnu
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
 install -m 755 "nova-${TAG}-${TARGET}/nova" ~/.local/bin/nova
+# isteğe bağlı: man sayfası ve kabuk tamamlamaları
+D="nova-${TAG}-${TARGET}"; S="${XDG_DATA_HOME:-$HOME/.local/share}"
+install -Dm644 "$D/man/nova.1"              "$S/man/man1/nova.1"
+install -Dm644 "$D/completions/nova.bash"   "$S/bash-completion/completions/nova"
+install -Dm644 "$D/completions/_nova"       "$S/zsh/site-functions/_nova"
+install -Dm644 "$D/completions/nova.fish"   "$S/fish/vendor_completions.d/nova.fish"
 ```
+
+zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.deb`,
+`.rpm` ve Nix paketleri bu dosyaları kendileri kurar.
 
 ### Debian / Ubuntu (`.deb`)
 
@@ -289,9 +298,34 @@ nova --version
   parolası bu terminalde görünür. Kurulan uygulama Araçlarım'da yoksa arayüzdeki
   gibi özel araç olarak eklenir. Elle kurulan kayıtlar yönergeyi yazar.
 - `store search` ağa çıkmaz: son imzalı Mağaza kopyası ya da gömülü katalog.
+- `nova completions <bash|zsh|fish>` tamamlama betiğini, `nova man` man
+  sayfasını standart çıktıya yazar (aşağıya bakın).
 - Çıkış kodları: 0 başarı, 1 başarısız ya da sonuç yok, 2 kullanım hatası;
   `launch` aracın kendi kodunu döndürür. Bilinmeyen bir komut arayüzü açmaz,
   kullanım metniyle 2 döner.
+
+#### Man sayfası ve kabuk tamamlaması
+
+`.deb`, `.rpm` ve Nix paketleri `man nova` sayfasını ve bash, zsh, fish
+tamamlamalarını sistem dizinlerine kurar. tar.gz arşivinde `man/` ve
+`completions/` dizinlerinde gelir (yukarıdaki kurulum adımları). `cargo install`
+ya da kendini güncelleme ile gelen tek ikili için aynı dosyalar Nova'nın
+içindedir:
+
+```sh
+S="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$S/man/man1" "$S/bash-completion/completions" "$S/zsh/site-functions" "$S/fish/vendor_completions.d"
+nova man              > "$S/man/man1/nova.1"
+nova completions bash > "$S/bash-completion/completions/nova"
+nova completions zsh  > "$S/zsh/site-functions/_nova"
+nova completions fish > "$S/fish/vendor_completions.d/nova.fish"
+```
+
+bash (`bash-completion` 2.x ile), fish ve `man` bu dizinleri kendiliğinden
+okur. zsh okumaz: `~/.zshrc` içinde `compinit` satırından **önce**
+`fpath=(~/.local/share/zsh/site-functions $fpath)` olmalı. Tamamlama alt
+komutları, seçenekleri ve `nova launch` için kurulu araç kimliklerini
+(`nova list`) önerir. Kimlikler için ağa çıkılmaz.
 
 ## Kurulu uygulamalar vs Mağaza
 

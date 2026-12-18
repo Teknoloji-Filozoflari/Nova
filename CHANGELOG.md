@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Nova'nın kendi man sayfası (`man nova`) ve bash, zsh, fish tamamlamaları.
+  `.deb`, `.rpm` ve Nix paketleri bunları kurar; tar.gz arşivinde `man/` ve
+  `completions/` dizinlerindedir. Tek ikili için `nova man` ve
+  `nova completions <bash|zsh|fish>` aynı dosyaları yazar. `nova launch`
+  tamamlaması kurulu araç kimliklerini önerir.
 - Mağazadan arşivle kurulan araçların man sayfaları ve bash, zsh, fish
   tamamlamaları `~/.local/share` (`$XDG_DATA_HOME`) altına yerleştirilir:
   `man/manN`, `bash-completion/completions`, `zsh/site-functions`,

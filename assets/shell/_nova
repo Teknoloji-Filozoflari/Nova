@@ -1,0 +1,80 @@
+#compdef nova
+#
+# zsh completion for nova
+#
+# Kurulum: bu dosyayı fpath'teki bir dizine `_nova` adıyla koyun, örneğin
+#   ~/.local/share/zsh/site-functions/_nova
+# ve ~/.zshrc içinde compinit'ten önce:
+#   fpath=(~/.local/share/zsh/site-functions $fpath)
+# Üretmek için: nova completions zsh
+
+_nova_tools() {
+  local -a tools
+  local line
+  for line in ${(f)"$(_call_program tools command nova list 2>/dev/null)"}; do
+    tools+=("${line%%$'\t'*}:${${line#*$'\t'}%%$'\t'*}")
+  done
+  _describe -t tools 'araç' tools
+}
+
+_nova() {
+  local curcontext=$curcontext state line
+  local -a commands
+  commands=(
+    'list:Kurulu araçları listeler'
+    'launch:Aracı bu terminalde çalıştırır'
+    "store:Mağaza'da arar"
+    "install:Mağaza'dan kurar"
+    'export:Favorileri ve ayarları yedekler'
+    'import:Yedeği birleştirir'
+    'completions:Kabuk tamamlama betiğini yazar'
+    'man:Man sayfasını yazar'
+    'help:Kullanım metnini yazar'
+  )
+
+  _arguments -C \
+    '(- :)'{-h,--help}'[kullanım metnini yazar]' \
+    '(- :)'{-V,--version}'[sürümü yazar]' \
+    '1: :->command' \
+    '*:: :->args' && return
+
+  case $state in
+    command)
+      _describe -t commands 'nova komutu' commands
+      ;;
+    args)
+      case $words[1] in
+        list|ls)
+          _arguments '(-a --all)'{-a,--all}'[kurulu olmayanları ve gizlenenleri de listeler]'
+          ;;
+        launch|run)
+          _arguments \
+            '1:araç:_nova_tools' \
+            '2:ayraç:(--)' \
+            '*:araç argümanı:_files'
+          ;;
+        store)
+          if (( CURRENT == 2 )); then
+            local -a sub
+            sub=("search:Mağaza'da arar")
+            _describe -t commands 'mağaza komutu' sub
+          fi
+          ;;
+        install)
+          _arguments '(-y --yes)'{-y,--yes}'[onay sormadan kurar]' '1:mağaza kimliği: '
+          ;;
+        export)
+          _arguments '--force[var olan dosyanın üzerine yazar]' '1:dosya:_files'
+          ;;
+        import)
+          _arguments '--dry-run[yalnızca neyin değişeceğini gösterir]' '1:dosya:_files'
+          ;;
+        completions)
+          _arguments '1:kabuk:(bash zsh fish)'
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_nova "$@"
