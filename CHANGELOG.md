@@ -107,6 +107,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Testler ağa çıkmıyor: indirici testi `example.org`'a gerçek istek atıyor ve
   sonucu doğrulamıyordu. Durum kodu denetimi `ensure_success` olarak ayrıldı ve
   sunucusuz test ediliyor; bağlantı hatası kapalı bir yerel portla deneniyor.
+- Nix paketi derleniyor: testler geçici bir ev dizininde ve sırayla
+  çalışıyor. Üç test makineye göre kırılabiliyordu: Kurulu sekmesini kullanan
+  boyutlandırma testi PATH'te araç bekliyordu, `is_user_area` testleri `HOME`'u
+  kilitsiz okuyordu, arşiv kaldırma testi de başka bir test `NOVA_STORE_DIR`'i
+  ortasında ayarladığında yanlış dizine bakıyordu. Artık hepsi her makinede
+  geçiyor; Nix'te atlanan test kalmadı.
 
 ## [0.3.4] — 2026-12-08
 

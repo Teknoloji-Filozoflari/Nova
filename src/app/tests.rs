@@ -1030,6 +1030,9 @@ fn language_picker_persists_and_switches_ui_strings() {
 #[test]
 fn focused_panel_resize_is_per_screen_without_bleed() {
     let mut app = sample_app();
+    // Kurulu sekmesi yalnızca kurulu araç varken görünür; makinedeki
+    // PATH'e bağlı kalmamak için tüm araçları kurulu say.
+    mark_all_installed(&mut app);
     assert_eq!(
         app.pane_widths().tabs,
         crate::ui::SECONDARY_PANEL_WIDTH_DEFAULT

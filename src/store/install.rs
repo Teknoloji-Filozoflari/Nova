@@ -1902,12 +1902,13 @@ mod tests {
 
     #[test]
     fn is_user_area_accepts_home_subdir_even_when_missing() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        // Dizin henüz yok: ilk kurulum da kabul edilmeli.
-        let path = PathBuf::from(home).join(".local/share/nova/store/yok-boyle-bir-dizin");
-        assert!(is_user_area(&path));
+        // HOME'u değiştiren testlerle yarışmamak için kilitli, geçici ev.
+        with_isolated_home(|| {
+            let home = std::env::var_os("HOME").expect("HOME ayarlı olmalı");
+            // Dizin henüz yok: ilk kurulum da kabul edilmeli.
+            let path = PathBuf::from(home).join(".local/share/nova/store/yok-boyle-bir-dizin");
+            assert!(is_user_area(&path));
+        });
     }
 
     #[test]
@@ -1921,11 +1922,11 @@ mod tests {
 
     #[test]
     fn is_user_area_rejects_parent_escape() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let escape = PathBuf::from(home).join("..").join("etc");
-        assert!(!is_user_area(&escape));
+        with_isolated_home(|| {
+            let home = std::env::var_os("HOME").expect("HOME ayarlı olmalı");
+            let escape = PathBuf::from(home).join("..").join("etc");
+            assert!(!is_user_area(&escape));
+        });
     }
 
     #[test]
