@@ -227,50 +227,6 @@ jobs:
           echo "SHA256SUMS.txt" >> "$GITHUB_WORKSPACE/release-files.txt"
           ls -la
 
-      - name: minisign imzası
-        env:
-          MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
-          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
-        run: |
-          set -euo pipefail
-          # Nova self-update, src/update/verify.rs'deki NOVA_RELEASE_PUBLIC_KEY
-          # sabitlenince SHA256SUMS.txt.minisig olmadan güncelleme kurmaz. Bu
-          # anahtar assets/keys/nova-release.pub'da da durur; dosya varken
-          # imzasız yayın, istemcilerin self-update'ini kırardı.
-          PUBKEY="$GITHUB_WORKSPACE/assets/keys/nova-release.pub"
-          if [ -z "${MINISIGN_PRIVATE_KEY:-}" ]; then
-            if [ -f "$PUBKEY" ]; then
-              echo "::error::assets/keys/nova-release.pub sabitlenmiş ama MINISIGN_PRIVATE_KEY secret'ı yok; imzasız yayın self-update'i kırar."
-              exit 1
-            fi
-            echo "MINISIGN_PRIVATE_KEY yok — paketler imzasız yayımlanacak (SHA256SUMS yeterli)."
-            echo "İmza için repo secret: MINISIGN_PRIVATE_KEY (+ isteğe bağlı MINISIGN_PASSWORD)."
-            exit 0
-          fi
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq minisign
-          umask 077
-          KEY="$RUNNER_TEMP/minisign.key"
-          printf '%s\n' "$MINISIGN_PRIVATE_KEY" > "$KEY"
-          SIGS="$RUNNER_TEMP/minisigs.txt"
-          : > "$SIGS"
-          cd dist
-          while read -r f; do
-            [ -f "$f" ] || continue
-            [[ "$f" == *.minisig ]] && continue
-            minisign -S -s "$KEY" -m "$f" <<< "${MINISIGN_PASSWORD:-}"
-            echo "$f.minisig" >> "$SIGS"
-          done < "$GITHUB_WORKSPACE/release-files.txt"
-          rm -f "$KEY"
-          if [ -f "$PUBKEY" ]; then
-            # Secret ile sabitlenmiş anahtar eşleşmiyorsa yayımlama: istemci
-            # bu imzayı reddederdi.
-            minisign -Vm SHA256SUMS.txt -p "$PUBKEY"
-          else
-            echo "::warning::assets/keys/nova-release.pub yok; imza atıldı ama Nova istemcisi henüz doğrulamıyor."
-          fi
-          cat "$SIGS" >> "$GITHUB_WORKSPACE/release-files.txt"
-
       - name: GitHub Release yayımla
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -299,9 +255,8 @@ jobs:
             echo "| Nix expression | \`nova-${TAG}-nix-expr.tar.gz\` |"
             echo "| Checksums | \`SHA256SUMS.txt\` |"
             echo
-            echo "See README / CHANGELOG / packaging/README.md. Checksums are always"
-            echo "attached. When the release is signed, \`SHA256SUMS.txt.minisig\` verifies"
-            echo "them: \`minisign -Vm SHA256SUMS.txt -p nova-release.pub\`."
+            echo "See README / CHANGELOG / packaging/README.md. Verify downloads with"
+            echo "\`sha256sum -c --ignore-missing SHA256SUMS.txt\`."
             echo
             echo "### Checksums"
             echo

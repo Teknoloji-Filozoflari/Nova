@@ -81,8 +81,7 @@ Release varlık adları (ör. `v0.2.0`):
 - `nova-v0.2.0-nix-expr.tar.gz`
 - `SHA256SUMS.txt`
 
-İsteğe bağlı imza: `MINISIGN_PRIVATE_KEY` (+ `MINISIGN_PASSWORD`) secret’ları
-yoksa paketler imzasız yayımlanır; checksum her zaman eklenir. Ayrıntı:
+Yayınlar imzalanmaz; her varlık `SHA256SUMS.txt`'de listelenir. Ayrıntı:
 `packaging/README.md`.
 
 Distro adları (CachyOS, Debian, Pardus, Fedora) hedef olarak anılır; Arch

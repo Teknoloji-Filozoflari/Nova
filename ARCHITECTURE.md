@@ -54,7 +54,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `file_picker` | Salt okunur dosya seçici durumu | — |
 | `media_launcher` | Dosyayı yapılandırılmış uygulamayla **kabuksuz** açma | `error` |
 | `update` | Nova self-update (Releases ikili + `cargo install --git`), asset seçimi, restart | `ureq`, `sha2` |
-| `update::verify` | Releases ikilisini kurmadan önce `SHA256SUMS.txt` (+ sabitlenmiş anahtarla `.minisig`) doğrulaması | `minisign_verify`, `store::install` |
+| `update::verify` | Releases ikilisini kurmadan önce `SHA256SUMS.txt` doğrulaması | `store::install` |
 | `progress` / `browser` | İlerleme durumları; `xdg-open` tarayıcı yardımcısı | — |
 
 **Kural:** `ui` modülü sadece çizer; iş mantığı içermez. `app` modülü durum tutar, karar verir ve `ui` üzerinden render edilir.
@@ -722,7 +722,7 @@ ikilinin yazdığı ayrışamaz.
   Kimliksiz API saatte 60 istek; yenileme olmazsa eski sayı (yoksa katalogdaki
   haftalık sayı) kalır. Hatalar (404, hız sınırı) saklanmaz; sonraki açılışta
   yeniden sorulur.
-- **Nova sürüm imza anahtarı henüz sabitlenmedi.** Self-update arşivi `SHA256SUMS.txt` ile doğrular ve istemci imzaya hazır, ama `NOVA_RELEASE_PUBLIC_KEY` `None` olduğu sürece imza denetlenmez: bu bozuk indirmeyi yakalar, yayınları değiştirebilen birine karşı korumaz (bkz. “Nova self-update doğrulaması”).
+- **Nova sürümleri imzalanmaz.** Self-update arşivi `SHA256SUMS.txt` ile doğrular: bu bozuk ya da yarım indirmeyi yakalar, ama özet dosyası aynı yayından geldiği için yayınları değiştirebilen birine karşı korumaz (bkz. “Nova self-update doğrulaması”).
 - **Bağımlılık güvenliği CI'da.** `cargo audit` / `cargo deny`; Dependabot açık.
 
 ## Proje Dizinini Geçersiz Kılma (Faz 5)
@@ -960,9 +960,6 @@ Releases ikili güncellemesi (`update::install_nova_release`) arşivi kurmadan
 
 ```
 SHA256SUMS.txt indir ──yok──► reddet (repo `main` yolu önerilir)
-   │
-   ├─ NOVA_RELEASE_PUBLIC_KEY Some ─► SHA256SUMS.txt.minisig zorunlu,
-   │                                  doğrulanmazsa reddet
    ▼
 arşivin özeti SHA256SUMS'ta (tam ad, tek satır) ──yok──► reddet
    ▼
@@ -971,15 +968,9 @@ arşivi indir, SHA-256 karşılaştır ──uyuşmaz──► dosyayı sil, red
 çıkar ve ~/.local/bin/nova'ya yaz
 ```
 
-- İmza tek dosyada: Release iş akışı `SHA256SUMS.txt`'yi imzalar, arşivler
-  o dosyadaki özetle bağlanır. Böylece istemci her platform için ayrı imza
-  indirmez.
-- Anahtar sabitlendiyse imzasız ya da imzası tutmayan yayın **kurulmaz**;
-  imzasız yola düşmek, imzalı katalog kuralındaki gibi kurcalamayı gizlerdi.
-- Anahtar `update/verify.rs`'deki sabittir; ortam değişkeniyle değiştirilmez.
-  Aynı satır `assets/keys/nova-release.pub`'da durur, birim testi ikisini
-  eşler. Release iş akışı o dosya varken secret olmadan yayımlamaz ve
-  yayımlamadan önce imzayı o anahtarla doğrular.
+- Özet dosyası arşivle aynı yayından gelir; bu yüzden denetim bozuk ya da
+  yanlış indirmeyi yakalar, yayını değiştirebilen birini durdurmaz. Sürüm
+  imzası bilerek yok: imzalama anahtarı üretip saklamak gerektirirdi.
 - Doğrulama başarısızsa mevcut ikili yerinde kalır.
 
 ### Trust class (A/B/C/D)

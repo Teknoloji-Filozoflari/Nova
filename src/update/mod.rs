@@ -138,9 +138,6 @@ pub struct GitHubRelease {
     pub download_url: Option<String>,
     /// Yayındaki `SHA256SUMS.txt` adresi (varsa). Yoksa ikili kurulmaz.
     pub checksums_url: Option<String>,
-    /// Yayındaki `SHA256SUMS.txt.minisig` adresi (varsa). Sürüm anahtarı
-    /// sabitlenmişse zorunludur ([`verify::NOVA_RELEASE_PUBLIC_KEY`]).
-    pub checksums_sig_url: Option<String>,
 }
 
 /// Güncelleme denetimi sonucu.
@@ -521,7 +518,6 @@ pub fn parse_github_release_json(body: &str) -> Result<Option<GitHubRelease>, St
             .map(|a| a.browser_download_url.clone())
     };
     let checksums_url = asset_url(verify::SHA256SUMS_ASSET);
-    let checksums_sig_url = asset_url(verify::SHA256SUMS_SIG_ASSET);
     Ok(Some(GitHubRelease {
         tag_name: api.tag_name,
         version,
@@ -532,7 +528,6 @@ pub fn parse_github_release_json(body: &str) -> Result<Option<GitHubRelease>, St
         asset_name,
         download_url,
         checksums_url,
-        checksums_sig_url,
     }))
 }
 
@@ -743,35 +738,31 @@ where
 /// Yayın ikilisini doğrulayıp kullanıcı alanına kurar (`~/.local/bin/nova`).
 ///
 /// İndirme [`verify::download_verified_asset`] ile yapılır: `SHA256SUMS.txt`
-/// zorunlu, sürüm anahtarı sabitlenmişse imzası da zorunlu. Doğrulama tutmazsa
-/// mevcut ikiliye dokunulmaz.
+/// zorunlu ve arşivin özeti onunla tutmalı. Doğrulama tutmazsa mevcut ikiliye
+/// dokunulmaz.
 pub fn install_nova_release(release: &GitHubRelease) -> Result<UpdateOutcome, String> {
     let work_dir = crate::store::store_install_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("nova-update")
         .join(format!("v{}", release.version));
     let bin_dir = crate::store::path::user_local_bin_dir().unwrap_or_else(dirs_fallback_local_bin);
-    let key = verify::release_public_key()?;
     install_verified_release(
         release,
         &work_dir,
         &bin_dir,
         &crate::store::http::HttpDownloader::new(),
-        key.as_ref(),
     )
 }
 
-/// [`install_nova_release`]'in dizinleri, indiricisi ve anahtarı verilen hali
+/// [`install_nova_release`]'in dizinleri ve indiricisi verilen hali
 /// (testler ağa çıkmadan ve gerçek `~/.local/bin`'e yazmadan çağırır).
 pub fn install_verified_release(
     release: &GitHubRelease,
     work_dir: &Path,
     bin_dir: &Path,
     downloader: &dyn crate::store::install::Downloader,
-    key: Option<&minisign_verify::PublicKey>,
 ) -> Result<UpdateOutcome, String> {
-    let verified = verify::download_verified_asset(release, work_dir, downloader, key)?;
-    let archive_path = verified.path;
+    let archive_path = verify::download_verified_asset(release, work_dir, downloader)?;
     let asset_name = release.asset_name.as_deref().unwrap_or_default();
 
     std::fs::create_dir_all(bin_dir)
@@ -803,9 +794,8 @@ pub fn install_verified_release(
         install_dir: work_dir.to_path_buf(),
         binary_path: dest.clone(),
         summary: format!(
-            "Nova v{version} kuruldu: {} ({}). Uygulama yeni ikiliyle yeniden başlatılacak.",
-            dest.display(),
-            verified.verification.describe()
+            "Nova v{version} kuruldu: {} (SHA-256 doğrulandı). Uygulama yeni ikiliyle yeniden başlatılacak.",
+            dest.display()
         ),
     })
 }
@@ -995,11 +985,7 @@ pub fn prepare_update_confirmation(
         "Kurulum kullanıcı alanına yapılır: {} (sudo/root yok, kullanıcı yapılandırması dokunulmaz).",
         install_dir.display()
     ));
-    actions.push(if verify::NOVA_RELEASE_PUBLIC_KEY.is_some() {
-        "İndirilen arşiv kurulmadan önce imzalı SHA256SUMS.txt ile doğrulanır.".to_string()
-    } else {
-        "İndirilen arşiv kurulmadan önce SHA256SUMS.txt ile doğrulanır.".to_string()
-    });
+    actions.push("İndirilen arşiv kurulmadan önce SHA256SUMS.txt ile doğrulanır.".to_string());
     actions.push("Yayın notları gösterilecek ve indirme/doğrulama ayrı onayla yürür.".to_string());
     UpdateConfirmation {
         current: current.clone(),
@@ -1085,7 +1071,6 @@ mod tests {
                 "https://github.com/nova/releases/download/v0.2.0/nova.tar.gz".into(),
             ),
             checksums_url: None,
-            checksums_sig_url: None,
         };
         let provider = FakeProvider {
             current,
@@ -1110,7 +1095,6 @@ mod tests {
             asset_name: None,
             download_url: None,
             checksums_url: None,
-            checksums_sig_url: None,
         };
         let confirm = prepare_update_confirmation(&current, &latest, &release);
         assert_eq!(confirm.current, current);
@@ -1279,11 +1263,10 @@ mod tests {
         assert_eq!(release.version.to_string(), "0.3.0");
         assert!(release.download_url.is_none());
         assert!(release.checksums_url.is_none());
-        assert!(release.checksums_sig_url.is_none());
     }
 
     #[test]
-    fn parse_release_json_finds_checksums_and_signature() {
+    fn parse_release_json_finds_checksums() {
         let base = "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.4.0";
         let body = format!(
             r#"{{
@@ -1292,11 +1275,7 @@ mod tests {
             "assets": [
                 {{"name": "nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz",
                   "browser_download_url": "{base}/nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz"}},
-                {{"name": "nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz.minisig",
-                  "browser_download_url": "{base}/nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz.minisig"}},
-                {{"name": "SHA256SUMS.txt", "browser_download_url": "{base}/SHA256SUMS.txt"}},
-                {{"name": "SHA256SUMS.txt.minisig",
-                  "browser_download_url": "{base}/SHA256SUMS.txt.minisig"}}
+                {{"name": "SHA256SUMS.txt", "browser_download_url": "{base}/SHA256SUMS.txt"}}
             ]
         }}"#
         );
@@ -1305,32 +1284,21 @@ mod tests {
             release.checksums_url.as_deref(),
             Some(format!("{base}/SHA256SUMS.txt").as_str())
         );
-        assert_eq!(
-            release.checksums_sig_url.as_deref(),
-            Some(format!("{base}/SHA256SUMS.txt.minisig").as_str())
-        );
     }
 
     #[test]
-    fn install_verified_release_extracts_signed_fixture() {
+    fn install_verified_release_extracts_fixture() {
         use verify::test_fixtures::*;
         let root = temp_dir("nova-install-verified");
         let (work, bin) = (root.join("work"), root.join("bin"));
         let dl = MemDownloader::with_fixture();
-        let out = install_verified_release(
-            &fixture_release(),
-            &work,
-            &bin,
-            &dl,
-            Some(&fixture_public_key()),
-        )
-        .expect("install");
+        let out = install_verified_release(&fixture_release(), &work, &bin, &dl).expect("install");
         assert_eq!(out.binary_path, bin.join(nova_binary_name()));
         assert_eq!(
             std::fs::read(&out.binary_path).unwrap(),
             b"#!/bin/sh\necho nova-release-fixture\n"
         );
-        assert!(out.summary.contains("minisign"), "{}", out.summary);
+        assert!(out.summary.contains("SHA-256"), "{}", out.summary);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1344,14 +1312,7 @@ mod tests {
         std::fs::write(&dest, b"old nova").unwrap();
         let mut dl = MemDownloader::with_fixture();
         dl.replace(ARCHIVE, b"tampered archive".to_vec());
-        let err = install_verified_release(
-            &fixture_release(),
-            &work,
-            &bin,
-            &dl,
-            Some(&fixture_public_key()),
-        )
-        .unwrap_err();
+        let err = install_verified_release(&fixture_release(), &work, &bin, &dl).unwrap_err();
         assert!(err.contains("SHA-256"), "{err}");
         assert_eq!(std::fs::read(&dest).unwrap(), b"old nova");
         let _ = std::fs::remove_dir_all(&root);

@@ -37,18 +37,11 @@ Sources: `assets/man/nova.1`, `assets/shell/{nova.bash,_nova,nova.fish}`
 - `nova-vX.Y.Z-nix-expr.tar.gz`
 - `SHA256SUMS.txt`
 
-## Optional minisign
+## Checksums
 
-Unsigned packages are published whenever a tag build succeeds. To also attach
-`.minisig` files, set repository secrets:
-
-| Secret | Meaning |
-|--------|---------|
-| `MINISIGN_PRIVATE_KEY` | minisign secret key (file contents) |
-| `MINISIGN_PASSWORD` | key password (empty string if unencrypted) |
-
-Public key should be documented in release notes / README when signing is enabled.
-Without these secrets the release job skips signing and still uploads checksums.
+Releases are not signed. Every asset is listed in `SHA256SUMS.txt`; check a
+download with `sha256sum -c --ignore-missing SHA256SUMS.txt`. Nova's own
+self-update checks the archive against this file before installing it.
 
 ## Runner notes
 
