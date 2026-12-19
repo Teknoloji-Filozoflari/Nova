@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   tekerlekle kayar. Onay penceresi bilerek yalnızca klavyeyle onaylanır.
 
 ### Değişti
+- Arayüz çevirileri Rust kodundan `assets/i18n/<kod>.toml` dosyalarına taşındı
+  (7 dil, metinler aynı). Dosyalar derlemede ikiliye gömülür; yeni dil eklemek
+  için dizine bir dosya koymak yeter. Bir dilde eksik kalan metin Türkçe
+  metne düşer. Yapı ve adımlar `assets/i18n/README.md` içinde.
 - Arama sonuçları en iyi eşleşme üstte sıralanıyor (Araçlarım ve Mağaza):
   önce adı ya da komutu aynen sorgu olan, sonra adı sorguyla başlayan, adının
   bir kelimesi sorguyla başlayan ve adında geçen; ardından kategori, açıklama

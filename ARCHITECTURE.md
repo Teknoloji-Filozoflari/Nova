@@ -22,7 +22,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::palette` | Komut paleti: araç, Mağaza, banka komutu ve eylem araması; Enter hedefi | `app`, `search`, `i18n` |
 | `ui` | Ratatui çizimi, uyarlanabilir düzen, tema, sözdizimi vurgusu, rehber detay/hızlı ref | `app` (salt okunur), `i18n`, `commands` |
 | `ui::theme` | 9 UI teması + palet (`varsayilan` … `kizil`) | — |
-| `i18n` | Arayüz dili (`Msg` tabloları, 7 dil) + kategori etiketleri | — |
+| `i18n` | Arayüz dili (`Msg` anahtarları; metinler gömülü `assets/i18n/*.toml`, 7 dil) + kategori etiketleri | `serde`, `toml` |
 | `event` | Klavye / terminal olaylarını okuma ve sınıflandırma | `crossterm` |
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
