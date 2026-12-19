@@ -1010,16 +1010,16 @@ fn theme_enter_opens_side_panel_instead_of_cycling() {
 #[test]
 fn language_picker_persists_and_switches_ui_strings() {
     let mut app = sample_app();
-    assert_eq!(app.ui_lang(), crate::i18n::Language::Tr);
+    assert_eq!(app.ui_lang(), crate::i18n::Language::TR);
     app.select_settings_tab();
     app.settings_action_index = 5;
     app.focus = PanelFocus::Tool;
     app.activate_settings_action();
     assert_eq!(app.settings_picker, Some(SettingsPicker::Language));
     assert_eq!(app.focus, PanelFocus::LanguagePicker);
-    app.language_picker_index = crate::i18n::Language::En.index();
+    app.language_picker_index = crate::i18n::Language::parse("en").index();
     app.apply_language_at_picker_index().unwrap();
-    assert_eq!(app.ui_lang(), crate::i18n::Language::En);
+    assert_eq!(app.ui_lang(), crate::i18n::Language::parse("en"));
     assert_eq!(app.state.file.prefs.language.as_deref(), Some("en"));
     assert_eq!(app.ui_lang().t(crate::i18n::Msg::Settings), "Settings");
     // Dil paneli açıkken tema paneli açılırsa dil kapanır.

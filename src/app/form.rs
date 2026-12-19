@@ -499,7 +499,7 @@ mod tests {
     fn review_shows_exact_program_and_args() {
         let mut f = valid_form();
         let valid = f.validate().unwrap();
-        let lines = review_lines(&valid, crate::i18n::Language::Tr);
+        let lines = review_lines(&valid, crate::i18n::Language::TR);
         assert!(lines
             .iter()
             .any(|(k, v)| k == "Program" && v == "duf --only local"));
