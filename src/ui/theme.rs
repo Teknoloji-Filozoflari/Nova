@@ -49,7 +49,7 @@ impl UiTheme {
 
     /// Türkçe etiket (geriye dönük).
     pub fn label(self) -> &'static str {
-        self.label_for(crate::i18n::Language::Tr)
+        self.label_for(crate::i18n::Language::TR)
     }
 
     /// Dile göre tema etiketi.

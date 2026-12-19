@@ -414,7 +414,7 @@ Modül sınırları: [ARCHITECTURE.md](ARCHITECTURE.md).
 | **Tema** | `varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil` |
 | **Dil** | `tr` (varsayılan), `en`, `ru`, `az`, `uz`, `kk`, `tk` |
 
-Dil/tema metinleri derleme zamanı tablolarındadır (`src/i18n`).
+Dil metinleri `assets/i18n/<kod>.toml` dosyalarındadır ve ikiliye gömülür; yeni dil kod değişikliği olmadan eklenir (`assets/i18n/README.md`). Tema adları `src/ui/theme.rs` içindedir.
 
 ## Nova-Store
 

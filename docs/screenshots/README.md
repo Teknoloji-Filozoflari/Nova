@@ -45,7 +45,7 @@ değişirse kareler kaymasın diye `NOVA_COMMANDS_DIR` boş bir dizine yönlendi
 
 Kurulu görünüm için yakalayıcı, katalogda seçili araçları
 `InstalledStatus::Installed` işaretler (PATH taraması yapmaz). Mağaza ve
-Ayarlar metinleri gömülü katalog / i18n tablolarından gelir.
+Ayarlar metinleri gömülü katalog ve dil dosyalarından (`assets/i18n`) gelir.
 
 `frames/*.json` ara çıktıdır; isteğe bağlı olarak commit edilmez (yeniden
 üretilebilir). PNG’ler README için kalıcıdır.
