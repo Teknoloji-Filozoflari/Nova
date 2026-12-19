@@ -4,7 +4,7 @@
 //! `~/.local/state/nova` dosyalarına dokunulmaz. Gerçek Konsole süreci
 //! başlatılmaz: başlatıcılar test yerine geçen (fake) işlevlerdir.
 
-use nova::app::{form, modal, App};
+use nova::app::{form, modal, App, Tab};
 use nova::catalog::loader;
 use nova::config::state::{load_state, save_state, AttemptStatus, StateFile};
 use nova::config::{LaunchKind, ToolEntry};
@@ -570,7 +570,7 @@ fn settings_save_default_workdir_and_supported_terminal() {
 
     app.handle_key(key(crossterm::event::KeyCode::Char('s')))
         .unwrap();
-    assert!(app.settings_tab, "S Ayarlar sekmesini açmalı");
+    assert_eq!(app.tab, Tab::Settings, "S Ayarlar sekmesini açmalı");
     app.open_advanced_settings_modal();
     assert!(matches!(app.modal, modal::Modal::Settings { .. }));
     let settings_text = render_text(&app, 120, 30);

@@ -40,7 +40,7 @@ değiştirmez; onları bir araya getirir.
 | **Komut Rehberi** | Görev odaklı bilgi bankası (Başlangıç → Göreve göre…); PATH ≠ katalog; çalıştırma yok; en fazla 3 içerik paneli |
 | **Hızlı referans** | Komut Rehberi’nin 7. modu: geniş tabloda `KOMUT · NE YAPAR · ÖRNEK · SEVİYE · RİSK` + bölüm/seviye/risk/arama süzgeci; `Enter` komut kartını açar |
 | **Tema + dil** | Dokuz tema; `tr` varsayılan — en / ru / az / uz / kk / tk |
-| **Klavye + fare** | Liste tıklama/kaydırma; `Tab`/`Shift+Tab` panel odağı; odaklı panel `-`/`+` ile boyutlanır (ekran başına `state.toml`) |
+| **Klavye + fare** | Liste tıklama/kaydırma; açılır pencerelerde de: tıkla seç, seçili satıra yeniden tıkla aç, formda tık alana odaklanır (onay yalnızca klavyeyle); `Tab`/`Shift+Tab` panel odağı; odaklı panel `-`/`+` ile boyutlanır (ekran başına `state.toml`) |
 
 <p align="center">
   <img alt="Nova Mağaza" src="docs/screenshots/store.png" width="820">
@@ -53,8 +53,10 @@ x86_64/aarch64, Debian/Fedora paketleri, Nix ifadesi, Windows zip ve macOS
 arşivleri yayımlanır. Windows/macOS’ta Linux paket yöneticisi yolları
 (pacman/dnf/apt) yok; brew/cargo/npm ve arşiv kurulumu kullanılabilir.
 
-Tüm varlıklar için `SHA256SUMS.txt` vardır. İsteğe bağlı minisign imzası
-yalnızca repo secret’ları (`MINISIGN_PRIVATE_KEY`) tanımlıysa eklenir.
+Tüm varlıklar için `SHA256SUMS.txt` vardır. Nova’nın kendi güncellemesi
+(Releases ikilisi) arşivi kurmadan önce bu dosyayla doğrular; dosya yoksa ya
+da özet tutmazsa kurmaz. Elle doğrulama:
+`sha256sum -c --ignore-missing SHA256SUMS.txt`.
 
 ### Linux — tar.gz (önerilen, kullanıcı alanı)
 
@@ -69,7 +71,16 @@ TARGET=x86_64-unknown-linux-gnu   # veya aarch64-unknown-linux-gnu
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
 install -m 755 "nova-${TAG}-${TARGET}/nova" ~/.local/bin/nova
+# isteğe bağlı: man sayfası ve kabuk tamamlamaları
+D="nova-${TAG}-${TARGET}"; S="${XDG_DATA_HOME:-$HOME/.local/share}"
+install -Dm644 "$D/man/nova.1"              "$S/man/man1/nova.1"
+install -Dm644 "$D/completions/nova.bash"   "$S/bash-completion/completions/nova"
+install -Dm644 "$D/completions/_nova"       "$S/zsh/site-functions/_nova"
+install -Dm644 "$D/completions/nova.fish"   "$S/fish/vendor_completions.d/nova.fish"
 ```
+
+zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.deb`,
+`.rpm` ve Nix paketleri bu dosyaları kendileri kurar.
 
 ### Debian / Ubuntu (`.deb`)
 
@@ -162,10 +173,11 @@ tmux, …). Emülatör yokken arayüz gezilebilir; başlatma backend bulamazsa h
 | `Tab` / `Shift+Tab` | Paneller arası (görsel sırada, başa/sona sarar) |
 | `Enter` | Kategoriye gir / başlat / mağazada kur·onay |
 | `/` | Ara |
+| `:` / `Ctrl+P` | Komut paleti: kurulu araçlar, Mağaza kayıtları, Komut Rehberi komutları ve Nova eylemleri (Ayarlar, Güncellemeler, Mağaza…) tek aramada. `Enter` araca veya kayda gider ve seçer (başlatmak için bir `Enter` daha); eylemleri doğrudan çalıştırır |
 | `f` | Favori |
 | `c` / `p` | Yalnızca favoriler / proje dizinleri |
 | `r` | Favoriler ve geçmiş: favori araçlar, favori komutlar, son kullanılanlar; `Enter` başlatır ya da komut kartını açar |
-| `v` | Güncellemeler: kurulu uygulamaların bekleyen sürüm / paket yöneticisi güncellemeleri; `Enter` onaylı günceller, `U` yeniden denetler |
+| `v` | Güncellemeler: kurulu uygulamaların bekleyen sürüm / paket yöneticisi güncellemeleri; `Enter` seçileni onaylı günceller, `A` hepsini tek onayla sırayla günceller (önce doğrudan indirmeler, sonra paket yöneticisi başına), `U` yeniden denetler |
 | `s` | Ayarlar |
 | `m` | Mağaza |
 | `g` | Komut Rehberi |
@@ -256,6 +268,61 @@ için ek program gerekmez.
 <p align="center">
   <img alt="Nova Komut kartı" src="docs/screenshots/commands-quick-reference-card.png" width="820">
 </p>
+
+### Komut satırından
+
+`nova` argümansız arayüzü açar. Argümanla arayüz açılmadan çalışır; betiklerde
+kullanılabilir:
+
+```sh
+nova list                    # kurulu araçlar: kimlik<TAB>ad<TAB>kategori
+nova list --all              # hepsi, dördüncü sütunda durum
+nova launch btop             # aracı bu terminalde çalıştırır, çıkış kodunu döndürür
+nova launch sunucu -- uptime # '--' sonrası araca eklenir
+nova store search ripgrep    # kimlik<TAB>ad<TAB>kurulu/-<TAB>açıklama, en iyi eşleşme üstte
+nova install ripgrep         # arayüzdeki onay bilgisini yazar, [e/H] sorar
+nova install ripgrep --yes   # betikte: sormadan kurar
+nova --version
+```
+
+- `launch` aracı yeni sekmede değil **bu terminalde** çalıştırır. Aracın
+  çalışma dizini "geçerli" ise kabuğun dizini kullanılır; ev ya da özel dizin
+  tanımlıysa o. Kayıtlı argümanlar arayüzdeki gibi yalnızca özel komutlarda
+  geçer. Kullanım metni araçları metni yazar, programı çalıştırmaz. Geçmişe
+  kaydedilmez.
+- `install` terminal yoksa (boru, cron) `--yes` olmadan kurmaz ve 2 ile çıkar.
+  Zaten kuruluysa hiçbir şey yapmaz. Paket yöneticisinin çıktısı ve sudo
+  parolası bu terminalde görünür. Kurulan uygulama Araçlarım'da yoksa arayüzdeki
+  gibi özel araç olarak eklenir. Elle kurulan kayıtlar yönergeyi yazar.
+- `store search` ağa çıkmaz: son imzalı Mağaza kopyası ya da gömülü katalog.
+- `nova completions <bash|zsh|fish>` tamamlama betiğini, `nova man` man
+  sayfasını standart çıktıya yazar (aşağıya bakın).
+- Çıkış kodları: 0 başarı, 1 başarısız ya da sonuç yok, 2 kullanım hatası;
+  `launch` aracın kendi kodunu döndürür. Bilinmeyen bir komut arayüzü açmaz,
+  kullanım metniyle 2 döner.
+
+#### Man sayfası ve kabuk tamamlaması
+
+`.deb`, `.rpm` ve Nix paketleri `man nova` sayfasını ve bash, zsh, fish
+tamamlamalarını sistem dizinlerine kurar. tar.gz arşivinde `man/` ve
+`completions/` dizinlerinde gelir (yukarıdaki kurulum adımları). `cargo install`
+ya da kendini güncelleme ile gelen tek ikili için aynı dosyalar Nova'nın
+içindedir:
+
+```sh
+S="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$S/man/man1" "$S/bash-completion/completions" "$S/zsh/site-functions" "$S/fish/vendor_completions.d"
+nova man              > "$S/man/man1/nova.1"
+nova completions bash > "$S/bash-completion/completions/nova"
+nova completions zsh  > "$S/zsh/site-functions/_nova"
+nova completions fish > "$S/fish/vendor_completions.d/nova.fish"
+```
+
+bash (`bash-completion` 2.x ile), fish ve `man` bu dizinleri kendiliğinden
+okur. zsh okumaz: `~/.zshrc` içinde `compinit` satırından **önce**
+`fpath=(~/.local/share/zsh/site-functions $fpath)` olmalı. Tamamlama alt
+komutları, seçenekleri ve `nova launch` için kurulu araç kimliklerini
+(`nova list`) önerir. Kimlikler için ağa çıkılmaz.
 
 ## Kurulu uygulamalar vs Mağaza
 
@@ -357,7 +424,7 @@ Mağaza kataloğunun uzun vadeli sahibi:
 
 - Katkı: kategori TOML/JSON PR’ları Nova-Store’a (Nova Rust’ına uygulama kaydı eklemeyin).
 - Yayın: CI şema / benzersiz id / SPDX / kaynak URL / kurulum yöntemi doğrular; imzalı `store-catalog.toml` (+ `.minisig`) Releases’a konur.
-- Nova: gömülü minisign genel anahtarıyla doğrular (`assets/keys/nova-store-catalog.pub`); başarısızlığa karşı son güvenilen kopyaya düşer. Repo `main` senkronu imzasızdır — UI bunu açıkça belirtir.
+- Nova: gömülü minisign genel anahtarıyla doğrular (`assets/keys/nova-store-catalog.pub`); başarısızlığa karşı son güvenilen kopyaya düşer. Repo `main` senkronu imzasızdır — UI bunu açıkça belirtir. Yalnızca imzalı yayına ulaşılamazken ve makinede daha önce doğrulanmış imzalı kopya yokken kullanılır; imzalı kataloğu ezmez.
 
 | Ortam değişkeni | Anlam |
 | --- | --- |
@@ -366,6 +433,32 @@ Mağaza kataloğunun uzun vadeli sahibi:
 | `NOVA_STORE_REPO_CATALOG_URL` | Repo `main` katalog JSON override |
 | `NOVA_STORE_CATALOG_DISABLE_REMOTE=1` | Uzak katalog denemesini kapat |
 | `NOVA_GIT_SOURCE_URL` / `NOVA_GIT_BRANCH` | Nova kaynak güncellemesi (`cargo install --git`) |
+
+### Man sayfaları ve kabuk tamamlamaları
+
+Mağazadan arşivle kurulan bir aracın paketinde man sayfası ya da kabuk
+tamamlaması varsa Nova onları da `$XDG_DATA_HOME` (yoksa `~/.local/share`)
+altına kopyalar. Kurulum özeti hangilerinin yerleştiğini yazar
+(`man/tamamlama: man 1, bash, zsh, fish`).
+
+| Dosya | Hedef | Kendiliğinden okunur mu? |
+| --- | --- | --- |
+| Man sayfası (`rg.1`, `eza.1.gz`) | `man/man<N>/` | Evet, `~/.local/bin` `PATH`'teyse `man` bu dizini de tarar |
+| bash (`rg.bash`, `completions/bash/rg`) | `bash-completion/completions/<araç>` | Evet, `bash-completion` 2.x yüklüyse |
+| fish (`rg.fish`) | `fish/vendor_completions.d/` | Evet |
+| zsh (`_rg`, `bat.zsh`) | `zsh/site-functions/_<araç>` | Hayır, aşağıdaki satır gerekir |
+
+zsh bu dizine kendiliğinden bakmaz. `~/.zshrc` içinde `compinit` satırından
+**önce** şunu ekleyin:
+
+```zsh
+fpath=(~/.local/share/zsh/site-functions $fpath)
+```
+
+Var olan bir dosyanın üzerine yazılmaz; yalnızca aynı aracın önceki
+kurulumunun yazdıkları yenilenir. Kaldırma ve başarısız kurulumun geri alınması
+bu dosyaları da siler. Paket yöneticisiyle kurulanlarda (pacman, apt, brew…)
+bu işi paket yöneticisi zaten yapar; Nova dokunmaz.
 
 ## Yapılandırma
 
@@ -394,6 +487,29 @@ launch_kind = "custom_command"
 
 Program ve argümanlar ayrıdır; `args` içinde kabuk genişletmesi / boru /
 yönlendirme yoktur. Şema: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Yedekleme ve başka makineye taşıma
+
+```sh
+nova export ~/dotfiles/nova.toml     # dosyaya yazar (var olanı --force olmadan ezmez)
+nova export > nova.toml              # dosya verilmezse ya da '-' ise standart çıktı
+nova import --dry-run nova.toml      # neyin değişeceğini gösterir, hiçbir şey yazmaz
+nova import nova.toml                # birleştirir
+```
+
+Taşınanlar: favori araçlar ve komutlar, kopya kâğıdı, gizlenen araçlar, proje
+dizinleri, Nova içinden eklenen özel araçlar ve tercihler (terminal, varsayılan
+çalışma dizini, tema, dil, varsayılan AI/görsel/video uygulaması, Komut Rehberi
+düzeyi). Ev dizini altındaki yollar `~/…` olarak yazılır; dosya dotfiles
+reposunda tutulabilir ve kullanıcı adı farklı makinede de çalışır.
+
+İçe aktarma yalnızca ekler, hiçbir şeyi silmez. Aynı kimlikli özel araç
+dosyadakiyle değiştirilir ve özet satırında komutuyla gösterilir; bu makinede
+olmayan proje dizinleri atlanır. Yazmadan önce mevcut `state.toml`
+`state.toml.import-yedek-<zaman>` olarak kopyalanır. Geçmiş, checklist ve panel
+boyutları makineye özgü olduğu için taşınmaz; elle yazılan `config.toml`
+zaten bir dosya olduğu için olduğu gibi kopyalanabilir. İçe aktarırken Nova'yı
+kapalı tut: açık bir oturum kapanırken kendi durumunu yazar.
 
 ## Güvenlik
 

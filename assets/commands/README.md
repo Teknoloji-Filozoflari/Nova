@@ -52,9 +52,14 @@ Ayarlar → **Komut bankası**: önce Nova-Commands GitHub Releases
 
 ### 3) Çalışma zamanı — imzasız `main` (yedek)
 
-İmzalı yol başarısızsa (veya ek olarak) Nova-Commands `main` ham HTTPS
-URL’lerinden manifest (+ gerekirse catalog/search-index) çekilir.
+İmzalı yayına **ulaşılamadığında** (ağ hatası, 404, yayın yok) ve diskte
+imzası doğrulanan bir `trusted/` kopyası **yoksa** Nova-Commands `main` ham
+HTTPS URL’lerinden manifest (+ gerekirse catalog/search-index) çekilir.
 
+- İmzalı yayın doğrulanırsa `main` hiç denenmez; imzalı bankayı ezemez.
+- İmzası ya da içeriği tutmayan yayında `main`’e geçilmez (kurcalama işareti).
+- Bir kez imzalı kopya doğrulandıktan sonra yayının kaldırılması `main`’e
+  geri düşürmez.
 - **İmzasızdır**; UI durum satırında “imzasız main” diye etiketlenir.
 - Güven = sabit GitHub raw URL + HTTPS + `kind` / `content_sha256`.
 - Aynı SHA ise catalog indirmez (“güncel”).

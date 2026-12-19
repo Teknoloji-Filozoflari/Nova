@@ -24,6 +24,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub mod state;
+pub mod transfer;
 
 /// Bir aracın başlatma türü.
 ///

@@ -8,6 +8,8 @@
 //!    (veya gömülü `assets/store`) korunur; bozuk uzak veri uygulanmaz.
 //! 3. Başarılı doğrulamada katalog `trusted-store.toml` + `.minisig` olarak
 //!    diske yazılır; sonraki açılışlarda bu kopya yeniden doğrulanır.
+//! 4. İmzasız `main` yedeği ([`crate::store::repo_sync`]) doğrulanmış
+//!    imzalı kataloğu ezemez; kural [`crate::store::channel::signed_first`].
 //!
 //! Uzak adresler Nova-Store GitHub Releases’a stub’lanmıştır; yayın yokken
 //! istekler yumuşak başarısız olur (KeptTrusted → gömülü/son güvenilen).
@@ -16,6 +18,7 @@
 //! `NOVA_STORE_CATALOG_URL` / `NOVA_STORE_CATALOG_SIG_URL` ile geçersiz
 //! kılınabilir. `NOVA_STORE_CATALOG_DISABLE_REMOTE=1` uzak denemeyi kapatır.
 
+use crate::store::channel::SignedRefreshError;
 use crate::store::loader::{self, load_builtin_store};
 use crate::store::net::{self, MAX_TEXT_BYTES};
 use crate::store::{store_install_dir, Store, StoreFile};
@@ -209,26 +212,50 @@ pub fn load_trusted_store() -> Store {
 
 /// Uzak Nova-Store kataloğunu indirip imza doğrular; başarılıysa kaydeder.
 ///
-/// Başarısızlıkta mevcut güvenilen katalog **değiştirilmez**.
+/// Başarısızlıkta mevcut güvenilen katalog **değiştirilmez**. Hata, yayına
+/// ulaşılamadığını mı yoksa yayının reddedildiğini mi söyler
+/// ([`SignedRefreshError`]); imzasız yedeğe geçilip geçilmeyeceği buna bağlıdır.
 pub fn try_refresh_from_remote(
     paths: Option<&TrustedCatalogPaths>,
-) -> Result<(Store, CatalogRefresh), String> {
+) -> Result<(Store, CatalogRefresh), SignedRefreshError> {
     if remote_fetch_disabled() {
-        return Err("uzak katalog denemesi kapalı (NOVA_STORE_CATALOG_DISABLE_REMOTE)".into());
+        return Err(SignedRefreshError::Unreachable(
+            "uzak katalog denemesi kapalı (NOVA_STORE_CATALOG_DISABLE_REMOTE)".into(),
+        ));
     }
-    // Birim testlerde (App `U` yolu) ağa çıkma; uzak fetch
-    // `accept_signed_catalog_bytes` / `fetch_https_text` ile ayrı test edilir.
+    // Birim testlerde (App `U` yolu) ağa çıkma; indirme sonrası adımlar
+    // `refresh_with` ile ayrı test edilir.
     #[cfg(test)]
     if std::env::var_os("NOVA_STORE_CATALOG_ALLOW_REMOTE_IN_TESTS").is_none() {
-        return Err("test: uzak katalog atlandı".into());
+        return Err(SignedRefreshError::Unreachable(
+            "test: uzak katalog atlandı".into(),
+        ));
     }
     let (catalog_url, sig_url) = remote_catalog_urls();
-    let catalog_text = fetch_https_text(&catalog_url)?;
-    let signature_text = fetch_https_text(&sig_url)?;
-    verify_catalog_signature(catalog_text.as_bytes(), &signature_text)?;
-    let store = parse_catalog_toml(catalog_text.as_bytes())?;
+    refresh_with(
+        || Ok((fetch_https_text(&catalog_url)?, fetch_https_text(&sig_url)?)),
+        paths,
+    )
+}
+
+/// İndirilen katalog + imzayı doğrular ve güvenilen kopya olarak saklar.
+///
+/// `paths` verilmişse kayıt hatası yenilemeyi düşürür; verilmemişse varsayılan
+/// konuma yazmak denenir ve hata yok sayılır. İndirme hatası
+/// [`SignedRefreshError::Unreachable`] olur; indirmeden sonraki her hata
+/// (imza, içerik, kayıt) [`SignedRefreshError::Rejected`].
+fn refresh_with(
+    download: impl FnOnce() -> Result<(String, String), String>,
+    paths: Option<&TrustedCatalogPaths>,
+) -> Result<(Store, CatalogRefresh), SignedRefreshError> {
+    let (catalog_text, signature_text) = download().map_err(SignedRefreshError::Unreachable)?;
+    verify_catalog_signature(catalog_text.as_bytes(), &signature_text)
+        .map_err(SignedRefreshError::Rejected)?;
+    let store =
+        parse_catalog_toml(catalog_text.as_bytes()).map_err(SignedRefreshError::Rejected)?;
     if let Some(paths) = paths {
-        save_last_trusted(paths, catalog_text.as_bytes(), &signature_text)?;
+        save_last_trusted(paths, catalog_text.as_bytes(), &signature_text)
+            .map_err(SignedRefreshError::Rejected)?;
     } else if let Some(paths) = TrustedCatalogPaths::default_paths() {
         let _ = save_last_trusted(&paths, catalog_text.as_bytes(), &signature_text);
     }
@@ -241,7 +268,12 @@ pub fn refresh_or_keep_trusted(current: &Store) -> (Store, CatalogRefresh) {
     let paths = TrustedCatalogPaths::default_paths();
     match try_refresh_from_remote(paths.as_ref()) {
         Ok((store, outcome)) => (store, outcome),
-        Err(reason) => (current.clone(), CatalogRefresh::KeptTrusted { reason }),
+        Err(err) => (
+            current.clone(),
+            CatalogRefresh::KeptTrusted {
+                reason: err.to_string(),
+            },
+        ),
     }
 }
 
@@ -275,20 +307,42 @@ pub fn builtin_catalog_toml_for_tests() -> String {
     out
 }
 
+/// `tests/fixtures/nova-store` altındaki, üretim anahtarıyla imzalı katalog
+/// (diğer modüllerin testleri de kullanır).
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) mod test_fixtures {
+    use std::fs;
+    use std::path::PathBuf;
 
     fn fixture_dir() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/nova-store")
     }
 
-    fn fixture_catalog() -> Vec<u8> {
+    pub(crate) fn fixture_catalog() -> Vec<u8> {
         fs::read(fixture_dir().join("store-catalog.toml")).expect("fixture catalog")
     }
 
-    fn fixture_sig() -> String {
+    pub(crate) fn fixture_sig() -> String {
         fs::read_to_string(fixture_dir().join("store-catalog.toml.minisig")).expect("fixture sig")
+    }
+
+    /// Bu teste özgü, henüz var olmayan bir geçici yol.
+    pub(crate) fn temp_path(prefix: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("{prefix}-{}-{nanos}", std::process::id()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::test_fixtures::{fixture_catalog, fixture_sig, temp_path};
+    use super::*;
+
+    fn fixture_catalog_text() -> String {
+        String::from_utf8(fixture_catalog()).expect("UTF-8 fixture")
     }
 
     #[test]
@@ -371,8 +425,60 @@ mod tests {
         let _g = crate::test_env::lock();
         std::env::set_var("NOVA_STORE_CATALOG_DISABLE_REMOTE", "1");
         let err = try_refresh_from_remote(None).unwrap_err();
-        assert!(err.contains("kapalı"), "{err}");
         std::env::remove_var("NOVA_STORE_CATALOG_DISABLE_REMOTE");
+        assert!(matches!(err, SignedRefreshError::Unreachable(_)), "{err:?}");
+        assert!(err.reason().contains("kapalı"), "{err}");
+    }
+
+    #[test]
+    fn a_failed_download_is_unreachable() {
+        let dir = temp_path("nova-trusted-catalog-offline");
+        let paths = TrustedCatalogPaths::under(&dir);
+        let err = refresh_with(
+            || Err("'https://example.org/store-catalog.toml' sunucusu 404 yanıtı verdi".into()),
+            Some(&paths),
+        )
+        .unwrap_err();
+        assert!(matches!(err, SignedRefreshError::Unreachable(_)), "{err:?}");
+        assert!(err.reason().contains("404"), "{err}");
+    }
+
+    #[test]
+    fn a_catalog_with_a_bad_signature_is_rejected() {
+        // Eklenen satır TOML'u bozmaz; yalnızca imza tutmaz. Kayıt yolu
+        // verilmez (mağazadaki `U` yolu): orada kayıt hatası yok sayıldığı
+        // için katalog yalnızca bu denetimle durur. İmza tutmayınca diske de
+        // hiçbir şey yazılmaz.
+        let tampered = format!("{}\n# sonradan eklendi\n", fixture_catalog_text());
+        let err = refresh_with(move || Ok((tampered, fixture_sig())), None).unwrap_err();
+        assert!(matches!(err, SignedRefreshError::Rejected(_)), "{err:?}");
+        assert!(err.reason().contains("imza"), "{err}");
+    }
+
+    #[test]
+    fn a_verified_catalog_that_cannot_be_saved_is_rejected() {
+        // `catalog/` bir dosyanın altında kalınca dizin oluşturulamaz.
+        let file = temp_path("nova-trusted-catalog-blocked");
+        fs::write(&file, b"dizin degil").unwrap();
+        let paths = TrustedCatalogPaths::under(&file);
+        let err =
+            refresh_with(|| Ok((fixture_catalog_text(), fixture_sig())), Some(&paths)).unwrap_err();
+        let _ = fs::remove_file(&file);
+        assert!(matches!(err, SignedRefreshError::Rejected(_)), "{err:?}");
+    }
+
+    #[test]
+    fn a_verified_catalog_is_applied_and_kept_as_the_trusted_copy() {
+        let dir = temp_path("nova-trusted-catalog-refresh");
+        let paths = TrustedCatalogPaths::under(&dir);
+        let (store, refresh) =
+            refresh_with(|| Ok((fixture_catalog_text(), fixture_sig())), Some(&paths))
+                .expect("refresh");
+        assert_eq!(store.entries().len(), 4);
+        assert_eq!(refresh, CatalogRefresh::Updated { entries: 4 });
+        let trusted = load_last_trusted(&paths).expect("güvenilen kopya");
+        assert_eq!(trusted, store);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

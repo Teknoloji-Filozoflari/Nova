@@ -33,6 +33,8 @@
 //! doğrulanmış yerel kopya tercih edilir; mağazada `U` ile Nova-Store
 //! Releases’tan imzalı uzak katalog denenir (`remote`).
 
+pub mod channel;
+pub mod extras;
 pub mod github;
 pub mod host;
 pub mod http;
@@ -327,6 +329,19 @@ impl StoreEntry {
         (self.stars.unwrap_or(0), self.installs.unwrap_or(0))
     }
 
+    /// Uygulamanın sorguyla eşleşme düzeyi; eşleşmiyorsa `None`.
+    ///
+    /// Ad ve komut, sonra kategori, sonra açıklama, en son kaynak deposunun
+    /// yolu aranır (bkz. [`crate::search::Relevance`]).
+    pub fn search_rank(&self, query: &crate::search::Query) -> Option<crate::search::Relevance> {
+        query.rank(&crate::search::Fields {
+            names: &[self.name.as_str(), self.executable.as_str()],
+            categories: &[self.category.as_str()],
+            description: &self.description,
+            extra: &[source_search_path(&self.source)],
+        })
+    }
+
     /// Bu kayıt verilen mimariyi destekliyor mu?
     ///
     /// `supported_platforms` boşsa (eski/gevşek kayıt) tüm mimariler kabul
@@ -618,22 +633,25 @@ impl Store {
             .collect()
     }
 
-    /// İsim, açıklama, kategori ve kaynakta arama yapar.
+    /// Ad, komut, kategori, açıklama ve kaynak deposunda arama yapar
+    /// (büyük/küçük harfe duyarsız). En iyi eşleşme üsttedir
+    /// ([`StoreEntry::search_rank`]); aynı düzeydekiler katalog sırasında.
     pub fn search(&self, query: &str) -> Vec<&StoreEntry> {
-        if query.is_empty() {
+        let Some(query) = crate::search::Query::new(query) else {
             return Vec::new();
-        }
-        let q = query.to_lowercase();
-        self.entries
-            .iter()
-            .filter(|e| {
-                e.name.to_lowercase().contains(&q)
-                    || e.description.to_lowercase().contains(&q)
-                    || e.category.to_lowercase().contains(&q)
-                    || e.source.to_lowercase().contains(&q)
-            })
-            .collect()
+        };
+        crate::search::ranked(&self.entries, |e| e.search_rank(&query))
     }
+}
+
+/// Kaynak adresinin aranan kısmı: şeması ve alan adı atılmış yol
+/// (`https://github.com/sharkdp/bat` → `sharkdp/bat`).
+///
+/// Alan adı aranmaz: kaynakların çoğu github.com'da olduğundan "git" ya da
+/// "hub" araması neredeyse bütün mağazayı getirirdi.
+fn source_search_path(source: &str) -> &str {
+    let rest = source.split_once("://").map_or(source, |(_, rest)| rest);
+    rest.split_once('/').map_or("", |(_, path)| path)
 }
 
 /// Mağaza kurulum hedef dizini (kullanıcı alanı).

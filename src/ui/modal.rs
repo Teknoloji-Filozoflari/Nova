@@ -45,6 +45,198 @@ fn modal_area(area: Rect, width: u16, lines: u16) -> Rect {
     Rect::new(x, y, w, h)
 }
 
+/// Fareyle tıklanan pencere satırı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowHit {
+    /// Satırın ait olduğu öğe: liste satırı ya da form alanı.
+    pub item: usize,
+    /// Çizimde seçili (vurgulu) öğe.
+    pub selected: Option<usize>,
+}
+
+/// `(x, y)` ekran noktasına düşen pencere satırı.
+///
+/// Satırları seçilebilen pencerelerde (listeler, dosya seçici, formlar)
+/// çalışır. Kutunun dışı, kenarlık, başlık, boşluk ve ipucu satırları ile
+/// öteki pencereler `None` verir. `screen`, çizimdeki `Frame::area` ile
+/// aynı olmalıdır.
+pub fn row_at(app: &App, screen: Rect, x: u16, y: u16) -> Option<RowHit> {
+    if let Modal::FilePicker { state } = &app.modal {
+        return file_picker_row_at(state, screen, x, y);
+    }
+    let plan = plan_for(app, screen)?;
+    let item = plan.item_at(x, y)?;
+    Some(RowHit {
+        item,
+        selected: plan.selected,
+    })
+}
+
+/// Satır planıyla çizilen açık pencerenin planı; öteki pencerelerde `None`.
+fn plan_for(app: &App, screen: Rect) -> Option<ModalPlan<'_>> {
+    let plan = match &app.modal {
+        Modal::ProjectPicker { index } => plan_picker(screen, app, *index),
+        Modal::ChecklistTargetPicker { index } => plan_checklist_target_picker(screen, app, *index),
+        Modal::History => plan_history(screen, app),
+        Modal::Palette { query, index } => plan_palette(screen, app, query, *index),
+        Modal::Updates { index } => plan_updates(screen, app, *index),
+        Modal::StoreProfiles { index } => plan_store_profiles(screen, app, *index),
+        Modal::StoreInstalledMenu { name, index, .. } => {
+            plan_store_installed_menu(screen, name, *index)
+        }
+        Modal::StoreManualMenu {
+            name,
+            index,
+            options,
+            ..
+        } => plan_store_manual_menu(screen, app, name, *index, options),
+        Modal::ToolActionsMenu {
+            tool_id,
+            name,
+            index,
+        } => plan_tool_actions_menu(screen, app, tool_id, name, *index),
+        Modal::Onboarding { index } => plan_onboarding(screen, app, *index),
+        Modal::ToolForm(form) => plan_form(screen, form, app.ui_lang()),
+        Modal::Settings {
+            preferred_terminal,
+            default_working_dir,
+            theme,
+            default_ai_tool,
+            default_image_app,
+            default_video_app,
+            language,
+            focus,
+            error,
+        } => plan_settings(
+            screen,
+            app,
+            SettingsValues {
+                preferred_terminal,
+                default_working_dir,
+                theme,
+                default_ai_tool,
+                default_image_app,
+                default_video_app,
+                language,
+            },
+            *focus,
+            error.as_deref(),
+        ),
+        _ => return None,
+    };
+    Some(plan)
+}
+
+/// Dosya seçici tüm ekranı kaplayan kenarlıklı bir listedir
+/// ([`draw_file_picker`]); seçime göre kaydırılır.
+fn file_picker_row_at(state: &FilePickerState, screen: Rect, x: u16, y: u16) -> Option<RowHit> {
+    if x <= screen.x || x.saturating_add(1) >= screen.right() {
+        return None;
+    }
+    let item = super::list_index_at_y(
+        y,
+        screen.y,
+        screen.height,
+        state.selected,
+        state.entries.len(),
+    )?;
+    Some(RowHit {
+        item,
+        selected: Some(state.selected),
+    })
+}
+
+/// Satırlarla çizilen bir pencerenin planı: kutu, satırlar ve her satırın
+/// ait olduğu öğe (liste satırı ya da form alanı).
+///
+/// **Tek kaynak:** hem çizim hem fare eşlemesi ([`row_at`]) aynı planı
+/// kullanır; ayrı hesaplanırsa tıklamalar satır kayar.
+struct ModalPlan<'a> {
+    /// Kutunun ekrandaki yeri (kenarlık dahil).
+    area: Rect,
+    /// Kutudaki satırlar; `owners` ile aynı uzunlukta.
+    lines: Vec<Line<'a>>,
+    /// Satırın ait olduğu öğe; başlık, boşluk ve ipucu satırlarında `None`.
+    owners: Vec<Option<usize>>,
+    /// Çizimde vurgulu (seçili ya da odaklı) öğe.
+    selected: Option<usize>,
+    /// Uzun satırlar sarılır mı? Sarılan satır birden çok ekran satırı kaplar.
+    wrap: bool,
+}
+
+impl ModalPlan<'_> {
+    /// Satırları kutunun iç alanına çizer.
+    fn render(self, f: &mut Frame, inner: Rect) {
+        f.render_widget(plan_paragraph(self.lines, self.wrap), inner);
+    }
+
+    /// `(x, y)` noktasındaki satırın öğesi.
+    fn item_at(&self, x: u16, y: u16) -> Option<usize> {
+        let inner = Block::default().borders(Borders::ALL).inner(self.area);
+        if x < inner.x || x >= inner.right() || y < inner.y || y >= inner.bottom() {
+            return None;
+        }
+        let row = usize::from(y - inner.y);
+        // Satır, kendinden önceki satırların kapladığı ekran satırlarından
+        // sonra başlar. Paragraf ön ekiyle sayılır: sarma, çizimdeki aynı
+        // sarıcıyla hesaplanır.
+        (0..self.lines.len())
+            .find_map(|i| {
+                let end =
+                    plan_paragraph(self.lines[..=i].to_vec(), self.wrap).line_count(inner.width);
+                (row < end).then_some(self.owners[i])
+            })
+            .flatten()
+    }
+}
+
+/// Plan satırlarının paragrafı (`wrap` ise uzun satırlar sarılır).
+fn plan_paragraph(lines: Vec<Line<'_>>, wrap: bool) -> Paragraph<'_> {
+    let paragraph = Paragraph::new(lines);
+    if wrap {
+        paragraph.wrap(Wrap { trim: false })
+    } else {
+        paragraph
+    }
+}
+
+/// Plan satırları: her satır, ait olduğu öğeyle birlikte eklenir.
+#[derive(Default)]
+struct Rows<'a> {
+    lines: Vec<Line<'a>>,
+    owners: Vec<Option<usize>>,
+}
+
+impl<'a> Rows<'a> {
+    /// Hiçbir öğeye ait olmayan satır (başlık, boşluk, ipucu).
+    fn push(&mut self, line: impl Into<Line<'a>>) {
+        self.lines.push(line.into());
+        self.owners.push(None);
+    }
+
+    /// `item` öğesine ait satır: tıklanınca o öğe seçilir.
+    fn push_item(&mut self, item: usize, line: impl Into<Line<'a>>) {
+        self.lines.push(line.into());
+        self.owners.push(Some(item));
+    }
+
+    /// Satır sayısı (kutu yüksekliği için).
+    fn height(&self) -> u16 {
+        self.lines.len() as u16
+    }
+
+    /// Satırları `area` kutusuna yerleştirir.
+    fn plan(self, area: Rect, selected: Option<usize>, wrap: bool) -> ModalPlan<'a> {
+        ModalPlan {
+            area,
+            lines: self.lines,
+            owners: self.owners,
+            selected,
+            wrap,
+        }
+    }
+}
+
 /// Açık modalı çizer; modal yoksa hiçbir şey yapmaz.
 pub fn draw(f: &mut Frame, app: &App) {
     let area = f.area();
@@ -65,6 +257,7 @@ pub fn draw(f: &mut Frame, app: &App) {
             draw_checklist_target_add(f, area, app, input, error.as_deref())
         }
         Modal::History => draw_history(f, area, app),
+        Modal::Palette { query, index } => draw_palette(f, area, app, query, *index),
         Modal::Updates { index } => draw_updates(f, area, app, *index),
         Modal::StoreProfiles { index } => draw_store_profiles(f, area, app, *index),
         Modal::Settings {
@@ -81,13 +274,15 @@ pub fn draw(f: &mut Frame, app: &App) {
             f,
             area,
             app,
-            preferred_terminal,
-            default_working_dir,
-            theme,
-            default_ai_tool,
-            default_image_app,
-            default_video_app,
-            language,
+            SettingsValues {
+                preferred_terminal,
+                default_working_dir,
+                theme,
+                default_ai_tool,
+                default_image_app,
+                default_video_app,
+                language,
+            },
             *focus,
             error.as_deref(),
         ),
@@ -298,39 +493,46 @@ fn draw_job_progress(f: &mut Frame, screen: Rect, view: JobProgressView<'_>) {
 }
 
 fn draw_store_installed_menu(f: &mut Frame, screen: Rect, name: &str, index: usize) {
+    let plan = plan_store_installed_menu(screen, name, index);
+    let inner = frame(f, plan.area, "Kurulu uygulama");
+    plan.render(f, inner);
+}
+
+fn plan_store_installed_menu<'a>(screen: Rect, name: &str, index: usize) -> ModalPlan<'a> {
     let width = 56.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
     let options = ["Kaldır / uninstall", "Güncelleme denetle (U)"];
-    let mut lines = vec![
-        Line::from(Span::styled(
-            format!("'{name}' kurulu — ne yapılsın?"),
-            Style::default()
-                .fg(modal_accent())
-                .add_modifier(Modifier::BOLD),
-        )),
-        Line::from(""),
-    ];
+    let mut rows = Rows::default();
+    rows.push(Line::from(Span::styled(
+        format!("'{name}' kurulu — ne yapılsın?"),
+        Style::default()
+            .fg(modal_accent())
+            .add_modifier(Modifier::BOLD),
+    )));
+    rows.push(Line::from(""));
     for (i, label) in options.iter().enumerate() {
         let selected = i == index;
-        lines.push(Line::from(Span::styled(
-            format!("{} {label}", if selected { "▶" } else { " " }),
-            if selected {
-                Style::default()
-                    .fg(modal_accent_on())
-                    .bg(modal_accent())
-                    .add_modifier(Modifier::BOLD)
-            } else {
-                Style::default().fg(Color::White)
-            },
-        )));
+        rows.push_item(
+            i,
+            Line::from(Span::styled(
+                format!("{} {label}", if selected { "▶" } else { " " }),
+                if selected {
+                    Style::default()
+                        .fg(modal_accent_on())
+                        .bg(modal_accent())
+                        .add_modifier(Modifier::BOLD)
+                } else {
+                    Style::default().fg(Color::White)
+                },
+            )),
+        );
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         "↑↓ seç   Enter onayla   Esc vazgeç",
         Style::default().fg(Color::DarkGray),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, "Kurulu uygulama");
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let area = modal_area(screen, width, rows.height());
+    rows.plan(area, (index < options.len()).then_some(index), true)
 }
 
 /// Manuel / trust-D kurulum seçenekleri — Kurulu menüsü görsel dilinde.
@@ -342,21 +544,42 @@ fn draw_store_manual_menu(
     index: usize,
     options: &[crate::store::manual_options::ManualInstallOption],
 ) {
+    let plan = plan_store_manual_menu(screen, app, name, index, options);
+    let title = app.ui_lang().t(crate::i18n::Msg::StoreManualMenuTitle);
+    f.render_widget(Clear, plan.area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(MANUAL_MENU_ACCENT))
+        .title(format!(" {title} "));
+    let inner = block.inner(plan.area);
+    f.render_widget(block, plan.area);
+    plan.render(f, inner);
+}
+
+/// Manuel kurulum menüsünün vurgu rengi (kutu ve seçili satır).
+const MANUAL_MENU_ACCENT: Color = Color::Yellow;
+
+fn plan_store_manual_menu<'a>(
+    screen: Rect,
+    app: &App,
+    name: &str,
+    index: usize,
+    options: &[crate::store::manual_options::ManualInstallOption],
+) -> ModalPlan<'a> {
     let lang = app.ui_lang();
     let width = 82
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
         .max(48);
     let inner_w = width.saturating_sub(4) as usize;
-    let accent = Color::Yellow;
-    let title = lang.t(crate::i18n::Msg::StoreManualMenuTitle);
+    let accent = MANUAL_MENU_ACCENT;
     let index = if options.is_empty() {
         0
     } else {
         index.min(options.len() - 1)
     };
 
-    let mut lines: Vec<Line> = Vec::new();
-    lines.push(Line::from(Span::styled(
+    let mut rows = Rows::default();
+    rows.push(Line::from(Span::styled(
         truncate(
             &format!(
                 "'{name}' — {}",
@@ -366,13 +589,13 @@ fn draw_store_manual_menu(
         ),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         "─".repeat(inner_w.min(48)),
         Style::default().fg(Color::DarkGray),
     )));
 
     if options.is_empty() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             lang.t(crate::i18n::Msg::StoreManualEmpty),
             Style::default().fg(Color::DarkGray),
         )));
@@ -390,27 +613,33 @@ fn draw_store_manual_menu(
                 truncate(&hint, hint_budget)
             };
             if selected {
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        truncate(&label, inner_w),
-                        Style::default()
-                            .fg(Color::Black)
-                            .bg(accent)
-                            .add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(hint, Style::default().fg(Color::DarkGray).bg(accent)),
-                ]));
+                rows.push_item(
+                    i,
+                    Line::from(vec![
+                        Span::styled(
+                            truncate(&label, inner_w),
+                            Style::default()
+                                .fg(Color::Black)
+                                .bg(accent)
+                                .add_modifier(Modifier::BOLD),
+                        ),
+                        Span::styled(hint, Style::default().fg(Color::DarkGray).bg(accent)),
+                    ]),
+                );
             } else {
-                lines.push(Line::from(vec![
-                    Span::styled(truncate(&label, inner_w), Style::default().fg(Color::White)),
-                    Span::styled(hint, Style::default().fg(Color::DarkGray)),
-                ]));
+                rows.push_item(
+                    i,
+                    Line::from(vec![
+                        Span::styled(truncate(&label, inner_w), Style::default().fg(Color::White)),
+                        Span::styled(hint, Style::default().fg(Color::DarkGray)),
+                    ]),
+                );
             }
         }
     }
 
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         lang.t(crate::i18n::Msg::StoreManualFooter),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
@@ -419,16 +648,10 @@ fn draw_store_manual_menu(
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let height = (lines.len() as u16).min(max_h.max(8));
+    let height = rows.height().min(max_h.max(8));
     let area = modal_area(screen, width, height);
-    f.render_widget(Clear, area);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_style(Style::default().fg(accent))
-        .title(format!(" {title} "));
-    let inner = block.inner(area);
-    f.render_widget(block, area);
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let selected = (!options.is_empty()).then_some(index);
+    rows.plan(area, selected, true)
 }
 
 /// Tek manuel komutun okunabilir gösterimi (Nova çalıştırmaz).
@@ -540,13 +763,30 @@ fn draw_tool_actions_menu(
     name: &str,
     index: usize,
 ) {
+    let plan = plan_tool_actions_menu(screen, app, tool_id, name, index);
+    let title = app.ui_lang().t(crate::i18n::Msg::Actions);
+    f.render_widget(Clear, plan.area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(modal_accent()))
+        .title(format!(" {title} "));
+    let inner = block.inner(plan.area);
+    f.render_widget(block, plan.area);
+    plan.render(f, inner);
+}
+
+fn plan_tool_actions_menu<'a>(
+    screen: Rect,
+    app: &App,
+    tool_id: &str,
+    name: &str,
+    index: usize,
+) -> ModalPlan<'a> {
     let width = 82
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
         .max(48);
     let inner_w = width.saturating_sub(4) as usize;
     let accent = modal_accent();
-    let lang = app.ui_lang();
-    let title = lang.t(crate::i18n::Msg::Actions);
 
     let actions = app
         .catalog
@@ -559,18 +799,18 @@ fn draw_tool_actions_menu(
         index.min(actions.len() - 1)
     };
 
-    let mut lines: Vec<Line> = Vec::new();
-    lines.push(Line::from(Span::styled(
+    let mut rows = Rows::default();
+    rows.push(Line::from(Span::styled(
         truncate(&format!("'{name}' — ne yapılsın?"), inner_w),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         "─".repeat(inner_w.min(48)),
         Style::default().fg(Color::DarkGray),
     )));
 
     if actions.is_empty() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             "Aksiyon yok.",
             Style::default().fg(Color::DarkGray),
         )));
@@ -593,27 +833,33 @@ fn draw_tool_actions_menu(
                 truncate(&hint, hint_budget)
             };
             if selected {
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        truncate(&label, row_w),
-                        Style::default()
-                            .fg(Color::Black)
-                            .bg(accent)
-                            .add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(hint, Style::default().fg(Color::DarkGray).bg(accent)),
-                ]));
+                rows.push_item(
+                    i,
+                    Line::from(vec![
+                        Span::styled(
+                            truncate(&label, row_w),
+                            Style::default()
+                                .fg(Color::Black)
+                                .bg(accent)
+                                .add_modifier(Modifier::BOLD),
+                        ),
+                        Span::styled(hint, Style::default().fg(Color::DarkGray).bg(accent)),
+                    ]),
+                );
             } else {
-                lines.push(Line::from(vec![
-                    Span::styled(truncate(&label, row_w), Style::default().fg(Color::White)),
-                    Span::styled(hint, Style::default().fg(Color::DarkGray)),
-                ]));
+                rows.push_item(
+                    i,
+                    Line::from(vec![
+                        Span::styled(truncate(&label, row_w), Style::default().fg(Color::White)),
+                        Span::styled(hint, Style::default().fg(Color::DarkGray)),
+                    ]),
+                );
             }
         }
     }
 
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         "↑↓ seç    Enter onaylar    Esc vazgeçer",
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
@@ -622,20 +868,28 @@ fn draw_tool_actions_menu(
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let height = (lines.len() as u16).min(max_h.max(8));
+    let height = rows.height().min(max_h.max(8));
     let area = modal_area(screen, width, height);
-    f.render_widget(Clear, area);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_style(Style::default().fg(accent))
-        .title(format!(" {title} "));
-    let inner = block.inner(area);
-    f.render_widget(block, area);
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let selected = (!actions.is_empty()).then_some(index);
+    rows.plan(area, selected, true)
 }
 
 /// İlk açılış seviye sorusu: üç seçenek, her birinin altında ne açılacağı.
 fn draw_onboarding(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    use crate::i18n::Msg;
+    let plan = plan_onboarding(screen, app, index);
+    let title = app.ui_lang().t(Msg::OnboardingTitle);
+    f.render_widget(Clear, plan.area);
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(modal_accent()))
+        .title(format!(" ◆ Nova · {title} "));
+    let inner = block.inner(plan.area);
+    f.render_widget(block, plan.area);
+    plan.render(f, inner);
+}
+
+fn plan_onboarding<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
     use crate::i18n::Msg;
     let lang = app.ui_lang();
     let width = 72
@@ -652,13 +906,12 @@ fn draw_onboarding(f: &mut Frame, screen: Rect, app: &App, index: usize) {
             Color::Magenta,
         ),
     ];
-    let mut lines: Vec<Line> = vec![
-        Line::from(Span::styled(
-            truncate(lang.t(Msg::OnboardingQuestion), inner_w),
-            Style::default().fg(Color::White),
-        )),
-        Line::from(""),
-    ];
+    let mut rows = Rows::default();
+    rows.push(Line::from(Span::styled(
+        truncate(lang.t(Msg::OnboardingQuestion), inner_w),
+        Style::default().fg(Color::White),
+    )));
+    rows.push(Line::from(""));
     for (i, (label, hint, color)) in options.iter().enumerate() {
         let selected = i == index.min(options.len() - 1);
         let mark = if selected { "▶" } else { " " };
@@ -677,17 +930,21 @@ fn draw_onboarding(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         } else {
             head
         };
-        lines.push(Line::from(Span::styled(
-            truncate(&head, inner_w),
-            head_style,
-        )));
-        lines.push(Line::from(Span::styled(
-            truncate(&format!("     {}", lang.t(*hint)), inner_w),
-            Style::default().fg(Color::DarkGray),
-        )));
-        lines.push(Line::from(""));
+        // Açıklama satırı da seçeneğe aittir; aradaki boşluk değildir.
+        rows.push_item(
+            i,
+            Line::from(Span::styled(truncate(&head, inner_w), head_style)),
+        );
+        rows.push_item(
+            i,
+            Line::from(Span::styled(
+                truncate(&format!("     {}", lang.t(*hint)), inner_w),
+                Style::default().fg(Color::DarkGray),
+            )),
+        );
+        rows.push(Line::from(""));
     }
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         truncate(lang.t(Msg::OnboardingKeys), inner_w),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
@@ -696,16 +953,9 @@ fn draw_onboarding(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let height = (lines.len() as u16).min(max_h.max(8));
+    let height = rows.height().min(max_h.max(8));
     let area = modal_area(screen, width, height);
-    f.render_widget(Clear, area);
-    let block = Block::default()
-        .borders(Borders::ALL)
-        .border_style(Style::default().fg(accent))
-        .title(format!(" ◆ Nova · {} ", lang.t(Msg::OnboardingTitle)));
-    let inner = block.inner(area);
-    f.render_widget(block, area);
-    f.render_widget(Paragraph::new(lines), inner);
+    rows.plan(area, Some(index.min(options.len() - 1)), false)
 }
 
 /// Güncelleme onayını ortalanmış panelde çizer (tam ekran kaplamaz).
@@ -939,15 +1189,15 @@ fn current_version() -> Option<Version> {
 
 /// Dosya seçici ekranını çizer: mevcut dizin, dosya/dizin listesi ve ipuç çubuğu.
 fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
+    // Tam ekran pencere: alttaki ana ekran silinir, yoksa satır aralarından görünür.
+    f.render_widget(Clear, area);
     let inner_w = area.width.saturating_sub(2) as usize;
     let items: Vec<ListItem> = state
         .entries
         .iter()
         .enumerate()
         .map(|(i, entry)| {
-            let selected = i == state.selected;
-            let focused = selected;
-            let style = if focused {
+            let style = if i == state.selected {
                 Style::default()
                     .bg(modal_accent())
                     .fg(modal_accent_on())
@@ -957,16 +1207,13 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
             } else {
                 Style::default()
             };
-            let prefix = if selected { "▶ " } else { "  " };
+            // Seçim işaretini (▶) liste kendisi koyar; satır ikincisini eklemez.
             let marker = if entry.is_dir { "📁 " } else { "📄 " };
             let name = truncate(
                 &format!("{marker}{}", entry.name),
-                inner_w.saturating_sub(4),
+                inner_w.saturating_sub(2),
             );
-            ListItem::new(Line::from(vec![
-                Span::styled(prefix, Style::default().add_modifier(Modifier::BOLD)),
-                Span::styled(name, style),
-            ]))
+            ListItem::new(Line::from(Span::styled(name, style)))
         })
         .collect();
 
@@ -979,12 +1226,18 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
         state.entries.len()
     );
 
+    // İpucu alt kenarda: üstteki başlık (geçerli klasör, öğe sayısı) görünür kalır.
+    let hint = "↑↓: gezin   ←/h: yukarı   →/l: gir   Enter: seç   Esc: kapat";
     let list = List::new(items)
         .block(
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(Style::default().fg(modal_accent()))
-                .title(title),
+                .title(title)
+                .title_bottom(Line::from(Span::styled(
+                    hint,
+                    Style::default().fg(Color::DarkGray),
+                ))),
         )
         .highlight_style(
             Style::default()
@@ -999,26 +1252,20 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
     }
     f.render_stateful_widget(list, area, &mut state_list);
 
+    // Okunamayan klasörde liste boştur; hata listenin ilk satırında görünür.
     if let Some(err) = &state.error {
-        let err_area = Rect::new(area.x, area.y.saturating_sub(1), area.width, 1);
+        let inner = Block::default().borders(Borders::ALL).inner(area);
         f.render_widget(
             Paragraph::new(Line::from(Span::styled(
                 format!("Hata: {err}"),
                 Style::default().fg(Color::Red),
             ))),
-            err_area,
+            Rect {
+                height: inner.height.min(1),
+                ..inner
+            },
         );
     }
-
-    let hint = "↑↓: gezin   ←/h: yukarı   →/l: gir   Enter: seç   Esc: kapat";
-    let hint_area = Rect::new(area.x, area.y, area.width, 1);
-    f.render_widget(
-        Paragraph::new(Line::from(Span::styled(
-            hint,
-            Style::default().fg(Color::DarkGray),
-        ))),
-        hint_area,
-    );
 }
 
 /// Kutuyu temizleyip kenarlıkla çizer.
@@ -1049,6 +1296,7 @@ fn draw_confirm(f: &mut Frame, screen: Rect, question: &str, action: &ConfirmAct
         action,
         ConfirmAction::InstallStoreApp { .. }
             | ConfirmAction::UpdateStoreApp { .. }
+            | ConfirmAction::UpdateAllStoreApps { .. }
             | ConfirmAction::UninstallStoreApp { .. }
             | ConfirmAction::TryStoreApp { .. }
     );
@@ -1092,6 +1340,7 @@ fn draw_store_confirm(f: &mut Frame, screen: Rect, question: &str, action: &Conf
     let (title, accent) = match action {
         ConfirmAction::InstallStoreApp { .. } => ("Kurulum onayı", modal_accent()),
         ConfirmAction::UpdateStoreApp { .. } => ("Güncelleme onayı", Color::Yellow),
+        ConfirmAction::UpdateAllStoreApps { .. } => ("Toplu güncelleme onayı", Color::Yellow),
         ConfirmAction::UninstallStoreApp { .. } => ("Kaldırma onayı", Color::Red),
         ConfirmAction::TryStoreApp { .. } => ("Kurmadan dene", Color::Green),
         _ => ("Onay gerekli", modal_accent()),
@@ -1181,9 +1430,15 @@ fn draw_store_confirm(f: &mut Frame, screen: Rect, question: &str, action: &Conf
 }
 
 fn draw_form(f: &mut Frame, screen: Rect, form: &ToolForm, lang: crate::i18n::Language) {
+    let plan = plan_form(screen, form, lang);
+    let inner = frame(f, plan.area, "Yeni özel araç");
+    plan.render(f, inner);
+}
+
+fn plan_form<'a>(screen: Rect, form: &ToolForm, lang: crate::i18n::Language) -> ModalPlan<'a> {
     let width = 62.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
     let inner_w = width.saturating_sub(2);
-    let mut lines: Vec<Line> = Vec::new();
+    let mut rows = Rows::default();
     for (i, field) in FIELD_ORDER.iter().enumerate() {
         let focused = i == form.focus;
         let label_style = if focused {
@@ -1214,48 +1469,54 @@ fn draw_form(f: &mut Frame, screen: Rect, form: &ToolForm, lang: crate::i18n::La
                 }
             }
         };
-        lines.push(Line::from(vec![
-            Span::styled(format!("{marker}{field_label}: "), label_style),
-            Span::styled(
-                truncate(
-                    &value,
-                    inner_w.saturating_sub(field_label.chars().count() as u16 + 4) as usize,
+        rows.push_item(
+            i,
+            Line::from(vec![
+                Span::styled(format!("{marker}{field_label}: "), label_style),
+                Span::styled(
+                    truncate(
+                        &value,
+                        inner_w.saturating_sub(field_label.chars().count() as u16 + 4) as usize,
+                    ),
+                    if focused {
+                        Style::default().fg(Color::White)
+                    } else {
+                        Style::default().fg(Color::DarkGray)
+                    },
                 ),
-                if focused {
-                    Style::default().fg(Color::White)
-                } else {
-                    Style::default().fg(Color::DarkGray)
-                },
-            ),
-        ]));
+            ]),
+        );
+        // Hata satırı alanına aittir: tıklanınca o alana odaklanılır.
         if let Some(err) = &form.errors[i] {
-            lines.push(Line::from(Span::styled(
-                format!("   ✗ {}", truncate(err, inner_w.saturating_sub(6) as usize)),
-                Style::default().fg(Color::Red),
-            )));
+            rows.push_item(
+                i,
+                Line::from(Span::styled(
+                    format!("   ✗ {}", truncate(err, inner_w.saturating_sub(6) as usize)),
+                    Style::default().fg(Color::Red),
+                )),
+            );
         }
     }
-    lines.push(Line::from(""));
+    rows.push(Line::from(""));
     let hint = if form.focused_field().is_picker() {
         "←→: seç   Tab/↑↓: alan   Enter: denetle   Esc: iptal"
     } else {
         "Tab/↑↓: alan   Enter: denetle   Esc: iptal"
     };
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         hint,
         Style::default().fg(Color::DarkGray),
     )));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         "Kabuk yok: argümanlar ayrı ve olduğu gibi aktarılır.",
         Style::default().fg(Color::DarkGray),
     )));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         "Program senin yetkilerinle çalışır; Nova güvenliğini doğrulamaz.",
         Style::default().fg(Color::DarkGray),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, "Yeni özel araç");
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let area = modal_area(screen, width, rows.height());
+    rows.plan(area, Some(form.focus), true)
 }
 
 fn draw_review(
@@ -1307,12 +1568,18 @@ fn draw_review(
 }
 
 fn draw_picker(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let plan = plan_picker(screen, app, index);
+    let inner = frame(f, plan.area, "Proje dizinleri");
+    plan.render(f, inner);
+}
+
+fn plan_picker<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
     let width = 60.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
     let inner_w = width.saturating_sub(2);
     let dirs = app.state.project_dirs();
-    let mut lines = Vec::new();
+    let mut rows = Rows::default();
     if dirs.is_empty() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             "Kayıtlı proje dizini yok. 'A' ile ekleyebilirsin.",
             Style::default().fg(Color::Yellow),
         )));
@@ -1332,20 +1599,23 @@ fn draw_picker(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         } else {
             Style::default().fg(Color::Gray)
         };
-        lines.push(Line::from(Span::styled(
-            format!(
-                "{marker}{mark}{}{missing}",
-                truncate(
-                    &dir.display().to_string(),
-                    inner_w.saturating_sub(6) as usize
-                )
-            ),
-            style,
-        )));
+        rows.push_item(
+            i,
+            Line::from(Span::styled(
+                format!(
+                    "{marker}{mark}{}{missing}",
+                    truncate(
+                        &dir.display().to_string(),
+                        inner_w.saturating_sub(6) as usize
+                    )
+                ),
+                style,
+            )),
+        );
     }
     if let Some(active) = &app.state.active_project {
-        lines.push(Line::from(""));
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(""));
+        rows.push(Line::from(Span::styled(
             format!(
                 "Etkin: {} (yalnızca bu oturum)",
                 truncate(
@@ -1356,14 +1626,13 @@ fn draw_picker(f: &mut Frame, screen: Rect, app: &App, index: usize) {
             Style::default().fg(Color::Green),
         )));
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         "↑↓: seç   Enter: etkin yap   A: ekle   D: listeden çıkar   Esc: kapat",
         Style::default().fg(Color::DarkGray),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, "Proje dizinleri");
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let area = modal_area(screen, width, rows.height());
+    rows.plan(area, (index < dirs.len()).then_some(index), true)
 }
 
 fn draw_project_add(f: &mut Frame, screen: Rect, input: &str, error: Option<&str>) {
@@ -1396,13 +1665,24 @@ fn draw_project_add(f: &mut Frame, screen: Rect, input: &str, error: Option<&str
 
 fn draw_checklist_target_picker(f: &mut Frame, screen: Rect, app: &App, index: usize) {
     use crate::i18n::Msg;
+    let plan = plan_checklist_target_picker(screen, app, index);
+    let inner = frame(
+        f,
+        plan.area,
+        app.ui_lang().t(Msg::CommandsChecklistTargetTitle),
+    );
+    plan.render(f, inner);
+}
+
+fn plan_checklist_target_picker<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
+    use crate::i18n::Msg;
     let lang = app.ui_lang();
     let width = 60.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
     let inner_w = width.saturating_sub(2);
     let targets = app.state.checklist_targets();
-    let mut lines = Vec::new();
+    let mut rows = Rows::default();
     if targets.is_empty() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             lang.t(Msg::CommandsChecklistTargetEmpty),
             Style::default().fg(Color::Yellow),
         )));
@@ -1425,16 +1705,19 @@ fn draw_checklist_target_picker(f: &mut Frame, screen: Rect, app: &App, index: u
         } else {
             Style::default().fg(Color::Gray)
         };
-        lines.push(Line::from(Span::styled(
-            format!(
-                "{marker}{mark}{}",
-                truncate(&label, inner_w.saturating_sub(6) as usize)
-            ),
-            style,
-        )));
+        rows.push_item(
+            i,
+            Line::from(Span::styled(
+                format!(
+                    "{marker}{mark}{}",
+                    truncate(&label, inner_w.saturating_sub(6) as usize)
+                ),
+                style,
+            )),
+        );
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         format!(
             "{}: {}",
             lang.t(Msg::CommandsChecklistTargetActive),
@@ -1445,18 +1728,17 @@ fn draw_checklist_target_picker(f: &mut Frame, screen: Rect, app: &App, index: u
         ),
         Style::default().fg(Color::Green),
     )));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         lang.t(Msg::CommandsChecklistTargetPrivacy).to_string(),
         Style::default().fg(Color::DarkGray),
     )));
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         lang.t(Msg::CommandsChecklistTargetHint).to_string(),
         Style::default().fg(Color::DarkGray),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, lang.t(Msg::CommandsChecklistTargetTitle));
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let area = modal_area(screen, width, rows.height());
+    rows.plan(area, (index < targets.len()).then_some(index), true)
 }
 
 fn draw_checklist_target_add(
@@ -1503,6 +1785,12 @@ fn draw_checklist_target_add(
 }
 
 fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
+    let plan = plan_history(screen, app);
+    let inner = frame(f, plan.area, "Favoriler ve geçmiş");
+    plan.render(f, inner);
+}
+
+fn plan_history<'a>(screen: Rect, app: &App) -> ModalPlan<'a> {
     use crate::app::hub::QuickItem;
     let width = 72
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
@@ -1511,13 +1799,13 @@ fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
     let accent = modal_accent();
     let items = app.quick_access_items();
     let selected = app.quick_access_index.min(items.len().saturating_sub(1));
-    let mut lines: Vec<Line> = Vec::new();
+    let mut rows = Rows::default();
     if items.is_empty() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             "Henüz favori ya da son kullanılan araç yok.",
             Style::default().fg(Color::DarkGray),
         )));
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             "Araçlarım'da f ile aracı, Komutlar'da f ile komutu favorile.",
             Style::default().fg(Color::DarkGray),
         )));
@@ -1531,9 +1819,9 @@ fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
         };
         if section != last_section {
             if !last_section.is_empty() {
-                lines.push(Line::from(""));
+                rows.push(Line::from(""));
             }
-            lines.push(Line::from(Span::styled(
+            rows.push(Line::from(Span::styled(
                 section,
                 Style::default().fg(accent).add_modifier(Modifier::BOLD),
             )));
@@ -1557,25 +1845,31 @@ fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
         );
         let pad = inner_w.saturating_sub(head.chars().count() + hint.chars().count());
         if i == selected {
-            lines.push(Line::from(vec![Span::styled(
-                truncate(&format!("{head}{}{hint}", " ".repeat(pad)), inner_w),
-                Style::default()
-                    .fg(Color::Black)
-                    .bg(accent)
-                    .add_modifier(Modifier::BOLD),
-            )]));
+            rows.push_item(
+                i,
+                Line::from(vec![Span::styled(
+                    truncate(&format!("{head}{}{hint}", " ".repeat(pad)), inner_w),
+                    Style::default()
+                        .fg(Color::Black)
+                        .bg(accent)
+                        .add_modifier(Modifier::BOLD),
+                )]),
+            );
         } else {
-            lines.push(Line::from(vec![
-                Span::styled(head, Style::default().fg(color)),
-                Span::styled(
-                    format!("{}{hint}", " ".repeat(pad)),
-                    Style::default().fg(Color::DarkGray),
-                ),
-            ]));
+            rows.push_item(
+                i,
+                Line::from(vec![
+                    Span::styled(head, Style::default().fg(color)),
+                    Span::styled(
+                        format!("{}{hint}", " ".repeat(pad)),
+                        Style::default().fg(Color::DarkGray),
+                    ),
+                ]),
+            );
         }
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         truncate("↑↓ seç   Enter aç   X geçmişi temizle   Esc kapat", inner_w),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
     )));
@@ -1583,13 +1877,18 @@ fn draw_history(f: &mut Frame, screen: Rect, app: &App) {
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
-    let inner = frame(f, area, "Favoriler ve geçmiş");
-    f.render_widget(Paragraph::new(lines), inner);
+    let area = modal_area(screen, width, rows.height().min(max_h.max(6)));
+    rows.plan(area, (!items.is_empty()).then_some(selected), false)
 }
 
 /// Güncelleme merkezi: bekleyen güncellemeler, Enter → onay (komut görünür).
 fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let plan = plan_store_profiles(screen, app, index);
+    let inner = frame(f, plan.area, "Hazır araç takımları");
+    plan.render(f, inner);
+}
+
+fn plan_store_profiles<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
     let width = 84
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
         .max(44);
@@ -1597,13 +1896,12 @@ fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
     let accent = modal_accent();
     let profiles = app.store.profiles();
     let selected = index.min(profiles.len().saturating_sub(1));
-    let mut lines: Vec<Line> = vec![
-        Line::from(Span::styled(
-            "Bir takım seç: eksik araçları tek onayla sırayla kurar.",
-            Style::default().fg(Color::DarkGray),
-        )),
-        Line::from(""),
-    ];
+    let mut rows = Rows::default();
+    rows.push(Line::from(Span::styled(
+        "Bir takım seç: eksik araçları tek onayla sırayla kurar.",
+        Style::default().fg(Color::DarkGray),
+    )));
+    rows.push(Line::from(""));
     for (i, profile) in profiles.iter().enumerate() {
         let (installed, to_install, manual) = app.store_profile_plan(profile);
         let total = installed.len() + to_install.len() + manual.len();
@@ -1614,18 +1912,25 @@ fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         };
         let head = format!("{} {}", if i == selected { "▶" } else { " " }, profile.name);
         let pad = inner_w.saturating_sub(head.chars().count() + status.chars().count());
+        // Seçili takımın açıklama ve içerik satırları da o takıma aittir.
         if i == selected {
-            lines.push(Line::from(Span::styled(
-                truncate(&format!("{head}{}{status}", " ".repeat(pad)), inner_w),
-                Style::default()
-                    .fg(Color::Black)
-                    .bg(accent)
-                    .add_modifier(Modifier::BOLD),
-            )));
-            lines.push(Line::from(Span::styled(
-                truncate(&format!("    {}", profile.description), inner_w),
-                Style::default().fg(Color::White),
-            )));
+            rows.push_item(
+                i,
+                Line::from(Span::styled(
+                    truncate(&format!("{head}{}{status}", " ".repeat(pad)), inner_w),
+                    Style::default()
+                        .fg(Color::Black)
+                        .bg(accent)
+                        .add_modifier(Modifier::BOLD),
+                )),
+            );
+            rows.push_item(
+                i,
+                Line::from(Span::styled(
+                    truncate(&format!("    {}", profile.description), inner_w),
+                    Style::default().fg(Color::White),
+                )),
+            );
             let names: Vec<String> = profile
                 .apps
                 .iter()
@@ -1638,26 +1943,32 @@ fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
                     }
                 })
                 .collect();
-            lines.push(Line::from(Span::styled(
-                truncate(&format!("    {}", names.join(" · ")), inner_w),
-                Style::default().fg(Color::DarkGray),
-            )));
+            rows.push_item(
+                i,
+                Line::from(Span::styled(
+                    truncate(&format!("    {}", names.join(" · ")), inner_w),
+                    Style::default().fg(Color::DarkGray),
+                )),
+            );
         } else {
-            lines.push(Line::from(vec![
-                Span::styled(head, Style::default().fg(Color::White)),
-                Span::styled(
-                    format!("{}{status}", " ".repeat(pad)),
-                    Style::default().fg(if status.starts_with('✓') {
-                        Color::Green
-                    } else {
-                        Color::DarkGray
-                    }),
-                ),
-            ]));
+            rows.push_item(
+                i,
+                Line::from(vec![
+                    Span::styled(head, Style::default().fg(Color::White)),
+                    Span::styled(
+                        format!("{}{status}", " ".repeat(pad)),
+                        Style::default().fg(if status.starts_with('✓') {
+                            Color::Green
+                        } else {
+                            Color::DarkGray
+                        }),
+                    ),
+                ]),
+            );
         }
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         truncate(
             "↑↓ seç   Enter eksikleri kur (onay ister)   Esc kapat",
             inner_w,
@@ -1668,12 +1979,114 @@ fn draw_store_profiles(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
-    let inner = frame(f, area, "Hazır araç takımları");
-    f.render_widget(Paragraph::new(lines), inner);
+    let area = modal_area(screen, width, rows.height().min(max_h.max(6)));
+    rows.plan(area, (!profiles.is_empty()).then_some(selected), false)
+}
+
+fn draw_palette(f: &mut Frame, screen: Rect, app: &App, query: &str, index: usize) {
+    let plan = plan_palette(screen, app, query, index);
+    let inner = frame(
+        f,
+        plan.area,
+        app.ui_lang().t(crate::i18n::Msg::PaletteTitle),
+    );
+    plan.render(f, inner);
+}
+
+/// Komut paleti: üstte sorgu, altında seçime göre kaydırılan sonuçlar.
+///
+/// Sonuç satırları, `palette_items` sırasındaki dizinleriyle eklenir; fare
+/// tıklaması aynı plandan eşlenir.
+fn plan_palette<'a>(screen: Rect, app: &App, query: &str, index: usize) -> ModalPlan<'a> {
+    use crate::i18n::Msg;
+    let lang = app.ui_lang();
+    let width = MODAL_MAX_WIDTH
+        .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
+        .max(30);
+    let inner_w = width.saturating_sub(2) as usize;
+    let accent = modal_accent();
+    let items = app.palette_items(query);
+    let selected = index.min(items.len().saturating_sub(1));
+
+    let mut rows = Rows::default();
+    rows.push(Line::from(vec![
+        Span::styled(
+            "› ",
+            Style::default().fg(accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            truncate(&format!("{query}▏"), inner_w.saturating_sub(2)),
+            Style::default().fg(Color::White),
+        ),
+    ]));
+    rows.push(Line::from(""));
+
+    // Sorgu, boşluk, boşluk ve ipucu satırları dışında kalan yükseklik.
+    let max_h = screen
+        .height
+        .saturating_sub(MODAL_MARGIN * 2)
+        .saturating_sub(2);
+    let budget = usize::from(max_h.saturating_sub(4)).clamp(1, 16);
+    if items.is_empty() {
+        rows.push(Line::from(Span::styled(
+            lang.t(Msg::PaletteEmpty),
+            Style::default().fg(Color::DarkGray),
+        )));
+    } else {
+        let start = (selected + 1).saturating_sub(budget);
+        let kind_w = items
+            .iter()
+            .map(|i| i.kind.label(lang).chars().count())
+            .max()
+            .unwrap_or(0)
+            .min(16);
+        for (i, item) in items.iter().enumerate().skip(start).take(budget) {
+            let marker = if i == selected { "▶" } else { " " };
+            let kind = truncate(item.kind.label(lang), kind_w);
+            let head = format!(
+                "{marker} {kind}{}  {}",
+                " ".repeat(kind_w.saturating_sub(kind.chars().count())),
+                item.name
+            );
+            let detail_w = inner_w.saturating_sub(head.chars().count() + 3);
+            let detail = if detail_w >= 6 && !item.detail.is_empty() {
+                format!("   {}", truncate(&item.detail, detail_w))
+            } else {
+                String::new()
+            };
+            let line = if i == selected {
+                Line::from(Span::styled(
+                    truncate(&format!("{head}{detail}"), inner_w),
+                    Style::default()
+                        .fg(modal_accent_on())
+                        .bg(accent)
+                        .add_modifier(Modifier::BOLD),
+                ))
+            } else {
+                Line::from(vec![
+                    Span::styled(truncate(&head, inner_w), Style::default().fg(Color::White)),
+                    Span::styled(detail, Style::default().fg(Color::DarkGray)),
+                ])
+            };
+            rows.push_item(i, line);
+        }
+    }
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
+        truncate(lang.t(Msg::PaletteHint), inner_w),
+        Style::default().fg(accent).add_modifier(Modifier::BOLD),
+    )));
+    let area = modal_area(screen, width, rows.height().min(max_h.max(5)));
+    rows.plan(area, (!items.is_empty()).then_some(selected), false)
 }
 
 fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
+    let plan = plan_updates(screen, app, index);
+    let inner = frame(f, plan.area, "Güncellemeler");
+    plan.render(f, inner);
+}
+
+fn plan_updates<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
     let width = 84
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
         .max(44);
@@ -1681,13 +2094,13 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
     let accent = modal_accent();
     let items = app.update_center_items();
     let selected = index.min(items.len().saturating_sub(1));
-    let mut lines: Vec<Line> = Vec::new();
+    let mut rows = Rows::default();
     if app.update_check_running() {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             "⟳ Sürümler ve paket yöneticisi güncellemeleri denetleniyor…",
             Style::default().fg(Color::Yellow),
         )));
-        lines.push(Line::from(""));
+        rows.push(Line::from(""));
     }
     if items.is_empty() {
         let msg = if app.update_check_running() {
@@ -1697,7 +2110,7 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         } else {
             "✓ Kurulu uygulamaların hepsi güncel."
         };
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             msg,
             Style::default().fg(if msg.starts_with('✓') {
                 Color::Green
@@ -1706,13 +2119,13 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
             }),
         )));
     } else {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             format!("{} güncelleme bekliyor", items.len()),
             Style::default()
                 .fg(Color::White)
                 .add_modifier(Modifier::BOLD),
         )));
-        lines.push(Line::from(""));
+        rows.push(Line::from(""));
         for (i, item) in items.iter().enumerate() {
             let change = if item.via_pm {
                 format!("{} ile", item.to)
@@ -1723,32 +2136,42 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
             };
             let head = format!("{} ↑ {}", if i == selected { "▶" } else { " " }, item.name);
             let pad = inner_w.saturating_sub(head.chars().count() + change.chars().count());
+            // Seçili güncellemenin komut satırı da ona aittir.
             if i == selected {
-                lines.push(Line::from(Span::styled(
-                    truncate(&format!("{head}{}{change}", " ".repeat(pad)), inner_w),
-                    Style::default()
-                        .fg(Color::Black)
-                        .bg(accent)
-                        .add_modifier(Modifier::BOLD),
-                )));
-                lines.push(Line::from(Span::styled(
-                    truncate(&format!("    {}", item.command), inner_w),
-                    Style::default().fg(Color::DarkGray),
-                )));
+                rows.push_item(
+                    i,
+                    Line::from(Span::styled(
+                        truncate(&format!("{head}{}{change}", " ".repeat(pad)), inner_w),
+                        Style::default()
+                            .fg(Color::Black)
+                            .bg(accent)
+                            .add_modifier(Modifier::BOLD),
+                    )),
+                );
+                rows.push_item(
+                    i,
+                    Line::from(Span::styled(
+                        truncate(&format!("    {}", item.command), inner_w),
+                        Style::default().fg(Color::DarkGray),
+                    )),
+                );
             } else {
-                lines.push(Line::from(vec![
-                    Span::styled(head, Style::default().fg(Color::White)),
-                    Span::styled(
-                        format!("{}{change}", " ".repeat(pad)),
-                        Style::default().fg(Color::Green),
-                    ),
-                ]));
+                rows.push_item(
+                    i,
+                    Line::from(vec![
+                        Span::styled(head, Style::default().fg(Color::White)),
+                        Span::styled(
+                            format!("{}{change}", " ".repeat(pad)),
+                            Style::default().fg(Color::Green),
+                        ),
+                    ]),
+                );
             }
         }
     }
     if !app.store_check_errors.is_empty() {
-        lines.push(Line::from(""));
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(""));
+        rows.push(Line::from(Span::styled(
             format!(
                 "{} uygulama denetlenemedi (ağ / hız sınırı).",
                 app.store_check_errors.len()
@@ -1756,10 +2179,14 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
             Style::default().fg(Color::DarkGray),
         )));
     }
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(""));
+    rows.push(Line::from(Span::styled(
         truncate(
-            "↑↓ seç   Enter güncelle (onay ister)   U yeniden denetle   Esc kapat",
+            if items.is_empty() {
+                "U yeniden denetle   Esc kapat"
+            } else {
+                "↑↓ seç   Enter güncelle   A hepsini güncelle   U yeniden denetle   Esc kapat"
+            },
             inner_w,
         ),
         Style::default().fg(accent).add_modifier(Modifier::BOLD),
@@ -1768,27 +2195,51 @@ fn draw_updates(f: &mut Frame, screen: Rect, app: &App, index: usize) {
         .height
         .saturating_sub(MODAL_MARGIN * 2)
         .saturating_sub(2);
-    let area = modal_area(screen, width, (lines.len() as u16).min(max_h.max(6)));
-    let inner = frame(f, area, "Güncellemeler");
-    f.render_widget(Paragraph::new(lines), inner);
+    let area = modal_area(screen, width, rows.height().min(max_h.max(6)));
+    rows.plan(area, (!items.is_empty()).then_some(selected), false)
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Gelişmiş ayarlar penceresinin alan değerleri (çizim sırasıyla).
+struct SettingsValues<'v> {
+    preferred_terminal: &'v str,
+    default_working_dir: &'v str,
+    theme: &'v str,
+    default_ai_tool: &'v str,
+    default_image_app: &'v str,
+    default_video_app: &'v str,
+    language: &'v str,
+}
+
 fn draw_settings(
     f: &mut Frame,
     screen: Rect,
     app: &App,
-    preferred_terminal: &str,
-    default_working_dir: &str,
-    theme: &str,
-    default_ai_tool: &str,
-    default_image_app: &str,
-    default_video_app: &str,
-    language: &str,
+    values: SettingsValues<'_>,
     focus: usize,
     error: Option<&str>,
 ) {
+    let plan = plan_settings(screen, app, values, focus, error);
+    let inner = frame(f, plan.area, app.ui_lang().t(crate::i18n::Msg::Settings));
+    plan.render(f, inner);
+}
+
+fn plan_settings<'a>(
+    screen: Rect,
+    app: &App,
+    values: SettingsValues<'_>,
+    focus: usize,
+    error: Option<&str>,
+) -> ModalPlan<'a> {
     use crate::i18n::{Language, Msg};
+    let SettingsValues {
+        preferred_terminal,
+        default_working_dir,
+        theme,
+        default_ai_tool,
+        default_image_app,
+        default_video_app,
+        language,
+    } = values;
     let lang = app.ui_lang();
     let width = 68.min(screen.width.saturating_sub(MODAL_MARGIN * 2));
     let inner_w = width.saturating_sub(2) as usize;
@@ -1796,7 +2247,7 @@ fn draw_settings(
         let parsed = Language::parse(language);
         format!("{} ({})", parsed.native_name(), parsed.id())
     };
-    let mut lines = Vec::new();
+    let mut rows = Rows::default();
     for (index, (label, value)) in [
         (lang.t(Msg::AdvTerminal), preferred_terminal),
         (
@@ -1846,28 +2297,31 @@ fn draw_settings(
     {
         let active = index == focus;
         let marker = if active { "> " } else { "  " };
-        lines.push(Line::from(vec![
-            Span::styled(
-                format!("{marker}{label}: "),
-                if active {
-                    Style::default()
-                        .fg(modal_accent())
-                        .add_modifier(Modifier::BOLD)
-                } else {
-                    Style::default().fg(Color::Gray)
-                },
-            ),
-            Span::styled(
-                truncate(value, inner_w.saturating_sub(label.chars().count() + 4)),
-                Style::default().fg(Color::White),
-            ),
-        ]));
+        rows.push_item(
+            index,
+            Line::from(vec![
+                Span::styled(
+                    format!("{marker}{label}: "),
+                    if active {
+                        Style::default()
+                            .fg(modal_accent())
+                            .add_modifier(Modifier::BOLD)
+                    } else {
+                        Style::default().fg(Color::Gray)
+                    },
+                ),
+                Span::styled(
+                    truncate(value, inner_w.saturating_sub(label.chars().count() + 4)),
+                    Style::default().fg(Color::White),
+                ),
+            ]),
+        );
     }
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         lang.t(Msg::AdvKonsoleHint),
         Style::default().fg(Color::DarkGray),
     )));
-    lines.push(Line::from(vec![
+    rows.push(Line::from(vec![
         Span::styled(
             format!("{}: ", lang.t(Msg::AdvCatalog)),
             Style::default().fg(Color::DarkGray),
@@ -1880,7 +2334,7 @@ fn draw_settings(
             Style::default().fg(Color::Gray),
         ),
     ]));
-    lines.push(Line::from(vec![
+    rows.push(Line::from(vec![
         Span::styled(
             format!("{}: ", lang.t(Msg::AdvUserSettings)),
             Style::default().fg(Color::DarkGray),
@@ -1894,7 +2348,7 @@ fn draw_settings(
         ),
     ]));
     if let Some(error) = error {
-        lines.push(Line::from(Span::styled(
+        rows.push(Line::from(Span::styled(
             format!(
                 "{}: {}",
                 lang.t(Msg::AdvErrorPrefix),
@@ -1903,13 +2357,12 @@ fn draw_settings(
             Style::default().fg(Color::Red),
         )));
     }
-    lines.push(Line::from(Span::styled(
+    rows.push(Line::from(Span::styled(
         lang.t(Msg::AdvKeys),
         Style::default().fg(modal_accent()),
     )));
-    let area = modal_area(screen, width, lines.len() as u16);
-    let inner = frame(f, area, lang.t(Msg::Settings));
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    let area = modal_area(screen, width, rows.height());
+    rows.plan(area, Some(focus), true)
 }
 
 /// Modalların küçük terminallerde genişlik sınırına uyduğunu doğrular.
@@ -2227,5 +2680,69 @@ mod tests {
         assert_eq!(wrapped_lines("abc", 10), 1);
         assert_eq!(wrapped_lines("a\nb", 10), 2);
         assert_eq!(wrapped_lines(&"x".repeat(25), 10), 3);
+    }
+
+    /// Ana ekranın üstüne açılmış dosya seçicinin ekran satırları.
+    fn file_picker_screen(dir: &std::path::Path) -> Vec<String> {
+        let catalog = crate::catalog::loader::builtin_catalog().expect("gömülü katalog");
+        let catalog = crate::catalog::Catalog::from_entries(catalog).expect("katalog");
+        let mut app = App::new(catalog);
+        app.modal = Modal::FilePicker {
+            state: FilePickerState::new(dir),
+        };
+        let (w, h) = (100u16, 30u16);
+        let backend = ratatui::backend::TestBackend::new(w, h);
+        let mut terminal = ratatui::Terminal::new(backend).unwrap();
+        terminal.draw(|f| crate::ui::draw(f, &app)).unwrap();
+        let buf = terminal.backend().buffer();
+        (0..h)
+            .map(|y| (0..w).map(|x| buf[(x, y)].symbol()).collect())
+            .collect()
+    }
+
+    #[test]
+    fn file_picker_covers_the_screen_and_shows_its_folder() {
+        let dir = std::env::temp_dir().join(format!(
+            "nova-dosya-secici-cizim-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        for sub in ["alfa", "beta"] {
+            std::fs::create_dir_all(dir.join(sub)).unwrap();
+        }
+        std::fs::write(dir.join("gama.txt"), "x").unwrap();
+        let rows = file_picker_screen(&dir);
+        let screen = rows.join("\n");
+        let _ = std::fs::remove_dir_all(&dir);
+
+        // Tam ekran pencere: ana ekranın yazıları satır aralarından görünmez.
+        for text in ["Araçlarım", "Kategoriler", "Yardımcılar"] {
+            assert!(!screen.contains(text), "'{text}' sızıyor:\n{screen}");
+        }
+        // Başlık hangi klasörde olunduğunu ve kaç öğe olduğunu gösterir.
+        let folder = dir.file_name().unwrap().to_string_lossy().to_string();
+        assert!(
+            rows[0].contains(&folder) && rows[0].contains("(3)"),
+            "başlık görünmüyor:\n{screen}"
+        );
+        // Tuş ipucu hâlâ ekranda.
+        assert!(screen.contains("Esc: kapat"), "ipucu yok:\n{screen}");
+        // Seçili satırda tek işaret.
+        let selected = rows.iter().find(|r| r.contains("alfa")).unwrap();
+        assert_eq!(selected.matches('▶').count(), 1, "{selected}");
+    }
+
+    #[test]
+    fn file_picker_error_keeps_the_title_and_the_hint_visible() {
+        let missing =
+            std::env::temp_dir().join(format!("nova-dosya-secici-yok-{}", std::process::id()));
+        let rows = file_picker_screen(&missing);
+        let screen = rows.join("\n");
+        assert!(screen.contains("Hata: Dizin okunamadı"), "{screen}");
+        assert!(rows[0].contains("(0)"), "başlık örtüldü:\n{screen}");
+        assert!(screen.contains("Esc: kapat"), "ipucu örtüldü:\n{screen}");
     }
 }

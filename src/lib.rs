@@ -7,6 +7,7 @@
 //! - `error`: hata türleri ve raporlama
 //! - `config`: TOML tabanlı kullanıcı yapılandırması
 //! - `catalog`: Araç kataloğu (UI'dan ayrı)
+//! - `search`: Arama metni sadeleştirme ve alaka sıralaması
 //! - `launcher`: Seçilen uygulamayı terminalde başlatma
 //! - `detection`: Kurulu komutları tespit etme
 //! - `terminal_guard`: Çıkışta ve panikte terminalin geri yüklenmesi
@@ -14,6 +15,7 @@
 pub mod app;
 pub mod browser;
 pub mod catalog;
+pub mod cli;
 pub mod commands;
 pub mod config;
 pub mod detection;
@@ -25,6 +27,7 @@ pub mod launcher;
 pub mod media_launcher;
 pub mod process;
 pub mod progress;
+pub mod search;
 pub mod store;
 pub mod terminal_guard;
 #[cfg(test)]

@@ -5,23 +5,145 @@
 //! - isteğe bağlı `repository_url` (yalnızca `https://github.com/owner/repo…`)
 //!
 //! `source` tek başına yıldız için kullanılmaz (proje sitesi ≠ GitHub deposu).
-//! İstekler UI iş parçacığı dışında yapılır; oturum boyunca önbelleğe alınır.
+//! İstekler UI iş parçacığı dışında yapılır.
 //! `GITHUB_TOKEN` varsa kimlikli istek atılır ama **ekrana yazılmaz**.
+//!
+//! # Önbellek
+//!
+//! Kimliksiz GitHub API'si IP başına saatte 60 istekle sınırlıdır. Alınan
+//! sayılar alındıkları zamanla `stars-cache.toml` dosyasına yazılır ve
+//! [`STARS_TTL_SECS`] boyunca ağa çıkmadan gösterilir. Süresi geçmiş sayı
+//! gösterilmeye devam eder; detay açıldığında arka planda bir kez yenilenir.
+//! Yenileme başarısız olursa eski sayı kalır. Hatalar diske yazılmaz: bu
+//! oturumda o depo yeniden sorulmaz, bir sonraki açılışta sorulur.
 
 use crate::store::StoreEntry;
-use serde::Deserialize;
-use std::collections::BTreeMap;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
-/// Oturum içi yıldız önbelleği anahtarı: `owner/repo` (küçük harf owner/repo).
+/// Yıldız önbelleği anahtarı: `owner/repo`.
 pub type StarsRepoKey = String;
 
-/// Tek bir depo için oturum önbellek kaydı.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum StarsCacheEntry {
-    /// Başarılı sayım.
-    Ready(u64),
-    /// Ağ / hız sınırı / 404 — oturumda yeniden denenmez (hız sınırı dostu).
-    Failed,
+/// Kalıcı yıldız sayısının geçerlilik süresi (7 gün).
+///
+/// Yıldız sayısı yavaş değişir; bir depo haftada en fazla bir kez sorulur.
+pub const STARS_TTL_SECS: u64 = 7 * 24 * 60 * 60;
+
+/// Yıldız sayısını çeken fonksiyon (`owner`, `name`); testlerde sahtesi
+/// verilir.
+pub type StarsFetchFn = fn(&str, &str) -> Result<u64, String>;
+
+/// Bir deponun bilinen yıldız sayısı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CachedStars {
+    /// Yıldız sayısı.
+    pub stars: u64,
+    /// Sayının alındığı UNIX zamanı (saniye).
+    pub fetched_at: u64,
+}
+
+impl CachedStars {
+    /// Sayı hâlâ taze mi?
+    pub fn is_fresh(&self, now: u64) -> bool {
+        now.saturating_sub(self.fetched_at) < STARS_TTL_SECS
+    }
+}
+
+/// `stars-cache.toml` dosyasının biçimi.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct StarsFile {
+    #[serde(default)]
+    repos: BTreeMap<StarsRepoKey, CachedStars>,
+}
+
+/// Yıldız önbelleği: bilinen sayılar (diskten ve bu oturumdan) ve bu
+/// oturumda sorulmuş depolar.
+#[derive(Debug, Clone, Default)]
+pub struct StarsCache {
+    /// Kalıcı kopyanın yolu; `None` ise yalnızca bellekte tutulur.
+    path: Option<PathBuf>,
+    known: BTreeMap<StarsRepoKey, CachedStars>,
+    asked: BTreeSet<StarsRepoKey>,
+}
+
+impl StarsCache {
+    /// Yalnızca bellekte tutulan önbellek (testler, `$HOME` yok).
+    pub fn in_memory() -> Self {
+        Self::default()
+    }
+
+    /// `path`teki önbelleği okur. Dosya yoksa ya da bozuksa boş başlar;
+    /// bozuk dosya silinmez, ilk başarılı sorguda üzerine yazılır.
+    pub fn load(path: PathBuf) -> Self {
+        let known = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| toml::from_str::<StarsFile>(&text).ok())
+            .map(|file| file.repos)
+            .unwrap_or_default();
+        Self {
+            path: Some(path),
+            known,
+            asked: BTreeSet::new(),
+        }
+    }
+
+    /// Bilinen yıldız sayısı (süresi geçmiş olsa bile).
+    pub fn stars(&self, key: &str) -> Option<u64> {
+        self.known.get(key).map(|c| c.stars)
+    }
+
+    /// Depo bu oturumda sorulup sonuç alındı mı (başarılı ya da değil)?
+    pub fn was_asked(&self, key: &str) -> bool {
+        self.asked.contains(key)
+    }
+
+    /// Depo şimdi sorulmalı mı? Sayı bilinmiyorsa ya da süresi geçmişse ve
+    /// bu oturumda henüz sorulmadıysa.
+    pub fn needs_fetch(&self, key: &str, now: u64) -> bool {
+        !self.asked.contains(key) && self.known.get(key).is_none_or(|c| !c.is_fresh(now))
+    }
+
+    /// Bir sorgunun sonucunu işler. Başarılı sayı kaydedilir ve (kalıcıysa)
+    /// diske yazılır; hata bilinen sayıyı silmez. Depo bu oturumda yeniden
+    /// sorulmaz.
+    pub fn record(&mut self, outcome: StarsFetchOutcome, now: u64) {
+        self.asked.insert(outcome.key.clone());
+        if let Ok(stars) = outcome.result {
+            self.insert(outcome.key, stars, now);
+            if let Some(path) = &self.path {
+                // Önbellek: yazılamazsa sayı yalnızca bu oturumda kalır.
+                let _ = save_stars_file(path, &self.known);
+            }
+        }
+    }
+
+    /// Bir sayıyı alındığı zamanla yazar (diske yazmaz).
+    pub fn insert(&mut self, key: impl Into<StarsRepoKey>, stars: u64, fetched_at: u64) {
+        self.known
+            .insert(key.into(), CachedStars { stars, fetched_at });
+    }
+}
+
+/// Kalıcı yıldız önbelleğinin yolu (`<store>/stars-cache.toml`).
+pub fn cache_path() -> Option<PathBuf> {
+    Some(crate::store::store_install_dir()?.join("stars-cache.toml"))
+}
+
+/// Bilinen sayıları atomik olarak yazar (geçici dosya + yeniden adlandırma).
+fn save_stars_file(path: &Path, repos: &BTreeMap<StarsRepoKey, CachedStars>) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("'{}' oluşturulamadı: {e}", parent.display()))?;
+    }
+    let file = StarsFile {
+        repos: repos.clone(),
+    };
+    let text = toml::to_string_pretty(&file)
+        .map_err(|e| format!("yıldız önbelleği TOML'a çevrilemedi: {e}"))?;
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    std::fs::write(&tmp, text).map_err(|e| format!("'{}' yazılamadı: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("'{}' yerine konamadı: {e}", path.display()))
 }
 
 /// Arka plan yıldız sorgusu sonucu.
@@ -204,23 +326,14 @@ pub fn fetch_stargazers_count(owner: &str, name: &str) -> Result<u64, String> {
     Ok(parsed.stargazers_count)
 }
 
-/// Önbelleğe yazar; başarı ve kalıcı hatalar oturumda tutulur.
-pub fn cache_outcome(
-    cache: &mut BTreeMap<StarsRepoKey, StarsCacheEntry>,
-    outcome: StarsFetchOutcome,
-) {
-    let entry = match outcome.result {
-        Ok(n) => StarsCacheEntry::Ready(n),
-        Err(_) => StarsCacheEntry::Failed,
-    };
-    cache.insert(outcome.key, entry);
-}
-
 /// UI satırı için yıldız metni. Token / ham hata yok.
-pub fn stars_display_line(cache: &BTreeMap<StarsRepoKey, StarsCacheEntry>, key: &str) -> String {
-    match cache.get(key) {
-        Some(StarsCacheEntry::Ready(n)) => format!("Yıldız: {n}"),
-        Some(StarsCacheEntry::Failed) => "Yıldız: —".into(),
+///
+/// Bilinen sayı (süresi geçmiş olsa bile) gösterilir; sorulup alınamadıysa
+/// "—", henüz sorulmadıysa "…".
+pub fn stars_display_line(cache: &StarsCache, key: &str) -> String {
+    match cache.stars(key) {
+        Some(n) => format!("Yıldız: {n}"),
+        None if cache.was_asked(key) => "Yıldız: —".into(),
         None => "Yıldız: …".into(),
     }
 }
@@ -320,13 +433,108 @@ mod tests {
         assert!(verified_repo_for_store_entry(&e).is_none());
     }
 
+    fn outcome(key: &str, result: Result<u64, String>) -> StarsFetchOutcome {
+        StarsFetchOutcome {
+            key: key.into(),
+            result,
+        }
+    }
+
+    /// Bu teste özel, henüz var olmayan önbellek dosyası.
+    fn test_path(tag: &str) -> PathBuf {
+        let path = crate::store::test_store_dir().join(format!("stars-cache-{tag}.toml"));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    const NOW: u64 = 1_800_000_000;
+
     #[test]
     fn display_never_embeds_tokenish_errors() {
-        let mut cache = BTreeMap::new();
+        let mut cache = StarsCache::in_memory();
         assert_eq!(stars_display_line(&cache, "a/b"), "Yıldız: …");
-        cache.insert("a/b".into(), StarsCacheEntry::Ready(42));
+        cache.record(outcome("a/b", Ok(42)), NOW);
         assert_eq!(stars_display_line(&cache, "a/b"), "Yıldız: 42");
-        cache.insert("a/b".into(), StarsCacheEntry::Failed);
-        assert_eq!(stars_display_line(&cache, "a/b"), "Yıldız: —");
+        cache.record(
+            outcome("c/d", Err("GitHub API 403 token=gizli".into())),
+            NOW,
+        );
+        assert_eq!(stars_display_line(&cache, "c/d"), "Yıldız: —");
+    }
+
+    #[test]
+    fn a_fetched_count_is_saved_and_read_back() {
+        let path = test_path("kayit");
+        let mut cache = StarsCache::load(path.clone());
+        cache.record(outcome("BurntSushi/ripgrep", Ok(70_892)), NOW);
+        let text = std::fs::read_to_string(&path).expect("önbellek yazılmalı");
+        assert!(text.contains("BurntSushi/ripgrep"), "{text}");
+
+        // Sonraki açılış: sayı ve alındığı zaman geri gelir, ağa gerek yok.
+        let next = StarsCache::load(path.clone());
+        assert_eq!(next.stars("BurntSushi/ripgrep"), Some(70_892));
+        assert!(!next.needs_fetch("BurntSushi/ripgrep", NOW + 60));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_count_is_fresh_for_a_week() {
+        let mut cache = StarsCache::in_memory();
+        cache.insert("a/b", 10, NOW);
+        assert!(!cache.needs_fetch("a/b", NOW + STARS_TTL_SECS - 1));
+        assert!(cache.needs_fetch("a/b", NOW + STARS_TTL_SECS));
+        assert!(
+            cache.needs_fetch("yeni/depo", NOW),
+            "bilinmeyen depo sorulur"
+        );
+    }
+
+    #[test]
+    fn a_failed_refresh_keeps_the_old_count_and_is_not_retried() {
+        let path = test_path("hata");
+        let mut cache = StarsCache::load(path.clone());
+        cache.insert("a/b", 10, NOW - STARS_TTL_SECS);
+        assert!(cache.needs_fetch("a/b", NOW));
+        cache.record(
+            outcome("a/b", Err("GitHub API hız sınırına ulaşıldı".into())),
+            NOW,
+        );
+        assert_eq!(stars_display_line(&cache, "a/b"), "Yıldız: 10");
+        assert!(
+            !cache.needs_fetch("a/b", NOW),
+            "bu oturumda yeniden sorulmaz"
+        );
+        // Hata diske yazılmaz.
+        assert!(!path.exists(), "yalnız başarılı sayı dosyaya yazılır");
+        // Bilinmeyen depo da bu oturumda bir kez sorulur.
+        cache.record(outcome("c/d", Err("depo bulunamadı".into())), NOW);
+        assert!(!cache.needs_fetch("c/d", NOW));
+    }
+
+    #[test]
+    fn a_missing_or_broken_file_starts_empty() {
+        let missing = StarsCache::load(test_path("yok"));
+        assert_eq!(missing.stars("a/b"), None);
+
+        let path = test_path("bozuk");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "bu [ toml değil").unwrap();
+        let mut broken = StarsCache::load(path.clone());
+        assert_eq!(broken.stars("a/b"), None);
+        assert!(path.exists(), "bozuk dosya silinmez");
+        // İlk başarılı sorgu dosyayı düzeltir.
+        broken.record(outcome("a/b", Ok(5)), NOW);
+        assert_eq!(StarsCache::load(path.clone()).stars("a/b"), Some(5));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn cache_file_sits_next_to_the_other_store_caches() {
+        let path = cache_path().expect("mağaza dizini");
+        assert_eq!(path.file_name().unwrap(), "stars-cache.toml");
+        assert_eq!(
+            Some(path.as_path().parent().unwrap()),
+            crate::store::store_install_dir().as_deref()
+        );
     }
 }

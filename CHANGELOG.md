@@ -7,6 +7,110 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- Nova'nın kendi man sayfası (`man nova`) ve bash, zsh, fish tamamlamaları.
+  `.deb`, `.rpm` ve Nix paketleri bunları kurar; tar.gz arşivinde `man/` ve
+  `completions/` dizinlerindedir. Tek ikili için `nova man` ve
+  `nova completions <bash|zsh|fish>` aynı dosyaları yazar. `nova launch`
+  tamamlaması kurulu araç kimliklerini önerir.
+- Mağazadan arşivle kurulan araçların man sayfaları ve bash, zsh, fish
+  tamamlamaları `~/.local/share` (`$XDG_DATA_HOME`) altına yerleştirilir:
+  `man/manN`, `bash-completion/completions`, `zsh/site-functions`,
+  `fish/vendor_completions.d`. Var olan dosyanın üzerine yazılmaz; güncelleme
+  yalnızca aracın kendi dosyalarını yeniler, kaldırma ve başarısız kurulum
+  onları da siler. zsh için `fpath` satırı README'de.
+- Komut paleti (`:` veya `Ctrl+P`). Kurulu araçlar, Mağaza kayıtları, Komut
+  Rehberi banka komutları ve Nova eylemleri (sekmeler, güncellemeler, Nova
+  güncelleme denetimi, yeni araç, proje dizinleri, dosya seçici, yardım) tek
+  aramada; sıralama Araçlarım ve Mağaza aramasıyla aynıdır. `Enter` araca ya da
+  kayda gidip seçer, başlatmaz; eylemler doğrudan çalışır. Fareyle de seçilir.
+- Güncelleme merkezinde (`v`) hepsini güncelle: `A`. Bekleyen güncellemelerin
+  hepsi tek onayla sırayla çalışır; önce doğrudan indirmeler, sonra paket
+  yöneticisi başına gruplar. Onay penceresi grupları ve sudo parolası
+  sorulabilecek yöneticileri gösterir. Biri başarısız olursa sıradakine
+  geçilir ve sonda güncellenemeyenler tek satırda yazılır.
+- Komut satırı: `nova list [--all]`, `nova launch <id> [-- argümanlar]`,
+  `nova store search <sorgu>`, `nova install <id> [--yes]`, `nova help`,
+  `nova --version`. Arayüz açılmadan çalışır, çıktısı sekmeyle ayrılmış
+  satırlardır. `launch` aracı bu terminalde çalıştırıp onun çıkış kodunu
+  döndürür; `install` arayüzdeki onay bilgisini yazıp `[e/H]` sorar, terminal
+  yoksa `--yes` ister. Bilinmeyen bir argüman artık arayüzü açmıyor, kullanım
+  metniyle 2 döndürüyor.
+- Yedekleme ve taşıma: `nova export [--force] [DOSYA]` ve
+  `nova import [--dry-run] DOSYA`. Favoriler, kopya kâğıdı, gizlenen araçlar,
+  proje dizinleri, özel araçlar ve tercihler tek TOML dosyasına yazılır; ev
+  dizini yolları `~/…` olarak taşınır. İçe aktarma yalnızca birleştirir, önce
+  mevcut durumu `state.toml.import-yedek-<zaman>` olarak yedekler; `--dry-run`
+  yalnızca değişecekleri gösterir. Geçmiş ve checklist taşınmaz.
+- Açılır pencerelerde fare. Listelerde (proje ve checklist hedefi seçiciler,
+  favoriler/geçmiş, güncellemeler, araç takımları, Kurulu ve manuel kurulum
+  menüleri, araç eylemleri, ilk açılış sorusu) tekerlek seçimi taşır; tık satırı
+  seçer, seçili satıra yeniden tık açar. Dosya seçicide klasöre ikinci tık içine
+  girer. Formlarda tık alana odaklanır; formu göndermez. Kurulum günlüğü
+  tekerlekle kayar. Onay penceresi bilerek yalnızca klavyeyle onaylanır.
+
+### Değişti
+- Arama sonuçları en iyi eşleşme üstte sıralanıyor (Araçlarım ve Mağaza):
+  önce adı ya da komutu aynen sorgu olan, sonra adı sorguyla başlayan, adının
+  bir kelimesi sorguyla başlayan ve adında geçen; ardından kategori, açıklama
+  ve (Mağaza'da) kaynak deposu. Mağaza'da `rg` ripgrep'i, `docker` docker'ı ilk
+  sıraya getiriyor. Popülerlik sıralaması (`y`) açıkken her düzey kendi içinde
+  popülerliğe göre diziliyor.
+- GitHub yıldız sayıları diske yazılıyor (`<store>/stars-cache.toml`) ve 7 gün
+  boyunca yeniden sorulmuyor; önceden her açılışta baştan soruluyordu
+  (kimliksiz API saatte 60 istek). Süresi geçen sayı ekranda kalır, detay
+  açılınca bir kez yenilenir; yenileme başarısız olursa eski sayı silinmez.
+- Mağaza araması komut adına da bakıyor (`mc` → Midnight Commander). Kaynak
+  adresinde alan adı değil yalnızca depo yolu aranıyor (`sharkdp` → bat, fd,
+  hexyl, hyperfine); "git" 493 yerine 41, "hub" 472 yerine 7 sonuç veriyor.
+- Asgari Rust sürümü `Cargo.toml`'da `rust-version = "1.88"` olarak yazıldı
+  (en yüksek gereksinim `zip` 9'dan). CI'daki yeni `msrv` işi bu sürümle derler.
+  Eskimiş `zeroize = "=1.8.1"` sabitlemesi (Rust 1.83 için) kaldırıldı; 1.9.2.
+- İç yapı (davranış değişmedi): 9.500 satırlık `src/app/mod.rs` bölündü.
+  `mod.rs`'de tipler, kurulum ve ana döngü kalır; `App` metotları `input`,
+  `navigation`, `tools_tab`, `commands_tab`, `store_tab`, `store_jobs`,
+  `settings_tab`, `modal_input` dosyalarında, testler `app/tests.rs`'te.
+  Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
+
+### Güvenlik
+- Nova'nın kendi güncellemesi (Releases ikilisi) indirdiği arşivi artık hiç
+  denetlemeden kurmuyor. Önce yayındaki `SHA256SUMS.txt` indiriliyor, arşivin
+  SHA-256'sı onunla karşılaştırılıyor; dosya yoksa ya da özet tutmazsa arşiv
+  silinip kurulum yapılmıyor ve mevcut ikili yerinde kalıyor. Yayınlar
+  imzalanmıyor: Release iş akışındaki isteğe bağlı minisign adımı ve
+  `MINISIGN_PRIVATE_KEY` secret'ı kaldırıldı.
+- İmzasız `main` artık imzalı yayını ezemiyor. Ayarlar'daki "Komut bankasını
+  yenile" ve "Mağaza kataloğunu yenile" imzalı Releases yayınını doğrulasa da
+  ardından Nova-Commands / Nova-Store `main`'ini çekiyor, içerik farklıysa onu
+  uyguluyordu; imza böylece hiçbir şeyi korumuyordu. Şimdi `main` yalnızca
+  imzalı yayına ulaşılamazken (ağ, 404) ve diskte doğrulanmış imzalı kopya
+  yokken deneniyor. İmzası ya da içeriği tutmayan yayında `main`'e
+  geçilmiyor; bir kez doğrulanan imzalı kanal yayın kaldırılınca imzasız
+  yola geri düşmüyor. Durum satırı hangisinin olduğunu söylüyor.
+
+### Düzeltildi
+- Mağaza aramasında Türkçe büyük harf: "SİSTEM" hiçbir şey bulamıyordu
+  (`to_lowercase` "İ"yi "i" ile birleşik noktaya açar). Mağaza artık
+  Araçlarım'la aynı sadeleştirmeyi (`search::normalize`) kullanıyor.
+- Dosya seçici (`o`): arkadaki ana ekranın yazıları satır aralarından
+  görünüyordu, tuş ipucu bulunulan klasörü gösteren başlığı örtüyordu ve seçili
+  satırda iki ▶ vardı. Pencere artık ekranı temizliyor, ipucu alt kenarda,
+  başlıkta klasör ve öğe sayısı görünüyor. Okunamayan klasörün hatası listenin
+  ilk satırında; başlığı örtmüyor.
+- Ayarlar'da tema/dil seçicisi açıkken `R` ile bir araç başlatılınca seçici
+  arka planda açık kalıyordu; Araçlarım'da basılan ilk Esc görünmeyen seçiciyi
+  kapatmaya gidiyordu ("Tema paneli kapatıldı."). Seçici artık sekme değişince
+  kapanıyor.
+- Testler ağa çıkmıyor: indirici testi `example.org`'a gerçek istek atıyor ve
+  sonucu doğrulamıyordu. Durum kodu denetimi `ensure_success` olarak ayrıldı ve
+  sunucusuz test ediliyor; bağlantı hatası kapalı bir yerel portla deneniyor.
+- Nix paketi derleniyor: testler geçici bir ev dizininde ve sırayla
+  çalışıyor. Üç test makineye göre kırılabiliyordu: Kurulu sekmesini kullanan
+  boyutlandırma testi PATH'te araç bekliyordu, `is_user_area` testleri `HOME`'u
+  kilitsiz okuyordu, arşiv kaldırma testi de başka bir test `NOVA_STORE_DIR`'i
+  ortasında ayarladığında yanlış dizine bakıyordu. Artık hepsi her makinede
+  geçiyor; Nix'te atlanan test kalmadı.
+
 ## [0.3.4] — 2026-12-08
 
 ### Düzeltildi

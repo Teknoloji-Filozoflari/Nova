@@ -16,6 +16,10 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::state` | `AppState`: favoriler/geçmiş/proje dizinleri yardımcıları, yol normalizasyonu, göreli zaman | `config::state` |
 | `app::form` | Özel araç formu: alanlar, doğrulama, gözden geçirme satırları, kimlik üretimi — yan etkisiz | `catalog`, `config` |
 | `app::modal` | Modal durumları, ayar/form ekranları ve onay eylemleri (saf veri) | `app::form` |
+| `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
+| `app::{tools_tab, commands_tab, store_tab, settings_tab}` | `App` metotlarının sekme başına bölümü (Araçlarım, Komut Rehberi, Mağaza, Ayarlar) | `app` |
+| `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları, faresi ve onaylanan eylemler | `app`, `store`, `update`, `ui::modal` (satır eşlemesi) |
+| `app::palette` | Komut paleti: araç, Mağaza, banka komutu ve eylem araması; Enter hedefi | `app`, `search`, `i18n` |
 | `ui` | Ratatui çizimi, uyarlanabilir düzen, tema, sözdizimi vurgusu, rehber detay/hızlı ref | `app` (salt okunur), `i18n`, `commands` |
 | `ui::theme` | 9 UI teması + palet (`varsayilan` … `kizil`) | — |
 | `i18n` | Arayüz dili (`Msg` tabloları, 7 dil) + kategori etiketleri | — |
@@ -23,27 +27,34 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
-| `catalog` | Araç modeli, filtreleme, arama, Türkçe normalizasyon, çalışma dizini modeli | `config`, `detection`, `launcher::resolve_directory` |
+| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `export`/`import`, `completions`, `man`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
+| `config::transfer` | `nova export` / `nova import`: taşınabilir yedek biçimi, birleştirme, komut satırı | `config::state`, `serde`, `toml` |
+| `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
 | `commands` | Komut Rehberi: banka modeli, filtreler, checklist, PATH keşfi, repo senkronu | `serde_json`, `store::net` |
 | `commands::bank` | `nova-commands-bank` şeması (komut/konsept/görev/profil, verification) | — |
 | `commands::local` | `nova-local-commands` PATH keşfi v1 (`stub` = kesildi mi) | `commands::bank` |
-| `commands::repo_sync` | İmzasız `main` HTTPS banka senkronu + `content_sha256` | `commands::loader`, `store::net` |
+| `commands::remote` | İmzalı Nova-Commands Releases istemcisi (minisign + `trusted/` kopya) | `minisign_verify`, `ureq`, `store::channel` |
+| `commands::repo_sync` | İmzasız `main` yedek banka senkronu (`content_sha256`); imzalı yenilemeyle birleştirir | `commands::loader`, `commands::remote`, `store::channel`, `store::net` |
 | `launcher` | Başlatma orkestrasyonu: istek → adapter → ayrık süreç | `catalog`, `error`, `which` |
 | `launcher::request` | `LaunchRequest` ve çalışma dizini doğrulaması | `catalog`, `error` |
 | `launcher::terminal` | `TerminalAdapter` + emülatör listesi (yalnızca argüman üretir) | `launcher::request`, `error` |
 | `detection` | PATH **ve mağaza `bin` dizinleri** üzerinden kurulum durumu (üç durumlu) | `which`, `store` |
-| `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde` |
+| `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde`, `search` |
 | `store::loader` | Gömülü mağaza kataloğu (`assets/store/*.toml`) | `store` |
-| `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq` |
-| `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote` |
-| `store::stars` | GitHub yıldız oturum önbelleği (kimliksiz rate limit duyarlı) | `ureq` |
+| `store::remote` | İmzalı Nova-Store Releases istemcisi (minisign + trusted cache) | `minisign_verify`, `ureq`, `store::channel` |
+| `store::channel` | İmzalı yayın ile imzasız `main` yedeği arasındaki seçim kuralı (`signed_first`) | — |
+| `store::repo_sync` | İmzalı yenileme + imzasız `main` repo yedek senkronu | `store::remote`, `store::channel` |
+| `store::stars` | GitHub yıldız sayısı; 7 günlük kalıcı önbellek (`<store>/stars-cache.toml`) | `ureq`, `toml` |
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
+| `store::extras` | Arşivdeki man sayfaları ve kabuk tamamlamalarını bulup `$XDG_DATA_HOME` altına kopyalama / silme | `config` (ev dizini) |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
+| `search` | Arama metnini sadeleştirme (Türkçe `İ`/`ı`), alaka düzeyi (`Relevance`) ve sıralama | — |
 | `file_picker` | Salt okunur dosya seçici durumu | — |
 | `media_launcher` | Dosyayı yapılandırılmış uygulamayla **kabuksuz** açma | `error` |
 | `update` | Nova self-update (Releases ikili + `cargo install --git`), asset seçimi, restart | `ureq`, `sha2` |
+| `update::verify` | Releases ikilisini kurmadan önce `SHA256SUMS.txt` doğrulaması | `store::install` |
 | `progress` / `browser` | İlerleme durumları; `xdg-open` tarayıcı yardımcısı | — |
 
 **Kural:** `ui` modülü sadece çizer; iş mantığı içermez. `app` modülü durum tutar, karar verir ve `ui` üzerinden render edilir.
@@ -152,14 +163,59 @@ Doğrulama yalnızca PATH taramasıdır (`which`). Hiçbir araç tespit için ç
 
 ## Arama ve Normalizasyon
 
-Arama dört alanda yapılır: ad, komut adı, kategori, açıklama. Karşılaştırma `catalog::normalize()` üzerinden yapılır.
+Araçlarım ad, komut adı, kategori (tam ya da kısa ad) ve açıklamada arar.
+Mağaza bunlara ek olarak kaynak deposunun yolunda arar (`sahip/depo`, ör.
+`sharkdp`). Kaynak adresinin alan adı aranmaz: kaynakların çoğu `github.com`'da
+olduğu için "git" ya da "hub" araması neredeyse bütün mağazayı getirirdi.
 
-`normalize()` yalnızca `to_lowercase()` değildir; Türkçe için iki düzeltme yapar:
+Karşılaştırma `search::normalize()` üzerinden yapılır. Bu fonksiyon yalnızca
+`to_lowercase()` değildir; Türkçe için iki düzeltme yapar:
 
 - `İ` → `i` + birleşik nokta (`U+0307`) olarak açılır; birleşik nokta atılır. Aksi hâlde `"SİSTEM"` araması `"Sistem"` ile eşleşmez.
 - Büyük `I` ASCII `i` (`U+0069`) olur, ancak Türkçe küçük `ı` `U+0131`'dir; `ı` da `i`'ye çevrilir. Aksi hâlde `"BAĞLANTI"` araması `"Bağlantı"` ile eşleşmez.
 
-Bu, tam bir Unicode case-folding değildir; arama amacıyla yeterli, öngörülebilir bir sadeleştirmedir. Hem `Catalog::search()` hem `App::matches_search()` aynı fonksiyonu kullanır, böylece iki arama yolu birbirinden ayrışmaz.
+Bu, tam bir Unicode case-folding değildir; arama amacıyla yeterli, öngörülebilir bir sadeleştirmedir.
+
+**Sıralama.** Sonuçlar en iyi eşleşme üstte gelir. Bir kaydın düzeyi
+(`search::Relevance`) eşleştiği en güçlü yerdir:
+
+1. Ad ya da komut aynen sorgu (`rg` → ripgrep)
+2. Ad ya da komut sorguyla başlıyor (`git` → GitHub CLI)
+3. Adda bir kelime sorguyla başlıyor (`cli` → GitHub CLI)
+4. Sorgu adın içinde geçiyor (`git` → lazygit)
+5. Kategori
+6. Açıklamada bir kelime sorguyla başlıyor
+7. Sorgu açıklamanın içinde geçiyor
+8. Yalnızca kaynak deposunun yolu (Mağaza)
+
+Aynı düzeydekiler katalog sırasını korur. Mağaza'da popülerlik sıralaması
+(`y`) açıkken düzey yine önce gelir; popülerlik her düzeyin içini sıralar.
+Böylece komutu aynen `rg` olan ripgrep, deposunun yolunda "rg" geçen daha
+popüler llama.cpp'nin (`ggml-org/…`) üstünde kalır.
+
+Eşleşme ve sıra tek yerden gelir: `CatalogEntry::search_rank()` ve
+`StoreEntry::search_rank()`. `Catalog::search()`, `App::matches_search()`,
+`App::filtered_tools()` ve `Store::search()` bunları kullanır; süzme ile
+sıralama birbirinden ayrışmaz. Sorgu tek parça aranır: `"nova test"` yalnızca
+bu iki kelimeyi yan yana içeren alanlarla eşleşir. Komut Rehberi'nin araması
+ayrıdır (tam ad, ad başı ve niyet puanı; bkz. `filtered_bank_commands`).
+
+**Komut paleti (`app::palette`, `:` / `Ctrl+P`):** Kurulu ve gizli olmayan
+araçları, bu makinenin mimarisinde gösterilen Mağaza kayıtlarını, banka
+komutlarını (ad, kimlik, kategori ve özet) ve Nova eylemlerini aynı
+`search::Query::rank()` ile tek listede sıralar. Sıra önce alaka düzeyi, eşitse
+tür (eylem, araç, komut, Mağaza) ve kaynak sırasıdır; en fazla
+`PALETTE_LIMIT` (50) sonuç gösterilir. Boş sorgu yalnızca eylemleri listeler.
+Eylem adları kısayol yardımındaki yerelleştirilmiş etiketlerdir, böylece
+palette arayüz dilinde aranır. Enter bilerek **başlatmaz**: araç, kayıt ya da
+komut kendi sekmesinde seçilir (`open_tool_in_launcher`,
+`select_store_app_by_id`, `open_command_card`); başlatma bir Enter daha
+ister. Yanlış satırda Enter böylece bir programı ya da kurulumu tetiklemez.
+Eylemler kısayol tuşlarının çağırdığı yöntemleri çağırır; eylem bir pencere
+açarsa (ör. güncelleme merkezi) palette onun yerine geçer. `Ctrl+P` arama
+sırasında da çalışır, açık bir pencere varken çalışmaz (pencerenin metin
+alanına yazılan `p` bozulmasın). Paletteyken harfler (`j`, `k`, `q` dahil)
+sorguya gider; gezinme yalnızca ↑↓ ve fare tekerleğiyledir.
 
 **Arama ile kategori ilişkisi:** Arama sırasında seçili kategori filtresi uygulanmaz. Aksi hâlde kullanıcı "AI ve Kodlama" seçiliyken `tmux` gibi başka kategorideki bir aracı asla bulamazdı. Arama favori filtresinin üzerine uygulanır (favoriler açıksa yalnızca favoriler içinde arar).
 
@@ -338,6 +394,19 @@ Sıra önemlidir: kurulum durumu ve çalışma dizini, süreç başlatılmadan *
 `App::handle_key` `pub`'dır: ana döngü ve entegrasyon testleri aynı yolu kullanır, böylece testler gerçek kullanıcı davranışını sınar.
 
 Her karede yeniden çizim yapıldığı için yeniden boyutlandırma ayrı bir "durum" tutmaz; bir sonraki kare yeni boyutla çizilir. Düzenler `Constraint` tabanlı olduğundan taşma üretmez.
+
+### Sekme durumu ve Esc sırası
+
+Etkin ekran tek bir `App::tab` değeridir (`Tab::{Tools, Commands, Store, Settings}`)
+ve yalnız `App::set_tab` ile değişir. Ayarlar'ın tema/dil yan paneli
+`settings_picker: Option<SettingsPicker>` olarak tutulur: iki seçici aynı anda
+açık olamaz ve `set_tab` Ayarlar'dan çıkarken seçiciyi kapatır, bu yüzden seçici
+başka bir sekmede açık kalamaz (ör. `R` ile Ayarlar'dan araç başlatınca).
+
+Modal yoksa `Esc` `handle_esc` üzerinden şu sırayı izler: Ayarlar seçicisi →
+klavye yardımı (`?`) → Komut Rehberi'nde bir seviye yukarı (`commands_esc_back`)
+→ odak bir panel geri → Araçlarım → çıkış onayı. Uygulama yalnız Araçlarım'da art
+arda iki `Esc` (ya da `q`) ile kapanır.
 
 ## Terminal Yaşam Döngüsü (`main.rs` + `terminal_guard.rs`)
 
@@ -524,11 +593,110 @@ olduğu için ana ekran kısayolları (arama, `U`, gezinme) mağaza sekmesinde d
 `d` sil/gizle) mağazada karşılığı olmadığı için bilinçli olarak yoksayılır ve
 kullanıcıya durum satırında açıklanır.
 
+### Pencerelerde fare
+
+Modal açıkken fare olayı ana ekrana değil `handle_modal_mouse`'a gider:
+
+- **Tekerlek** ↑/↓ tuşu olarak `handle_modal_key`'e gönderilir; yalnızca ↑↓'nin
+  liste ya da günlük gezintisi olduğu pencerelerde (`Modal::wheel_navigates`).
+  Formlarda ↑↓ alan değiştirir; tekerlek odağı kaydırmaz.
+- **Sol tık** satırı seçer; zaten seçili satıra tık Enter'dır (tıkla seç,
+  yeniden tıkla aç). Dosya seçicide seçili klasöre tık içine girer (→).
+  Formlarda (`ToolForm`, gelişmiş ayarlar) tık yalnızca alana odaklanır
+  (`Modal::click_opens_selected`).
+- **Onay penceresi fareyle onaylanmaz.** "Kaldır"a çift tık ilk tıkta onay
+  penceresini açar; ikinci tık onu onaylamamalı.
+- Kutunun dışına, başlık ve ipucu satırlarına tık yoksayılır; pencere kapanmaz,
+  formda yazılan metin kaybolmaz.
+
+Satır eşlemesi **tek kaynaktan** gelir: satırlarla çizilen pencereler
+(`ui::modal::plan_*`) bir `ModalPlan` üretir: kutu, satırlar, her satırın ait
+olduğu öğe (başlık, boşluk ve ipucu satırlarında `None`) ve vurgulu öğe. Çizim bu
+planı boyar, `ui::modal::row_at` aynı plana bakar. Sarılan satırlar
+`Paragraph::line_count` ile sayılır; uzun bir başlık iki satıra sarılırsa
+tıklamalar kaymaz. Tam ekran dosya seçici `list_index_at_y` ile eşlenir.
+
+### Komut satırı (`cli`)
+
+`main` argümanları terminal ham moda alınmadan önce `cli::parse`'a verir.
+Argüman yoksa arayüz açılır; dahili sayfalayıcı argümanı ondan da önce ayrılır.
+Bilinmeyen bir komut kullanım hatasıdır (2): betikte yazım hatası sessizce bir
+arayüz açıp beklememeli.
+
+- **Yan etkisiz çekirdek.** `cli::execute(komut, &CliContext, &mut dyn
+  CliSystem)` yalnızca karar verir. Yazdırma, PATH araması, süreç çalıştırma,
+  evet/hayır sorusu ve kurulum `CliSystem` üzerindendir; testler sahtesini
+  verir. Gerçek kurulum ya da ağ çağrısı yapan test yoktur.
+- **Aynı kaynaklar.** Katalog `load_default` + `state.toml`'daki özel araçlar,
+  Mağaza `load_store` (son imzalı kopya ya da gömülü; ağ yok). Durum sıkı okunur
+  (`transfer::read_state`): bozuk dosya kenara taşınmaz, uyarı verilip özel
+  araçlar atlanır.
+- **`launch` bu terminalde.** Arayüz aracı yeni bir emülatör sekmesinde açar ve
+  `Current` dizini orada ev dizinidir. Komut satırında kabuğun dizini anlamlı
+  olduğu için `Current` kabuğun dizinine çözülür; diğer seçimler arayüzdeki gibi
+  doğrulanır. Kayıtlı `args` yalnızca `CustomCommand`'da geçer, `--` sonrası
+  her türde eklenir. `CommandHelp` / `ShellIntegrationInfo` metni yazdırır.
+  Çıkış kodu aracınkidir (Unix'te sinyal 128+n).
+- **`install` onayı.** Arayüzdeki `prepare_confirmation` metni yazılır, sonra
+  `[e/H]` sorulur. Standart giriş terminal değilse soru sorulamaz ve `--yes`
+  olmadan kurulmaz (2). Paket yöneticisi her zaman `PmIoMode::Inherited` ile
+  çalışır: arayüz yok, çıktıyı ve sudo parolasını kullanıcı görür. Başarıdan
+  sonra uygulama Araçlarım'da yoksa `sync::tool_entry_from_store` ile durum
+  dosyasına özel araç olarak yazılır (arayüzün `sync_store_app_to_catalog`'u).
+
+### Nova'nın man sayfası ve tamamlamaları
+
+Tek kaynak `assets/man/nova.1` ve `assets/shell/{nova.bash,_nova,nova.fish}`.
+`cli` bunları `include_str!` ile gömer (`nova man`, `nova completions
+<kabuk>`); yayın betikleri (`make-archive.sh`, `linux-packages.sh` + nfpm,
+Nix `installShellFiles`) aynı dosyaları kurar. Böylece paketle gelen ile
+ikilinin yazdığı ayrışamaz.
+
+- **Elle yazılır, üretilmez.** Ayrıştırıcı el yazımı olduğu için (clap yok)
+  tamamlama üretecek bir model yoktur; yeni bağımlılık yerine dosyalar elle
+  tutulur ve testlerle `cli::USAGE`'a bağlanır.
+- **Kullanım metniyle tutarlılık.** `cli::tests` kullanım metnindeki her
+  komutu, alt komutu, uzun seçeneği ve kabuk adını man sayfasında ve üç
+  betikte arar; ters yönde betiklerin ve man ÖZET'inin önerdiği komut
+  kümesinin kullanım metnindekiyle aynı olduğunu denetler. Yeni bir komut
+  eklenip dosyalar güncellenmezse test kırılır.
+- **Gerçek kabuklarla.** `tests/completions_test.rs` bash ve fish'te
+  tamamlamayı yalıtılmış bir ev dizininde ve sahte bir `nova` ile çalıştırır,
+  zsh betiğini `zsh -n` ile ayrıştırır, man sayfasını `groff -ww` ile uyarısız
+  derler. Kabuk ya da groff yoksa o test not düşüp geçer.
+- **Araç kimlikleri.** `launch` tamamlaması `command nova list` çıktısının ilk
+  sütununu kullanır; ağ yok, yalnızca kurulu ve görünür araçlar.
+- **zsh yolu.** Debian/Ubuntu `/usr/share/zsh/vendor-completions`, Fedora
+  `/usr/share/zsh/site-functions` okur; nfpm girdisi `packager:` ile ayrılır.
+  `.deb` içindeki man sayfası Debian kuralı gereği gzip'lidir (`gzip -9n`).
+
+### Yedekleme ve taşıma (`config::transfer`)
+
+`nova export` / `nova import` da `cli::parse` üzerinden gelir
+(`transfer::parse_args`) ve terminal ham moda alınmadan çalışır.
+
+- **Ayrı biçim, `state.toml`'un kopyası değil.** `NovaExport` yalnızca
+  taşınabilir olanı içerir ve `format = 1` taşır. Daha yeni bir biçim
+  reddedilir ("Nova'yı güncelle"); bilinmeyen alanlar yoksayılır, böylece eski
+  Nova yeni bir dosyadaki ek alanlara takılmaz. Geçmiş, checklist ve panel
+  boyutları makineye özgüdür, dışarıda kalır.
+- **Yollar `~/…`.** Ev dizini altındaki proje ve çalışma dizinleri dışa
+  aktarırken `~` ile yazılır, içe aktarırken o makinenin ev dizinine açılır.
+- **Yalnızca birleştirme.** Kümeler birleşir, hiçbir şey silinmez. Aynı `id`'li
+  özel araç dosyadakiyle değişir ve özet bunu komutuyla gösterir (başka
+  makineden gelen bir komutun sessizce yerleşmemesi için). Tercihler yalnızca
+  dosyada varsa yazılır. Bu makinede olmayan dizinler atlanır.
+- **Sıkı okuma.** Arayüzün `load_state`'i bozuk dosyayı kenara taşır; taşıma
+  komutları bunu yapmaz (`read_state`), bozuk durumda hata verip çıkar.
+- **Geri alınabilir yazma.** Değişiklik varsa önce `state.toml.import-yedek-<sn>`
+  kopyası alınır, sonra `save_state` atomik yazar. `--dry-run` ve "değişecek bir
+  şey yok" hiçbir dosyaya dokunmaz. `export` var olan dosyanın üzerine
+  `--force` olmadan yazmaz.
+
 ## Bilinen Eksiklikler (güncel)
 
-- **`app` / `ui` monolit.** `app/mod.rs` ve `ui/mod.rs` hâlâ büyük gövdeler; yeni özellik maliyeti yüksek. Bölme (ör. `app/commands`, `ui/footer`) bilinçli olarak kademeli.
-- **Komut bankası imzalı Releases istemcisi yok.** `commands::repo_sync` yalnızca imzasız `main` HTTPS + `content_sha256`. Nova-Commands sözleşmesindeki `catalog-v*` + minisign yolu henüz uygulanmadı (ayrı iş akışı).
-- **Nova-Store imzalı Releases kanalı boş olabilir.** İstemci (`store::remote`) hazır; yayın yoksa soft-fail → gömülü / son güvenilen kopya. Runtime’da “imzalı güncel” sanılmamalı.
+- **`ui` monolit.** `ui/mod.rs` (~4.700 satır) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
+- **İmzalı Releases kanalları boş olabilir.** İstemciler (`commands::remote`, `store::remote`) hazır; Nova-Commands ya da Nova-Store yayımlamamışsa istek 404 ile yumuşak başarısız olur ve tek güncelleme yolu imzasız `main` olur. Bir makinede ilk imzalı yayın doğrulandıktan sonra orada `main` kullanılmaz. Runtime’da “imzalı güncel” sanılmamalı.
 - **Bank içerik i18n fiilen TR/EN.** `LocalizedString` 7 dil alanlı; gömülü içerik çoğunlukla `tr`/`en`. Chrome i18n (7 dil) içerik dilinden ayrıdır.
 - **PATH keşfi v1 sınırlı.** `$PATH` salt okunur taranır; paket eşlemesi / shell-hash yok. Limit aşımında `stub: true`.
 - **Draft-ağır banka.** Gömülü bankada draft oranı yüksek; liste rozetleri + isteğe bağlı “taslakları gizle” tercihi var, içerik doğrulama oranı Commands tarafında yükseltilmeli.
@@ -538,16 +706,23 @@ kullanıcıya durum satırında açıklanır.
 - **Sekme açıldığı doğrulanmıyor.** Mesaj bilinçli olarak "istendi" der; IPC yok.
 - **`background` / `detached` yok**; reddedilir.
 - **Form aracı düzenleme yok**; türler sınırlı; boşluklu argüman formdan yok.
-- **Fare: ana listelerde var, modallarda yok.**
-- **Arama alaka sıralaması yok.**
-- **Asgari Rust sürümü pin’li değil** (`rust-version` yok).
+- **Fare: onay, metin girişi ve bilgi pencereleri yalnızca klavyeyle.** Listelerde, dosya seçicide ve formlarda tık/tekerlek var (bkz. Pencerelerde fare). Kutunun dışına tık pencereyi kapatmaz; çift tık algılanmaz (seçili satıra tık açar).
+- **Arama alt dizgi tabanlı.** Sorgu kelimelere bölünmez, yazım hatası hoş
+  görülmez. Kısa sorgular kelime içinde de eşleşir: "ağ" Araçlarım'da
+  "SSH bağlantısı"nı bulur ve ad eşleşmesi olduğu için Ağ kategorisindeki
+  araçların üstüne koyar.
+- **Asgari Rust sürümü 1.88** (`rust-version`; CI `msrv` işi derler).
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.
 - **GitHub Releases ikili yayınları vardır**; crates.io / AUR / distro paketi (ve CHANGELOG disiplini) paketleme işine bağlı. SPDX `MIT OR Apache-2.0`.
 - **Mağaza sürüm denetimi kullanıcı isteğine bağlı** (`U`); otomatik yok.
 - **Gömülü mağaza ~519 uygulama** (`assets/store/*.toml`). İndirilebilir / PM / manual karışımı; “Kur” yalnızca doğrulanabilir kurulum yollarında.
 - **Tek çalıştırılabilir dosya kurulur** (man/completion yok).
-- **GitHub stars oturum önbelleği**; kalıcı cache yok; kimliksiz 60 req/saat.
-- **Nova ikili imzası yok** (SHA256SUMS var; minisign/cosign yok) — store katalog modeliyle asimetrik.
+- **GitHub yıldızları en fazla 7 gün eski.** Sayılar `<store>/stars-cache.toml`'da
+  saklanır; süresi geçen sayı gösterilir ve detay açılınca bir kez yenilenir.
+  Kimliksiz API saatte 60 istek; yenileme olmazsa eski sayı (yoksa katalogdaki
+  haftalık sayı) kalır. Hatalar (404, hız sınırı) saklanmaz; sonraki açılışta
+  yeniden sorulur.
+- **Nova sürümleri imzalanmaz.** Self-update arşivi `SHA256SUMS.txt` ile doğrular: bu bozuk ya da yarım indirmeyi yakalar, ama özet dosyası aynı yayından geldiği için yayınları değiştirebilen birine karşı korumaz (bkz. “Nova self-update doğrulaması”).
 - **Bağımlılık güvenliği CI'da.** `cargo audit` / `cargo deny`; Dependabot açık.
 
 ## Proje Dizinini Geçersiz Kılma (Faz 5)
@@ -622,7 +797,8 @@ resmî kurulum yönergesi gösterilir.
 ### Kurulum akışı (güvenlik sırası)
 
 ```
-onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabiliri bul → yerleştir → temizle
+onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabiliri bul → yerleştir
+     → man/tamamlama → manifest → temizle
 ```
 
 - **Onay zorunludur.** Kurulum başlamadan önce uygulama, sürüm, kaynak, hedef
@@ -641,12 +817,66 @@ onay → indir → SHA-256 doğrula → güvenle çıkar → çalıştırılabil
   `..` ile kaçış denemeleri reddedilir. `sudo`/root yok, sistem dizinlerine
   yazılmaz.
 
+### Man sayfaları ve kabuk tamamlamaları (`store::extras`)
+
+Arşiv kurulumunda çalıştırılabilir yerleştikten sonra `extras::discover`
+çıkarılmış arşivi (en fazla 5 düzey, sıralı, sembolik bağ izlenmeden) tarar.
+Yalnızca kurulan komutun adına bağlı dosyalar alınır:
+
+| Tür | Tanınan adlar | Hedef (`$XDG_DATA_HOME` altında) | İçerik denetimi |
+| --- | --- | --- | --- |
+| man | `ad.N`, `ad.N.gz` (N = 1–9) | `man/manN/` | roff başlığı (`.` / `'\"`) ya da gzip imzası |
+| bash | `<exe>.bash`, `<exe>.bash-completion`, `<exe>-completion.bash`, adı `bash` içeren dizinde `<exe>` | `bash-completion/completions/<exe>` | metin (NUL yok) |
+| zsh | `_<exe>`, `<exe>.zsh` | `zsh/site-functions/_<exe>` | ilk satır `#compdef` |
+| fish | `<exe>.fish` | `fish/vendor_completions.d/<exe>.fish` | metin |
+
+Kararlar:
+
+- **Yalnızca arşiv kurulumu.** Paket yöneticileri bu dosyaları kendi
+  yerlerine koyar; Nova ikinci bir kopya yazmaz.
+- **Kopya, bağ değil.** Hazırlık dizini kurulum sonunda silinir; dosyalar
+  `0644` ile, önce geçici adla yazılıp yerine taşınır (yarım dosya kalmaz).
+- **Yabancı dosyaya dokunulmaz.** Hedef zaten varsa ve önceki kurulumun
+  manifestinde (`extras`) yoksa atlanır, özette nedeni yazılır. Manifestte
+  olanlar yenilenir; yeni sürümde olmayanlar silinir.
+- **Kurulumu bozmaz.** Yazılamayan ek dosya kurulumu başarısız yapmaz;
+  özetteki "ek dosya atlandı" notunda görünür.
+- **Silme dar kapsamlıdır.** `extras::remove` yalnızca manifestteki,
+  bilinen dört dizinden birinde duran düz dosyaları siler. Kaldırma
+  (`uninstall_archive_app`) ve başarısız kurulumun geri alınması
+  (`rollback_archive_install`) bunu çağırır.
+- **zsh için kullanıcı adımı.** zsh'nin kullanıcı başına öntanımlı bir
+  tamamlama dizini yoktur; README `fpath` satırını söyler. bash-completion,
+  fish ve man-db `~/.local/share` altındaki bu dizinleri kendiliğinden okur.
+
+Testler hedef dizini açıkça verir ya da `HOME` ile `XDG_DATA_HOME`'u geçici
+bir dizine çevirir; ağ ve gerçek kurulum yoktur.
+
 ### Arka planda yürütme
 
 İndirme ağ üzerinden yapıldığı için kurulum ana döngüyü kilitlememek adına
 ayrı bir iş parçacığında yürür (`App::start_store_install`). Sonuç bir kanaldan
 alınır ve ana döngü her karede `App::poll_install` ile kontrol eder. Bu sayede
 Nova'nın TUI'si kurulum sırasında donmaz, durum satırında ilerleme görünür.
+
+### İş kuyruğu: takım kurulumu ve toplu güncelleme
+
+Birden çok iş tek onayla sırayla çalışır: araç takımı kurulumu (`T`) ve
+güncelleme merkezindeki "hepsini güncelle" (`V` → `A`). İkisi de
+`App::store_queue`'ya `StoreQueueItem::{Install, Update}` adımları koyar;
+ana döngü her turda `advance_store_install_queue` ile, önceki iş (arka plan
+işi ya da sudo için askıya alınmış terminal) bitince ve kullanıcı başka bir
+pencere açmamışken sıradakini başlatır. Başlayamayan ya da hatayla biten
+adımların adları toplanır; kuyruk bitince durum satırına tek özet yazılır
+(`store_queue_failed_label`: "Takımda kurulamayanlar" / "Güncellenemeyenler").
+
+Toplu güncellemede sıra bilerek gruplanır: önce doğrudan indirilen sürümler,
+sonra paket yöneticisi başına bir grup. Aynı yöneticinin işleri art arda
+çalışır; sudo isteyen bir yöneticide parola önbelleği sürdükçe parola bir kez
+sorulur. Onay penceresi her grubu ve satırları gösterir (uzun listede ilk 12
+satır ve kalan sayısı), sudo parolası sorulabilecek yöneticileri ayrıca
+belirtir. Tek onay, listedeki işlerin hepsini kapsar; yeni bir güncelleme
+eklenmez, tek tek güncelleme (`Enter`) her zamanki gibi kendi onayını ister.
 
 ### Tespit entegrasyonu
 
@@ -712,6 +942,37 @@ Store::from_entries + trusted-store.toml[.minisig] yaz
 - Canlı sürüm takibi (uygulama başına GitHub Releases) ayrı kalır; katalog
   yenileme mağazada `U` ile aynı turda denenir.
 
+Ayarlar'daki katalog ve komut bankası yenilemesi aynı kuralı izler
+(`store::channel::signed_first`). İmzasız `main` yalnızca yedektir:
+
+- İmzalı yayın doğrulanırsa `main` denenmez; imzalı sonucu ezemez.
+- Yayın indirildi ama imza, içerik ya da kayıt tutmadıysa `main` denenmez.
+  Bozuk imza kurcalama işareti olabilir; imzasız yola düşmek onu susturur.
+- Yayına ulaşılamazsa (ağ, 404) ve diskte imzası doğrulanan bir kopya varsa
+  `main` denenmez. Yayını kaldırmak istemciyi imzasız yola geri düşüremez.
+- Diskte hiç doğrulanmış imzalı kopya yoksa ve yayına ulaşılamıyorsa tek
+  güncelleme yolu `main`'dir (yayın yokken bugünkü durum).
+
+### Nova self-update doğrulaması
+
+Releases ikili güncellemesi (`update::install_nova_release`) arşivi kurmadan
+önce `update::verify::download_verified_asset` ile denetler:
+
+```
+SHA256SUMS.txt indir ──yok──► reddet (repo `main` yolu önerilir)
+   ▼
+arşivin özeti SHA256SUMS'ta (tam ad, tek satır) ──yok──► reddet
+   ▼
+arşivi indir, SHA-256 karşılaştır ──uyuşmaz──► dosyayı sil, reddet
+   ▼
+çıkar ve ~/.local/bin/nova'ya yaz
+```
+
+- Özet dosyası arşivle aynı yayından gelir; bu yüzden denetim bozuk ya da
+  yanlış indirmeyi yakalar, yayını değiştirebilen birini durdurmaz. Sürüm
+  imzası bilerek yok: imzalama anahtarı üretip saklamak gerektirirdi.
+- Doğrulama başarısızsa mevcut ikili yerinde kalır.
+
 ### Trust class (A/B/C/D)
 
 Mağaza detayında kaynak sınıfı gösterilir; **A ile B karıştırılmaz**:
@@ -740,6 +1001,10 @@ Bu nedenle:
   sınırdan sayılmaz.
 - `GITHUB_TOKEN` verilirse istekler kimlikli yapılır (saatte 5000).
 - Sınıra takılıldığında kullanıcıya ne yapması gerektiği açıkça söylenir.
+- Detaydaki yıldız sayısı da aynı sınırdan düşer. Bu yüzden sayılar ayrı bir
+  önbellekte (`stars-cache.toml`, `store::stars`) 7 gün saklanır; taze sayı için
+  istek atılmaz, aynı anda en fazla bir istek yapılır ve bir depo bir oturumda
+  en fazla bir kez sorulur.
 
 ### Katmanlar
 

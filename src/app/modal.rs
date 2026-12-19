@@ -50,6 +50,12 @@ pub enum ConfirmAction {
         /// Sırayla kurulacak mağaza kimlikleri.
         apps: Vec<String>,
     },
+    /// Güncelleme merkezindeki bekleyen güncellemelerin hepsini sırayla
+    /// uygula (`A`).
+    UpdateAllStoreApps {
+        /// Çalışma sırasıyla mağaza kimlikleri.
+        ids: Vec<String>,
+    },
     /// Mağaza uygulamasını kurmadan, geçici ortamda bir kez çalıştır.
     TryStoreApp {
         id: String,
@@ -105,6 +111,14 @@ pub enum Modal {
     },
     /// Geçmiş görünümü (salt okunur; `X` onaylı temizleme).
     History,
+    /// Komut paleti (`:` veya `Ctrl+P`): araç, Mağaza, komut ve eylem
+    /// araması.
+    Palette {
+        /// Yazılan sorgu.
+        query: String,
+        /// Sonuç listesinde seçili satır.
+        index: usize,
+    },
     /// Kullanıcı tercihleri: terminal, çalışma dizini, tema, dil ve varsayılan
     /// uygulamalar.
     Settings {
@@ -261,6 +275,37 @@ impl Modal {
     /// Ana ekran tuşlarının engellenip engellenmeyeceği.
     pub fn blocks_main_keys(&self) -> bool {
         self.is_open()
+    }
+
+    /// Fare tekerleği bu pencerede ↑/↓ tuşu olarak işlenir mi?
+    ///
+    /// Yalnızca ↑↓'nin liste ya da günlük gezintisi olduğu pencerelerde.
+    /// Formlarda ↑↓ alan değiştirir; tekerlek odağı kaydırmasın. Onay
+    /// penceresi ve öbürleri tekerleği yoksayar.
+    pub fn wheel_navigates(&self) -> bool {
+        matches!(
+            self,
+            Modal::ProjectPicker { .. }
+                | Modal::ChecklistTargetPicker { .. }
+                | Modal::History
+                | Modal::Palette { .. }
+                | Modal::Updates { .. }
+                | Modal::StoreProfiles { .. }
+                | Modal::StoreInstalledMenu { .. }
+                | Modal::StoreManualMenu { .. }
+                | Modal::ToolActionsMenu { .. }
+                | Modal::Onboarding { .. }
+                | Modal::FilePicker { .. }
+                | Modal::JobProgress { .. }
+        )
+    }
+
+    /// Seçili satıra tık, satırı açar mı (Enter)?
+    ///
+    /// Listelerde evet: tıkla seç, yeniden tıkla aç. Formlarda hayır:
+    /// Enter formu gönderir, tık yalnızca alana odaklanır.
+    pub fn click_opens_selected(&self) -> bool {
+        !matches!(self, Modal::ToolForm(_) | Modal::Settings { .. })
     }
 }
 

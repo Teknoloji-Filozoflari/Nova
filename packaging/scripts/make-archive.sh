@@ -22,6 +22,15 @@ chmod 755 "$STAGE/${BIN_BASENAME}" 2>/dev/null || true
 
 cp "$ROOT/LICENSE.md" "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$ROOT/README.md" "$STAGE/"
 
+# Man page + shell completions (Unix archives only; Windows has no use for them).
+# Same bytes as `nova man` / `nova completions <shell>`.
+if [ "$FORMAT" != "zip" ]; then
+  mkdir -p "$STAGE/man" "$STAGE/completions"
+  cp "$ROOT/assets/man/nova.1" "$STAGE/man/"
+  cp "$ROOT/assets/shell/nova.bash" "$ROOT/assets/shell/_nova" "$ROOT/assets/shell/nova.fish" \
+    "$STAGE/completions/"
+fi
+
 mkdir -p "$OUT_DIR"
 case "$FORMAT" in
   tar.gz|tgz)

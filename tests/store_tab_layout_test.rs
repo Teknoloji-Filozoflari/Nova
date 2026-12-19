@@ -5,7 +5,7 @@
 //! mağaza kategorileri, uygulamalar ve sağ detay. Bu testler `TestBackend`
 //! ile çizilmiş arabelleği okur; gerçek bir terminal açılmaz.
 
-use nova::app::App;
+use nova::app::{App, Tab};
 use nova::catalog::Catalog;
 use ratatui::{backend::TestBackend, Terminal};
 
@@ -107,11 +107,11 @@ fn selecting_a_store_category_changes_the_app_list() {
 fn leaving_the_store_tab_restores_the_tool_layout() {
     let mut app = app();
     app.select_store_tab();
-    assert!(app.store_tab);
+    assert_eq!(app.tab, Tab::Store);
 
     // Sekme listesine dön ve yukarı hareketle mağazadan çık.
     app.set_tab_index(0);
-    assert!(!app.store_tab);
+    assert_ne!(app.tab, Tab::Store);
 
     let lines = render(&app, 150, 42);
     let text = all_text(&lines);

@@ -12,6 +12,19 @@ Deterministic helpers used by `.github/workflows/release.yml`.
 | `macos/` | macOS archive notes |
 | `deb/`, `rpm/` | Distro install notes |
 
+## Man page and shell completions
+
+Sources: `assets/man/nova.1`, `assets/shell/{nova.bash,_nova,nova.fish}`
+(also embedded in the binary as `nova man` / `nova completions <shell>`).
+
+| Package | Where they go |
+|---------|---------------|
+| tar.gz (Linux, macOS) | `man/nova.1`, `completions/` inside the archive |
+| `.deb` | `/usr/share/man/man1/nova.1.gz`, `/usr/share/bash-completion/completions/nova`, `/usr/share/zsh/vendor-completions/_nova`, `/usr/share/fish/vendor_completions.d/nova.fish` |
+| `.rpm` | same, zsh under `/usr/share/zsh/site-functions/_nova` |
+| Nix | `installManPage` + `installShellCompletion` |
+| Windows zip | not included |
+
 ## Release assets (v0.2.0+)
 
 - `nova-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`
@@ -24,18 +37,11 @@ Deterministic helpers used by `.github/workflows/release.yml`.
 - `nova-vX.Y.Z-nix-expr.tar.gz`
 - `SHA256SUMS.txt`
 
-## Optional minisign
+## Checksums
 
-Unsigned packages are published whenever a tag build succeeds. To also attach
-`.minisig` files, set repository secrets:
-
-| Secret | Meaning |
-|--------|---------|
-| `MINISIGN_PRIVATE_KEY` | minisign secret key (file contents) |
-| `MINISIGN_PASSWORD` | key password (empty string if unencrypted) |
-
-Public key should be documented in release notes / README when signing is enabled.
-Without these secrets the release job skips signing and still uploads checksums.
+Releases are not signed. Every asset is listed in `SHA256SUMS.txt`; check a
+download with `sha256sum -c --ignore-missing SHA256SUMS.txt`. Nova's own
+self-update checks the archive against this file before installing it.
 
 ## Runner notes
 

@@ -1,6 +1,6 @@
 //! Komut Rehberi sekmesi: görev odaklı IA · banka ≠ Mağaza ≠ PATH keşfi.
 
-use nova::app::App;
+use nova::app::{App, Tab};
 use nova::catalog::Catalog;
 use nova::commands::{
     CommandsBrowseMode, LearningLevel, LearningLevelFilter, RiskLevel, BANK_KIND, LOCAL_KIND,
@@ -255,12 +255,12 @@ fn tab_order_is_guide_then_store_then_settings() {
     let visible = app.visible_category_indices();
     app.category_index = *visible.last().unwrap();
     app.set_tab_index(visible.len());
-    assert!(app.commands_tab);
+    assert_eq!(app.tab, Tab::Commands);
     app.set_tab_index(visible.len() + 1);
-    assert!(app.store_tab);
-    assert!(!app.commands_tab);
+    assert_eq!(app.tab, Tab::Store);
+    assert_ne!(app.tab, Tab::Commands);
     app.set_tab_index(visible.len() + 2);
-    assert!(app.settings_tab);
+    assert_eq!(app.tab, Tab::Settings);
 }
 
 #[test]
@@ -2581,8 +2581,8 @@ fn onboarding_saves_level_once_and_keeps_my_tools_open() {
     assert!(text.contains("Her gün kullanıyorum"));
     press(&mut app, KeyCode::Enter);
     assert!(matches!(app.modal, Modal::None));
-    assert!(!app.commands_tab, "açılış Araçlarım'da kalmalı");
-    assert!(!app.store_tab && !app.settings_tab);
+    assert_ne!(app.tab, Tab::Commands, "açılış Araçlarım'da kalmalı");
+    assert!(!matches!(app.tab, Tab::Store | Tab::Settings));
     assert_eq!(app.state.file.commands_level, Some(0));
     assert!(app.state.file.onboarding_done);
     // Bir kez sorulur.
@@ -2597,7 +2597,7 @@ fn onboarding_saves_level_once_and_keeps_my_tools_open() {
     app.open_onboarding_if_needed();
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Enter);
-    assert!(!app.commands_tab);
+    assert_ne!(app.tab, Tab::Commands);
     assert_eq!(app.state.file.commands_level, Some(1));
     press(&mut app, KeyCode::Char('g'));
     assert_eq!(app.commands_mode, CommandsBrowseMode::AllCommands);
@@ -2622,7 +2622,7 @@ fn onboarding_saves_level_once_and_keeps_my_tools_open() {
     app.open_onboarding_if_needed();
     press(&mut app, KeyCode::Esc);
     assert!(matches!(app.modal, Modal::None));
-    assert!(!app.commands_tab);
+    assert_ne!(app.tab, Tab::Commands);
     assert!(app.state.file.onboarding_done);
     assert_eq!(app.state.file.commands_level, None);
 }
@@ -2653,7 +2653,7 @@ fn tool_card_and_command_card_link_both_ways() {
 
     // Araç → komut kartı.
     press(&mut app, KeyCode::Char('K'));
-    assert!(app.commands_tab);
+    assert_eq!(app.tab, Tab::Commands);
     assert_eq!(
         app.selected_bank_command().map(|c| c.id.clone()),
         Some(cmd_id)
@@ -2663,6 +2663,6 @@ fn tool_card_and_command_card_link_both_ways() {
 
     // Komut kartı → araç.
     press(&mut app, KeyCode::Char('K'));
-    assert!(!app.commands_tab);
+    assert_ne!(app.tab, Tab::Commands);
     assert_eq!(app.selected_tool().map(|e| e.id.clone()), Some(tool_id));
 }
