@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Dağıtım tarifleri: crates.io, AUR ve Homebrew. Cargo paketi `nova-launcher`
+  adını alır (crates.io'da `nova` başka bir projenin); kurulan ikili ve
+  kütüphane adı yine `nova`dır. `packaging/aur/` kaynaktan derleyen
+  `nova-launcher` ve yayın arşivini kullanan `nova-launcher-bin` PKGBUILD'lerini,
+  `packaging/homebrew/` bir tap formülünü taşır; ikisi de man sayfasını ve
+  bash, zsh, fish tamamlamalarını kurar. `packaging/scripts/render-recipes.sh`
+  bunları bir yayının `SHA256SUMS.txt` dosyasıyla doldurur; yayın iş akışı
+  dolu tarifleri iş çıktısı olarak ekler. Yeni `Packaging` iş akışı
+  `cargo package`, Arch Linux'ta `makepkg` ve Linuxbrew'da `brew install`
+  ile hepsini dener. Yayımlama adımları `packaging/PUBLISHING.md`'de.
 - Nova'nın kendi man sayfası (`man nova`) ve bash, zsh, fish tamamlamaları.
   `.deb`, `.rpm` ve Nix paketleri bunları kurar; tar.gz arşivinde `man/` ve
   `completions/` dizinlerindedir. Tek ikili için `nova man` ve
