@@ -475,7 +475,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nova"
+name = "nova-launcher"
 version = "0.3.4"
 dependencies = [
  "crossterm",

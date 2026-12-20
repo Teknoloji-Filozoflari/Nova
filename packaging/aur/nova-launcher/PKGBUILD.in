@@ -1,0 +1,55 @@
+# Maintainer: Nova Contributors <https://github.com/Teknoloji-Filozoflari/Nova>
+#
+# Generated from packaging/aur/nova-launcher/PKGBUILD.in by
+# packaging/scripts/render-recipes.sh. Edit the template, not this file.
+
+pkgname=nova-launcher
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="TUI launcher for terminal applications"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Teknoloji-Filozoflari/Nova"
+license=('MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+conflicts=('nova-launcher-bin')
+options=('!lto')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/Teknoloji-Filozoflari/Nova/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('@SHA256_SOURCE@')
+
+prepare() {
+  cd "Nova-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "Nova-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --bin nova
+}
+
+check() {
+  cd "Nova-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # Some tests write under $HOME; keep them out of the builder's real home.
+  # CARGO_HOME is pinned first so the crates fetched in prepare() are found.
+  export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+  HOME="$(mktemp -d)" cargo test --frozen --lib -- --test-threads=1
+}
+
+package() {
+  cd "Nova-$pkgver"
+  install -Dm755 target/release/nova "$pkgdir/usr/bin/nova"
+
+  # Same files as `nova man` / `nova completions <shell>`.
+  install -Dm644 assets/man/nova.1 "$pkgdir/usr/share/man/man1/nova.1"
+  install -Dm644 assets/shell/nova.bash "$pkgdir/usr/share/bash-completion/completions/nova"
+  install -Dm644 assets/shell/_nova "$pkgdir/usr/share/zsh/site-functions/_nova"
+  install -Dm644 assets/shell/nova.fish "$pkgdir/usr/share/fish/vendor_completions.d/nova.fish"
+
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE-MIT LICENSE-APACHE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

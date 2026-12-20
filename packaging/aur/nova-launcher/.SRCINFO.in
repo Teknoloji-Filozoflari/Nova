@@ -1,0 +1,17 @@
+pkgbase = nova-launcher
+	pkgdesc = TUI launcher for terminal applications
+	pkgver = @VERSION@
+	pkgrel = 1
+	url = https://github.com/Teknoloji-Filozoflari/Nova
+	arch = x86_64
+	arch = aarch64
+	license = MIT OR Apache-2.0
+	makedepends = cargo
+	depends = gcc-libs
+	depends = glibc
+	conflicts = nova-launcher-bin
+	options = !lto
+	source = nova-launcher-@VERSION@.tar.gz::https://github.com/Teknoloji-Filozoflari/Nova/archive/refs/tags/v@VERSION@.tar.gz
+	sha256sums = @SHA256_SOURCE@
+
+pkgname = nova-launcher

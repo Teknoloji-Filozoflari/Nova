@@ -1,0 +1,26 @@
+# Generated from packaging/homebrew/nova-launcher.rb.in by
+# packaging/scripts/render-recipes.sh. Edit the template, not this file.
+class NovaLauncher < Formula
+  desc "TUI launcher for terminal applications"
+  homepage "https://github.com/Teknoloji-Filozoflari/Nova"
+  url "https://github.com/Teknoloji-Filozoflari/Nova/archive/refs/tags/v@VERSION@.tar.gz"
+  sha256 "@SHA256_SOURCE@"
+  license any_of: ["MIT", "Apache-2.0"]
+  head "https://github.com/Teknoloji-Filozoflari/Nova.git", branch: "main"
+
+  depends_on "rust" => :build
+
+  def install
+    system "cargo", "install", "--bin", "nova", *std_cargo_args
+
+    # Same files as `nova man` / `nova completions <shell>`.
+    man1.install "assets/man/nova.1"
+    bash_completion.install "assets/shell/nova.bash" => "nova"
+    zsh_completion.install "assets/shell/_nova"
+    fish_completion.install "assets/shell/nova.fish"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/nova --version")
+  end
+end

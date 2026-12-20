@@ -49,11 +49,11 @@ jobs:
             TAG="${{ github.ref_name }}"
             PUBLISH=true
           else
-            TAG="v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="nova") | .version')"
+            TAG="v$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="nova-launcher") | .version')"
             PUBLISH=false
           fi
           VERSION="${TAG#v}"
-          CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="nova") | .version')"
+          CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="nova-launcher") | .version')"
           if [ "$VERSION" != "$CARGO_VERSION" ]; then
             echo "::error::Etiket sürümü ($VERSION) Cargo.toml ($CARGO_VERSION) ile uyuşmuyor"
             exit 1
@@ -279,3 +279,28 @@ jobs:
               --title "Nova ${TAG}" \
               --notes-file dist/RELEASE_NOTES.md
           fi
+
+  recipes:
+    # AUR PKGBUILD'leri ve Homebrew formülü, bu yayının sağlama toplamlarıyla.
+    # Yalnızca dosya üretir; AUR'a ya da tap deposuna kendisi göndermez.
+    needs: [meta, release]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: AUR / Homebrew tariflerini üret
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.meta.outputs.tag }}"
+          mkdir -p dist
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir dist
+          ./packaging/scripts/render-recipes.sh "$TAG" dist/recipes dist/SHA256SUMS.txt
+          find dist/recipes -type f | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-${{ needs.meta.outputs.tag }}-recipes
+          path: dist/recipes/
+          include-hidden-files: true
+          if-no-files-found: error

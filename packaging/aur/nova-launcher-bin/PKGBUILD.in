@@ -1,0 +1,38 @@
+# Maintainer: Nova Contributors <https://github.com/Teknoloji-Filozoflari/Nova>
+#
+# Generated from packaging/aur/nova-launcher-bin/PKGBUILD.in by
+# packaging/scripts/render-recipes.sh. Edit the template, not this file.
+#
+# Repackages the prebuilt GitHub Release archive; checksums come from the
+# release's SHA256SUMS.txt.
+
+pkgname=nova-launcher-bin
+_tag=v@VERSION@
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="TUI launcher for terminal applications (prebuilt binary)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Teknoloji-Filozoflari/Nova"
+license=('MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc')
+provides=('nova-launcher')
+conflicts=('nova-launcher')
+options=('!strip' '!debug')
+_release="https://github.com/Teknoloji-Filozoflari/Nova/releases/download/$_tag"
+source_x86_64=("nova-$_tag-x86_64-unknown-linux-gnu.tar.gz::$_release/nova-$_tag-x86_64-unknown-linux-gnu.tar.gz")
+source_aarch64=("nova-$_tag-aarch64-unknown-linux-gnu.tar.gz::$_release/nova-$_tag-aarch64-unknown-linux-gnu.tar.gz")
+sha256sums_x86_64=('@SHA256_X86_64@')
+sha256sums_aarch64=('@SHA256_AARCH64@')
+
+package() {
+  cd "nova-$_tag-$CARCH-unknown-linux-gnu"
+  install -Dm755 nova "$pkgdir/usr/bin/nova"
+
+  install -Dm644 man/nova.1 "$pkgdir/usr/share/man/man1/nova.1"
+  install -Dm644 completions/nova.bash "$pkgdir/usr/share/bash-completion/completions/nova"
+  install -Dm644 completions/_nova "$pkgdir/usr/share/zsh/site-functions/_nova"
+  install -Dm644 completions/nova.fish "$pkgdir/usr/share/fish/vendor_completions.d/nova.fish"
+
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE-MIT LICENSE-APACHE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

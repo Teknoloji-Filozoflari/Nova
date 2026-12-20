@@ -713,7 +713,7 @@ ikilinin yazdığı ayrışamaz.
   araçların üstüne koyar.
 - **Asgari Rust sürümü 1.88** (`rust-version`; CI `msrv` işi derler).
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.
-- **GitHub Releases ikili yayınları vardır**; crates.io / AUR / distro paketi (ve CHANGELOG disiplini) paketleme işine bağlı. SPDX `MIT OR Apache-2.0`.
+- **GitHub Releases ikili yayınları vardır**; .deb / .rpm / Nix yayınla gelir. crates.io (`nova-launcher`), AUR (`nova-launcher`, `nova-launcher-bin`) ve Homebrew tap tarifleri `packaging/` altında hazır ve CI'da denenir; gönderimleri bakımcı hesabı ister (`packaging/PUBLISHING.md`). SPDX `MIT OR Apache-2.0`.
 - **Mağaza sürüm denetimi kullanıcı isteğine bağlı** (`U`); otomatik yok.
 - **Gömülü mağaza ~519 uygulama** (`assets/store/*.toml`). İndirilebilir / PM / manual karışımı; “Kur” yalnızca doğrulanabilir kurulum yollarında.
 - **Tek çalıştırılabilir dosya kurulur** (man/completion yok).

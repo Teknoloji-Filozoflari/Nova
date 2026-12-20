@@ -1,0 +1,170 @@
+name: Packaging
+
+# crates.io / AUR / Homebrew tariflerinin bu dalda gerçekten derlenip
+# kurulabildiğini denetler. Yayın yapmaz; hiçbir hesap veya token kullanmaz.
+
+on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - "assets/man/**"
+      - "assets/shell/**"
+      - "packaging/**"
+      - ".github/workflows/packaging.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+      - "assets/man/**"
+      - "assets/shell/**"
+      - "packaging/**"
+      - ".github/workflows/packaging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  crate:
+    name: crates.io paketi (cargo package)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo package (paketlenen kaynaktan derler)
+        run: cargo package --locked
+      - name: Pakette yalnızca nova ikilisi var
+        run: |
+          set -euo pipefail
+          MANIFEST="$(ls target/package/nova-launcher-*/Cargo.toml)"
+          if grep -q 'capture-screens' "$MANIFEST"; then
+            echo "::error::capture-screens yayımlanan pakete girmemeli"
+            exit 1
+          fi
+      - name: crates.io boyut sınırı (10 MiB)
+        run: |
+          set -euo pipefail
+          SIZE="$(stat -c%s target/package/nova-launcher-*.crate)"
+          echo "crate: $SIZE bayt"
+          test "$SIZE" -lt 10485760
+
+  aur:
+    name: AUR PKGBUILD (Arch Linux)
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Araçlar
+        run: |
+          # Docker imajı pacman.conf'ta man sayfalarını NoExtract ile atlar;
+          # kurulum denetimi man sayfasını da görsün.
+          sed -i '/^NoExtract/d' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git rust namcap
+      - uses: actions/checkout@v4
+      - name: Yerel kaynak arşivi ve tarifler
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p /tmp/ci
+          # GitHub'ın etiket arşiviyle aynı düzen: Nova-<sürüm>/...
+          git archive --format=tar.gz --prefix="Nova-$VERSION/" -o /tmp/ci/source.tar.gz HEAD
+          # İlk geçiş: -bin arşivi henüz yok, sahte toplam yeter.
+          printf '%064d  nova-v%s-x86_64-unknown-linux-gnu.tar.gz\n%064d  nova-v%s-aarch64-unknown-linux-gnu.tar.gz\n' \
+            0 "$VERSION" 0 "$VERSION" > /tmp/ci/SHA256SUMS.txt
+          ./packaging/scripts/render-recipes.sh "v$VERSION" /tmp/ci/out /tmp/ci/SHA256SUMS.txt /tmp/ci/source.tar.gz
+          useradd -m builder
+      - name: nova-launcher (kaynaktan) derle, test et, paketle
+        run: |
+          set -euo pipefail
+          D=/tmp/ci/out/aur/nova-launcher
+          cp /tmp/ci/source.tar.gz "$D/nova-launcher-$VERSION.tar.gz"
+          chown -R builder: /tmp/ci
+          cd "$D"
+          sudo -u builder makepkg --printsrcinfo | diff -u .SRCINFO -
+          sudo -u builder makepkg --noconfirm
+          namcap PKGBUILD ./*.pkg.tar.zst || true
+          pacman -Qlp ./*.pkg.tar.zst
+      - name: nova-launcher kur ve çalıştır
+        run: |
+          set -euo pipefail
+          pacman -U --noconfirm /tmp/ci/out/aur/nova-launcher/nova-launcher-[0-9]*.pkg.tar.zst
+          nova --version | grep -F "$VERSION"
+          for f in /usr/share/man/man1/nova.1.gz \
+                   /usr/share/bash-completion/completions/nova \
+                   /usr/share/zsh/site-functions/_nova \
+                   /usr/share/fish/vendor_completions.d/nova.fish \
+                   /usr/share/licenses/nova-launcher/LICENSE-MIT; do
+            test -f "$f" || { echo "::error::eksik: $f"; exit 1; }
+          done
+          pacman -R --noconfirm nova-launcher
+      - name: nova-launcher-bin (yayın arşivinden) paketle
+        run: |
+          set -euo pipefail
+          # Yayındakiyle aynı arşivi, az önce derlenen ikiliden üret.
+          BIN="/tmp/ci/out/aur/nova-launcher/src/Nova-$VERSION/target/release/nova"
+          mkdir -p /tmp/ci/rel
+          ./packaging/scripts/make-archive.sh "v$VERSION" x86_64-unknown-linux-gnu "$BIN" /tmp/ci/rel tar.gz
+          (cd /tmp/ci/rel && sha256sum "nova-v$VERSION-x86_64-unknown-linux-gnu.tar.gz") > /tmp/ci/SHA256SUMS.txt
+          printf '%064d  nova-v%s-aarch64-unknown-linux-gnu.tar.gz\n' 0 "$VERSION" >> /tmp/ci/SHA256SUMS.txt
+          ./packaging/scripts/render-recipes.sh "v$VERSION" /tmp/ci/out2 /tmp/ci/SHA256SUMS.txt /tmp/ci/source.tar.gz
+          D=/tmp/ci/out2/aur/nova-launcher-bin
+          cp "/tmp/ci/rel/nova-v$VERSION-x86_64-unknown-linux-gnu.tar.gz" "$D/"
+          chown -R builder: /tmp/ci
+          cd "$D"
+          sudo -u builder makepkg --printsrcinfo | diff -u .SRCINFO -
+          sudo -u builder makepkg --noconfirm
+          namcap PKGBUILD ./*.pkg.tar.zst || true
+          pacman -U --noconfirm ./nova-launcher-bin-[0-9]*.pkg.tar.zst
+          nova --version | grep -F "$VERSION"
+          test -f /usr/share/man/man1/nova.1.gz
+          test -f /usr/share/zsh/site-functions/_nova
+
+  homebrew:
+    name: Homebrew formülü (Linuxbrew)
+    runs-on: ubuntu-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Homebrew
+        run: |
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          echo "/home/linuxbrew/.linuxbrew/sbin" >> "$GITHUB_PATH"
+      - name: Formülü yerel kaynakla üret
+        run: |
+          set -euo pipefail
+          brew --version
+          VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p /tmp/ci
+          git archive --format=tar.gz --prefix="Nova-$VERSION/" -o "/tmp/ci/v$VERSION.tar.gz" HEAD
+          printf '%064d  nova-v%s-x86_64-unknown-linux-gnu.tar.gz\n%064d  nova-v%s-aarch64-unknown-linux-gnu.tar.gz\n' \
+            0 "$VERSION" 0 "$VERSION" > /tmp/ci/SHA256SUMS.txt
+          ./packaging/scripts/render-recipes.sh "v$VERSION" /tmp/ci/out /tmp/ci/SHA256SUMS.txt "/tmp/ci/v$VERSION.tar.gz"
+          brew tap-new --no-git local/nova
+          TAP="$(brew --repository local/nova)"
+          # Ağdaki etiket arşivi yerine bu dalın arşivi.
+          sed "s|^  url .*|  url \"file:///tmp/ci/v$VERSION.tar.gz\"|" \
+            /tmp/ci/out/homebrew/nova-launcher.rb > "$TAP/Formula/nova-launcher.rb"
+          cat "$TAP/Formula/nova-launcher.rb"
+      - name: brew style
+        run: brew style local/nova/nova-launcher
+      - name: brew install (kaynaktan)
+        run: brew install --build-from-source --formula local/nova/nova-launcher
+      - name: brew test
+        run: |
+          set -euo pipefail
+          brew test local/nova/nova-launcher
+          "$(brew --prefix)/bin/nova" --version | grep -F "$VERSION"
+          test -f "$(brew --prefix)/share/man/man1/nova.1"
+          test -f "$(brew --prefix)/share/zsh/site-functions/_nova"
