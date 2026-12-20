@@ -61,7 +61,11 @@ jobs:
     container: archlinux:base-devel
     steps:
       - name: Araçlar
-        run: pacman -Syu --noconfirm --needed git rust namcap
+        run: |
+          # Docker imajı pacman.conf'ta man sayfalarını NoExtract ile atlar;
+          # kurulum denetimi man sayfasını da görsün.
+          sed -i '/^NoExtract/d' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed git rust namcap
       - uses: actions/checkout@v4
       - name: Yerel kaynak arşivi ve tarifler
         run: |
