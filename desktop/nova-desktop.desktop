@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nova
+Comment=Terminal araçlarını keşfet, kur ve başlat
+Exec=nova-desktop
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupWMClass=nova-desktop

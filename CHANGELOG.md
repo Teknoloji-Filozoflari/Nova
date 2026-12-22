@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Nova Desktop prototipi (`desktop/`): Nova'yı kendi penceresinde açan ayrı,
+  isteğe bağlı uygulama. Nova onun içinde çalışırken başlattığı araçları aynı
+  pencerede yeni sekmede açar. Yalnızca Linux; yayın paketlerinde yok
+  (`desktop/README.md`).
 - Dağıtım tarifleri: crates.io, AUR ve Homebrew. Cargo paketi `nova-launcher`
   adını alır (crates.io'da `nova` başka bir projenin); kurulan ikili ve
   kütüphane adı yine `nova`dır. `packaging/aur/` kaynaktan derleyen

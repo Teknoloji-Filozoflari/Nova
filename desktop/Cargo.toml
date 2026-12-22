@@ -1,0 +1,15 @@
+[package]
+name = "nova-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "Nova'nın kendi penceresi (prototip)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/Teknoloji-Filozoflari/Nova"
+publish = false
+
+[dependencies]
+alacritty_terminal = "0.26"
+eframe = { version = "0.38", default-features = false, features = ["clipboard", "default_fonts", "glow", "system_fonts", "x11", "wayland"] }
+
+# Kök `nova-launcher` paketinden bağımsız: kendi kilit dosyası ve bağımlılıkları.
+[workspace]
