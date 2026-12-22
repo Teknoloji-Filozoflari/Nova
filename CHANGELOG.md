@@ -89,6 +89,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `navigation`, `tools_tab`, `commands_tab`, `store_tab`, `store_jobs`,
   `settings_tab`, `modal_input` dosyalarında, testler `app/tests.rs`'te.
   Sekme `set_tab` ile değişir; Esc sırası `handle_esc`'te.
+- Bağımlılıklar güncellendi: `ratatui` 0.30, `crossterm` 0.29, `toml` 1.2,
+  `sha2` 0.11, `zip` 9.7.3, `tar` 0.4.47, `flate2` 1.1.11, `which` 8.0.7,
+  `minisign-verify` 0.3.2. `zip` 9.8 ve sonrası Rust 1.89 istediği için 9.7.3'te
+  kaldı; en düşük Rust sürümü 1.88 olarak sürüyor.
 
 ### Güvenlik
 - Nova'nın kendi güncellemesi (Releases ikilisi) indirdiği arşivi artık hiç

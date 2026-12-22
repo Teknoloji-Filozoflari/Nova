@@ -11,7 +11,7 @@
 //! `curl | bash` çalıştırılmaz.
 
 use crate::store::http::HttpDownloader;
-use crate::store::install::{Downloader, InstallError, InstallOutcome};
+use crate::store::install::{hex, Downloader, InstallError, InstallOutcome};
 use crate::store::net::{self, MAX_TEXT_BYTES};
 use crate::store::path::{self, is_broken_cli_placeholder, looks_like_runnable_cli};
 use crate::store::platform::CpuArch;
@@ -303,7 +303,7 @@ fn verify_sha256(path: &Path, expected: &str) -> Result<(), InstallError> {
         }
         hasher.update(&buf[..n]);
     }
-    let actual = format!("{:x}", hasher.finalize());
+    let actual = hex(&hasher.finalize());
     if actual != expected.to_ascii_lowercase() {
         return Err(InstallError::Download(format!(
             "SHA-256 uyuşmazlığı: beklenen {expected}, alınan {actual}"
@@ -528,6 +528,22 @@ mod tests {
             let msg = err.to_string();
             assert!(msg.contains("yer tutucu") || msg.contains("kırık"), "{msg}");
             assert!(msg.contains("Anthropic native CDN"), "{msg}");
+        });
+    }
+
+    #[test]
+    fn verify_sha256_accepts_only_the_published_digest() {
+        // FIPS 180-2 "abc" vector; the 0x01 byte also covers zero padding.
+        const ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        with_temp_home(|home| {
+            let file = home.join("abc");
+            fs::write(&file, b"abc").unwrap();
+            verify_sha256(&file, ABC).unwrap();
+            verify_sha256(&file, &ABC.to_ascii_uppercase()).unwrap();
+
+            fs::write(&file, b"abd").unwrap();
+            let msg = verify_sha256(&file, ABC).unwrap_err().to_string();
+            assert!(msg.contains("SHA-256 uyuşmazlığı"), "{msg}");
         });
     }
 }
