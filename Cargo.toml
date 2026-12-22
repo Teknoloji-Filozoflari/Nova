@@ -56,13 +56,13 @@ assets = [
 ]
 
 [dependencies]
-ratatui = { version = "0.28", features = ["unstable-rendered-line-info"] }
-crossterm = "0.28"
+ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
+crossterm = "0.29"
 serde = { version = "1", features = ["derive"] }
-toml = "0.8"
+toml = "1.2"
 which = "8.0.6"
 # Mağaza kurulumu: SHA-256 doğrulama, güvenli tar.gz çıkarma ve HTTP indirme.
-sha2 = "0.10"
+sha2 = "0.11"
 flate2 = "1"
 tar = "0.4"
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
