@@ -1,7 +1,7 @@
 //! Terminal ızgarasının çizimi.
 
 use crate::glyphs;
-use crate::palette;
+use crate::palette::Theme;
 use crate::session::{Session, Size};
 use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
@@ -9,7 +9,7 @@ use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::term::cell::Flags;
 use alacritty_terminal::term::color::COUNT as COLOR_COUNT;
 use alacritty_terminal::term::{RenderableContent, RenderableCursor, Term, TermMode};
-use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor};
+use alacritty_terminal::vte::ansi::{Color, CursorShape};
 use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
     pos2, vec2, Color32, Context, FontFamily, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2,
@@ -148,10 +148,18 @@ impl Run {
     }
 }
 
-pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session, focused: bool) {
+pub fn paint(
+    painter: &Painter,
+    area: Rect,
+    metrics: Metrics,
+    theme: &Theme,
+    session: &Session,
+    focused: bool,
+) {
     let term = session.lock_for_paint();
     let content = term.renderable_content();
-    let background = palette::resolve(Color::Named(NamedColor::Background), content.colors);
+    let theme = theme.in_tab(content.colors);
+    let background = theme.background;
     painter.rect_filled(painter.clip_rect(), 0.0, background);
 
     let cell = metrics.cell;
@@ -175,21 +183,21 @@ pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session,
         let at = area.min + vec2(item.point.column.0 as f32 * cell.x, row as f32 * cell.y);
         let rect = Rect::from_min_size(at, vec2(cell.x * width, cell.y));
 
-        let mut fg = palette::resolve(item.cell.fg, content.colors);
-        let mut bg = palette::resolve(item.cell.bg, content.colors);
+        let mut fg = theme.resolve(item.cell.fg, content.colors);
+        let mut bg = theme.resolve(item.cell.bg, content.colors);
         if flags.contains(Flags::DIM) {
-            fg = palette::dim(fg);
+            fg = theme.dim(fg);
         }
         if flags.contains(Flags::INVERSE) {
             std::mem::swap(&mut fg, &mut bg);
         }
         if content.selection.is_some_and(|s| s.contains(item.point)) {
-            bg = palette::SELECTION;
+            bg = theme.selection();
         }
         let block_cursor = focused
             && cursor.is_some_and(|c| c.shape == CursorShape::Block && c.point == item.point);
         if block_cursor {
-            (fg, bg) = (bg, palette::FOREGROUND);
+            (fg, bg) = (bg, theme.accent);
         }
         if bg != background {
             painter.rect_filled(rect, 0.0, bg);
@@ -250,7 +258,7 @@ pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session,
                 cursor.point.line.0 as f32 * cell.y,
             );
         let rect = Rect::from_min_size(at, cell);
-        let color = palette::FOREGROUND;
+        let color = theme.accent;
         match cursor.shape {
             CursorShape::Beam if focused => {
                 painter.rect_filled(Rect::from_min_size(at, vec2(2.0, cell.y)), 0.0, color);

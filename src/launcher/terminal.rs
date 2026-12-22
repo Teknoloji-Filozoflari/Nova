@@ -378,6 +378,18 @@ fn desktop_host(socket: Option<OsString>, bin: Option<OsString>) -> Option<PathB
     (socket.exists() && bin.is_absolute() && bin.is_file()).then_some(bin)
 }
 
+fn current_desktop_host() -> Option<PathBuf> {
+    desktop_host(
+        std::env::var_os("NOVA_DESKTOP_SOCKET"),
+        std::env::var_os("NOVA_DESKTOP_BIN"),
+    )
+}
+
+/// Nova şu an bir Nova Desktop penceresinin içinde mi?
+pub fn inside_nova_desktop() -> bool {
+    current_desktop_host().is_some()
+}
+
 /// Bilinen emülatörler, otomatik tercih sırasına göre.
 ///
 /// `$TERMINAL` bu listeden önce ayrıca denenir (bkz. [`select_adapter`]).
@@ -460,10 +472,7 @@ fn resolve_terminal_env() -> Option<(PathBuf, &'static dyn TerminalAdapter)> {
 pub fn select_adapter(
     preferred: Option<&str>,
 ) -> Result<(PathBuf, &'static dyn TerminalAdapter), NovaError> {
-    if let Some(bin) = desktop_host(
-        std::env::var_os("NOVA_DESKTOP_SOCKET"),
-        std::env::var_os("NOVA_DESKTOP_BIN"),
-    ) {
+    if let Some(bin) = current_desktop_host() {
         return Ok((bin, &NovaDesktop));
     }
 

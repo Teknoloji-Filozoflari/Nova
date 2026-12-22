@@ -20,12 +20,20 @@ use ratatui::widgets::ListState;
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, Paragraph, Wrap};
 use ratatui::Frame;
 
-/// Modal vurgu — varsayılan mock cyan (`#00e5ff`); seçim dolgusu koyu zemin.
+thread_local! {
+    /// Çizilen karenin teması. Pencereleri çizen işlevlerin çoğu `App` almaz;
+    /// değer her karede [`draw`] başında yazılır.
+    static THEME: std::cell::Cell<crate::ui::UiTheme> = const {
+        std::cell::Cell::new(crate::ui::UiTheme::Default)
+    };
+}
+
+/// Modal vurgu: seçili temanın vurgusu (varsayılan mock cyan, `#00e5ff`).
 fn modal_accent() -> Color {
-    crate::ui::UiTheme::Default.palette().accent
+    THEME.get().palette().accent
 }
 fn modal_accent_on() -> Color {
-    crate::ui::UiTheme::Default.palette().accent_on
+    THEME.get().palette().accent_on
 }
 
 /// Modallar için en fazla kutu genişliği.
@@ -239,6 +247,7 @@ impl<'a> Rows<'a> {
 
 /// Açık modalı çizer; modal yoksa hiçbir şey yapmaz.
 pub fn draw(f: &mut Frame, app: &App) {
+    THEME.set(app.ui_theme());
     let area = f.area();
     if area.width == 0 || area.height == 0 {
         return;
@@ -549,7 +558,7 @@ fn draw_store_manual_menu(
     f.render_widget(Clear, plan.area);
     let block = Block::default()
         .borders(Borders::ALL)
-        .border_style(Style::default().fg(MANUAL_MENU_ACCENT))
+        .border_style(Style::default().fg(manual_menu_accent()))
         .title(format!(" {title} "));
     let inner = block.inner(plan.area);
     f.render_widget(block, plan.area);
@@ -557,7 +566,9 @@ fn draw_store_manual_menu(
 }
 
 /// Manuel kurulum menüsünün vurgu rengi (kutu ve seçili satır).
-const MANUAL_MENU_ACCENT: Color = Color::Yellow;
+fn manual_menu_accent() -> Color {
+    THEME.get().palette().warn
+}
 
 fn plan_store_manual_menu<'a>(
     screen: Rect,
@@ -571,7 +582,7 @@ fn plan_store_manual_menu<'a>(
         .min(screen.width.saturating_sub(MODAL_MARGIN * 2))
         .max(48);
     let inner_w = width.saturating_sub(4) as usize;
-    let accent = MANUAL_MENU_ACCENT;
+    let accent = manual_menu_accent();
     let index = if options.is_empty() {
         0
     } else {
@@ -619,7 +630,7 @@ fn plan_store_manual_menu<'a>(
                         Span::styled(
                             truncate(&label, inner_w),
                             Style::default()
-                                .fg(Color::Black)
+                                .fg(modal_accent_on())
                                 .bg(accent)
                                 .add_modifier(Modifier::BOLD),
                         ),
@@ -839,7 +850,7 @@ fn plan_tool_actions_menu<'a>(
                         Span::styled(
                             truncate(&label, row_w),
                             Style::default()
-                                .fg(Color::Black)
+                                .fg(modal_accent_on())
                                 .bg(accent)
                                 .add_modifier(Modifier::BOLD),
                         ),
@@ -918,7 +929,7 @@ fn plan_onboarding<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
         let head = format!("{mark} {}  {}", i + 1, lang.t(*label));
         let head_style = if selected {
             Style::default()
-                .fg(Color::Black)
+                .fg(modal_accent_on())
                 .bg(accent)
                 .add_modifier(Modifier::BOLD)
         } else {
@@ -1242,7 +1253,7 @@ fn draw_file_picker(f: &mut Frame, area: Rect, state: &FilePickerState) {
         .highlight_style(
             Style::default()
                 .bg(modal_accent())
-                .fg(Color::Black)
+                .fg(modal_accent_on())
                 .add_modifier(Modifier::BOLD),
         )
         .highlight_symbol("▶ ");
@@ -1850,7 +1861,7 @@ fn plan_history<'a>(screen: Rect, app: &App) -> ModalPlan<'a> {
                 Line::from(vec![Span::styled(
                     truncate(&format!("{head}{}{hint}", " ".repeat(pad)), inner_w),
                     Style::default()
-                        .fg(Color::Black)
+                        .fg(modal_accent_on())
                         .bg(accent)
                         .add_modifier(Modifier::BOLD),
                 )]),
@@ -1919,7 +1930,7 @@ fn plan_store_profiles<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'
                 Line::from(Span::styled(
                     truncate(&format!("{head}{}{status}", " ".repeat(pad)), inner_w),
                     Style::default()
-                        .fg(Color::Black)
+                        .fg(modal_accent_on())
                         .bg(accent)
                         .add_modifier(Modifier::BOLD),
                 )),
@@ -2143,7 +2154,7 @@ fn plan_updates<'a>(screen: Rect, app: &App, index: usize) -> ModalPlan<'a> {
                     Line::from(Span::styled(
                         truncate(&format!("{head}{}{change}", " ".repeat(pad)), inner_w),
                         Style::default()
-                            .fg(Color::Black)
+                            .fg(modal_accent_on())
                             .bg(accent)
                             .add_modifier(Modifier::BOLD),
                     )),
@@ -2680,6 +2691,22 @@ mod tests {
         assert_eq!(wrapped_lines("abc", 10), 1);
         assert_eq!(wrapped_lines("a\nb", 10), 2);
         assert_eq!(wrapped_lines(&"x".repeat(25), 10), 3);
+    }
+
+    #[test]
+    fn dialogs_use_the_accent_of_the_chosen_theme() {
+        for theme in crate::ui::UiTheme::all() {
+            let mut app = App::new(crate::catalog::Catalog::default());
+            app.state.file.prefs.theme = Some(theme.id().into());
+            app.modal = Modal::ToolForm(Box::default());
+            let backend = ratatui::backend::TestBackend::new(100, 30);
+            let mut terminal = ratatui::Terminal::new(backend).unwrap();
+            // Yalnızca pencere çizilir; ana ekranın vurgusu karışmaz.
+            terminal.draw(|f| draw(f, &app)).unwrap();
+            let buf = terminal.backend().buffer();
+            let corner = buf.content().iter().find(|c| c.symbol() == "┌").unwrap();
+            assert_eq!(corner.fg, theme.palette().accent, "{theme:?}");
+        }
     }
 
     /// Ana ekranın üstüne açılmış dosya seçicinin ekran satırları.

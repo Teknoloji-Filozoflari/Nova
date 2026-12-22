@@ -50,6 +50,10 @@ Sekmeyi ya da pencereyi kapatmak süren bir işi sonlandıracaksa önce sorulur:
 açık bir araç, kabukta çalışan bir komut ya da Nova'nın yaptığı bir kurulum.
 Yalnızca boş kabuk ve Nova varsa sorulmaz.
 
+Pencerenin renkleri Nova'da seçilen temadır (Ayarlar → Tema): sekme çubuğu,
+kabuk sekmeleri ve onay kutuları da seçim anında değişir. Kendi renklerini
+yazan araçlar etkilenmez.
+
 ## Nasıl çalışır
 
 Pencere, yalnızca kullanıcının erişebildiği bir dizinde Unix soketi açar ve
@@ -58,10 +62,16 @@ Nova bunları görünce araçları `nova-desktop open-tab --cwd <dizin> -- <prog
 [argüman…]` ile açar (`src/launcher/terminal.rs`, `NovaDesktop`). Bu durumda
 Ayarlar'daki terminal tercihi uygulanmaz. Araya kabuk girmez.
 
+Tema için ayrı bir protokol yoktur: Nova pencerenin içindeyken yazı, zemin ve
+vurgu rengini standart OSC 10/11/12 dizileriyle bildirir, pencere öteki
+renkleri bunlardan türetir (`src/palette.rs`). Başka terminallerde Nova bu
+dizileri yazmaz.
+
 ## Bilinen eksikler
 
+- Açık temada pencere, Nova başlayana kadar çok kısa süre koyu görünebilir.
 - Yalnızca Linux. Soket Unix'e özgü; macOS denenmedi, Windows'ta derlenmez.
 - Yalnızca X11'de (sanal ekranda) denendi; Wayland ve gerçek ekran kartı denenmedi.
-- Renkler ve yazı boyutu için ayar ekranı yok; Nova'nın teması pencereye geçmez.
+- Yazı boyutu ve yazı tipi için ayar ekranı yok.
 - Renkli emoji, bitişik harf (ligature), terminalde resim ve Çince/Japonca giriş yok.
 - CI'da ve yayın paketlerinde yok.

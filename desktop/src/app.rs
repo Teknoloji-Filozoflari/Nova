@@ -2,7 +2,7 @@
 
 use crate::input::{self, Mouse};
 use crate::ipc::{self, OpenTab};
-use crate::palette;
+use crate::palette::{self, Theme};
 use crate::procs;
 use crate::session::{Command, Proxy, Session, Size};
 use crate::view::{self, Metrics};
@@ -11,9 +11,8 @@ use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::TermMode;
 use eframe::egui::{
-    self, Align, Button, CentralPanel, Color32, Context, EventFilter, Frame, Id, Key, Layout,
-    Margin, Modal, Modifiers, MouseWheelUnit, Panel, PointerButton, Rect, RichText, Sense, Ui,
-    ViewportCommand,
+    self, Align, Button, CentralPanel, Context, EventFilter, Frame, Id, Key, Layout, Margin, Modal,
+    Modifiers, MouseWheelUnit, Panel, PointerButton, Rect, RichText, Sense, Ui, ViewportCommand,
 };
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -23,8 +22,6 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-const HEADER: Color32 = Color32::from_rgb(0x1a, 0x1f, 0x29);
-const MUTED: Color32 = Color32::from_rgb(0x8a, 0x91, 0xad);
 const PADDING: f32 = 6.0;
 /// Onay penceresinde adı yazılan en çok iş.
 const MAX_LISTED: usize = 8;
@@ -93,6 +90,7 @@ impl Tab {
 
 pub struct App {
     nova: PathBuf,
+    theme: Theme,
     server: ipc::Server,
     tabs: Vec<Tab>,
     active: usize,
@@ -142,6 +140,7 @@ impl App {
         .map_err(|e| format!("sekme soketi açılamadı: {e}"))?;
         let mut app = Self {
             nova,
+            theme: Theme::default(),
             server,
             tabs: Vec::new(),
             active: 0,
@@ -165,8 +164,23 @@ impl App {
             closing: None,
             window_confirmed: false,
         };
+        app.theme.apply(ctx);
         app.open_nova();
         Ok(app)
+    }
+
+    /// Nova sekmesinin bildirdiği temayı pencerenin tamamına uygular. Nova
+    /// kapanınca son tema kalır.
+    fn follow_nova_theme(&mut self, ctx: &Context) {
+        let theme = self
+            .tabs
+            .iter()
+            .filter(|t| t.kind == Kind::Nova)
+            .find_map(|t| Theme::announced(t.session.as_ref().ok()?.term.lock().colors()));
+        if let Some(theme) = theme.filter(|t| *t != self.theme) {
+            self.theme = theme;
+            theme.apply(ctx);
+        }
     }
 
     fn open_nova(&mut self) {
@@ -305,13 +319,12 @@ impl App {
         let (mut confirm, mut cancel) =
             ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
         let frame = Frame::popup(&ctx.global_style())
-            .fill(HEADER)
+            .fill(self.theme.header())
             .inner_margin(Margin::same(14));
         Modal::new(Id::unique("close"))
             .frame(frame)
             .show(ctx, |ui| {
                 ui.set_width(380.0);
-                ui.visuals_mut().override_text_color = Some(palette::FOREGROUND);
                 ui.heading(format!("{what} kapatmak istiyor musun?"));
                 ui.add_space(6.0);
                 ui.label("Şunlar hâlâ çalışıyor ve sonlandırılacak:");
@@ -348,7 +361,10 @@ impl App {
             match event {
                 Event::PtyWrite(text) => session.write(text),
                 Event::ColorRequest(i, format) => {
-                    session.write(format(palette::to_rgb(palette::default_color(i))));
+                    let term = session.term.lock();
+                    let color = self.theme.in_tab(term.colors()).indexed(i, term.colors());
+                    drop(term);
+                    session.write(format(palette::to_rgb(color)));
                 }
                 Event::TextAreaSizeRequest(format) => {
                     session.write(format(session.size().window()));
@@ -382,11 +398,17 @@ impl App {
 
     fn tab_bar(&mut self, ui: &mut Ui) {
         let mut close = None;
+        let theme = self.theme;
+        let muted = theme.muted();
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             for (i, tab) in self.tabs.iter().enumerate() {
                 let active = i == self.active;
-                let color = if active { palette::FOREGROUND } else { MUTED };
-                let fill = if active { palette::BACKGROUND } else { HEADER };
+                let color = if active { theme.foreground } else { muted };
+                let fill = if active {
+                    theme.background
+                } else {
+                    theme.header()
+                };
                 let mut title: String = tab.title.chars().take(24).collect();
                 if tab.kind == Kind::Nova {
                     title.insert_str(0, "◆ ");
@@ -400,13 +422,13 @@ impl App {
                         if ui.add(label).clicked() {
                             self.active = i;
                         }
-                        let x = Button::new(RichText::new("×").color(MUTED)).frame(false);
+                        let x = Button::new(RichText::new("×").color(muted)).frame(false);
                         if ui.add(x).on_hover_text("Kapat (Ctrl+Shift+W)").clicked() {
                             close = Some(i);
                         }
                     });
             }
-            let plus = Button::new(RichText::new("+").color(MUTED)).frame(false);
+            let plus = Button::new(RichText::new("+").color(muted)).frame(false);
             if ui
                 .add(plus)
                 .on_hover_text("Yeni kabuk sekmesi (Ctrl+Shift+T)")
@@ -416,7 +438,7 @@ impl App {
             }
             if !self.tabs.iter().any(|t| t.kind == Kind::Nova)
                 && ui
-                    .add(Button::new(RichText::new("◆ Nova").monospace().color(MUTED)).frame(false))
+                    .add(Button::new(RichText::new("◆ Nova").monospace().color(muted)).frame(false))
                     .on_hover_text("Nova'yı aç (Ctrl+Shift+N)")
                     .clicked()
             {
@@ -694,9 +716,9 @@ impl App {
     fn terminal(&mut self, ui: &mut Ui) {
         if let Some(ended) = self.tabs.get(self.active).and_then(|t| t.ended.clone()) {
             Panel::bottom("ended")
-                .frame(Frame::new().fill(HEADER).inner_margin(6))
+                .frame(Frame::new().fill(self.theme.header()).inner_margin(6))
                 .show(ui, |ui| {
-                    ui.label(RichText::new(ended).color(palette::ACCENT));
+                    ui.label(RichText::new(ended).color(self.theme.accent));
                 });
         }
         let ctx = ui.ctx().clone();
@@ -730,11 +752,11 @@ impl App {
         }
         let size = self.size;
         let painter = ui.painter_at(outer);
-        painter.rect_filled(outer, 0.0, palette::BACKGROUND);
+        painter.rect_filled(outer, 0.0, self.theme.background);
         match self.tabs.get_mut(self.active).map(|t| &mut t.session) {
             Some(Ok(session)) => {
                 session.resize(size);
-                view::paint(&painter, area, metrics, session, focused);
+                view::paint(&painter, area, metrics, &self.theme, session, focused);
             }
             Some(Err(error)) => {
                 painter.text(
@@ -742,7 +764,7 @@ impl App {
                     egui::Align2::LEFT_TOP,
                     error,
                     egui::FontId::monospace(14.0),
-                    palette::FOREGROUND,
+                    self.theme.foreground,
                 );
             }
             None => {}
@@ -755,6 +777,7 @@ impl eframe::App for App {
         while let Ok(request) = self.requests.try_recv() {
             self.open_request(request);
         }
+        self.follow_nova_theme(ctx);
         self.handle_events(ctx);
         if self.tabs.is_empty() {
             ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -769,7 +792,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         Panel::top("tabs")
-            .frame(Frame::new().fill(HEADER))
+            .frame(Frame::new().fill(self.theme.header()))
             .show(ui, |ui| self.tab_bar(ui));
         // Onayı açan tuş (ör. Enter) aynı karede onaylamasın diye durum önceden okunur.
         let closing = self.closing;
