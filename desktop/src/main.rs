@@ -9,6 +9,8 @@ mod glyphs;
 mod input;
 mod ipc;
 mod palette;
+mod procs;
+mod pty;
 mod session;
 mod view;
 

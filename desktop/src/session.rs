@@ -1,5 +1,7 @@
 //! Bir sekmedeki program: sözde terminal (PTY) + Alacritty'nin terminal motoru.
 
+use crate::pty::Pty;
+use crate::view;
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::event_loop::{EventLoop, EventLoopSender, Msg};
 use alacritty_terminal::grid::Dimensions;
@@ -8,9 +10,18 @@ use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::tty;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::mpsc::Sender;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{sync_channel, Receiver, Sender, SyncSender};
+use std::sync::{Arc, Weak};
+
+/// Son çizilen görüntü; yeni çıktının çizim gerektirip gerektirmediğine buna göre
+/// karar verilir.
+#[derive(Default)]
+struct Painted {
+    signature: AtomicU64,
+    /// Çizim istendi ama henüz yapılmadı; o çizim yeni çıktıyı da kapsar.
+    pending: AtomicBool,
+}
 
 /// Terminal olaylarını sekme numarasıyla pencereye taşır.
 #[derive(Clone)]
@@ -23,18 +34,46 @@ pub struct Proxy {
     pub wake: Arc<dyn Fn() + Send + Sync>,
 }
 
-impl EventListener for Proxy {
+/// Terminal motorunun olay alıcısı.
+#[derive(Clone)]
+pub struct Listener {
+    proxy: Proxy,
+    painted: Arc<Painted>,
+    output: SyncSender<()>,
+}
+
+impl EventListener for Listener {
     fn send_event(&self, event: Event) {
-        // `Wakeup` yalnızca "içerik değişti" demektir. Çizim güncel ızgarayı okur,
-        // arkadaki sekmenin değişmesi de pencereyi boş yere çizdirmesin.
+        // `Wakeup` yalnızca "program bir şey yazdı" demektir ve terminal
+        // kilitliyken gelir; görüntü değişti mi diye izleyici bakar.
         if matches!(event, Event::Wakeup) {
-            if self.visible.load(Ordering::Relaxed) == self.tab {
-                (self.wake)();
+            let visible = self.proxy.visible.load(Ordering::SeqCst) == self.proxy.tab;
+            if visible && !self.painted.pending.load(Ordering::SeqCst) {
+                let _ = self.output.try_send(());
             }
             return;
         }
-        let _ = self.events.send((self.tab, event));
-        (self.wake)();
+        let _ = self.proxy.events.send((self.proxy.tab, event));
+        (self.proxy.wake)();
+    }
+}
+
+/// Çıktı görüntüyü değiştirdiyse pencereyi uyandırır. Pencerenin çizimi pahalıdır;
+/// birçok program (Nova dahil) boştayken bile etkisiz diziler yazar.
+fn watch(
+    output: Receiver<()>,
+    term: Weak<FairMutex<Term<Listener>>>,
+    painted: Arc<Painted>,
+    wake: Arc<dyn Fn() + Send + Sync>,
+) {
+    while output.recv().is_ok() {
+        let Some(term) = term.upgrade() else { return };
+        let now = view::signature(&*term.lock());
+        if now != painted.signature.load(Ordering::SeqCst)
+            && !painted.pending.swap(true, Ordering::SeqCst)
+        {
+            wake();
+        }
     }
 }
 
@@ -77,8 +116,10 @@ pub struct Command {
 }
 
 pub struct Session {
-    pub term: Arc<FairMutex<Term<Proxy>>>,
+    pub term: Arc<FairMutex<Term<Listener>>>,
+    painted: Arc<Painted>,
     pty: EventLoopSender,
+    pid: u32,
     size: Size,
 }
 
@@ -92,14 +133,50 @@ impl Session {
             drain_on_exit: true,
             env: command.env,
         };
-        let pty = tty::new(&options, size.window(), proxy.tab).map_err(|e| e.to_string())?;
-        let term = Term::new(Config::default(), &size, proxy.clone());
+        let pty = Pty::new(&options, size.window(), proxy.tab).map_err(|e| e.to_string())?;
+        let pid = pty.pid();
+        let painted = Arc::new(Painted::default());
+        let wake = proxy.wake.clone();
+        let (output, watched) = sync_channel(1);
+        let listener = Listener {
+            proxy,
+            painted: painted.clone(),
+            output,
+        };
+        let term = Term::new(Config::default(), &size, listener.clone());
         let term = Arc::new(FairMutex::new(term));
-        let event_loop = EventLoop::new(term.clone(), proxy, pty, true, false)
+        let (weak, state) = (Arc::downgrade(&term), painted.clone());
+        std::thread::Builder::new()
+            .name("nova-desktop-redraw".into())
+            .spawn(move || watch(watched, weak, state, wake))
+            .map_err(|e| format!("çizim izleyicisi başlatılamadı: {e}"))?;
+        let event_loop = EventLoop::new(term.clone(), listener, pty, true, false)
             .map_err(|e| format!("terminal döngüsü kurulamadı: {e}"))?;
         let pty = event_loop.channel();
         event_loop.spawn();
-        Ok(Self { term, pty, size })
+        Ok(Self {
+            term,
+            painted,
+            pty,
+            pid,
+            size,
+        })
+    }
+
+    /// Çizim için kilitler ve çizilecek görüntüyü kaydeder.
+    pub fn lock_for_paint(&self) -> impl std::ops::Deref<Target = Term<Listener>> + '_ {
+        // Önce işaret kalkar: bundan sonra gelen çıktı yeni bir çizim ister, önce
+        // geleni ise aşağıdaki kilit zaten kapsar.
+        self.painted.pending.store(false, Ordering::SeqCst);
+        let term = self.term.lock();
+        let signature = view::signature(&*term);
+        self.painted.signature.store(signature, Ordering::SeqCst);
+        term
+    }
+
+    /// Sekmede çalışan programın süreç numarası.
+    pub fn pid(&self) -> u32 {
+        self.pid
     }
 
     pub fn write(&self, bytes: impl Into<Vec<u8>>) {
@@ -193,31 +270,75 @@ mod tests {
         wait_for(&session, "değer /|");
     }
 
-    #[test]
-    fn only_the_visible_tab_redraws_the_window_on_output() {
-        let (events, rx) = channel();
+    /// Betiği çalıştırır; pencerenin kaç kez uyandırıldığını da sayar.
+    fn counted(script: &str) -> (Session, Arc<AtomicU64>, Arc<AtomicU64>) {
         let wakes = Arc::new(AtomicU64::new(0));
+        let visible = Arc::new(AtomicU64::new(7));
         let counter = wakes.clone();
         let proxy = Proxy {
             tab: 7,
-            events,
-            visible: Arc::new(AtomicU64::new(8)),
+            events: channel().0,
+            visible: visible.clone(),
             wake: Arc::new(move || {
-                counter.fetch_add(1, Ordering::Relaxed);
+                counter.fetch_add(1, Ordering::SeqCst);
             }),
         };
-        proxy.send_event(Event::Wakeup);
-        assert_eq!(wakes.load(Ordering::Relaxed), 0);
-        proxy.send_event(Event::Exit);
+        let command = Command {
+            program: Some(("/bin/sh".into(), vec!["-c".into(), script.into()])),
+            cwd: None,
+            env: HashMap::new(),
+        };
+        let session = Session::spawn(command, SIZE, proxy).unwrap();
+        (session, wakes, visible)
+    }
+
+    /// Betiğin yazdığı işaret dosyasını bekler ve izleyiciye pay bırakır.
+    fn wait_for_file(path: &std::path::Path) {
+        let start = Instant::now();
+        while !path.exists() {
+            assert!(start.elapsed() < Duration::from_secs(10), "{path:?} yok");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::fs::remove_file(path).unwrap();
+        std::thread::sleep(Duration::from_millis(150));
+    }
+
+    #[test]
+    fn only_a_visible_change_redraws_the_window() {
+        let mark = std::env::temp_dir().join(format!("nova-desktop-draw-{}", std::process::id()));
+        let step = format!("touch '{}'; read x", mark.display());
+        let (session, wakes, visible) = counted(&format!(
+            "stty -echo; printf '\\033[?25lbir'; {step}; \
+             for i in 1 2 3 4 5; do printf '\\033[0m\\033[?25l'; sleep 0.02; done; {step}; \
+             printf iki; {step}; \
+             printf uc; {step}"
+        ));
+        wait_for_file(&mark);
+        drop(session.lock_for_paint());
+        wakes.store(0, Ordering::SeqCst);
+
+        session.write(*b"\r");
+        wait_for_file(&mark);
         assert_eq!(
-            wakes.load(Ordering::Relaxed),
-            1,
-            "olaylar her zaman işlenir"
+            wakes.load(Ordering::SeqCst),
+            0,
+            "etkisiz yazım çizdirmemeli"
         );
-        assert_eq!(rx.try_iter().count(), 1);
-        proxy.visible.store(7, Ordering::Relaxed);
-        proxy.send_event(Event::Wakeup);
-        assert_eq!(wakes.load(Ordering::Relaxed), 2);
+
+        session.write(*b"\r");
+        wait_for_file(&mark);
+        assert_eq!(wakes.load(Ordering::SeqCst), 1, "yeni metin çizilmeli");
+
+        drop(session.lock_for_paint());
+        visible.store(8, Ordering::SeqCst);
+        session.write(*b"\r");
+        wait_for_file(&mark);
+        assert_eq!(
+            wakes.load(Ordering::SeqCst),
+            1,
+            "arkadaki sekme çizdirmemeli"
+        );
+        wait_for(&session, "birikiuc");
     }
 
     #[test]
@@ -225,6 +346,19 @@ mod tests {
         let (session, rx) = sh("read x; echo \"<$x>\"");
         session.write("ığüş\r".as_bytes());
         wait_for(&session, "<ığüş>");
+        assert_eq!(exit_code(&rx), Some(0));
+    }
+
+    #[test]
+    fn the_last_output_survives_when_the_screen_is_busy_at_exit() {
+        let (session, rx) = sh("read x; echo son satır");
+        {
+            // Çizim ekranı tutarken program yazıp biter.
+            let _busy = session.term.lock();
+            session.write(*b"\r");
+            std::thread::sleep(Duration::from_millis(300));
+        }
+        wait_for(&session, "son satır");
         assert_eq!(exit_code(&rx), Some(0));
     }
 

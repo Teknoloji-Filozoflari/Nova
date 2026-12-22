@@ -3,6 +3,7 @@
 use crate::input::{self, Mouse};
 use crate::ipc::{self, OpenTab};
 use crate::palette;
+use crate::procs;
 use crate::session::{Command, Proxy, Session, Size};
 use crate::view::{self, Metrics};
 use alacritty_terminal::event::Event;
@@ -11,7 +12,7 @@ use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::TermMode;
 use eframe::egui::{
     self, Align, Button, CentralPanel, Color32, Context, EventFilter, Frame, Id, Key, Layout,
-    Margin, Modifiers, MouseWheelUnit, Panel, PointerButton, Rect, RichText, Sense, Ui,
+    Margin, Modal, Modifiers, MouseWheelUnit, Panel, PointerButton, Rect, RichText, Sense, Ui,
     ViewportCommand,
 };
 use std::collections::HashMap;
@@ -25,6 +26,8 @@ use std::time::{Duration, Instant};
 const HEADER: Color32 = Color32::from_rgb(0x1a, 0x1f, 0x29);
 const MUTED: Color32 = Color32::from_rgb(0x8a, 0x91, 0xad);
 const PADDING: f32 = 6.0;
+/// Onay penceresinde adı yazılan en çok iş.
+const MAX_LISTED: usize = 8;
 /// Bundan kısa süren araç büyük olasılıkla yalnızca bir şey yazdı; çıktısı okunabilsin.
 const QUICK_EXIT: Duration = Duration::from_secs(2);
 
@@ -44,6 +47,25 @@ fn stays_open(kind: Kind, code: Option<i32>, ran: Duration) -> bool {
     }
 }
 
+/// Çalışan işler varken onay bekleyen kapatma.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Closing {
+    Window,
+    Tab(u64),
+}
+
+/// Kapatılınca yarıda kalacak işin adı; yoksa `None`.
+///
+/// Araç bitmediyse hep bir iştir (kaydedilmemiş dosya olabilir). Kabuk ve Nova
+/// yalnızca altlarında bir süreç çalışıyorsa sayılır.
+fn unfinished(kind: Kind, title: &str, children: &[String]) -> Option<String> {
+    match kind {
+        Kind::Tool => Some(title.to_string()),
+        _ if children.is_empty() => None,
+        _ => Some(format!("{title}: {}", children.join(", "))),
+    }
+}
+
 struct Tab {
     id: u64,
     kind: Kind,
@@ -53,6 +75,20 @@ struct Tab {
     started: Instant,
     /// Biten programın alt satırda gösterilen açıklaması.
     ended: Option<String>,
+}
+
+impl Tab {
+    fn unfinished(&self) -> Option<String> {
+        let session = self.session.as_ref().ok()?;
+        if self.ended.is_some() {
+            return None;
+        }
+        let children = match self.kind {
+            Kind::Tool => vec![],
+            _ => procs::children(session.pid()),
+        };
+        unfinished(self.kind, &self.title, &children)
+    }
 }
 
 pub struct App {
@@ -74,6 +110,9 @@ pub struct App {
     selecting: bool,
     wheel: f32,
     focused: Option<(u64, bool)>,
+    closing: Option<Closing>,
+    /// Pencerenin kapanması onaylandı; bir daha sorulmaz.
+    window_confirmed: bool,
 }
 
 impl App {
@@ -123,6 +162,8 @@ impl App {
             selecting: false,
             wheel: 0.0,
             focused: None,
+            closing: None,
+            window_confirmed: false,
         };
         app.open_nova();
         Ok(app)
@@ -215,6 +256,84 @@ impl App {
         self.pressed = None;
     }
 
+    /// Kapatınca yarıda kalacak işler.
+    fn unfinished(&self, closing: Closing) -> Vec<String> {
+        self.tabs
+            .iter()
+            .filter(|t| closing == Closing::Window || closing == Closing::Tab(t.id))
+            .filter_map(Tab::unfinished)
+            .collect()
+    }
+
+    /// Sekmeyi kapatır; yarıda kalacak iş varsa önce sorar.
+    fn request_close(&mut self, index: usize) {
+        let closing = Closing::Tab(self.tabs[index].id);
+        if self.unfinished(closing).is_empty() {
+            self.close(index);
+        } else {
+            self.closing = Some(closing);
+        }
+    }
+
+    fn confirm_close(&mut self, ctx: &Context, closing: Closing) {
+        self.closing = None;
+        match closing {
+            Closing::Window => {
+                self.window_confirmed = true;
+                ctx.send_viewport_cmd(ViewportCommand::Close);
+            }
+            Closing::Tab(id) => {
+                if let Some(index) = self.tabs.iter().position(|t| t.id == id) {
+                    self.close(index);
+                }
+            }
+        }
+    }
+
+    /// Kapatma onayı penceresi. Açıkken tuşlar terminale gitmez.
+    fn close_dialog(&mut self, ctx: &Context, closing: Closing) {
+        let jobs = self.unfinished(closing);
+        // Beklerken biten iş için sormaya devam etme.
+        if jobs.is_empty() {
+            self.confirm_close(ctx, closing);
+            return;
+        }
+        let what = match closing {
+            Closing::Window => "Pencereyi",
+            Closing::Tab(_) => "Sekmeyi",
+        };
+        let (mut confirm, mut cancel) =
+            ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
+        let frame = Frame::popup(&ctx.global_style())
+            .fill(HEADER)
+            .inner_margin(Margin::same(14));
+        Modal::new(Id::unique("close"))
+            .frame(frame)
+            .show(ctx, |ui| {
+                ui.set_width(380.0);
+                ui.visuals_mut().override_text_color = Some(palette::FOREGROUND);
+                ui.heading(format!("{what} kapatmak istiyor musun?"));
+                ui.add_space(6.0);
+                ui.label("Şunlar hâlâ çalışıyor ve sonlandırılacak:");
+                for job in jobs.iter().take(MAX_LISTED) {
+                    ui.label(RichText::new(format!("• {job}")).monospace());
+                }
+                if jobs.len() > MAX_LISTED {
+                    ui.label(format!("… ve {} tane daha", jobs.len() - MAX_LISTED));
+                }
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    confirm |= ui.button("Kapat (Enter)").clicked();
+                    cancel |= ui.button("Vazgeç (Esc)").clicked();
+                });
+            });
+        if cancel {
+            self.closing = None;
+        } else if confirm {
+            self.confirm_close(ctx, closing);
+        }
+    }
+
     fn handle_events(&mut self, ctx: &Context) {
         while let Ok((id, event)) = self.events.try_recv() {
             let Some(index) = self.tabs.iter().position(|t| t.id == id) else {
@@ -305,7 +424,7 @@ impl App {
             }
         });
         if let Some(i) = close {
-            self.close(i);
+            self.request_close(i);
         }
     }
 
@@ -345,7 +464,7 @@ impl App {
         match key {
             Key::T => self.open(Kind::Shell, "kabuk".into(), None, home()),
             Key::N => self.open_nova(),
-            Key::W => self.close(self.active),
+            Key::W => self.request_close(self.active),
             Key::C => self.copy_selection(ctx),
             Key::V => self.request_paste(ctx),
             _ => return false,
@@ -390,7 +509,8 @@ impl App {
     fn handle_input(&mut self, ctx: &Context, area: Rect, metrics: Metrics, hovered: bool) {
         let (events, modifiers) = ctx.input(|i| (i.events.clone(), i.modifiers));
         for event in events {
-            if self.tabs.is_empty() {
+            // Onay penceresi tuş ve fareyi alır; onu açan olaydan sonrakiler de öyle.
+            if self.tabs.is_empty() || self.closing.is_some() {
                 return;
             }
             let ended = self.tabs[self.active].ended.is_some();
@@ -638,6 +758,12 @@ impl eframe::App for App {
         self.handle_events(ctx);
         if self.tabs.is_empty() {
             ctx.send_viewport_cmd(ViewportCommand::Close);
+        } else if ctx.input(|i| i.viewport().close_requested())
+            && !self.window_confirmed
+            && !self.unfinished(Closing::Window).is_empty()
+        {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.closing = Some(Closing::Window);
         }
     }
 
@@ -645,8 +771,14 @@ impl eframe::App for App {
         Panel::top("tabs")
             .frame(Frame::new().fill(HEADER))
             .show(ui, |ui| self.tab_bar(ui));
+        // Onayı açan tuş (ör. Enter) aynı karede onaylamasın diye durum önceden okunur.
+        let closing = self.closing;
         CentralPanel::no_frame().show(ui, |ui| self.terminal(ui));
-        if self.tabs.is_empty() {
+        if let Some(closing) = closing {
+            self.close_dialog(ui.ctx(), closing);
+        }
+        // Yeni açılan onay ve biten son sekme bir sonraki karede işlenir.
+        if self.tabs.is_empty() || self.closing != closing {
             ui.ctx().request_repaint();
         }
     }
@@ -690,6 +822,22 @@ mod tests {
         assert!(!stays_open(Kind::Nova, Some(0), quick));
         assert!(stays_open(Kind::Nova, Some(101), quick));
         assert!(!stays_open(Kind::Shell, Some(130), quick));
+    }
+
+    #[test]
+    fn only_work_that_would_be_lost_is_asked_about() {
+        let children = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        assert_eq!(unfinished(Kind::Tool, "vim", &[]), Some("vim".into()));
+        assert_eq!(unfinished(Kind::Shell, "kabuk", &[]), None);
+        assert_eq!(unfinished(Kind::Nova, "Nova", &[]), None);
+        assert_eq!(
+            unfinished(Kind::Nova, "Nova", &children(&["pacman"])),
+            Some("Nova: pacman".into())
+        );
+        assert_eq!(
+            unfinished(Kind::Shell, "kabuk", &children(&["make", "sleep"])),
+            Some("kabuk: make, sleep".into())
+        );
     }
 
     #[test]

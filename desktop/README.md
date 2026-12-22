@@ -46,6 +46,10 @@ install -Dm644 nova-desktop.desktop ~/.local/share/applications/nova-desktop.des
 Hata koduyla ya da iki saniyeden kısa sürede biten aracın sekmesi, çıktısı
 okunabilsin diye Enter'a kadar açık kalır.
 
+Sekmeyi ya da pencereyi kapatmak süren bir işi sonlandıracaksa önce sorulur:
+açık bir araç, kabukta çalışan bir komut ya da Nova'nın yaptığı bir kurulum.
+Yalnızca boş kabuk ve Nova varsa sorulmaz.
+
 ## Nasıl çalışır
 
 Pencere, yalnızca kullanıcının erişebildiği bir dizinde Unix soketi açar ve
@@ -58,9 +62,6 @@ Ayarlar'daki terminal tercihi uygulanmaz. Araya kabuk girmez.
 
 - Yalnızca Linux. Soket Unix'e özgü; macOS denenmedi, Windows'ta derlenmez.
 - Yalnızca X11'de (sanal ekranda) denendi; Wayland ve gerçek ekran kartı denenmedi.
-- Pencere kapanırken çalışan araçlar için onay sorulmaz.
 - Renkler ve yazı boyutu için ayar ekranı yok; Nova'nın teması pencereye geçmez.
 - Renkli emoji, bitişik harf (ligature), terminalde resim ve Çince/Japonca giriş yok.
-- Nova görünürken pencere boştayken de çizilir, çünkü Nova sürekli küçük
-  yazımlar gönderir. Ekran kartı olmayan makinede bu hissedilir işlemci harcar.
 - CI'da ve yayın paketlerinde yok.

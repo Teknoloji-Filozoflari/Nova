@@ -3,15 +3,18 @@
 use crate::glyphs;
 use crate::palette;
 use crate::session::{Session, Size};
+use alacritty_terminal::event::EventListener;
 use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::term::cell::Flags;
-use alacritty_terminal::term::TermMode;
-use alacritty_terminal::vte::ansi::CursorShape;
+use alacritty_terminal::term::color::COUNT as COLOR_COUNT;
+use alacritty_terminal::term::{RenderableContent, RenderableCursor, Term, TermMode};
+use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor};
 use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
     pos2, vec2, Color32, Context, FontFamily, FontId, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2,
 };
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 pub const BOLD: &str = "bold";
 const FONT_SIZE: f32 = 14.0;
@@ -69,6 +72,49 @@ pub fn grid_point(col: usize, row: usize, display_offset: usize) -> Point {
     Point::new(Line(row as i32 - display_offset as i32), Column(col))
 }
 
+/// Ekranda görünen imleç; gizliyse ya da geçmişe kaydırılmışsa `None`.
+fn visible_cursor(content: &RenderableContent) -> Option<RenderableCursor> {
+    (content.cursor.shape != CursorShape::Hidden
+        && content.mode.contains(TermMode::SHOW_CURSOR)
+        && content.display_offset == 0)
+        .then_some(content.cursor)
+}
+
+/// [`paint`]'in terminalden okuduğu her şeyin özeti. Aynı özet aynı görüntü
+/// demektir: imleci yeniden gizlemek gibi etkisiz yazımlar özeti değiştirmez.
+pub fn signature<T: EventListener>(term: &Term<T>) -> u64 {
+    let content = term.renderable_content();
+    let at = |p: Point| (p.line.0, p.column.0);
+    let mut hash = DefaultHasher::new();
+    visible_cursor(&content)
+        .map(|c| (at(c.point), c.shape as u8))
+        .hash(&mut hash);
+    content.display_offset.hash(&mut hash);
+    content
+        .selection
+        .map(|s| (at(s.start), at(s.end), s.is_block))
+        .hash(&mut hash);
+    for i in 0..COLOR_COUNT {
+        content.colors[i].map(|c| (c.r, c.g, c.b)).hash(&mut hash);
+    }
+    for item in content.display_iter {
+        item.cell.c.hash(&mut hash);
+        hash_color(item.cell.fg, &mut hash);
+        hash_color(item.cell.bg, &mut hash);
+        item.cell.flags.bits().hash(&mut hash);
+        item.cell.zerowidth().hash(&mut hash);
+    }
+    hash.finish()
+}
+
+fn hash_color(color: Color, hash: &mut impl Hasher) {
+    match color {
+        Color::Named(name) => (0u8, name as u32).hash(hash),
+        Color::Indexed(i) => (0u8, u32::from(i)).hash(hash),
+        Color::Spec(c) => (1u8, u32::from_be_bytes([0, c.r, c.g, c.b])).hash(hash),
+    }
+}
+
 #[derive(Clone, PartialEq)]
 struct Style {
     color: Color32,
@@ -103,22 +149,14 @@ impl Run {
 }
 
 pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session, focused: bool) {
-    let term = session.term.lock();
+    let term = session.lock_for_paint();
     let content = term.renderable_content();
-    let background = palette::resolve(
-        alacritty_terminal::vte::ansi::Color::Named(
-            alacritty_terminal::vte::ansi::NamedColor::Background,
-        ),
-        content.colors,
-    );
+    let background = palette::resolve(Color::Named(NamedColor::Background), content.colors);
     painter.rect_filled(painter.clip_rect(), 0.0, background);
 
     let cell = metrics.cell;
     let offset = content.display_offset as i32;
-    let cursor = content.cursor;
-    let show_cursor = cursor.shape != CursorShape::Hidden
-        && content.mode.contains(TermMode::SHOW_CURSOR)
-        && offset == 0;
+    let cursor = visible_cursor(&content);
     let last_line = term.screen_lines() as i32;
     let mut runs: Vec<Run> = Vec::new();
     let mut open: Option<(Run, Point)> = None;
@@ -148,10 +186,8 @@ pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session,
         if content.selection.is_some_and(|s| s.contains(item.point)) {
             bg = palette::SELECTION;
         }
-        let block_cursor = show_cursor
-            && focused
-            && cursor.shape == CursorShape::Block
-            && cursor.point == item.point;
+        let block_cursor = focused
+            && cursor.is_some_and(|c| c.shape == CursorShape::Block && c.point == item.point);
         if block_cursor {
             (fg, bg) = (bg, palette::FOREGROUND);
         }
@@ -207,7 +243,7 @@ pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session,
         run.paint(painter, metrics.spacing);
     }
 
-    if show_cursor {
+    if let Some(cursor) = cursor {
         let at = area.min
             + vec2(
                 cursor.point.column.0 as f32 * cell.x,
@@ -228,5 +264,52 @@ pub fn paint(painter: &Painter, area: Rect, metrics: Metrics, session: &Session,
                 painter.rect_stroke(rect, 0.0, Stroke::new(1.0, color), StrokeKind::Inside);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alacritty_terminal::event::VoidListener;
+    use alacritty_terminal::term::Config;
+    use alacritty_terminal::vte::ansi::Processor;
+
+    const SIZE: Size = Size {
+        cols: 20,
+        rows: 5,
+        cell: (8, 16),
+    };
+
+    /// `before` yazılmış ekrana `then` yazmak görüntüyü değiştirir mi?
+    fn changes(before: &str, then: &str) -> bool {
+        let mut term = Term::new(Config::default(), &SIZE, VoidListener);
+        let mut parser: Processor = Processor::new();
+        parser.advance(&mut term, before.as_bytes());
+        let first = signature(&term);
+        parser.advance(&mut term, then.as_bytes());
+        signature(&term) != first
+    }
+
+    #[test]
+    fn writes_without_a_visible_effect_keep_the_signature() {
+        // Nova'nın boştayken her karede yazdığı dizi.
+        let idle = "\x1b[39m\x1b[49m\x1b[59m\x1b[0m\x1b[?25l";
+        assert!(!changes("\x1b[?25lnova", idle));
+        assert!(!changes("nova", "\rnova"), "aynı metin yeniden yazıldı");
+        assert!(!changes("\x1b[?25lnova", "\x1b[2;2H"), "gizli imleç oynadı");
+    }
+
+    #[test]
+    fn everything_that_is_drawn_changes_the_signature() {
+        assert!(changes("nova", "!"));
+        assert!(changes("nova", "\x1b[1;1H"), "imleç oynadı");
+        assert!(changes("nova", "\x1b[?25l"), "imleç gizlendi");
+        assert!(changes("nova", "\x1b[4 q"), "imleç biçimi");
+        assert!(changes("\x1b[?25lnova", "\r\x1b[31mnova"), "yazı rengi");
+        assert!(changes("\x1b[?25lnova", "\r\x1b[38;2;1;2;3mnova"));
+        assert!(changes("\x1b[?25lnova", "\r\x1b[44mnova"), "zemin");
+        assert!(changes("\x1b[?25lnova", "\r\x1b[1mnova"), "kalın");
+        assert!(changes("\x1b[?25le", "\u{301}"), "birleşen im");
+        assert!(changes("nova", "\x1b]4;1;#010203\x07"), "palet");
     }
 }
