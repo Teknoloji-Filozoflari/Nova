@@ -273,7 +273,8 @@ impl UiTheme {
                 bg_panel: Color::Rgb(248, 250, 252),
                 border: Color::Rgb(180, 190, 205),
                 accent: Color::Rgb(0, 120, 200),
-                accent_on: Color::White,
+                // Adlandırılmış beyaz, açık renkli terminal paletlerinde koyudur.
+                accent_on: Color::Rgb(255, 255, 255),
                 text: Color::Rgb(20, 28, 40),
                 muted: Color::Rgb(90, 100, 120),
                 success: Color::Green,
@@ -432,6 +433,28 @@ impl UiTheme {
     }
 }
 
+/// [`UiTheme::window_colors`] renklerini geri alan dizi.
+pub const RESET_WINDOW_COLORS: &str = "\x1b]110\x1b\\\x1b]111\x1b\\\x1b]112\x1b\\";
+
+impl UiTheme {
+    /// Temanın yazı, zemin ve vurgu (imleç) rengini terminale bildiren
+    /// OSC 10/11/12 dizileri.
+    ///
+    /// Yalnızca Nova Desktop'ta kullanılır: pencere sekme çubuğunu ve öteki
+    /// sekmeleri bu renklere uydurur. Kullanıcının kendi terminalinin
+    /// renklerine dokunulmaz.
+    pub fn window_colors(self) -> String {
+        let pal = self.palette();
+        [(10, pal.text), (11, pal.bg), (12, pal.accent)]
+            .into_iter()
+            .filter_map(|(code, color)| match color {
+                Color::Rgb(r, g, b) => Some(format!("\x1b]{code};#{r:02x}{g:02x}{b:02x}\x1b\\")),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
 /// Türkçe duyarklı başlık büyük harfi (mockup: SÖZDİZİMİ).
 pub fn heading_caps(s: &str) -> String {
     s.chars()
@@ -466,6 +489,19 @@ mod tests {
         assert_eq!(UiTheme::parse("bilinmeyen"), UiTheme::Default);
         assert_eq!(UiTheme::parse("okyanus"), UiTheme::Ocean);
         assert_eq!(UiTheme::parse("gece"), UiTheme::Midnight);
+    }
+
+    #[test]
+    fn every_theme_announces_its_three_colors_to_the_window() {
+        // Aynı dizi `desktop/src/palette.rs` testinde okunur.
+        assert_eq!(
+            UiTheme::Light.window_colors(),
+            "\x1b]10;#141c28\x1b\\\x1b]11;#ecf0f5\x1b\\\x1b]12;#0078c8\x1b\\"
+        );
+        for theme in UiTheme::all() {
+            let colors = theme.window_colors();
+            assert_eq!(colors.matches(";#").count(), 3, "{theme:?}: {colors:?}");
+        }
     }
 
     #[test]

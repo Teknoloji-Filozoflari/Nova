@@ -38,7 +38,8 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `commands::repo_sync` | İmzasız `main` yedek banka senkronu (`content_sha256`); imzalı yenilemeyle birleştirir | `commands::loader`, `commands::remote`, `store::channel`, `store::net` |
 | `launcher` | Başlatma orkestrasyonu: istek → adapter → ayrık süreç | `catalog`, `error`, `which` |
 | `launcher::request` | `LaunchRequest` ve çalışma dizini doğrulaması | `catalog`, `error` |
-| `launcher::terminal` | `TerminalAdapter` + emülatör listesi (yalnızca argüman üretir) | `launcher::request`, `error` |
+| `launcher::terminal` | `TerminalAdapter` + emülatör listesi (yalnızca argüman üretir); Nova Desktop içindeyken sekme isteği | `launcher::request`, `error` |
+| `desktop/` (ayrı paket) | Nova Desktop prototipi: Nova'yı ve başlattığı araçları sekmelerde çalıştıran pencere | `eframe`, `alacritty_terminal`; `nova` kütüphanesine bağlı değildir |
 | `detection` | PATH **ve mağaza `bin` dizinleri** üzerinden kurulum durumu (üç durumlu) | `which`, `store` |
 | `store` | Mağaza kataloğu modeli, trust A–D, kurulum/uninstall, yıldız önbelleği | `serde`, `search` |
 | `store::loader` | Gömülü mağaza kataloğu (`assets/store/*.toml`) | `store` |

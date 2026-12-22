@@ -9,6 +9,9 @@
 //! eklemek, `TerminalAdapter` trait'ini uygulayan bir struct yazmak ve
 //! `TERMINALS` listesine bir satır eklemekten ibarettir.
 //!
+//! Nova, Nova Desktop penceresinin (`desktop/`) içinde çalışıyorsa araçlar her
+//! zaman o pencerede sekme olur ([`NovaDesktop`]); aşağıdaki sıra uygulanmaz.
+//!
 //! Otomatik seçim sırası (`preferred` boşken):
 //! 1. `$TERMINAL` ortam değişkeni (bilinen bir emülatör adına çözülürse)
 //! 2. [`TERMINALS`] listesi: xdg-terminal-exec, kitty, alacritty, wezterm,
@@ -337,6 +340,56 @@ impl TerminalAdapter for Conhost {
     }
 }
 
+/// Nova Desktop: Nova'nın içinde çalıştığı pencerede yeni sekme açar.
+///
+/// [`TERMINALS`] listesinde yoktur: yalnızca o pencerenin içinde anlamlıdır ve
+/// pencere kendini iki ortam değişkeniyle bildirir (bkz. [`desktop_host`]).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NovaDesktop;
+
+impl TerminalAdapter for NovaDesktop {
+    fn name(&self) -> &'static str {
+        "Nova Desktop"
+    }
+
+    fn executable(&self) -> &'static str {
+        "nova-desktop"
+    }
+
+    fn build_args(&self, _emulator: &Path, request: &LaunchRequest) -> Vec<OsString> {
+        let mut args: Vec<OsString> = vec![
+            "open-tab".into(),
+            "--cwd".into(),
+            request.working_directory.as_os_str().to_owned(),
+            "--".into(),
+        ];
+        push_command(&mut args, request);
+        args
+    }
+}
+
+/// Nova bir Nova Desktop penceresinin içindeyse o pencerenin ikilisi.
+///
+/// İki değişken de gerekir: `NOVA_DESKTOP_SOCKET` pencerenin soketi,
+/// `NOVA_DESKTOP_BIN` isteği ona iletecek ikili. Pencere kapanmışsa (soket
+/// yoksa) olağan terminal seçimi geçerlidir.
+fn desktop_host(socket: Option<OsString>, bin: Option<OsString>) -> Option<PathBuf> {
+    let (socket, bin) = (PathBuf::from(socket?), PathBuf::from(bin?));
+    (socket.exists() && bin.is_absolute() && bin.is_file()).then_some(bin)
+}
+
+fn current_desktop_host() -> Option<PathBuf> {
+    desktop_host(
+        std::env::var_os("NOVA_DESKTOP_SOCKET"),
+        std::env::var_os("NOVA_DESKTOP_BIN"),
+    )
+}
+
+/// Nova şu an bir Nova Desktop penceresinin içinde mi?
+pub fn inside_nova_desktop() -> bool {
+    current_desktop_host().is_some()
+}
+
 /// Bilinen emülatörler, otomatik tercih sırasına göre.
 ///
 /// `$TERMINAL` bu listeden önce ayrıca denenir (bkz. [`select_adapter`]).
@@ -413,9 +466,16 @@ fn resolve_terminal_env() -> Option<(PathBuf, &'static dyn TerminalAdapter)> {
 ///   emülatöre düşmek, kullanıcının tercihini yok saymak olurdu).
 ///
 /// `preferred` boşsa sıra: `$TERMINAL` (biliniyorsa) → [`TERMINALS`].
+///
+/// Nova Desktop penceresinin içinde `preferred` dahil hiçbiri kullanılmaz:
+/// kullanıcı Nova'yı zaten sekmeleri olan bir pencerede açmıştır.
 pub fn select_adapter(
     preferred: Option<&str>,
 ) -> Result<(PathBuf, &'static dyn TerminalAdapter), NovaError> {
+    if let Some(bin) = current_desktop_host() {
+        return Ok((bin, &NovaDesktop));
+    }
+
     if let Some(name) = preferred.map(str::trim).filter(|n| !n.is_empty()) {
         let adapter = find_adapter_by_name(name).ok_or_else(|| {
             NovaError::Launcher(format!(
@@ -470,6 +530,37 @@ mod tests {
             stdin_data: None,
             stdin_file_path: None,
         }
+    }
+
+    #[test]
+    fn nova_desktop_gets_directory_program_and_arguments_separately() {
+        let request = sample_request();
+        let args = NovaDesktop.build_args(Path::new("/opt/nova-desktop"), &request);
+        assert_eq!(args[0], "open-tab");
+        assert_eq!(args[1], "--cwd");
+        assert_eq!(args[2], request.working_directory.as_os_str());
+        assert_eq!(args[3], "--");
+        assert_eq!(args[4], request.program.as_os_str());
+        assert_eq!(args[5..], request.args[..]);
+    }
+
+    #[test]
+    fn nova_desktop_is_used_only_inside_a_live_window() {
+        let exe = std::env::current_exe().unwrap().into_os_string();
+        let socket = std::env::temp_dir().into_os_string();
+        let gone = OsString::from("/nonexistent/nova-desktop/socket");
+        assert_eq!(
+            desktop_host(Some(socket.clone()), Some(exe.clone())),
+            Some(PathBuf::from(&exe))
+        );
+        assert_eq!(desktop_host(None, Some(exe.clone())), None);
+        assert_eq!(desktop_host(Some(socket.clone()), None), None);
+        assert_eq!(desktop_host(Some(gone), Some(exe)), None);
+        assert_eq!(
+            desktop_host(Some(socket), Some("nova-desktop".into())),
+            None,
+            "PATH'ten ikili aranmaz"
+        );
     }
 
     #[test]

@@ -631,8 +631,10 @@ impl App {
         terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ) -> Result<(), NovaError> {
         let tick_rate = Duration::from_millis(100);
+        let mut window_theme = WindowTheme::new();
 
         while self.running {
+            window_theme.follow(self.ui_theme())?;
             terminal.draw(|f| ui::draw(f, self))?;
 
             if let Some(event) = EventReader::next_event(tick_rate)? {
@@ -688,6 +690,46 @@ impl App {
         }
         self.refresh_store_status();
     }
+}
+
+/// Nova Desktop penceresine bildirilen tema; başka terminalde hiçbir şey yazmaz.
+struct WindowTheme {
+    inside: bool,
+    shown: Option<ui::UiTheme>,
+}
+
+impl WindowTheme {
+    fn new() -> Self {
+        Self {
+            inside: crate::launcher::terminal::inside_nova_desktop(),
+            shown: None,
+        }
+    }
+
+    /// Tema değiştiyse (nereden değişmiş olursa olsun) pencereye bildirir.
+    fn follow(&mut self, theme: ui::UiTheme) -> std::io::Result<()> {
+        if !self.inside || self.shown == Some(theme) {
+            return Ok(());
+        }
+        self.shown = Some(theme);
+        write_terminal(&theme.window_colors())
+    }
+}
+
+impl Drop for WindowTheme {
+    fn drop(&mut self) {
+        // Nova bir kabuk sekmesinde çalıştıysa kabuk pencerenin renklerine döner.
+        if self.shown.is_some() {
+            let _ = write_terminal(ui::theme::RESET_WINDOW_COLORS);
+        }
+    }
+}
+
+fn write_terminal(sequence: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    out.write_all(sequence.as_bytes())?;
+    out.flush()
 }
 
 /// Çalışma dizinlerini çözmek için güvenli varsayılan ev dizini.

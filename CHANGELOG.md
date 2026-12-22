@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Eklendi
+- Nova Desktop prototipi (`desktop/`): Nova'yı kendi penceresinde açan ayrı,
+  isteğe bağlı uygulama. Nova onun içinde çalışırken başlattığı araçları aynı
+  pencerede yeni sekmede açar, seçilen tema pencerenin tamamına uygulanır.
+  Yalnızca Linux; yayın paketlerinde yok (`desktop/README.md`).
 - Dağıtım tarifleri: crates.io, AUR ve Homebrew. Cargo paketi `nova-launcher`
   adını alır (crates.io'da `nova` başka bir projenin); kurulan ikili ve
   kütüphane adı yine `nova`dır. `packaging/aur/` kaynaktan derleyen
@@ -103,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   yola geri düşmüyor. Durum satırı hangisinin olduğunu söylüyor.
 
 ### Düzeltildi
+- Onay, form ve menü pencereleri her temada camgöbeği kalıyordu; artık seçilen
+  temanın vurgu rengini kullanır.
 - Mağaza aramasında Türkçe büyük harf: "SİSTEM" hiçbir şey bulamıyordu
   (`to_lowercase` "İ"yi "i" ile birleşik noktaya açar). Mağaza artık
   Araçlarım'la aynı sadeleştirmeyi (`search::normalize`) kullanıyor.
