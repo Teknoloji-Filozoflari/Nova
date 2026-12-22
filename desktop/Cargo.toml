@@ -2,6 +2,8 @@
 name = "nova-desktop"
 version = "0.1.0"
 edition = "2021"
+# egui'nin bağımlılıkları belirliyor; `nova`'nınki (1.88) değişmedi.
+rust-version = "1.96"
 description = "Nova'nın kendi penceresi (prototip)"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Teknoloji-Filozoflari/Nova"

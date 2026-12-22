@@ -19,6 +19,9 @@ cd desktop && cargo build --release
 kullanılır. Araçların sekmede açılması için `nova` bu depodaki sürüm olmalı;
 eski sürüm (0.3.4 ve öncesi) araçları kurulu bir terminalde açar.
 
+Derlemek için Rust 1.96 ya da yenisi gerekir (`rustup update stable`); yalnızca
+`nova` için 1.88 yeterlidir.
+
 X11'de `libxkbcommon-x11` kurulu olmalı (Debian/Ubuntu: `libxkbcommon-x11-0`).
 
 Yazı tipi sistemin eşaralıklı yazı tipidir; değiştirmek için:
