@@ -77,4 +77,4 @@ dizileri yazmaz.
 - Yalnızca X11'de (sanal ekranda) denendi; Wayland ve gerçek ekran kartı denenmedi.
 - Yazı boyutu ve yazı tipi için ayar ekranı yok.
 - Renkli emoji, bitişik harf (ligature), terminalde resim ve Çince/Japonca giriş yok.
-- CI'da ve yayın paketlerinde yok.
+- Yayın paketlerinde yok. CI derler ve test eder, ama pencereyi açmaz.

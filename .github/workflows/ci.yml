@@ -31,6 +31,34 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.88
       - run: cargo build --locked --all-targets
 
+  desktop:
+    # Ayrı paket: kendi Cargo.lock'u var, kökteki `cargo` komutları onu görmez.
+    name: Nova Desktop
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  desktop-msrv:
+    # desktop/Cargo.toml `rust-version` ile aynı tutulmalı.
+    name: Nova Desktop asgari Rust sürümü (1.96)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96
+      - run: cargo build --locked --all-targets
+
   store-catalog:
     # Gömülü mağaza kopyası (assets/store) Nova-Store'daki doğrulanmış paket
     # adlarının gerisinde kalmasın: fark varsa ./tools/sync_store_catalog.sh
@@ -57,3 +85,7 @@ jobs:
         run: cargo audit
       - name: cargo deny
         run: cargo deny check
+      - name: cargo audit (desktop)
+        run: cargo audit --file desktop/Cargo.lock
+      - name: cargo deny (desktop)
+        run: cargo deny --manifest-path desktop/Cargo.toml --config deny.toml check

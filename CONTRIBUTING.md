@@ -32,6 +32,16 @@ cargo audit
 cargo deny check
 ```
 
+`desktop/` ayrı bir pakettir (Rust 1.96); kökteki komutlar onu kapsamaz.
+Değiştirdiysen:
+
+```bash
+cd desktop
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+```
+
 ## Kurallar
 
 - Katalog (`assets/catalog/*.toml`) ve araç modelleri UI'dan bağımsız kalır;
