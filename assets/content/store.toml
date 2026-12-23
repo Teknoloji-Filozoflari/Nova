@@ -1,0 +1,379 @@
+# Mağaza sayfalarının sade metinleri.
+#
+# Mağaza kataloğu Nova-Store deposundan gelir; buradaki metinler aynı kayıtları
+# konuyu bilmeyen birine tek cümleyle anlatır. Anahtar, kaydın kimliğidir.
+# Kural: en çok 46 karakter, sonunda nokta yok.
+
+# Uygulama ne işe yarar?
+[apps]
+btop = { tr = "İşlemci, bellek ve diski canlı izler", en = "Watch CPU, memory and disk live" }
+tmux = { tr = "Bağlantı kopsa da işin sürer", en = "Keeps your work running if you disconnect" }
+micro = { tr = "Kolay metin düzenleyici", en = "Easy text editor" }
+ncdu = { tr = "Neyin yer kapladığını gösterir", en = "Shows what is taking up space" }
+restic = { tr = "Yedek alır, geri yükler", en = "Makes backups and restores them" }
+fail2ban = { tr = "Deneme saldırılarını engeller", en = "Blocks password-guessing attacks" }
+lynis = { tr = "Güvenlik açığı arar, öneri verir", en = "Looks for security gaps and gives advice" }
+mosh = { tr = "Kötü internette SSH kopmaz", en = "SSH that survives a bad connection" }
+duf = { tr = "Disk doluluğunu gösterir", en = "Shows how full your disks are" }
+ripgrep = { tr = "Dosyaların içinde arar", en = "Searches inside files" }
+bat = { tr = "Dosyayı renkli gösterir", en = "Shows a file in colour" }
+diskonaut = { tr = "Diski harita gibi gösterir", en = "Shows the disk as a map" }
+isd = { tr = "Servisleri listeden yönetir", en = "Manage services from a list" }
+systemctl-tui = { tr = "Servisleri listeden yönetir", en = "Manage services from a list" }
+multitail = { tr = "Birçok günlüğü yan yana izler", en = "Follow several logs side by side" }
+cmus = { tr = "Klavyeyle müzik çalar", en = "Play music with the keyboard" }
+pspg = { tr = "Veritabanı tablolarını rahat okutur", en = "Makes database tables easy to read" }
+htop = { tr = "Çalışan programları izle, durdur", en = "Watch running programs, stop one" }
+fastfetch = { tr = "Makinenin özetini gösterir", en = "Shows a summary of the machine" }
+glances = { tr = "Bütün sistemi tek ekranda izler", en = "Watch the whole system on one screen" }
+smartmontools = { tr = "Disk bozuluyor mu, erken söyler", en = "Warns early when a disk is failing" }
+bottom = { tr = "Sistemi grafiklerle izler", en = "Watch the system with graphs" }
+stress-ng = { tr = "Makineyi zorlayıp dener", en = "Puts the machine under load to test it" }
+procs = { tr = "Çalışanları renkli listeler", en = "Lists running programs in colour" }
+lsof = { tr = "Hangi program hangi dosyayı açmış?", en = "Which program has which file open?" }
+nvtop = { tr = "Ekran kartının yükünü izler", en = "Watch the graphics card" }
+fio = { tr = "Disk hızını ölçer", en = "Measures disk speed" }
+hyfetch = { tr = "Makine özetini renkli gösterir", en = "Shows a colourful machine summary" }
+lazyjournal = { tr = "Günlükleri listeden okutur", en = "Read logs from a list" }
+zenith = { tr = "Sistemi geçmişiyle izler", en = "Watch the system with its history" }
+cpufetch = { tr = "İşlemcinin bilgisini gösterir", en = "Shows what CPU you have" }
+fd = { tr = "Dosyayı adıyla hızlı bulur", en = "Finds a file by name, fast" }
+rclone = { tr = "Bulut depolarla dosya eşitler", en = "Syncs files with cloud storage" }
+yazi = { tr = "Hızlı dosya yöneticisi", en = "Fast file manager" }
+p7zip = { tr = "Her türlü arşivi açar", en = "Opens every kind of archive" }
+ugrep = { tr = "Dosyaların içinde arar", en = "Searches inside files" }
+dust = { tr = "Ne yer kaplıyor, ağaç gibi gösterir", en = "Shows what takes up space as a tree" }
+dysk = { tr = "Diskleri tabloda gösterir", en = "Shows disks in a table" }
+trash-cli = { tr = "Silmez, çöp kutusuna taşır", en = "Moves files to the trash, not gone" }
+mc = { tr = "İki panelli dosya yöneticisi", en = "File manager with two panels" }
+gdu = { tr = "Yer kaplayanları hızlı bulur", en = "Finds what takes up space, fast" }
+lazygit = { tr = "Git işlerini listeden yaptırır", en = "Do Git work from a list" }
+zoxide = { tr = "Sık girdiğin klasöre atlar", en = "Jumps to folders you visit often" }
+starship = { tr = "Komut satırını güzelleştirir", en = "Makes the command line look nice" }
+gh = { tr = "GitHub’ı terminalden kullan", en = "Use GitHub from the terminal" }
+neovim = { tr = "Metin düzenleyici", en = "Text editor" }
+fzf = { tr = "Listelerde hızlı arama", en = "Fast search in any list" }
+eza = { tr = "Klasörü renkli listeler", en = "Lists a folder in colour" }
+wget = { tr = "Dosya indirir", en = "Downloads files" }
+curl = { tr = "Adrese istek atar, dosya indirir", en = "Calls an address, downloads files" }
+nmap = { tr = "Ağda hangi cihaz, hangi port açık?", en = "Which devices and ports are on the network?" }
+aria2 = { tr = "Hızlı indirir, torrent de indirir", en = "Fast downloads, torrents too" }
+iperf3 = { tr = "İki makine arasında hız ölçer", en = "Measures speed between two machines" }
+socat = { tr = "İki bağlantıyı birbirine bağlar", en = "Joins two connections together" }
+syncthing = { tr = "Cihazların arasında klasör eşitler", en = "Syncs folders between your devices" }
+mtr = { tr = "Bağlantı nerede takılıyor, gösterir", en = "Shows where a connection gets stuck" }
+dig = { tr = "Site adının IP adresini sorar", en = "Looks up the IP address of a name" }
+magic-wormhole = { tr = "Kısa bir kodla dosya gönderir", en = "Sends a file with a short code" }
+doggo = { tr = "Site adını sorar, okunması kolay", en = "Looks up names, easy to read" }
+trivy = { tr = "Konteynerde ve projede açık arar", en = "Looks for holes in containers and projects" }
+gitleaks = { tr = "Projede unutulmuş parola arar", en = "Looks for passwords left in a project" }
+semgrep = { tr = "Kodda hata ve açık arar", en = "Looks for bugs and holes in code" }
+age = { tr = "Dosya şifreler", en = "Encrypts files" }
+cosign = { tr = "Konteyneri imzalar, imzasına bakar", en = "Signs containers and checks signatures" }
+bitwarden-cli = { tr = "Parola kasana terminalden girersin", en = "Your password vault in the terminal" }
+checkov = { tr = "Sunucu tariflerinde hata arar", en = "Looks for mistakes in server recipes" }
+osv-scanner = { tr = "Kullandığın paketlerde açık arar", en = "Looks for holes in packages you use" }
+clamav = { tr = "Virüs tarar", en = "Scans for viruses" }
+ykman = { tr = "YubiKey anahtarını ayarlar", en = "Sets up your YubiKey" }
+radare2 = { tr = "Programın içini inceler", en = "Looks inside a program" }
+ffuf = { tr = "Sitede unutulmuş sayfa arar", en = "Looks for forgotten pages on a site" }
+ssh-audit = { tr = "SSH ayarın güvenli mi, bakar", en = "Checks whether your SSH setup is safe" }
+sops = { tr = "Ayar dosyasındaki parolaları şifreler", en = "Encrypts passwords in config files" }
+binwalk = { tr = "Dosyanın içindeki gizli dosyayı bulur", en = "Finds files hidden inside a file" }
+gobuster = { tr = "Sitede unutulmuş sayfa arar", en = "Looks for forgotten pages on a site" }
+testssl = { tr = "Sitenin HTTPS ayarını dener", en = "Tests a site's HTTPS setup" }
+pass = { tr = "Parolalarını şifreli saklar", en = "Keeps your passwords encrypted" }
+gopass = { tr = "Parolaları ekiple paylaşır", en = "Shares passwords with your team" }
+kubectx = { tr = "Kubernetes kümeleri arasında geçer", en = "Switches between Kubernetes clusters" }
+kubens = { tr = "Kubernetes ad alanları arasında geçer", en = "Switches between Kubernetes namespaces" }
+kubecolor = { tr = "kubectl çıktısını renklendirir", en = "Colours the output of kubectl" }
+kubie = { tr = "Kubernetes kümeleri arasında geçer", en = "Switches between Kubernetes clusters" }
+distrobox = { tr = "İçinde başka bir Linux çalıştırır", en = "Runs another Linux inside yours" }
+kdash = { tr = "Kubernetes’i tek ekranda gösterir", en = "Kubernetes on one screen" }
+dockly = { tr = "Docker’ı listeden yönetir", en = "Manage Docker from a list" }
+buildah = { tr = "Konteyner imajı hazırlar", en = "Builds container images" }
+cdebug = { tr = "Çalışan konteynerin içine bakar", en = "Looks inside a running container" }
+docker-compose = { tr = "Birden çok konteyneri birlikte açar", en = "Starts several containers together" }
+docker = { tr = "Programları konteynerde çalıştırır", en = "Runs programs in containers" }
+kubectl = { tr = "Kubernetes’i yönetir", en = "Manages Kubernetes" }
+helm = { tr = "Kubernetes’e hazır paket kurar", en = "Installs ready packages on Kubernetes" }
+k9s = { tr = "Kubernetes’i listeden yönetir", en = "Manage Kubernetes from a list" }
+stern = { tr = "Kubernetes günlüklerini izler", en = "Follows Kubernetes logs" }
+lazydocker = { tr = "Docker’ı listeden yönetir", en = "Manage Docker from a list" }
+hwatch = { tr = "Komutu tekrarlar, değişeni gösterir", en = "Repeats a command, shows what changed" }
+bmon = { tr = "Ağ trafiğini canlı çizer", en = "Draws network traffic live" }
+atop = { tr = "Sistemi izler, geçmişini saklar", en = "Watches the system and keeps history" }
+bashtop = { tr = "btop’un eski hâli", en = "The older version of btop" }
+bpytop = { tr = "btop’un Python ile yazılmışı", en = "btop written in Python" }
+goaccess = { tr = "Siteni kim ziyaret ediyor, gösterir", en = "Shows who visits your site" }
+iftop = { tr = "Hangi adresle ne kadar trafik var?", en = "How much traffic, and with whom?" }
+iotop = { tr = "Diski hangi program yoruyor?", en = "Which program is busy on the disk?" }
+nethogs = { tr = "İnterneti hangi program kullanıyor?", en = "Which program is using the internet?" }
+planor = { tr = "Bulut hesaplarını tek ekranda gösterir", en = "Cloud accounts on one screen" }
+s-tui = { tr = "İşlemci sıcaklığını çizer", en = "Draws the CPU temperature" }
+redis = { tr = "Redis’e bağlanır", en = "Connects to Redis" }
+psql = { tr = "PostgreSQL’e bağlanır", en = "Connects to PostgreSQL" }
+sqlite3 = { tr = "SQLite dosyasını açar", en = "Opens an SQLite file" }
+mariadb-client = { tr = "MariaDB ve MySQL’e bağlanır", en = "Connects to MariaDB and MySQL" }
+mycli = { tr = "MySQL’e bağlanır, yazarken tamamlar", en = "Connects to MySQL, completes as you type" }
+pgcli = { tr = "PostgreSQL’e bağlanır, yazarken tamamlar", en = "Connects to PostgreSQL, completes as you type" }
+valkey = { tr = "Redis yerine geçen veritabanı", en = "A database that can replace Redis" }
+dbmate = { tr = "Veritabanı değişikliklerini sırayla uygular", en = "Applies database changes in order" }
+etcdctl = { tr = "etcd kümesini yönetir", en = "Manages an etcd cluster" }
+sqlfluff = { tr = "SQL yazımını düzeltir", en = "Tidies up SQL" }
+rainfrog = { tr = "Veritabanını tablo tablo gezdirir", en = "Browse a database table by table" }
+harlequin = { tr = "Terminalde SQL düzenleyici", en = "SQL editor for the terminal" }
+duckdb = { tr = "CSV dosyasında SQL çalıştırır", en = "Runs SQL on a CSV file" }
+bash = { tr = "Linux’ta hazır gelen kabuk", en = "The shell Linux comes with" }
+zsh = { tr = "Eklentileri bol kabuk", en = "A shell with many plugins" }
+fish = { tr = "Yazarken öneri veren kabuk", en = "A shell that suggests as you type" }
+nushell = { tr = "Sonuçları tablo yapan kabuk", en = "A shell that prints tables" }
+tmuxinator = { tr = "Hazır tmux düzenlerini açar", en = "Opens ready-made tmux layouts" }
+tcsh = { tr = "C diline benzeyen eski kabuk", en = "Old shell with C-like syntax" }
+hstr = { tr = "Eski komutlarını buldurur", en = "Finds commands you typed before" }
+elvish = { tr = "Programlamaya yatkın kabuk", en = "A shell made for scripting" }
+yash = { tr = "Standarda sıkı uyan kabuk", en = "A shell that sticks to the standard" }
+dash = { tr = "Küçük ve hızlı kabuk", en = "A small, fast shell" }
+tmuxp = { tr = "tmux düzenini dosyadan kurar", en = "Builds a tmux layout from a file" }
+vim = { tr = "Klasik düzenleyici, öğrenmesi zaman ister", en = "Classic editor, takes time to learn" }
+nano = { tr = "En basit metin düzenleyici", en = "The simplest text editor" }
+emacs = { tr = "Her işi yapan klasik düzenleyici", en = "Classic editor that does everything" }
+helix = { tr = "Ayar istemeyen modern düzenleyici", en = "Modern editor that needs no setup" }
+kakoune = { tr = "Seçerek çalışan kod düzenleyici", en = "Code editor that selects first" }
+amp-editor = { tr = "Vim’e benzeyen sade düzenleyici", en = "Simple editor that feels like Vim" }
+durdraw = { tr = "Harflerle resim çizdirir", en = "Draw pictures with letters" }
+zile = { tr = "Emacs’ın küçüğü", en = "A small Emacs" }
+dhex = { tr = "Dosyayı bayt bayt düzenler", en = "Edits a file byte by byte" }
+jq = { tr = "JSON içinden istediğini alır", en = "Picks what you want out of JSON" }
+imagemagick = { tr = "Resmi çevirir, boyutunu değiştirir", en = "Converts and resizes pictures" }
+poppler = { tr = "PDF’ten yazıyı çıkarır", en = "Gets the text out of a PDF" }
+yq = { tr = "YAML içinden istediğini alır", en = "Picks what you want out of YAML" }
+pandoc = { tr = "Belgeyi başka biçime çevirir", en = "Converts documents to other formats" }
+tree = { tr = "Klasörleri ağaç gibi gösterir", en = "Shows folders as a tree" }
+exiftool = { tr = "Fotoğrafın gizli bilgisini gösterir", en = "Shows the hidden data of a photo" }
+rsync = { tr = "Dosyaları hızlı eşitler, yedekler", en = "Syncs and backs up files, fast" }
+qpdf = { tr = "PDF böler, birleştirir, onarır", en = "Splits, joins and repairs PDFs" }
+parallel = { tr = "Aynı anda birçok iş yapar", en = "Does many jobs at the same time" }
+unzip = { tr = "ZIP dosyası açar", en = "Opens ZIP files" }
+miller = { tr = "CSV tablolarını işler", en = "Works with CSV tables" }
+qsv = { tr = "Büyük CSV dosyalarını işler", en = "Works with large CSV files" }
+lnav = { tr = "Günlük dosyalarını renkli okutur", en = "Read log files in colour" }
+csvlens = { tr = "CSV dosyasını tablo gibi açar", en = "Opens a CSV file as a table" }
+visidata = { tr = "Tabloları terminalde gezdirir", en = "Browse tables in the terminal" }
+zellij = { tr = "Pencereyi böler, işini saklar", en = "Splits the window, keeps your work" }
+glow = { tr = "Markdown notlarını güzel gösterir", en = "Shows Markdown notes nicely" }
+gum = { tr = "Betiklerine menü ekler", en = "Adds menus to your scripts" }
+autojump = { tr = "Sık girdiğin klasöre atlar", en = "Jumps to folders you visit often" }
+borg = { tr = "Az yer tutan şifreli yedek alır", en = "Encrypted backups that take little space" }
+navi = { tr = "Komutu sorarak buldurur", en = "Finds a command by asking you" }
+khal = { tr = "Takvimini gösterir", en = "Shows your calendar" }
+tealdeer = { tr = "Komutun kısa örneklerini gösterir", en = "Shows short examples for a command" }
+atuin = { tr = "Eski komutlarını arar, eşitler", en = "Searches and syncs old commands" }
+glab = { tr = "GitLab’ı terminalden kullan", en = "Use GitLab from the terminal" }
+git-lfs = { tr = "Büyük dosyaları Git’te tutar", en = "Keeps large files in Git" }
+delta = { tr = "Değişiklikleri renkli gösterir", en = "Shows changes in colour" }
+git-filter-repo = { tr = "Git geçmişini yeniden yazar", en = "Rewrites Git history" }
+jj = { tr = "Git ile uyumlu, daha kolay sistem", en = "Works with Git, easier to use" }
+git-crypt = { tr = "Projedeki dosyaları şifreler", en = "Encrypts files in a project" }
+difftastic = { tr = "Kod değişikliğini daha okunur gösterir", en = "Makes code changes easier to read" }
+tig = { tr = "Git geçmişini gezdirir", en = "Browse Git history" }
+gitui = { tr = "Git işlerini listeden yaptırır", en = "Do Git work from a list" }
+git-cliff = { tr = "Sürüm notu hazırlar", en = "Writes release notes" }
+nodejs = { tr = "JavaScript programlarını çalıştırır", en = "Runs JavaScript programs" }
+go = { tr = "Go dilini kurar", en = "Installs the Go language" }
+pipx = { tr = "Python uygulamalarını ayrı ayrı kurar", en = "Installs Python apps side by side" }
+pnpm = { tr = "Node paketlerini az yer tutarak kurar", en = "Installs Node packages, saves space" }
+rustup = { tr = "Rust dilini kurar, günceller", en = "Installs and updates Rust" }
+rbenv = { tr = "Ruby sürümünü seçtirir", en = "Choose which Ruby to use" }
+fnm = { tr = "Node sürümünü seçtirir", en = "Choose which Node to use" }
+yarn = { tr = "Node paketlerini kurar", en = "Installs Node packages" }
+topgrade = { tr = "Her şeyi tek komutla günceller", en = "Updates everything with one command" }
+cargo-binstall = { tr = "Rust araçlarını hazır indirir", en = "Downloads Rust tools ready to run" }
+pdm = { tr = "Python projesinin paketlerini yönetir", en = "Manages packages of a Python project" }
+bun = { tr = "Hızlı JavaScript çalıştırıcı", en = "Fast JavaScript runner" }
+deno = { tr = "Güvenli JavaScript çalıştırıcı", en = "Safe JavaScript runner" }
+ansible = { tr = "Birçok sunucuyu aynı anda ayarlar", en = "Sets up many servers at once" }
+s3cmd = { tr = "S3 depolamaya dosya yükler", en = "Uploads files to S3 storage" }
+localstack = { tr = "AWS’yi bilgisayarında taklit eder", en = "Pretends to be AWS on your machine" }
+ansible-lint = { tr = "Ansible dosyandaki hatayı bulur", en = "Finds mistakes in Ansible files" }
+azure-cli = { tr = "Azure’u yönetir", en = "Manages Azure" }
+linode-cli = { tr = "Linode sunucularını yönetir", en = "Manages Linode servers" }
+netlify-cli = { tr = "Siteni Netlify’a koyar", en = "Puts your site on Netlify" }
+vercel = { tr = "Siteni Vercel’e koyar", en = "Puts your site on Vercel" }
+wrangler = { tr = "Cloudflare’e uygulama koyar", en = "Puts apps on Cloudflare" }
+aws-cli = { tr = "AWS’yi yönetir", en = "Manages AWS" }
+cloudflared = { tr = "Evdeki servisi güvenle dışarı açar", en = "Opens a home service to the web safely" }
+flyctl = { tr = "Uygulamanı Fly.io’ya koyar", en = "Puts your app on Fly.io" }
+opentofu = { tr = "Sunucuları dosyadan kurar", en = "Builds servers from a file" }
+doctl = { tr = "DigitalOcean’ı yönetir", en = "Manages DigitalOcean" }
+pulumi = { tr = "Sunucuları kod yazarak kurar", en = "Builds servers by writing code" }
+gcloud = { tr = "Google Cloud’u yönetir", en = "Manages Google Cloud" }
+terraform = { tr = "Sunucuları dosyadan kurar", en = "Builds servers from a file" }
+cmake = { tr = "C ve C++ projesini hazırlar", en = "Prepares C and C++ projects" }
+just = { tr = "Proje komutlarını kısa adla çalıştırır", en = "Runs project commands by a short name" }
+ninja = { tr = "Projeyi hızlı derler", en = "Builds projects fast" }
+lldb = { tr = "Programı adım adım inceler", en = "Steps through a program" }
+ccache = { tr = "İkinci derlemeyi hızlandırır", en = "Makes the second build faster" }
+actionlint = { tr = "GitHub Actions dosyasını denetler", en = "Checks GitHub Actions files" }
+shellcheck = { tr = "Kabuk betiğindeki hatayı bulur", en = "Finds mistakes in shell scripts" }
+direnv = { tr = "Klasöre özel ayar yükler", en = "Loads settings for each folder" }
+ruff = { tr = "Python kodunu denetler, düzeltir", en = "Checks and fixes Python code" }
+pre-commit = { tr = "Kaydetmeden önce kodu denetler", en = "Checks code before you commit" }
+ast-grep = { tr = "Kodu yapısına göre arar", en = "Searches code by its structure" }
+httpie = { tr = "API’ye kolayca istek atar", en = "Calls an API with ease" }
+sccache = { tr = "Derlemeyi ortak önbellekle hızlandırır", en = "Shares build results to save time" }
+biome = { tr = "JavaScript kodunu düzeltir", en = "Tidies JavaScript code" }
+hyperfine = { tr = "Hangi komut daha hızlı, ölçer", en = "Measures which command is faster" }
+tokei = { tr = "Kaç satır kod var, sayar", en = "Counts lines of code" }
+xh = { tr = "API’ye hızlı istek atar", en = "Calls an API, fast" }
+fx = { tr = "JSON’u gezdirir", en = "Browse JSON" }
+cargo-nextest = { tr = "Rust testlerini hızlı çalıştırır", en = "Runs Rust tests faster" }
+delve = { tr = "Go programını adım adım inceler", en = "Steps through a Go program" }
+cargo-edit = { tr = "Rust projesine paket ekler", en = "Adds packages to a Rust project" }
+cargo-audit = { tr = "Rust paketlerinde açık arar", en = "Looks for holes in Rust packages" }
+bacon = { tr = "Rust hatalarını canlı gösterir", en = "Shows Rust errors live" }
+black = { tr = "Python kodunu düzene sokar", en = "Tidies Python code" }
+cargo-watch = { tr = "Dosya değişince yeniden derler", en = "Rebuilds when a file changes" }
+gopls = { tr = "Go yazarken tamamlar", en = "Completes Go as you type" }
+mypy = { tr = "Python türlerini denetler", en = "Checks Python types" }
+prettier = { tr = "Kodu düzene sokar", en = "Tidies code" }
+pyright = { tr = "Python türlerini denetler", en = "Checks Python types" }
+uv = { tr = "Python paketlerini çok hızlı kurar", en = "Installs Python packages very fast" }
+golangci-lint = { tr = "Go kodunu denetler", en = "Checks Go code" }
+pudb = { tr = "Python programını adım adım inceler", en = "Steps through a Python program" }
+rust-analyzer = { tr = "Rust yazarken tamamlar", en = "Completes Rust as you type" }
+chafa = { tr = "Resmi terminalde gösterir", en = "Shows pictures in the terminal" }
+httrack = { tr = "Siteyi bilgisayara indirir", en = "Downloads a site to your computer" }
+lynx = { tr = "Siteleri yazı olarak açar", en = "Opens web pages as text" }
+w3m = { tr = "Siteleri yazı olarak açar", en = "Opens web pages as text" }
+links = { tr = "Siteleri yazı olarak açar", en = "Opens web pages as text" }
+monolith = { tr = "Sayfayı tek dosya olarak saklar", en = "Saves a page as a single file" }
+ddgr = { tr = "DuckDuckGo’da arar", en = "Searches DuckDuckGo" }
+amfora = { tr = "Gemini sitelerini açar", en = "Opens Gemini sites" }
+buku = { tr = "Yer imlerini tutar", en = "Keeps your bookmarks" }
+carbonyl = { tr = "Terminalde gerçek tarayıcı", en = "A real browser in the terminal" }
+castero = { tr = "Podcast dinletir", en = "Listen to podcasts" }
+llmfit = { tr = "Bilgisayarın hangi modeli kaldırır?", en = "Which model can this computer run?" }
+ramalama = { tr = "Modelleri konteynerde çalıştırır", en = "Runs AI models in containers" }
+aichat = { tr = "Yapay zekâ ile sohbet", en = "Chat with AI" }
+oterm = { tr = "Kendi modelinle sohbet", en = "Chat with your own model" }
+vtcode = { tr = "Kod yazan yardımcı", en = "Assistant that writes code" }
+aider = { tr = "Seninle birlikte kod yazar", en = "Writes code together with you" }
+amp = { tr = "Kod yazan yardımcı", en = "Assistant that writes code" }
+auggie = { tr = "Kod yazan yardımcı", en = "Assistant that writes code" }
+chatgpt-cli = { tr = "ChatGPT ile sohbet", en = "Chat with ChatGPT" }
+claude = { tr = "Anthropic’in kod yazan yardımcısı", en = "Anthropic's assistant that writes code" }
+codex = { tr = "OpenAI’nin kod yazan yardımcısı", en = "OpenAI's assistant that writes code" }
+gemini-cli = { tr = "Google’ın kod yazan yardımcısı", en = "Google's assistant that writes code" }
+llm = { tr = "Yapay zekâya tek komutla sorar", en = "Ask AI with a single command" }
+opencode = { tr = "Açık kaynak kod yazan yardımcı", en = "Open source assistant that writes code" }
+ollama = { tr = "Modelleri bilgisayarında çalıştırır", en = "Runs AI models on your computer" }
+ffmpeg = { tr = "Video ve sesi çevirir, keser", en = "Converts and cuts video and sound" }
+yt-dlp = { tr = "YouTube’dan video indirir", en = "Downloads videos from YouTube" }
+mpv = { tr = "Video ve müzik oynatır", en = "Plays video and music" }
+gallery-dl = { tr = "Resim galerisini indirir", en = "Downloads picture galleries" }
+pngquant = { tr = "PNG dosyasını küçültür", en = "Makes PNG files smaller" }
+streamlink = { tr = "Canlı yayını oynatıcıda açar", en = "Opens a live stream in a player" }
+gifsicle = { tr = "GIF düzenler, küçültür", en = "Edits GIFs and makes them smaller" }
+oxipng = { tr = "PNG’yi bozmadan küçültür", en = "Makes PNGs smaller without loss" }
+spotify-player = { tr = "Spotify çalar", en = "Plays Spotify" }
+mpd = { tr = "Arka planda müzik çalar", en = "Plays music in the background" }
+jpegoptim = { tr = "JPEG dosyasını küçültür", en = "Makes JPEG files smaller" }
+himalaya = { tr = "E-postanı okur, gönderir", en = "Reads and sends your e-mail" }
+weechat = { tr = "IRC sohbetine bağlanır", en = "Connects to IRC chat" }
+neomutt = { tr = "Gelişmiş e-posta programı", en = "Advanced e-mail program" }
+irssi = { tr = "IRC sohbetine bağlanır", en = "Connects to IRC chat" }
+aerc = { tr = "Kolay e-posta programı", en = "Easy e-mail program" }
+alpine = { tr = "Klasik e-posta programı", en = "Classic e-mail program" }
+tut = { tr = "Mastodon’u gösterir", en = "Shows Mastodon" }
+catgirl = { tr = "Sade IRC sohbeti", en = "Simple IRC chat" }
+gomuks = { tr = "Matrix sohbetine bağlanır", en = "Connects to Matrix chat" }
+gurk = { tr = "Signal mesajlarını gösterir", en = "Shows your Signal messages" }
+isync = { tr = "E-postayı bilgisayara eşitler", en = "Copies your e-mail to your computer" }
+cowsay = { tr = "Konuşan inek", en = "A talking cow" }
+sl = { tr = "Ekrandan tren geçer", en = "A train crosses the screen" }
+stockfish = { tr = "Çok güçlü satranç motoru", en = "A very strong chess engine" }
+nethack = { tr = "Klasik zindan oyunu", en = "Classic dungeon game" }
+nudoku = { tr = "Sudoku", en = "Sudoku" }
+frotz = { tr = "Zork gibi metin maceraları", en = "Text adventures such as Zork" }
+gnuchess = { tr = "Bilgisayara karşı satranç", en = "Chess against the computer" }
+tty-solitaire = { tr = "Solitaire", en = "Solitaire" }
+2048 = { tr = "2048 oyunu", en = "The 2048 game" }
+angband = { tr = "Zindan keşfi", en = "Explore a dungeon" }
+bastet = { tr = "Zor Tetris", en = "Tetris, but mean" }
+fortune-mod = { tr = "Rastgele özlü söz", en = "A random wise saying" }
+lolcat = { tr = "Yazıyı gökkuşağına boyar", en = "Paints text like a rainbow" }
+cmatrix = { tr = "Matrix yağmuru", en = "Matrix rain" }
+cbonsai = { tr = "Büyüyen bonsai ağacı", en = "A bonsai tree that grows" }
+pipes-sh = { tr = "Uzayan borular", en = "Pipes that keep growing" }
+genact = { tr = "Çok meşgulmüş gibi gösterir", en = "Makes you look very busy" }
+tty-clock = { tr = "Büyük dijital saat", en = "A big digital clock" }
+asciimatics-demo = { tr = "Harflerle animasyon", en = "Animations made of letters" }
+hollywood = { tr = "Film gibi hacker ekranı", en = "A hacker screen like in the movies" }
+mapscii = { tr = "Dünya haritasında gezdirir", en = "Walk around a world map" }
+nyancat = { tr = "Nyan Cat", en = "Nyan Cat" }
+rusty-rain = { tr = "Matrix yağmuru, renkli", en = "Matrix rain, in colour" }
+termframe = { tr = "Terminalin resmini çeker", en = "Takes a picture of the terminal" }
+asciiquarium = { tr = "Akvaryum", en = "An aquarium" }
+
+# Türün içinde ne var?
+[kinds]
+Sistem = { tr = "işlemci, bellek, disk sağlığı", en = "CPU, memory and disk health" }
+"Dosya ve Arama" = { tr = "dosya bul, gez, yer aç", en = "find files, browse, free up space" }
+"Ağ" = { tr = "indir, ölç, bağlantıyı dene", en = "download, measure, test the connection" }
+"Güvenlik" = { tr = "açık ara, şifrele, parola sakla", en = "find holes, encrypt, keep passwords" }
+Konteyner = { tr = "Docker ve Kubernetes", en = "Docker and Kubernetes" }
+Paneller = { tr = "trafiği ve yükü canlı gör", en = "see traffic and load live" }
+"Veritabanı" = { tr = "PostgreSQL, Redis, SQLite", en = "PostgreSQL, Redis, SQLite" }
+"Kabuk ve İstem" = { tr = "Bash, Zsh, fish", en = "Bash, Zsh, fish" }
+"Editörler" = { tr = "metin ve kod yaz", en = "write text and code" }
+"Günlük" = { tr = "PDF, resim, arşiv, JSON", en = "PDF, pictures, archives, JSON" }
+Verimlilik = { tr = "not al, daha hızlı çalış", en = "take notes, work faster" }
+Git = { tr = "projenin geçmişini yönet", en = "manage the history of a project" }
+"Paket ve Sürüm" = { tr = "Node, Go, Python kur", en = "install Node, Go, Python" }
+"Bulut ve Altyapı" = { tr = "AWS, Ansible, Terraform", en = "AWS, Ansible, Terraform" }
+"Geliştirme" = { tr = "derle, test et, kodu denetle", en = "build, test, check code" }
+Web = { tr = "terminalde haber ve web oku", en = "read news and web in the terminal" }
+AI = { tr = "yapay zekâ yardımcıları", en = "AI assistants" }
+Medya = { tr = "video, müzik, resim", en = "video, music, pictures" }
+"Mesajlaşma" = { tr = "e-posta ve sohbet", en = "e-mail and chat" }
+Oyunlar = { tr = "terminalde oyun", en = "games in the terminal" }
+"Ekran Koruyucular" = { tr = "Matrix, akvaryum, bonsai", en = "Matrix, aquarium, bonsai" }
+
+# Hazır setler ne işe yarar?
+[sets]
+baslangic = { tr = "her gün işe yarayan temel araçlar", en = "basic tools that help every day" }
+web = { tr = "JavaScript, API ve Git", en = "JavaScript, APIs and Git" }
+python = { tr = "paket, düzen, hata ayıklama", en = "packages, tidy code, debugging" }
+rust = { tr = "derle, test et, izle", en = "build, test, watch" }
+go = { tr = "derle ve hata ayıkla", en = "build and debug" }
+devops = { tr = "konteyner ve Kubernetes", en = "containers and Kubernetes" }
+bulut = { tr = "AWS, Azure, Google Cloud", en = "AWS, Azure, Google Cloud" }
+guvenlik = { tr = "açık ara, şifrele", en = "find holes, encrypt" }
+veri = { tr = "CSV, JSON ve SQL", en = "CSV, JSON and SQL" }
+sistem = { tr = "sunucuyu izle, diski ve ağı yönet", en = "watch the server, manage disk and network" }
+ai = { tr = "ajanlar ve yerel modeller", en = "agents and local models" }
+kabuk = { tr = "akıllı geçmiş, şık komut satırı", en = "smart history, a nice command line" }
+eglence = { tr = "oyunlar ve ekran koruyucular", en = "games and screen savers" }
+
+# Sunucuda sıralar.
+[server]
+kinds = [
+    "Sistem", "Dosya ve Arama", "Ağ", "Güvenlik", "Konteyner", "Paneller", "Veritabanı",
+    "Kabuk ve İstem", "Editörler", "Günlük", "Verimlilik", "Git", "Paket ve Sürüm",
+    "Bulut ve Altyapı", "Geliştirme", "Web", "AI", "Medya", "Mesajlaşma", "Oyunlar",
+    "Ekran Koruyucular",
+]
+suggested = ["ncdu", "restic", "fail2ban", "lynis", "mosh", "duf"]
+sets_first = ["sistem", "baslangic", "guvenlik", "devops"]
+
+# Masaüstünde sıralar.
+[desktop]
+kinds = [
+    "Günlük", "Dosya ve Arama", "Verimlilik", "Sistem", "Editörler", "Kabuk ve İstem",
+    "Git", "Geliştirme", "AI", "Paket ve Sürüm", "Ağ", "Medya", "Güvenlik", "Web",
+    "Mesajlaşma", "Konteyner", "Veritabanı", "Bulut ve Altyapı", "Paneller", "Oyunlar",
+    "Ekran Koruyucular",
+]
+suggested = ["ripgrep", "bat", "lazygit", "zoxide", "starship", "gh"]
+sets_first = []

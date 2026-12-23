@@ -7,6 +7,7 @@
 //! - `error`: hata türleri ve raporlama
 //! - `config`: TOML tabanlı kullanıcı yapılandırması
 //! - `catalog`: Araç kataloğu (UI'dan ayrı)
+//! - `content`: Mağaza ve komutlar için sade metinler
 //! - `search`: Arama metni sadeleştirme ve alaka sıralaması
 //! - `launcher`: Seçilen uygulamayı terminalde başlatma
 //! - `detection`: Kurulu komutları tespit etme
@@ -19,6 +20,7 @@ pub mod catalog;
 pub mod cli;
 pub mod commands;
 pub mod config;
+pub mod content;
 pub mod detection;
 pub mod error;
 pub mod event;
