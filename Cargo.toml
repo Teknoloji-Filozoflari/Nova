@@ -5,6 +5,7 @@ name = "nova-launcher"
 version = "0.3.4"
 edition = "2021"
 # Asgari Rust: bağımlılıklar arasında en yükseği `zip` 9 (1.88). CI `msrv` işi denetler.
+# Yükseltirken `.github/dependabot.yml` içindeki `zip` sınırını da gözden geçirin.
 rust-version = "1.88"
 description = "A TUI launcher for terminal applications (Linux-first; Windows/macOS packages available)"
 authors = ["Nova Contributors"]

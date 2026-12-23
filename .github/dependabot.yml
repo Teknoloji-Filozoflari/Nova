@@ -8,6 +8,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    ignore:
+      # zip 9.8+ Rust 1.89 ister. Cargo.toml'daki rust-version yükselince kaldırın.
+      - dependency-name: "zip"
+        versions: [">=9.8.0"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -15,3 +19,6 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # Buradaki "sürüm" CI'ın denetlediği asgari Rust sürümüdür; elle yükseltilir.
+      - dependency-name: "dtolnay/rust-toolchain"
