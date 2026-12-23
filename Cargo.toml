@@ -70,6 +70,8 @@ ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] 
 # GitHub Releases API yanıtının okunması (canlı sürüm takibi).
 serde_json = "1"
 minisign-verify = "0.3"
+# SSH üzerinden panoya kopyalama (OSC 52).
+base64 = { version = "0.23", default-features = false, features = ["alloc"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [target.'cfg(unix)'.dependencies]

@@ -1,0 +1,263 @@
+//! Sayfa görünümünde tuş ve fare.
+
+use super::{Action, App, PageId, Row};
+use crate::clipboard::Copied;
+use crate::i18n::{Language, Msg};
+use crate::ui::pages::{hit, Hit, NARROW_BELOW};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
+use std::time::Duration;
+
+/// PgUp ve PgDn listede bu kadar satır gezer.
+const PAGE_ROWS: isize = 10;
+/// PgUp ve PgDn metni bu kadar satır kaydırır.
+const PAGE_LINES: isize = 5;
+/// İş başlatan satır önceki basıştan en az bu kadar sonra çalışır: basılı
+/// tutulan Enter ya da çift tık, yeni açılan sayfada kurulum başlatmaz.
+const SETTLE: Duration = Duration::from_millis(350);
+/// İletinin ekranda kaldığı süre. Hatalar bir tuşa basılana kadar durur.
+const NOTICE_FOR: Duration = Duration::from_secs(6);
+
+impl App {
+    /// Sayfa görünümünde bir tuş.
+    pub fn handle_page_key(&mut self, key: KeyEvent) {
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        // Windows'ta AltGr ile yazılan harf Ctrl+Alt olarak gelir.
+        let shortcut = control != key.modifiers.contains(KeyModifiers::ALT);
+        self.status_message.clear();
+        if key.code != KeyCode::Esc {
+            self.esc_quit_armed = false;
+        }
+        match key.code {
+            KeyCode::Char('c') if shortcut && control => self.running = false,
+            KeyCode::Char('u') if shortcut && control => self.nav.search(String::new()),
+            KeyCode::Char('w') if shortcut && control => {
+                let kept = without_last_word(&self.nav.query);
+                self.nav.search(kept);
+            }
+            KeyCode::Char(_) if shortcut => {}
+            KeyCode::Up => self.move_row(-1),
+            KeyCode::Down => self.move_row(1),
+            KeyCode::PageUp => self.move_page(-1),
+            KeyCode::PageDown => self.move_page(1),
+            KeyCode::Home => self.move_row(isize::MIN),
+            KeyCode::End => self.move_row(isize::MAX),
+            KeyCode::Enter => self.activate_row(),
+            KeyCode::Right => {
+                if let Some(info) = self.selected_page_row().and_then(|row| row.info) {
+                    self.run_action(info);
+                }
+            }
+            KeyCode::Esc => self.page_esc(),
+            KeyCode::Left if self.nav.query.is_empty() => {
+                self.nav.back();
+            }
+            KeyCode::Backspace => {
+                let mut query = self.nav.query.clone();
+                if query.pop().is_some() {
+                    self.nav.search(query);
+                } else {
+                    self.nav.back();
+                }
+            }
+            KeyCode::Char('?') if self.nav.query.is_empty() => {
+                if self.nav.current() != &PageId::Help {
+                    self.nav.open(PageId::Help);
+                }
+            }
+            KeyCode::Char(c) if !(c.is_whitespace() && self.nav.query.is_empty()) => {
+                let query = format!("{}{c}", self.nav.query);
+                self.nav.search(query);
+            }
+            _ => {}
+        }
+    }
+
+    /// Sayfa görünümünde fare: tıklanan satır açılır, tekerlek gezdirir.
+    pub(in crate::app) fn handle_page_mouse(&mut self, mouse: MouseEvent) {
+        match mouse.kind {
+            MouseEventKind::Down(MouseButton::Left) => self.click_page(mouse.column, mouse.row),
+            MouseEventKind::ScrollUp => self.wheel(-1),
+            MouseEventKind::ScrollDown => self.wheel(1),
+            _ => {}
+        }
+    }
+
+    fn click_page(&mut self, x: u16, y: u16) {
+        let Some((width, height)) = self.terminal_size else {
+            return;
+        };
+        let target = hit(self, Rect::new(0, 0, width, height), x, y);
+        if target.is_none() {
+            return;
+        }
+        self.status_message.clear();
+        self.esc_quit_armed = false;
+        match target {
+            Some(Hit::System) if self.nav.current() != &PageId::System => {
+                self.nav.open(PageId::System);
+            }
+            Some(Hit::Row(row)) => {
+                let page = self.page();
+                let rows = page.rows();
+                // Dar pencerede not satırda görünmez; ilk dokunuş açıklamayı
+                // gösterir, ikincisi açar.
+                let opens = width >= NARROW_BELOW || self.nav.cursor(&rows) == row;
+                self.nav.select(row, &rows);
+                if opens {
+                    self.activate_row();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Tekerlek uçlarda durur; ok tuşu gibi başa sarmaz.
+    fn wheel(&mut self, delta: isize) {
+        if self.scroll_text(delta) {
+            return;
+        }
+        let page = self.page();
+        let rows = page.rows();
+        let to = self.nav.cursor(&rows).saturating_add_signed(delta);
+        self.nav.select(to.min(rows.len().saturating_sub(1)), &rows);
+    }
+
+    fn move_row(&mut self, delta: isize) {
+        let page = self.page();
+        self.nav.move_by(delta, &page.rows());
+    }
+
+    fn move_page(&mut self, direction: isize) {
+        if !self.scroll_text(direction * PAGE_LINES) {
+            self.move_row(direction * PAGE_ROWS);
+        }
+    }
+
+    /// Ekrana sığmayan metin varsa kaydırır.
+    fn scroll_text(&mut self, delta: isize) -> bool {
+        let max = self.nav.scroll_max.get();
+        self.nav.scroll = self
+            .nav
+            .scroll
+            .min(max)
+            .saturating_add_signed(delta)
+            .min(max);
+        max > 0
+    }
+
+    fn selected_page_row(&self) -> Option<Row> {
+        let page = self.page();
+        let rows = page.rows();
+        rows.get(self.nav.cursor(&rows)).map(|row| (*row).clone())
+    }
+
+    /// Seçili satırın eylemini yapar.
+    fn activate_row(&mut self) {
+        let calm = self.settled();
+        let Some(row) = self.selected_page_row() else {
+            return;
+        };
+        if calm || !row.action.starts_work() {
+            self.run_action(row.action);
+        }
+    }
+
+    /// Önceki basıştan bu yana yeterince zaman geçti mi?
+    pub(in crate::app) fn settled(&mut self) -> bool {
+        let now = (self.now)();
+        let calm = self
+            .nav
+            .pressed
+            .is_none_or(|at| now.saturating_duration_since(at) >= SETTLE);
+        self.nav.pressed = Some(now);
+        calm
+    }
+
+    /// Esc her seferinde tek şeyi geri alır: tek türe daraltma, arama, sayfa,
+    /// başka sistem. Hiçbiri yoksa çıkışı sorar.
+    fn page_esc(&mut self) {
+        if self.nav.group.is_some() {
+            self.nav.show_group(None);
+        } else if !self.nav.query.is_empty() {
+            self.nav.search(String::new());
+        } else if self.nav.back() {
+        } else if self.is_foreign() {
+            self.nav.viewing = None;
+            self.notice(self.say(Msg::PageBackHere));
+        } else if self.esc_quit_armed {
+            self.running = false;
+        } else {
+            self.esc_quit_armed = true;
+            self.notice(self.say(Msg::PageQuitHint));
+        }
+    }
+
+    /// Satırın eylemini yapar.
+    pub fn run_action(&mut self, action: Action) {
+        match action {
+            Action::Open(page) => self.nav.open(page),
+            Action::Home => self.nav.home(),
+            Action::Copy(lines) => self.copy_lines(&lines),
+        }
+    }
+
+    fn copy_lines(&mut self, lines: &[String]) {
+        let Some((first, more)) = lines.split_first() else {
+            return;
+        };
+        let key = match (self.copier)(&lines.join("\n")) {
+            Copied::Sent => Msg::PageCopySent,
+            Copied::Sure if more.is_empty() => Msg::PageCopied,
+            Copied::Sure => Msg::PageCopiedMore,
+        };
+        let more = more.len().to_string();
+        self.notice(self.say_with(key, &[("text", first), ("n", &more)]));
+    }
+
+    /// Alt satırda kısa bir ileti gösterir.
+    pub fn notice(&mut self, text: impl Into<String>) {
+        self.status_message = text.into();
+    }
+
+    /// Her karede: ölçümleri tazeler, süresi dolan iletiyi siler.
+    pub(in crate::app) fn page_tick(&mut self) {
+        let now = (self.now)();
+        self.meter.tick(now);
+        let message = &self.status_message;
+        if message.is_empty() || Language::is_error_message(message) {
+            self.nav.shown = None;
+            return;
+        }
+        match &self.nav.shown {
+            Some((shown, since)) if shown == message => {
+                if now.saturating_duration_since(*since) >= NOTICE_FOR {
+                    self.status_message.clear();
+                    self.nav.shown = None;
+                    // Ekrandan kalkan çıkış sorusu da geçersizdir.
+                    self.esc_quit_armed = false;
+                }
+            }
+            _ => self.nav.shown = Some((message.clone(), now)),
+        }
+    }
+}
+
+impl Action {
+    /// Program çalıştıran ya da bir şeyi değiştiren eylem mi?
+    fn starts_work(&self) -> bool {
+        match self {
+            Self::Open(_) | Self::Home | Self::Copy(_) => false,
+        }
+    }
+}
+
+fn without_last_word(text: &str) -> String {
+    let trimmed = text.trim_end();
+    let end = trimmed
+        .char_indices()
+        .rev()
+        .find(|(_, c)| c.is_whitespace())
+        .map_or(0, |(at, c)| at + c.len_utf8());
+    trimmed[..end].to_string()
+}

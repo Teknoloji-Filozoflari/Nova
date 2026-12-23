@@ -377,6 +377,12 @@ help_type_what = "Знаете, что ищете? Печатайте. Рабо�
 help_more = "Ещё: PgUp и PgDn листают быстрее, → открывает сведения о приложении, Ctrl+C выходит."
 help_home = "В начало"
 page_desktop = "настольный"
+page_quit_hint = "Нажмите Esc ещё раз, чтобы выйти."
+page_back_here = "Вы снова на этой машине."
+page_no_match = "Ничего не найдено. Попробуйте короче."
+page_copied = "✓ Скопировано: {text}"
+page_copied_more = "✓ Скопировано: {text} и ещё строк: {n}"
+page_copy_sent = "Отправлено в буфер: {text}. Если не вставляется, терминал это запрещает."
 
 [catalog_short]
 "AI ve Kodlama" = "ИИ"

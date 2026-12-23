@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::time::Instant;
 
 use super::{Action, Kind, Row};
 use crate::machine::System;
@@ -48,6 +49,10 @@ pub struct Nav {
     pub scroll_max: Cell<usize>,
     /// Başka bir sistemin listelerine bakılıyorsa o sistem.
     pub viewing: Option<System>,
+    /// Son Enter ya da tıklama.
+    pub(super) pressed: Option<Instant>,
+    /// Ekrandaki ileti ve göründüğü an.
+    pub(super) shown: Option<(String, Instant)>,
 }
 
 static HOME: PageId = PageId::Home;
@@ -84,12 +89,23 @@ impl Nav {
         self.stack.clear();
     }
 
-    /// Sayfadan ayrılırken arama ve kaydırma biter.
-    fn leave(&mut self) {
-        self.query.clear();
-        self.group = None;
+    /// Aranan yazıyı değiştirir; seçim ilk sonuca döner.
+    pub fn search(&mut self, query: String) {
+        self.query = query;
+        self.show_group(None);
+    }
+
+    /// Sonuçları tek türe daraltır ya da hepsine döner.
+    pub fn show_group(&mut self, group: Option<Kind>) {
+        self.group = group;
         self.results = Cursor::default();
         self.scroll = 0;
+        self.scroll_max.set(0);
+    }
+
+    /// Sayfadan ayrılırken arama ve kaydırma biter.
+    fn leave(&mut self) {
+        self.search(String::new());
     }
 
     /// Seçili satırın sırası.

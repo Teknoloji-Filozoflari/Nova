@@ -377,6 +377,12 @@ help_type_what = "Nima izlayotganingni bilsang, yoz. Qayerda ekaning farqi yoʻq
 help_more = "Yana: PgUp va PgDn tezroq yurgizadi, → ilova maʼlumotini ochadi, Ctrl+C chiqadi."
 help_home = "Boshiga qayt"
 page_desktop = "ish stoli"
+page_quit_hint = "Chiqish uchun yana bir marta Esc bos."
+page_back_here = "Shu mashinaga qaytding."
+page_no_match = "Bunga mos hech narsa yoʻq. Qisqaroq yozib koʻr."
+page_copied = "✓ Nusxalandi: {text}"
+page_copied_more = "✓ Nusxalandi: {text} va yana {n} qator"
+page_copy_sent = "Buferga yuborildi: {text}. Qoʻyilmasa, terminaling ruxsat bermayapti."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

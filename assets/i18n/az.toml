@@ -377,6 +377,12 @@ help_type_what = "Axtardığını bilirsənsə, yaz. Harada olmağının fərqi 
 help_more = "Həmçinin: PgUp və PgDn sürətlə gəzdirir, → tətbiqin məlumatını açır, Ctrl+C çıxır."
 help_home = "Əvvələ qayıt"
 page_desktop = "masaüstü"
+page_quit_hint = "Çıxmaq üçün bir daha Esc düyməsinə bas."
+page_back_here = "Bu maşına qayıtdın."
+page_no_match = "Buna uyğun heç nə yoxdur. Daha qısa yazmağı yoxla."
+page_copied = "✓ Kopyalandı: {text}"
+page_copied_more = "✓ Kopyalandı: {text} və daha {n} sətir"
+page_copy_sent = "Panoya göndərildi: {text}. Yapışmırsa, terminalın icazə vermir."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

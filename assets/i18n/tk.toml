@@ -377,6 +377,12 @@ help_type_what = "Gözleýäniňi bilseň, ýaz. Nirededigiň tapawudy ýok."
 help_more = "Şeýle hem: PgUp we PgDn çalt gezdirýär, → programmanyň maglumatyny açýar, Ctrl+C çykýar."
 help_home = "Başyna dolan"
 page_desktop = "iş stoly"
+page_quit_hint = "Çykmak üçin ýene bir gezek Esc bas."
+page_back_here = "Bu maşyna dolandyň."
+page_no_match = "Muňa gabat gelýän zat ýok. Has gysga ýazyp gör."
+page_copied = "✓ Göçürildi: {text}"
+page_copied_more = "✓ Göçürildi: {text} we ýene {n} setir"
+page_copy_sent = "Bufere iberildi: {text}. Goýulmasa, terminalyň rugsat bermeýär."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

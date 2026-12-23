@@ -377,6 +377,12 @@ help_type_what = "Не іздегеніңді білсең, жаз. Қай бе�
 help_more = "Тағы: PgUp мен PgDn жылдам жүргізеді, → қолданба мәліметін ашады, Ctrl+C шығады."
 help_home = "Басына қайту"
 page_desktop = "жұмыс үстелі"
+page_quit_hint = "Шығу үшін Esc пернесін тағы бір бас."
+page_back_here = "Осы машинаға қайттың."
+page_no_match = "Бұған сәйкес ештеңе жоқ. Қысқарақ жазып көр."
+page_copied = "✓ Көшірілді: {text}"
+page_copied_more = "✓ Көшірілді: {text} және тағы {n} жол"
+page_copy_sent = "Алмасу буферіне жіберілді: {text}. Қойылмаса, терминалың рұқсат бермейді."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

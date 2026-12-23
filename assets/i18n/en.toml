@@ -377,6 +377,12 @@ help_type_what = "If you know what you want, type it. It works on every page."
 help_more = "Also: PgUp and PgDn move faster, → opens details of an app, Ctrl+C quits."
 help_home = "Back to the start"
 page_desktop = "desktop"
+page_quit_hint = "Press Esc once more to quit."
+page_back_here = "Back to this machine."
+page_no_match = "Nothing matches this. Try a shorter word."
+page_copied = "✓ Copied: {text}"
+page_copied_more = "✓ Copied: {text} and {n} more lines"
+page_copy_sent = "Sent to the clipboard: {text}. If it does not paste, your terminal blocks it."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

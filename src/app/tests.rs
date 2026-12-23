@@ -4,6 +4,7 @@ use super::*;
 use crate::detection::InstalledStatus;
 
 mod modal_mouse;
+mod pages;
 mod palette;
 mod search_ranking;
 mod update_all;

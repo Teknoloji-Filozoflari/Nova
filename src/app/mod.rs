@@ -246,6 +246,10 @@ pub struct App {
     pub machine: crate::machine::Machine,
     /// İstem satırındaki işlemci, bellek ve disk ölçümleri.
     pub meter: crate::machine::Meter,
+    /// Saat; testte ileri alınır.
+    pub now: fn() -> std::time::Instant,
+    /// Panoya kopyalayan işlev; testte sahtesi verilir.
+    pub copier: fn(&str) -> crate::clipboard::Copied,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -538,6 +542,8 @@ impl App {
             nav: pages::Nav::default(),
             machine: crate::machine::Machine::detect(),
             meter: crate::machine::Meter::default(),
+            now: std::time::Instant::now,
+            copier: crate::clipboard::copy,
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,
@@ -655,6 +661,9 @@ impl App {
                 self.handle_event(event, terminal)?;
             }
 
+            if self.view == pages::View::Pages {
+                self.page_tick();
+            }
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
             self.poll_install();
             self.advance_store_install_queue();
@@ -726,7 +735,7 @@ impl WindowTheme {
             return Ok(());
         }
         self.shown = Some(theme);
-        write_terminal(&theme.window_colors())
+        crate::terminal_guard::write_sequence(&theme.window_colors())
     }
 }
 
@@ -734,16 +743,9 @@ impl Drop for WindowTheme {
     fn drop(&mut self) {
         // Nova bir kabuk sekmesinde çalıştıysa kabuk pencerenin renklerine döner.
         if self.shown.is_some() {
-            let _ = write_terminal(ui::theme::RESET_WINDOW_COLORS);
+            let _ = crate::terminal_guard::write_sequence(ui::theme::RESET_WINDOW_COLORS);
         }
     }
-}
-
-fn write_terminal(sequence: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut out = std::io::stdout().lock();
-    out.write_all(sequence.as_bytes())?;
-    out.flush()
 }
 
 /// Çalışma dizinlerini çözmek için güvenli varsayılan ev dizini.

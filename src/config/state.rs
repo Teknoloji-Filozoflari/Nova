@@ -185,6 +185,9 @@ pub struct Prefs {
     /// `reviewed` / `verified` banka kayıtları listelenir.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hide_command_drafts: bool,
+    /// Panelli eski ekranla aç. Varsayılan `false`: sayfa görünümü.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub classic_view: bool,
 }
 
 /// Hangi ana sekme / ekran.

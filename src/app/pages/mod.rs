@@ -6,7 +6,9 @@
 //! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
 
 mod home;
+mod input;
 pub mod nav;
+mod search;
 
 pub use nav::{Nav, PageId};
 
@@ -92,6 +94,8 @@ pub enum Action {
     Open(PageId),
     /// Ana ekrana dön.
     Home,
+    /// Satırları panoya kopyala.
+    Copy(Vec<String>),
 }
 
 /// Seçilebilen satır.
@@ -292,10 +296,23 @@ impl Page {
 
 /// `{ad}` yer tutucularını doldurur.
 pub(crate) fn fill(template: &str, values: &[(&str, &str)]) -> String {
-    let mut text = template.to_string();
-    for (name, value) in values {
-        text = text.replace(&format!("{{{name}}}"), value);
+    let mut text = String::new();
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        let Some(end) = rest[start..].find('}').map(|len| start + len) else {
+            break;
+        };
+        text.push_str(&rest[..start]);
+        match values
+            .iter()
+            .find(|(name, _)| *name == &rest[start + 1..end])
+        {
+            Some((_, value)) => text.push_str(value),
+            None => text.push_str(&rest[start..=end]),
+        }
+        rest = &rest[end + 1..];
     }
+    text.push_str(rest);
     text
 }
 
@@ -345,6 +362,9 @@ impl App {
 
     /// O anki sayfa.
     pub fn page(&self) -> Page {
+        if self.nav.searching() {
+            return self.search_page();
+        }
         self.page_of(self.nav.current())
     }
 
@@ -387,6 +407,12 @@ mod tests {
             "768 uygulama, 21 türde"
         );
         assert_eq!(fill("yer tutucu yok", &[("n", "1")]), "yer tutucu yok");
+        // Yerine konan yazının içindeki süslü ayraç yer tutucu sayılmaz.
+        assert_eq!(
+            fill("{text} ve {n}", &[("n", "1"), ("text", "awk '{n}'")]),
+            "awk '{n}' ve 1"
+        );
+        assert_eq!(fill("{bilinmeyen} {", &[("n", "1")]), "{bilinmeyen} {");
     }
 
     #[test]

@@ -124,7 +124,11 @@ fn run() -> Result<(), NovaError> {
         app.github_stars_cache = nova::store::stars::StarsCache::load(path);
     }
     app.persist_first_run();
-    app.open_onboarding_if_needed();
+    if app.state.file.prefs.classic_view {
+        app.open_onboarding_if_needed();
+    } else {
+        app.show_pages();
+    }
     app.set_config_tool_ids(config_tool_ids);
     let messages: Vec<String> = [state_warning, prefs_warning]
         .into_iter()

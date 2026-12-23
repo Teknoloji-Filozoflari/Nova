@@ -559,6 +559,12 @@ messages! {
     HelpMore => "help_more",
     HelpHome => "help_home",
     PageDesktop => "page_desktop",
+    PageQuitHint => "page_quit_hint",
+    PageBackHere => "page_back_here",
+    PageNoMatch => "page_no_match",
+    PageCopied => "page_copied",
+    PageCopiedMore => "page_copied_more",
+    PageCopySent => "page_copy_sent",
 }
 
 #[cfg(test)]

@@ -207,3 +207,23 @@ fn another_language_draws_the_same_page() {
     line_with(&lines, "What do you want to do?");
     line_with(&lines, "This machine is Debian 13 server.");
 }
+
+#[test]
+fn a_long_message_can_be_read_to_the_end() {
+    let mut app = server();
+    app.status_message = "Hata: terminal açılamadı, çünkü bu sunucuda masaüstü yok. Ayarlardan \
+                          başka bir terminal seçebilir ya da uygulamayı doğrudan komut satırından \
+                          başlatabilirsin."
+        .into();
+    let lines = screen(&app, 80, 24);
+    let all = lines.join(" ");
+    let all: Vec<&str> = all.split_whitespace().collect();
+    for word in app.status_message.split_whitespace() {
+        assert!(all.contains(&word), "{word}\n{}", lines.join("\n"));
+    }
+    assert!(lines.last().unwrap().contains("enter aç"));
+    // Kısa pencerede tuşların yerine geçer ama yine görünür.
+    app.status_message = "✓ Kopyalandı: ls".into();
+    let small = screen(&app, 40, 6);
+    assert!(small.last().unwrap().contains("✓ Kopyalandı: ls"));
+}

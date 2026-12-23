@@ -31,6 +31,8 @@ const NAME_MAX_RESULTS: usize = 30;
 const COLUMN_GAP: u16 = 3;
 /// Bilgi satırlarında ("şimdi", "nereden") etiketin en az eni.
 const LABEL_MIN: usize = 10;
+/// Durum iletisinin en çok kapladığı satır.
+const MESSAGE_ROWS: usize = 3;
 
 /// Tıklanan yer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -663,8 +665,19 @@ fn draw_message(pen: &mut Pen, app: &App, screen: &Screen) {
             } else {
                 Tone::Bright
             };
-            let text = cut(message, width);
-            pen.put(screen.left, screen.message, &text, screen.right, tone);
+            // Uzun ileti yukarı doğru büyür, altındaki satırları geçici örter.
+            let rows = if own_row { MESSAGE_ROWS } else { 1 };
+            let mut shown = wrap(message, width);
+            if shown.len() > rows {
+                let rest = shown.split_off(rows - 1).join(" ");
+                shown.push(cut(&rest, width));
+            }
+            let top = screen.message.saturating_sub(rows_of(shown.len()) - 1);
+            let blank = " ".repeat(width);
+            for (y, line) in (top..).zip(&shown) {
+                pen.put(screen.left, y, &blank, screen.right, tone);
+                pen.put(screen.left, y, line, screen.right, tone);
+            }
         }
     } else if own_row && screen.keys.is_some() {
         if let Some(foot) = screen.page.foot.iter().find(|foot| cells(foot) <= width) {

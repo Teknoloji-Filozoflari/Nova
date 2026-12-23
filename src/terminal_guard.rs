@@ -302,6 +302,14 @@ pub fn resume_tui() -> Result<(), NovaError> {
     Ok(())
 }
 
+/// Ekrana yazı çizmeyen bir denetim dizisini (renk, pano) terminale gönderir.
+pub fn write_sequence(sequence: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    out.write_all(sequence.as_bytes())?;
+    out.flush()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

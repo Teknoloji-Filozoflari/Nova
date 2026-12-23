@@ -853,6 +853,7 @@ dependencies = [
 name = "nova-launcher"
 version = "0.3.4"
 dependencies = [
+ "base64 0.23.1",
  "crossterm",
  "flate2",
  "minisign-verify",
