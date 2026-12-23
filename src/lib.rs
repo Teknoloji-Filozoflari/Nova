@@ -10,6 +10,7 @@
 //! - `search`: Arama metni sadeleştirme ve alaka sıralaması
 //! - `launcher`: Seçilen uygulamayı terminalde başlatma
 //! - `detection`: Kurulu komutları tespit etme
+//! - `machine`: Nova'nın açık olduğu makine (sistem, sunucu mu, ölçümler)
 //! - `terminal_guard`: Çıkışta ve panikte terminalin geri yüklenmesi
 
 pub mod app;
@@ -24,6 +25,7 @@ pub mod event;
 pub mod file_picker;
 pub mod i18n;
 pub mod launcher;
+pub mod machine;
 pub mod media_launcher;
 pub mod process;
 pub mod progress;
