@@ -5,6 +5,7 @@
 //! Sayfalar durum tutmaz: kurulum bitince, tema değişince ya da başka bir
 //! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
 
+mod apps;
 mod home;
 mod input;
 pub mod nav;
@@ -96,6 +97,15 @@ pub enum Action {
     Home,
     /// Satırları panoya kopyala.
     Copy(Vec<String>),
+    /// Uygulamayı aç; `way`, birden çok açılışı olan aracın kaçıncısı.
+    Launch {
+        id: String,
+        way: Option<usize>,
+    },
+    /// Uygulamayı listenin başında tut ya da tutma.
+    Pin(String),
+    /// Yenisi çıkan uygulamaların listesi.
+    Updates,
 }
 
 /// Seçilebilen satır.
@@ -372,9 +382,30 @@ impl App {
         match page {
             PageId::Home => self.home_page(),
             PageId::Help => self.help_page(),
-            PageId::Apps | PageId::Settings | PageId::Store | PageId::Commands | PageId::System => {
-                Page::default()
-            }
+            PageId::Apps => self.apps_page(),
+            PageId::App(id) => self.app_page(id),
+            PageId::Settings
+            | PageId::Store
+            | PageId::Commands
+            | PageId::Command(_)
+            | PageId::System => Page::default(),
+        }
+    }
+
+    /// İstem satırında yazan yer.
+    fn path_of(&self, page: &PageId) -> String {
+        match page {
+            PageId::Apps => self.say(Msg::AppsPath).into(),
+            PageId::Help => self.say(Msg::HelpPath).into(),
+            _ => String::new(),
+        }
+    }
+
+    /// Tek bir uygulamanın ya da komutun sayfasında, açıldığı listenin yeri.
+    fn path_above(&self) -> String {
+        match self.nav.previous() {
+            Some(page) => self.path_of(page),
+            None => String::new(),
         }
     }
 

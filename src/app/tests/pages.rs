@@ -21,7 +21,7 @@ fn clock() -> Instant {
     Instant::now() + AHEAD.get()
 }
 
-fn wait(milliseconds: u64) {
+pub(super) fn wait(milliseconds: u64) {
     AHEAD.set(AHEAD.get() + Duration::from_millis(milliseconds));
 }
 

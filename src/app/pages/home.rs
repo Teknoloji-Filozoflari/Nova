@@ -1,7 +1,6 @@
 //! Ana ekran ve yardım.
 
 use super::{Action, App, Block, Page, PageId, Role, Row, Tone};
-use crate::detection::InstalledStatus;
 use crate::i18n::Msg;
 
 impl App {
@@ -41,7 +40,7 @@ impl App {
     }
 
     pub(super) fn help_page(&self) -> Page {
-        let mut page = Page::new(self.say(Msg::HelpPath), "");
+        let mut page = Page::new(self.path_of(&PageId::Help), "");
         page.text
             .push(Block::Title(self.say(Msg::HelpTitle).into()));
         for (label, what) in [
@@ -75,17 +74,5 @@ impl App {
             Role::Desktop => Msg::PageDesktop,
         };
         format!("{} {}", machine.name, self.say(role))
-    }
-
-    /// Kurulu olan ve listeden çıkarılmamış uygulamalar.
-    pub(crate) fn my_apps(&self) -> Vec<&crate::catalog::CatalogEntry> {
-        self.catalog
-            .entries()
-            .iter()
-            .filter(|entry| {
-                entry.status == InstalledStatus::Installed
-                    && !self.hidden_tools().contains(&entry.id)
-            })
-            .collect()
     }
 }

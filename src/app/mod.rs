@@ -54,6 +54,7 @@ mod learn;
 pub mod modal;
 mod modal_input;
 mod navigation;
+pub(crate) mod open_here;
 pub mod pages;
 pub mod palette;
 mod settings_tab;
@@ -246,6 +247,8 @@ pub struct App {
     pub machine: crate::machine::Machine,
     /// İstem satırındaki işlemci, bellek ve disk ölçümleri.
     pub meter: crate::machine::Meter,
+    /// Bu pencerede açılmayı bekleyen uygulama.
+    pub(crate) pending_here: Option<open_here::HereRun>,
     /// Saat; testte ileri alınır.
     pub now: fn() -> std::time::Instant,
     /// Panoya kopyalayan işlev; testte sahtesi verilir.
@@ -542,6 +545,7 @@ impl App {
             nav: pages::Nav::default(),
             machine: crate::machine::Machine::detect(),
             meter: crate::machine::Meter::default(),
+            pending_here: None,
             now: std::time::Instant::now,
             copier: crate::clipboard::copy,
             esc_quit_armed: false,
@@ -674,6 +678,7 @@ impl App {
             self.run_pending_tty_pm(terminal)?;
             // Pratik modu: deneme klasöründe kabuk.
             self.run_pending_practice_shell(terminal)?;
+            self.run_pending_here(terminal)?;
         }
 
         Ok(())

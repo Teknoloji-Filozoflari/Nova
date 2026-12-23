@@ -285,7 +285,33 @@ pub fn suspend_tui() -> Result<(), NovaError> {
     disable_raw_mode().map_err(raw_mode_error)?;
     out.execute(LeaveAlternateScreen).map_err(raw_mode_error)?;
     let _ = out.flush();
+    line_settings::save();
     Ok(())
+}
+
+/// Terminalin satır ayarları (yankı, Ctrl+C, satır sonu).
+///
+/// Bir program çökerse terminali yankısız ya da Enter'ı tanımaz bırakabilir.
+/// Nova bu hâli "eski durum" sanıp çıkışta geri koymasın diye programdan
+/// önceki ayar saklanır.
+pub mod line_settings {
+    #[cfg(unix)]
+    static SAVED: std::sync::Mutex<Option<rustix::termios::Termios>> = std::sync::Mutex::new(None);
+
+    pub fn save() {
+        #[cfg(unix)]
+        if let Ok(mut saved) = SAVED.lock() {
+            *saved = rustix::termios::tcgetattr(std::io::stdin()).ok();
+        }
+    }
+
+    pub fn restore() {
+        #[cfg(unix)]
+        if let Some(saved) = SAVED.lock().ok().and_then(|saved| saved.clone()) {
+            use rustix::termios::{tcsetattr, OptionalActions};
+            let _ = tcsetattr(std::io::stdin(), OptionalActions::Now, &saved);
+        }
+    }
 }
 
 /// [`suspend_tui`] sonrası TUI’yi yeniden kurar.
@@ -295,6 +321,7 @@ pub fn resume_tui() -> Result<(), NovaError> {
     use crossterm::ExecutableCommand;
     use std::io::stdout;
 
+    line_settings::restore();
     enable_raw_mode().map_err(raw_mode_error)?;
     let mut out = stdout();
     out.execute(EnterAlternateScreen).map_err(raw_mode_error)?;

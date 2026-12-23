@@ -127,7 +127,7 @@ fn find_handler(entry: &CatalogEntry) -> Result<std::path::PathBuf, NovaError> {
 /// user files when invoked directly.
 pub fn run_internal_pager(pager: &Path, help_file: &Path) -> Result<(), NovaError> {
     run_internal_pager_with(pager, help_file, |pager, help_file| {
-        Command::new(pager).arg(help_file).status()
+        crate::process::run_in_foreground(Command::new(pager).arg(help_file))
     })
 }
 
@@ -266,6 +266,80 @@ pub struct LaunchOptions {
     pub preferred_terminal: Option<String>,
 }
 
+/// Başlatılmaya hazır istek.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prepared {
+    pub request: LaunchRequest,
+    pub action: LaunchAction,
+    /// Metin gösterilecekse geçici dosya; sayfalayıcı kapanınca silinir.
+    help_file: Option<std::path::PathBuf>,
+}
+
+impl Prepared {
+    /// Başlatılamayan isteğin geçici dosyasını siler.
+    pub fn discard(&self) {
+        if let Some(file) = &self.help_file {
+            let _ = request::remove_private_help_file(file);
+        }
+    }
+}
+
+/// Ne başlatılacağını belirler ve doğrular; süreç başlatmaz.
+///
+/// - `interactive` / `custom_command`: araç kurulu mu, çalışma dizini geçerli
+///   mi?
+/// - `command_help` / `shell_integration_info`: araç **çalıştırılmaz**; sabit
+///   metin geçici dosyaya yazılır ve Nova'nın dahili sayfalayıcı modu istenir.
+pub fn prepare(
+    entry: &CatalogEntry,
+    home: &Path,
+    options: &LaunchOptions,
+) -> Result<Prepared, NovaError> {
+    use crate::config::LaunchKind;
+
+    ensure_supported_mode(entry)?;
+
+    if entry.launch_kind == LaunchKind::ShellIntegrationInfo {
+        let text = entry.info_text.clone().unwrap_or_else(|| {
+            format!(
+                "'{}' bu görünümden başlatılmaz; kabuk entegrasyonu gerektirir.",
+                entry.name
+            )
+        });
+        return prepare_text(entry, home, options, LaunchAction::IntegrationInfo, &text);
+    }
+
+    if entry.launch_kind == LaunchKind::CommandHelp {
+        let text = entry.help_text.clone().ok_or_else(|| {
+            NovaError::Launcher(format!(
+                "'{}' için sabit kullanım metni tanımlı değil.",
+                entry.name
+            ))
+        })?;
+        return prepare_text(entry, home, options, LaunchAction::CommandHelp, &text);
+    }
+
+    // Hem araç kurulu değilse hem de çalışma dizini geçersizse burada, hiçbir
+    // süreç başlamadan hata döner.
+    let mut request =
+        LaunchRequest::from_entry_with_project(entry, home, options.project_dir.as_deref())?;
+    request.working_directory =
+        apply_working_directory(entry, home, options, request.working_directory)?;
+
+    // Gömülü katalogdaki `args` yalnızca `custom_command` için geçirilir:
+    // etkileşimli araçlara argümansız başlatmak güvenli varsayılandır.
+    if entry.launch_kind == LaunchKind::CustomCommand {
+        let (program, args) = entry_program_and_args(entry, request.program);
+        request.program = program;
+        request.args = args;
+    }
+    Ok(Prepared {
+        request,
+        action: LaunchAction::Program,
+        help_file: None,
+    })
+}
+
 /// Bir katalog girdisini yeni bir terminal sekmesinde başlatır.
 ///
 /// Adımlar ve her birinin anlamı:
@@ -304,75 +378,26 @@ pub fn launch_with_options<S: ProcessSpawner>(
     options: &LaunchOptions,
     spawner: &S,
 ) -> Result<LaunchOutcome, NovaError> {
-    ensure_supported_mode(entry)?;
-
-    if entry.launch_kind == crate::config::LaunchKind::ShellIntegrationInfo {
-        let text = entry.info_text.clone().unwrap_or_else(|| {
-            format!(
-                "'{}' bu görünümden başlatılmaz; kabuk entegrasyonu gerektirir.",
-                entry.name
-            )
-        });
-        return launch_text(
-            entry,
-            home,
-            options,
-            spawner,
-            LaunchAction::IntegrationInfo,
-            &text,
-        );
-    }
-
-    if entry.launch_kind == crate::config::LaunchKind::CommandHelp {
-        let text = entry.help_text.clone().ok_or_else(|| {
-            NovaError::Launcher(format!(
-                "'{}' için sabit kullanım metni tanımlı değil.",
-                entry.name
-            ))
-        })?;
-        return launch_text(
-            entry,
-            home,
-            options,
-            spawner,
-            LaunchAction::CommandHelp,
-            &text,
-        );
-    }
-
-    // Adım 2: istek. Hem araç kurulu değilse hem de çalışma dizini
-    // geçersizse burada, hiçbir süreç başlamadan hata döner.
-    let mut request =
-        LaunchRequest::from_entry_with_project(entry, home, options.project_dir.as_deref())?;
-    request.working_directory =
-        apply_working_directory(entry, home, options, request.working_directory)?;
-
-    // Gömülü katalogdaki `args` yalnızca `custom_command` için geçirilir:
-    // etkileşimli araçlara argümansız başlatmak güvenli varsayılandır.
-    if entry.launch_kind == crate::config::LaunchKind::CustomCommand {
-        let (program, args) = entry_program_and_args(entry, request.program);
-        request.program = program;
-        request.args = args;
-    }
-
-    // Adım 3: emülatör.
-    let (emulator_path, adapter) = select_adapter(options.preferred_terminal.as_deref())?;
-
-    // Adım 4: yalnızca emülatörün argümanları üretilir; aracın kendi
-    // argümanları `-e` sonrasına olduğu gibi geçer. `cwd` özellikle
-    // çalışma dizini seçeneği olmayan emülatörler (xterm) içindir.
-    let args = adapter.build_args(&emulator_path, &request);
-    let emulator_pid = spawner.spawn_in(
-        &emulator_path,
-        &args,
-        Some(request.working_directory.as_path()),
-    )?;
+    let prepared = prepare(entry, home, options)?;
+    let request = &prepared.request;
+    // Yalnızca emülatörün argümanları üretilir; aracın kendi argümanları `-e`
+    // sonrasına olduğu gibi geçer. `cwd` özellikle çalışma dizini seçeneği
+    // olmayan emülatörler (xterm) içindir.
+    let started = select_adapter(options.preferred_terminal.as_deref()).and_then(
+        |(emulator_path, adapter)| {
+            let args = adapter.build_args(&emulator_path, request);
+            let cwd = Some(request.working_directory.as_path());
+            let pid = spawner.spawn_in(&emulator_path, &args, cwd)?;
+            Ok((adapter, pid))
+        },
+    );
+    let (adapter, emulator_pid) = started.inspect_err(|_| prepared.discard())?;
 
     Ok(LaunchOutcome {
         tool: entry.name.clone(),
-        action: LaunchAction::Program,
+        action: prepared.action,
         terminal: adapter.name(),
-        working_directory: request.working_directory,
+        working_directory: prepared.request.working_directory,
         emulator_pid,
     })
 }
@@ -422,20 +447,19 @@ fn apply_working_directory(
     Ok(directory)
 }
 
-/// Araç çalıştırmadan, sabit bir metni yeni sekmede gösterir.
+/// Araç çalıştırmadan, sabit bir metni gösterecek isteği hazırlar.
 ///
 /// Konsole, başlattığı programın stdin'ini Nova'dan alamadığı için metin özel
-/// geçici dosyaya yazılır. Yeni sekmede Nova'nın dahili pager modu dosya
-/// yolunu sayfalayıcıya argüman olarak verir ve pager kapandıktan sonra dosyayı
+/// geçici dosyaya yazılır. Nova'nın dahili pager modu dosya yolunu
+/// sayfalayıcıya argüman olarak verir ve pager kapandıktan sonra dosyayı
 /// siler. Sayfalayıcı yoksa istek hiç oluşturulmaz.
-fn launch_text<S: ProcessSpawner>(
+fn prepare_text(
     entry: &CatalogEntry,
     home: &Path,
     options: &LaunchOptions,
-    spawner: &S,
     action: LaunchAction,
     text: &str,
-) -> Result<LaunchOutcome, NovaError> {
+) -> Result<Prepared, NovaError> {
     let handler = find_handler(entry)?;
     // Seçili proje varsa girdinin kendi (bayatlamış olabilecek) dizini hiç
     // çözümlenmez; bkz. `LaunchRequest::from_entry_with_project`.
@@ -445,32 +469,27 @@ fn launch_text<S: ProcessSpawner>(
         }
         _ => entry.working_directory.clone(),
     };
-    let mut request = LaunchRequest {
-        program: handler.clone(),
-        args: Vec::new(),
-        working_directory: apply_working_directory(
-            entry,
-            home,
-            options,
-            selection.resolve(home, &entry.name)?,
-        )?,
-        stdin_data: None,
-        stdin_file_path: None,
-    };
-    request.set_stdin(text.as_bytes().to_vec());
+    let working_directory =
+        apply_working_directory(entry, home, options, selection.resolve(home, &entry.name)?)?;
     let helper_executable = std::env::current_exe().map_err(|error| {
         NovaError::Launcher(format!(
             "Nova'nın çalıştırılabilir yolu bulunamadı: {error}"
         ))
     })?;
-    let (emulator_path, adapter) = select_adapter(options.preferred_terminal.as_deref())?;
-    // Metin önce diske yazılır: sekmedeki sayfalayıcı açılırken hazır olmalı.
+    let mut request = LaunchRequest {
+        program: helper_executable,
+        args: Vec::new(),
+        working_directory,
+        stdin_data: None,
+        stdin_file_path: None,
+    };
+    request.set_stdin(text.as_bytes().to_vec());
+    // Metin önce diske yazılır: sayfalayıcı açılırken hazır olmalı.
     let help_file = request
         .write_stdin_file()?
         .ok_or_else(|| NovaError::Launcher("kullanım metni dosyası oluşturulamadı".into()))?;
     // Nova'nın küçük dahili modu pager bittikten sonra dosyayı siler. Böylece
     // Konsole'nin asenkron açılışına zaman tanırken kalıcı artık bırakmayız.
-    request.program = helper_executable;
     request.args = vec![
         std::ffi::OsString::from(INTERNAL_PAGER_ARGUMENT),
         handler.into_os_string(),
@@ -478,24 +497,10 @@ fn launch_text<S: ProcessSpawner>(
     ];
     request.stdin_data = None;
     request.stdin_file_path = None;
-    let args = adapter.build_args(&emulator_path, &request);
-    let emulator_pid = match spawner.spawn_in(
-        &emulator_path,
-        &args,
-        Some(request.working_directory.as_path()),
-    ) {
-        Ok(pid) => pid,
-        Err(error) => {
-            let _ = request::remove_private_help_file(&help_file);
-            return Err(error);
-        }
-    };
-    Ok(LaunchOutcome {
-        tool: entry.name.clone(),
+    Ok(Prepared {
+        request,
         action,
-        terminal: adapter.name(),
-        working_directory: request.working_directory,
-        emulator_pid,
+        help_file: Some(help_file),
     })
 }
 
@@ -567,6 +572,46 @@ mod tests {
             wd,
             false,
         )
+    }
+
+    /// Testin çalıştığı her makinede bulunan program.
+    fn any_program() -> String {
+        std::env::current_exe().unwrap().display().to_string()
+    }
+
+    #[test]
+    fn preparing_gives_the_program_itself_and_starts_nothing() {
+        let mut entry = entry(&any_program(), &["--gomulu"], WorkingDirectory::Home);
+        let options = LaunchOptions::default();
+        let prepared = prepare(&entry, &home(), &options).unwrap();
+        assert_eq!(prepared.action, LaunchAction::Program);
+        assert_eq!(prepared.request.program, PathBuf::from(any_program()));
+        assert_eq!(prepared.request.working_directory, home());
+        entry.launch_kind = crate::config::LaunchKind::CustomCommand;
+        let prepared = prepare(&entry, &home(), &options).unwrap();
+        assert_eq!(prepared.request.args, ["--gomulu"]);
+
+        let missing = CatalogEntry {
+            status: crate::detection::InstalledStatus::Missing,
+            ..entry
+        };
+        let error = prepare(&missing, &home(), &options).unwrap_err();
+        assert!(error.to_string().contains("kurulu değil"), "{error}");
+    }
+
+    #[test]
+    fn a_discarded_text_leaves_no_file_behind() {
+        let mut entry = entry(&any_program(), &[], WorkingDirectory::Home);
+        entry.launch_kind = crate::config::LaunchKind::CommandHelp;
+        entry.help_text = Some("örnek".into());
+        entry.handlers = vec![any_program()];
+        let prepared = prepare(&entry, &home(), &LaunchOptions::default()).unwrap();
+        assert_eq!(prepared.action, LaunchAction::CommandHelp);
+        let file = PathBuf::from(prepared.request.args.last().unwrap());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "örnek");
+        prepared.discard();
+        assert!(!file.exists());
+        assert!(!file.parent().unwrap().exists());
     }
 
     #[test]

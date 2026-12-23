@@ -199,6 +199,9 @@ impl App {
             Action::Open(page) => self.nav.open(page),
             Action::Home => self.nav.home(),
             Action::Copy(lines) => self.copy_lines(&lines),
+            Action::Launch { id, way } => self.open_app(&id, way),
+            Action::Pin(id) => self.toggle_pin(&id),
+            Action::Updates => self.open_update_center(),
         }
     }
 
@@ -247,7 +250,8 @@ impl Action {
     /// Program çalıştıran ya da bir şeyi değiştiren eylem mi?
     fn starts_work(&self) -> bool {
         match self {
-            Self::Open(_) | Self::Home | Self::Copy(_) => false,
+            Self::Launch { .. } => true,
+            Self::Open(_) | Self::Home | Self::Copy(_) | Self::Pin(_) | Self::Updates => false,
         }
     }
 }

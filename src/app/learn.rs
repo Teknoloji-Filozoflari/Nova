@@ -223,11 +223,10 @@ impl App {
         } else {
             cmd.arg("-i");
         }
-        let status = cmd
-            .current_dir(&session.sandbox)
+        cmd.current_dir(&session.sandbox)
             .env("PS1", "(nova-pratik) \\W $ ")
-            .env("NOVA_PRACTICE", "1")
-            .status();
+            .env("NOVA_PRACTICE", "1");
+        let status = crate::process::run_in_foreground(&mut cmd);
 
         crate::terminal_guard::resume_tui()?;
         terminal.clear()?;

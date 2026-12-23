@@ -14,12 +14,16 @@ pub enum PageId {
     Help,
     /// Uygulamalarım.
     Apps,
+    /// Tek uygulama: Mağaza kimliği, Mağazada yoksa araç kimliği.
+    App(String),
     /// Ayarlar.
     Settings,
     /// Mağaza.
     Store,
     /// Komutlar.
     Commands,
+    /// Tek komut: rehberdeki kimliği.
+    Command(String),
     /// Makineyi düzelt ya da başka sistemin listelerine bak.
     System,
 }

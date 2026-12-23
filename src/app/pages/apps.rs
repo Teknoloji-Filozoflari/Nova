@@ -1,0 +1,444 @@
+//! Uygulamalarım ve kurulu bir uygulamanın sayfası.
+
+use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use crate::catalog::CatalogEntry;
+use crate::config::{EntryOrigin, LaunchKind, ToolAction};
+use crate::detection::InstalledStatus;
+use crate::i18n::Msg;
+use crate::store::StoreEntry;
+
+/// Az uygulamada ara başlık yer kaplar, işe yaramaz.
+const HEADINGS_FROM: usize = 9;
+/// Son açılanlardan en çok bu kadarı başa gelir.
+const RECENT_FIRST: usize = 5;
+
+/// Kurulu bir uygulama. İki kayıttan en az biri vardır.
+#[derive(Clone, Copy)]
+pub(crate) struct MyApp<'a> {
+    /// Nova'nın açabildiği araç.
+    pub tool: Option<&'a CatalogEntry>,
+    pub store: Option<&'a StoreEntry>,
+}
+
+impl<'a> MyApp<'a> {
+    /// Sayfasının kimliği: Mağaza kimliği, Mağazada yoksa araç kimliği.
+    fn id(&self) -> &'a str {
+        match (self.store, self.tool) {
+            (Some(store), _) => &store.id,
+            (None, Some(tool)) => &tool.id,
+            (None, None) => "",
+        }
+    }
+
+    /// Açarken, sabitlerken ve geçmişte kullanılan kimlik.
+    fn tool_id(&self) -> &'a str {
+        self.tool.map_or_else(|| self.id(), |tool| &tool.id)
+    }
+
+    /// Kullanıcının kendi eklediği aracın adı korunur.
+    fn name(&self) -> &'a str {
+        match (self.store, self.tool) {
+            (_, Some(tool)) if tool.origin == EntryOrigin::User => &tool.name,
+            (Some(store), _) => &store.name,
+            (None, Some(tool)) => &tool.name,
+            (None, None) => "",
+        }
+    }
+
+    fn executable(&self) -> &'a str {
+        match (self.tool, self.store) {
+            (Some(tool), _) => &tool.executable,
+            (None, Some(store)) => &store.executable,
+            (None, None) => "",
+        }
+    }
+
+    /// Düz açılır mı? `gh` gibi araçların her açılışı bir seçenek ister.
+    fn opens_plainly(&self) -> bool {
+        let ways = self.ways();
+        self.opens() && (ways.is_empty() || ways.iter().any(|way| way.args.is_empty()))
+    }
+
+    /// Çalıştırılır mı? Bazı araçlar yalnızca yazı basar ya da kabuğa
+    /// eklenir; onları argümansız başlatmanın anlamı yoktur.
+    fn opens(&self) -> bool {
+        self.tool.is_none_or(|tool| {
+            !matches!(
+                tool.launch_kind,
+                LaunchKind::CommandHelp | LaunchKind::ShellIntegrationInfo
+            )
+        })
+    }
+
+    fn ways(&self) -> &'a [ToolAction] {
+        self.tool.map_or(&[], |tool| &tool.actions)
+    }
+
+    /// Ek bilgi olarak okunacak sabit metin.
+    fn text(&self) -> Option<&'a str> {
+        let tool = self.tool?;
+        tool.help_text.as_deref().or(tool.info_text.as_deref())
+    }
+
+    fn site(&self) -> Option<&'a str> {
+        let tool = self.tool;
+        let site = self
+            .store
+            .map(|store| store.source.as_str())
+            .or_else(|| tool?.project_url.as_deref())
+            .or_else(|| tool?.repo_url.as_deref())?;
+        Some(site.trim_start_matches("https://").trim_end_matches('/'))
+    }
+}
+
+/// Aynı program mı? Hazır argümanla çalışan araç (`curl` ile hız testi)
+/// programın kendisi sayılmaz.
+fn same_program(tool: &CatalogEntry, store: &StoreEntry) -> bool {
+    tool.id == store.id
+        || (tool.executable == store.executable && tool.launch_kind != LaunchKind::CustomCommand)
+}
+
+impl App {
+    pub(super) fn apps_page(&self) -> Page {
+        let title = self.say(Msg::AppsTitle);
+        let mut page = Page::new(self.path_of(&PageId::Apps), title);
+        let apps = self.my_apps();
+        if apps.is_empty() {
+            page.text = vec![Block::Para(self.say(Msg::AppsNone).into(), Tone::Text)];
+        } else {
+            let way = match self.opens_here() {
+                true => Msg::AppsHere,
+                false => Msg::AppsElsewhere,
+            };
+            page = page.subtitle(self.say(way));
+        }
+
+        let first = apps.iter().filter(|app| self.rank(app).is_some()).count();
+        let headings = apps.len() >= HEADINGS_FROM && first > 0 && first < apps.len();
+        for (i, app) in apps.iter().enumerate() {
+            match i {
+                0 if headings => page.heading(self.say(Msg::AppsOften)),
+                _ if headings && i == first => page.heading(self.say(Msg::AppsOthers)),
+                _ => {}
+            }
+            page.row(self.my_app_row(app));
+        }
+
+        if !apps.is_empty() {
+            page.heading(self.say(Msg::AppsCare));
+            page.row(self.updates_row());
+        }
+        let count = self.store.entries().len().to_string();
+        page.row(
+            Row::new(self.say(Msg::AppsGetMore), Action::Open(PageId::Store))
+                .note(self.say_with(Msg::AppsCount, &[("n", &count)]))
+                .detail(self.say(Msg::HomeStoreDetail)),
+        );
+        page
+    }
+
+    fn my_app_row(&self, app: &MyApp) -> Row {
+        let mut detail = vec![Block::Command(app.executable().into())];
+        let others: Vec<&str> = app
+            .ways()
+            .iter()
+            .filter(|way| !way.args.is_empty())
+            .map(|way| self.way_title(way))
+            .collect();
+        if !others.is_empty() {
+            let others = format!("→ {}", others.join(", "));
+            detail.push(Block::Para(others, Tone::Dim));
+        }
+        detail.extend(self.app_story(app).map(|text| Block::Para(text, Tone::Dim)));
+        Row::new(app.name(), self.open_action(app))
+            .note(self.app_note(app))
+            .blocks(detail)
+            .info(Action::Open(PageId::App(app.id().into())))
+    }
+
+    /// Enter'da ne olur? Düz açılamayan araçta seçenekleri, çalıştırmanın
+    /// anlamlı olmadığı araçta kullanımı gelir.
+    fn open_action(&self, app: &MyApp) -> Action {
+        if app.opens_plainly() {
+            return Action::Launch {
+                id: app.tool_id().into(),
+                way: None,
+            };
+        }
+        if app.opens() {
+            return Action::Open(PageId::App(app.id().into()));
+        }
+        Action::Open(match self.guide_for(app.executable()) {
+            Some(command) => PageId::Command(command.into()),
+            None => PageId::App(app.id().into()),
+        })
+    }
+
+    fn updates_row(&self) -> Row {
+        let found = self.update_center_items().len();
+        let (note, tone) = if self.update_check_running() {
+            (self.say(Msg::AppsUpdatesLooking).into(), Tone::Dim)
+        } else if found > 0 {
+            let found = found.to_string();
+            (
+                self.say_with(Msg::AppsUpdates, &[("n", &found)]),
+                Tone::Warn,
+            )
+        } else if self.update_check_never_ran() {
+            (self.say(Msg::AppsUpdatesLook).into(), Tone::Dim)
+        } else {
+            (self.say(Msg::AppsNoUpdates).into(), Tone::Dim)
+        };
+        Row::new(self.say(Msg::AppsUpdateAll), Action::Updates)
+            .note(note)
+            .tone(tone)
+            .detail(self.say(Msg::AppsUpdateDetail))
+    }
+
+    pub(super) fn app_page(&self, id: &str) -> Page {
+        let Some(app) = self.my_app(id) else {
+            return Page::default();
+        };
+        let mut page = Page::new(self.path_above(), "");
+        page.reading = true;
+        page.text = vec![
+            Block::Title(app.name().into()),
+            Block::Para(sentence(&self.app_note(&app)), Tone::Text),
+            Block::Gap,
+            Block::Fact {
+                label: self.say(Msg::FactNow).into(),
+                mark: Some(Mark::Done),
+                value: self.say(Msg::FactInstalled).into(),
+                tone: Tone::Good,
+            },
+            self.fact(Msg::FactCommand, app.executable(), Tone::Code),
+        ];
+        page.text.extend(
+            app.site()
+                .map(|site| self.fact(Msg::FactSite, site, Tone::Dim)),
+        );
+        // Rehberi olan aracın kullanımı orada, örnekleriyle anlatılır.
+        let guide = self.guide_for(app.executable());
+        if let Some(text) = app.text().filter(|_| guide.is_none()) {
+            page.text.push(Block::Gap);
+            page.text.extend(fixed_text(text));
+        }
+
+        for row in self.open_rows(&app) {
+            page.row(row);
+        }
+        if let Some(command) = guide {
+            let guide = Action::Open(PageId::Command(command.into()));
+            page.row(Row::new(self.say(Msg::AppGuide), guide).note(self.say(Msg::AppGuideNote)));
+        }
+        let pin = match self.is_pinned(app.tool_id()) {
+            true => Msg::AppUnpin,
+            false => Msg::AppPin,
+        };
+        page.row(
+            Row::new(self.say(pin), Action::Pin(app.tool_id().into())).verb(Msg::PageKeyChange),
+        );
+        page
+    }
+
+    /// "Aç" satırı ya da aracın kendi seçenekleri.
+    fn open_rows(&self, app: &MyApp) -> Vec<Row> {
+        let here = match self.opens_here() {
+            true => Msg::AppOpenHere,
+            false => Msg::AppOpenElsewhere,
+        };
+        let launch = |way| Action::Launch {
+            id: app.tool_id().into(),
+            way,
+        };
+        if app.ways().is_empty() {
+            let row = Row::new(self.say(Msg::AppOpen), launch(None)).note(self.say(here));
+            return if app.opens() { vec![row] } else { Vec::new() };
+        }
+        app.ways()
+            .iter()
+            .enumerate()
+            .map(|(i, way)| {
+                let row = Row::new(self.way_title(way), launch(Some(i)));
+                if way.args.is_empty() {
+                    row.note(self.say(here))
+                } else {
+                    row.note(format!("{} {}", app.executable(), way.args.join(" ")))
+                        .tone(Tone::Code)
+                }
+            })
+            .collect()
+    }
+
+    /// Açılış yolunun adı. Çoğu araçta ortak olanlar arayüzün dilindedir.
+    fn way_title<'a>(&'a self, way: &'a ToolAction) -> &'a str {
+        match way.id.as_str() {
+            "open" if way.label == "Aç" => self.say(Msg::AppOpen),
+            "resume" => self.say(Msg::AppResume),
+            "logout" => self.say(Msg::AppLogout),
+            "help" => self.say(Msg::AppHelp),
+            _ => &way.label,
+        }
+    }
+
+    /// Kurulu uygulamalar: sabitlenenler, son açılanlar, sonra ada göre.
+    pub(crate) fn my_apps(&self) -> Vec<MyApp<'_>> {
+        let hidden = self.hidden_tools();
+        let tools = self.catalog.entries();
+        let mut apps: Vec<MyApp> = tools
+            .iter()
+            .filter(|tool| tool.status == InstalledStatus::Installed && !hidden.contains(&tool.id))
+            .map(|tool| MyApp {
+                tool: Some(tool),
+                store: self.store_entry_of(tool),
+            })
+            .collect();
+        // Araç listesinde olmayan Mağaza uygulamaları; bir programı kuran
+        // birkaç kayıt varsa ilki.
+        for store in self.store.entries() {
+            if self.store_status(&store.id) == InstalledStatus::Installed
+                && !hidden.contains(&store.id)
+                && !tools.iter().any(|tool| same_program(tool, store))
+                && !apps.iter().any(|app| app.executable() == store.executable)
+            {
+                apps.push(MyApp {
+                    tool: None,
+                    store: Some(store),
+                });
+            }
+        }
+        apps.sort_by_cached_key(|app| {
+            (
+                self.rank(app).unwrap_or(usize::MAX),
+                app.name().to_lowercase(),
+            )
+        });
+        apps
+    }
+
+    /// Bu kimlikteki kurulu uygulama.
+    pub(super) fn my_app(&self, id: &str) -> Option<MyApp<'_>> {
+        self.my_apps()
+            .into_iter()
+            .find(|app| app.id() == id || app.tool_id() == id)
+    }
+
+    fn store_entry_of(&self, tool: &CatalogEntry) -> Option<&StoreEntry> {
+        self.store.get_by_id(&tool.id).or_else(|| {
+            let entries = self.store.entries().iter();
+            entries.clone().find(|store| same_program(tool, store))
+        })
+    }
+
+    /// Başa alınan uygulamanın yeri: sabitlenenler 0, son açılanlar sırayla.
+    fn rank(&self, app: &MyApp) -> Option<usize> {
+        let id = app.tool_id();
+        if self.is_pinned(id) {
+            return Some(0);
+        }
+        let recents = self.state.file.recents.iter().take(RECENT_FIRST);
+        recents
+            .map(|recent| &recent.id)
+            .position(|recent| recent == id)
+            .map(|i| i + 1)
+    }
+
+    fn is_pinned(&self, id: &str) -> bool {
+        self.state.file.favorites.contains(id)
+    }
+
+    pub(super) fn toggle_pin(&mut self, id: &str) {
+        let favorites = &mut self.state.file.favorites;
+        let pinned = !favorites.remove(id);
+        if pinned {
+            favorites.insert(id.into());
+        }
+        if let Some(tool) = self
+            .catalog
+            .entries_mut()
+            .iter_mut()
+            .find(|tool| tool.id == id)
+        {
+            tool.favorite = pinned;
+        }
+        if let Err(error) = self.persist_state() {
+            self.notice(format!("{} {error}", self.say(Msg::ErrorPrefix)));
+        }
+    }
+
+    /// Rehberde bu programı anlatan komutun kimliği.
+    pub(super) fn guide_for(&self, executable: &str) -> Option<&str> {
+        let commands = &self.commands_bank.commands;
+        let command = commands
+            .iter()
+            .find(|command| command.id == executable)
+            .or_else(|| commands.iter().find(|command| command.name == executable))?;
+        Some(&command.id)
+    }
+
+    /// Uygulama ne işe yarar, birkaç sözcükle.
+    pub(super) fn app_note(&self, app: &MyApp) -> String {
+        let plain = app
+            .store
+            .and_then(|store| crate::content::store().app(&store.id));
+        let text = match (plain, app.store, app.tool) {
+            (Some(text), ..) => text.pick(self.ui_lang().id()),
+            (None, Some(store), _) => &store.description,
+            (None, None, Some(tool)) => &tool.description,
+            (None, None, None) => "",
+        };
+        // Listede cümle değil, kısa not olarak durur.
+        text.trim_end_matches('.').into()
+    }
+
+    /// Mağazanın daha uzun açıklaması. Yalnızca Türkçedir; sade metni olan
+    /// uygulamada başka dile Türkçe cümle karışmaz.
+    fn app_story(&self, app: &MyApp) -> Option<String> {
+        let story = app
+            .store
+            .map(|store| &store.description)
+            .or_else(|| Some(&app.tool?.description))?;
+        let plain = app
+            .store
+            .is_some_and(|store| crate::content::store().app(&store.id).is_some());
+        (!plain || self.ui_lang().id() == "tr").then(|| sentence(story))
+    }
+
+    pub(super) fn fact(&self, label: Msg, value: &str, tone: Tone) -> Block {
+        Block::Fact {
+            label: self.say(label).into(),
+            mark: None,
+            value: value.into(),
+            tone,
+        }
+    }
+}
+
+/// Sonunda nokta olan cümle.
+pub(super) fn sentence(text: &str) -> String {
+    let text = text.trim();
+    if text.is_empty() || text.ends_with(['.', '?', '!', '…']) {
+        text.into()
+    } else {
+        format!("{text}.")
+    }
+}
+
+/// Katalogdaki sabit metin: girintili satırlar komuttur, hizaları korunur.
+fn fixed_text(text: &str) -> Vec<Block> {
+    let mut blocks: Vec<Block> = Vec::new();
+    for line in text.trim_end().lines() {
+        if line.trim().is_empty() {
+            blocks.push(Block::Gap);
+        } else if line.starts_with(' ') {
+            blocks.push(Block::Raw(line.into(), Tone::Code));
+        } else if let Some(Block::Para(open, _)) = blocks.last_mut() {
+            // Katalogda elle bölünmüş cümle ekran enine göre yeniden bölünür.
+            open.push(' ');
+            open.push_str(line);
+        } else {
+            blocks.push(Block::Para(line.into(), Tone::Text));
+        }
+    }
+    blocks
+}

@@ -204,9 +204,15 @@ impl App {
     pub fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> Result<(), NovaError> {
         use crossterm::event::{KeyCode, KeyModifiers};
 
-        if self.view == pages::View::Pages && !self.modal.is_open() {
-            self.handle_page_key(key);
-            return Ok(());
+        if self.view == pages::View::Pages {
+            if !self.modal.is_open() {
+                self.handle_page_key(key);
+                return Ok(());
+            }
+            // Soruyu açan Enter basılı kalırsa soruyu da onaylamasın.
+            if key.code == KeyCode::Enter && !self.settled() {
+                return Ok(());
+            }
         }
 
         // Ctrl+P aramanın ortasında da komut paletini açar; açık bir

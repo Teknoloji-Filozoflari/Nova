@@ -377,13 +377,28 @@ impl App {
             InstalledStatus::Installed => {}
         }
 
-        match (self.launcher)(&entry, &self.home_dir, &self.launch_options()) {
-            Ok(outcome) => {
+        let options = self.launch_options();
+        let started = if self.opens_here() {
+            crate::launcher::prepare(&entry, &self.home_dir, &options).map(|prepared| {
+                self.open_here(&entry, prepared);
+                String::new()
+            })
+        } else {
+            (self.launcher)(&entry, &self.home_dir, &options).map(|outcome| {
+                if self.view == pages::View::Pages {
+                    self.say_with(crate::i18n::Msg::HereElsewhere, &[("name", &entry.name)])
+                } else {
+                    outcome.message()
+                }
+            })
+        };
+        match started {
+            Ok(message) => {
                 self.status_message = match self
                     .persist_attempt(&entry, crate::config::state::AttemptStatus::RequestSent)
                 {
-                    Ok(()) => outcome.message(),
-                    Err(e) => format!("{} (geçmiş kaydedilemedi: {e})", outcome.message()),
+                    Ok(()) => message,
+                    Err(e) => format!("{message} (geçmiş kaydedilemedi: {e})"),
                 };
             }
             Err(err) => {

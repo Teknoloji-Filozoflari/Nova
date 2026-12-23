@@ -942,6 +942,10 @@ impl App {
                 match std::fs::create_dir_all(&path) {
                     Ok(()) => {
                         self.status_message = format!("✓ '{}' oluşturuldu.", path.display());
+                        if self.view == pages::View::Pages {
+                            self.open_app(&tool_id, None);
+                            return;
+                        }
                         // Aynı aracı yeniden dene (kullanıcının onayı bu
                         // adımı kapsar).
                         let tools = self.filtered_tools();
