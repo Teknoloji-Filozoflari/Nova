@@ -1,0 +1,261 @@
+//! Sayfa yığını: neredeyiz, hangi satır seçili, ne arıyoruz?
+
+use std::cell::Cell;
+use std::collections::HashMap;
+
+use super::{Action, Kind, Row};
+use crate::machine::System;
+
+/// Bir sayfanın kimliği. İçeriği [`crate::app::App::page`] kurar.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum PageId {
+    Home,
+    Help,
+    /// Uygulamalarım.
+    Apps,
+    /// Ayarlar.
+    Settings,
+    /// Mağaza.
+    Store,
+    /// Komutlar.
+    Commands,
+    /// Makineyi düzelt ya da başka sistemin listelerine bak.
+    System,
+}
+
+/// Bir sayfada kalınan yer. Eylem de saklanır: liste yeniden sıralanırsa
+/// (son açılan uygulama başa geçer) seçim aynı satırda kalır.
+#[derive(Debug, Clone, Default)]
+struct Cursor {
+    index: usize,
+    action: Option<Action>,
+}
+
+/// Sayfalar arasındaki yer.
+#[derive(Debug, Default)]
+pub struct Nav {
+    /// Ana ekranın üstüne açılan sayfalar; boşsa ana ekrandayız.
+    stack: Vec<PageId>,
+    cursors: HashMap<PageId, Cursor>,
+    results: Cursor,
+    /// Aranan yazı.
+    pub query: String,
+    /// Sonuçlar tek türe daraltıldıysa o tür.
+    pub group: Option<Kind>,
+    /// Metin sayfasında kaydırma (satır).
+    pub scroll: usize,
+    /// Son çizimde ölçülen en büyük kaydırma.
+    pub scroll_max: Cell<usize>,
+    /// Başka bir sistemin listelerine bakılıyorsa o sistem.
+    pub viewing: Option<System>,
+}
+
+static HOME: PageId = PageId::Home;
+
+impl Nav {
+    pub fn current(&self) -> &PageId {
+        self.stack.last().unwrap_or(&HOME)
+    }
+
+    /// Bu sayfanın açıldığı sayfa.
+    pub fn previous(&self) -> Option<&PageId> {
+        let below = self.stack.len().checked_sub(1)?;
+        Some(below.checked_sub(1).map_or(&HOME, |i| &self.stack[i]))
+    }
+
+    pub fn searching(&self) -> bool {
+        !self.query.trim().is_empty()
+    }
+
+    pub fn open(&mut self, page: PageId) {
+        self.leave();
+        self.cursors.remove(&page);
+        self.stack.push(page);
+    }
+
+    /// Bir önceki sayfaya döner; ana ekrandaysa `false`.
+    pub fn back(&mut self) -> bool {
+        self.leave();
+        self.stack.pop().is_some()
+    }
+
+    pub fn home(&mut self) {
+        self.leave();
+        self.stack.clear();
+    }
+
+    /// Sayfadan ayrılırken arama ve kaydırma biter.
+    fn leave(&mut self) {
+        self.query.clear();
+        self.group = None;
+        self.results = Cursor::default();
+        self.scroll = 0;
+    }
+
+    /// Seçili satırın sırası.
+    pub fn cursor(&self, rows: &[&Row]) -> usize {
+        let Some(place) = self.place() else {
+            return 0;
+        };
+        let same = |row: &&Row| place.action.as_ref() == Some(&row.action);
+        if !rows.get(place.index).is_some_and(same) {
+            if let Some(moved) = rows.iter().position(same) {
+                return moved;
+            }
+        }
+        place.index.min(rows.len().saturating_sub(1))
+    }
+
+    pub fn select(&mut self, index: usize, rows: &[&Row]) {
+        let place = Cursor {
+            index,
+            action: rows.get(index).map(|row| row.action.clone()),
+        };
+        if self.searching() {
+            self.results = place;
+        } else {
+            self.cursors.insert(self.current().clone(), place);
+        }
+    }
+
+    /// Bir satır gezerken uçtan öbür uca geçer; sayfa sayfa gezerken uçta durur.
+    pub fn move_by(&mut self, delta: isize, rows: &[&Row]) {
+        let Some(last) = rows.len().checked_sub(1) else {
+            return;
+        };
+        let at = self.cursor(rows);
+        let to = match delta {
+            1 if at == last => 0,
+            -1 if at == 0 => last,
+            _ => at.saturating_add_signed(delta).min(last),
+        };
+        self.select(to, rows);
+    }
+
+    fn place(&self) -> Option<&Cursor> {
+        if self.searching() {
+            Some(&self.results)
+        } else {
+            self.cursors.get(self.current())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rows(pages: &[PageId]) -> Vec<Row> {
+        pages
+            .iter()
+            .map(|page| Row::new("satır", Action::Open(page.clone())))
+            .collect()
+    }
+
+    fn refs(rows: &[Row]) -> Vec<&Row> {
+        rows.iter().collect()
+    }
+
+    fn three() -> Vec<Row> {
+        rows(&[PageId::Apps, PageId::Store, PageId::Commands])
+    }
+
+    #[test]
+    fn it_starts_at_home_and_comes_back_there() {
+        let mut nav = Nav::default();
+        assert_eq!(nav.current(), &PageId::Home);
+        assert_eq!(nav.previous(), None);
+        nav.open(PageId::Store);
+        nav.open(PageId::System);
+        assert_eq!(nav.current(), &PageId::System);
+        assert_eq!(nav.previous(), Some(&PageId::Store));
+        assert!(nav.back());
+        assert_eq!(nav.current(), &PageId::Store);
+        assert_eq!(nav.previous(), Some(&PageId::Home));
+        nav.open(PageId::Help);
+        nav.home();
+        assert_eq!(nav.current(), &PageId::Home);
+        assert!(!nav.back());
+    }
+
+    #[test]
+    fn arrows_wrap_and_pages_stop_at_the_ends() {
+        let list = three();
+        let rows = refs(&list);
+        let mut nav = Nav::default();
+        nav.move_by(-1, &rows);
+        assert_eq!(nav.cursor(&rows), 2);
+        nav.move_by(1, &rows);
+        assert_eq!(nav.cursor(&rows), 0);
+        nav.move_by(10, &rows);
+        assert_eq!(nav.cursor(&rows), 2);
+        nav.move_by(-10, &rows);
+        assert_eq!(nav.cursor(&rows), 0);
+    }
+
+    #[test]
+    fn an_empty_page_has_no_selection_to_move() {
+        let mut nav = Nav::default();
+        nav.move_by(1, &[]);
+        nav.move_by(-10, &[]);
+        assert_eq!(nav.cursor(&[]), 0);
+    }
+
+    #[test]
+    fn each_page_remembers_its_row_until_it_is_opened_again() {
+        let list = three();
+        let rows = refs(&list);
+        let mut nav = Nav::default();
+        nav.select(1, &rows);
+        nav.open(PageId::Store);
+        assert_eq!(nav.cursor(&rows), 0);
+        nav.select(2, &rows);
+        nav.back();
+        assert_eq!(nav.cursor(&rows), 1);
+        nav.open(PageId::Store);
+        assert_eq!(nav.cursor(&rows), 0, "yeniden açılan sayfa başından başlar");
+    }
+
+    #[test]
+    fn the_selection_follows_its_row_when_the_order_changes() {
+        let before = rows(&[PageId::Apps, PageId::Store, PageId::Commands]);
+        let after = rows(&[PageId::Commands, PageId::Apps, PageId::Store]);
+        let mut nav = Nav::default();
+        nav.select(2, &refs(&before));
+        assert_eq!(nav.cursor(&refs(&after)), 0);
+        // Satır kaybolduysa yerinde kalır, liste kısaldıysa sona gelir.
+        let gone = rows(&[PageId::Apps]);
+        assert_eq!(nav.cursor(&refs(&gone)), 0);
+    }
+
+    #[test]
+    fn searching_has_its_own_selection() {
+        let list = three();
+        let rows = refs(&list);
+        let mut nav = Nav::default();
+        nav.select(1, &rows);
+        nav.query = "ağ".into();
+        assert!(nav.searching());
+        assert_eq!(nav.cursor(&rows), 0);
+        nav.select(2, &rows);
+        nav.query.clear();
+        assert!(!nav.searching());
+        assert_eq!(nav.cursor(&rows), 1);
+        nav.query = "   ".into();
+        assert!(!nav.searching(), "yalnızca boşluk arama sayılmaz");
+    }
+
+    #[test]
+    fn opening_a_page_ends_the_search_and_the_scrolling() {
+        let mut nav = Nav {
+            query: "disk".into(),
+            group: Some(Kind::Command),
+            scroll: 7,
+            ..Nav::default()
+        };
+        nav.open(PageId::Store);
+        assert_eq!(nav.query, "");
+        assert_eq!(nav.group, None);
+        assert_eq!(nav.scroll, 0);
+    }
+}

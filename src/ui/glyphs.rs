@@ -38,6 +38,8 @@ pub fn windows_safe(symbol: &str) -> Option<&'static str> {
         '☆' => "·",
         '◆' | '◇' => "♦",
         '⏎' | '↵' => "»",
+        '❯' => ">",
+        '━' => "═",
         '↗' => "→",
         '⟳' | '↻' => "~",
         '▶' | '▸' => "►",
@@ -81,6 +83,8 @@ mod tests {
         assert_eq!(windows_safe("↗"), Some("→"));
         assert_eq!(windows_safe("⠋"), Some("|"));
         assert_eq!(windows_safe("📁"), Some("+"));
+        assert_eq!(windows_safe("❯"), Some(">"));
+        assert_eq!(windows_safe("━"), Some("═"));
     }
 
     #[test]

@@ -17,6 +17,7 @@
 //! | `modal_input` | Açık modalın tuşları ve onaylanan eylemler |
 //! | `hub` | Favoriler / geçmiş (`R`) ve güncelleme merkezi (`v`) |
 //! | `learn` | Komut Rehberi pratik modu ve kopya kâğıdı |
+//! | `pages` | Sayfa görünümü: ana ekran, uygulamalar, Mağaza, komutlar, arama |
 //!
 //! Alt modüllerdeki `pub(super)` metotlar yalnız `app` içinden çağrılır.
 
@@ -53,6 +54,7 @@ mod learn;
 pub mod modal;
 mod modal_input;
 mod navigation;
+pub mod pages;
 pub mod palette;
 mod settings_tab;
 pub mod state;
@@ -236,6 +238,14 @@ pub struct StoreCheckOutcome {
 pub struct App {
     /// Uygulamanın çalışıp çalışmadığını belirler.
     pub running: bool,
+    /// Çizilen arayüz: sayfalar ya da panelli eski ekran.
+    pub view: pages::View,
+    /// Sayfa görünümünde bulunulan yer.
+    pub nav: pages::Nav,
+    /// Nova'nın açık olduğu makine.
+    pub machine: crate::machine::Machine,
+    /// İstem satırındaki işlemci, bellek ve disk ölçümleri.
+    pub meter: crate::machine::Meter,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -524,6 +534,10 @@ impl App {
         };
         let mut app = Self {
             running: true,
+            view: pages::View::default(),
+            nav: pages::Nav::default(),
+            machine: crate::machine::Machine::detect(),
+            meter: crate::machine::Meter::default(),
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,

@@ -17,6 +17,7 @@
 pub mod glyphs;
 pub mod guide_detail;
 pub mod modal;
+pub mod pages;
 pub mod quick_reference;
 pub mod syntax;
 pub mod theme;
@@ -924,7 +925,10 @@ fn status_color(status: InstalledStatus) -> Color {
 
 /// TUI ekranını çizer.
 pub fn draw(f: &mut Frame, app: &App) {
-    draw_screen(f, app);
+    match app.view {
+        crate::app::pages::View::Classic => draw_screen(f, app),
+        crate::app::pages::View::Pages => pages::draw(f, app),
+    }
     // Windows konsolunda kutu görünen simgeleri güvenli karşılıklarına çevir.
     if glyphs::enabled() {
         glyphs::apply(f.buffer_mut());

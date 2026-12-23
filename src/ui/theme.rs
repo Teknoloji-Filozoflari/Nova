@@ -517,3 +517,199 @@ mod tests {
         assert_eq!(heading_caps("sözdizimi"), "SÖZDİZİMİ");
     }
 }
+
+/// Sayfa görünümünün renkleri.
+///
+/// Klasik ekranın paletinden ayrıdır: satırlar kutusuz durduğu için soluk
+/// yazı da zeminde rahat okunmalı, seçili satırın zemini gözü almamalıdır.
+/// Her yazı rengi hem zeminde hem seçili satırda en az 4,5:1 karşıtlık verir
+/// (testle sınanır).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PageColors {
+    pub background: Color,
+    /// Seçili satırın zemini.
+    pub selection: Color,
+    /// İnce çizgi.
+    pub line: Color,
+    pub text: Color,
+    /// İkincil yazı: ara başlık, not, tuş açıklaması.
+    pub dim: Color,
+    /// Başlık ve seçili satırın adı.
+    pub bright: Color,
+    pub accent: Color,
+    pub good: Color,
+    pub warn: Color,
+    pub code: Color,
+}
+
+impl UiTheme {
+    /// Sayfa görünümünün renkleri.
+    pub fn page_colors(self) -> PageColors {
+        match self {
+            Self::Default => PageColors {
+                background: Color::Rgb(12, 16, 22),
+                selection: Color::Rgb(23, 33, 48),
+                line: Color::Rgb(42, 54, 75),
+                text: Color::Rgb(197, 207, 227),
+                dim: Color::Rgb(132, 145, 179),
+                bright: Color::Rgb(245, 248, 255),
+                accent: Color::Rgb(53, 216, 240),
+                good: Color::Rgb(75, 216, 150),
+                warn: Color::Rgb(242, 188, 78),
+                code: Color::Rgb(171, 230, 200),
+            },
+            Self::Light => PageColors {
+                background: Color::Rgb(243, 245, 249),
+                selection: Color::Rgb(222, 229, 240),
+                line: Color::Rgb(196, 204, 217),
+                text: Color::Rgb(32, 40, 54),
+                dim: Color::Rgb(84, 94, 114),
+                bright: Color::Rgb(8, 14, 26),
+                accent: Color::Rgb(0, 92, 163),
+                good: Color::Rgb(14, 108, 58),
+                warn: Color::Rgb(140, 74, 4),
+                code: Color::Rgb(24, 92, 84),
+            },
+            Self::Forest => PageColors {
+                background: Color::Rgb(12, 18, 14),
+                selection: Color::Rgb(25, 39, 30),
+                line: Color::Rgb(44, 64, 50),
+                text: Color::Rgb(208, 226, 212),
+                dim: Color::Rgb(134, 163, 144),
+                bright: Color::Rgb(244, 252, 246),
+                accent: Color::Rgb(98, 214, 138),
+                good: Color::Rgb(140, 226, 120),
+                warn: Color::Rgb(238, 196, 92),
+                code: Color::Rgb(184, 226, 170),
+            },
+            Self::Amber => PageColors {
+                background: Color::Rgb(16, 14, 10),
+                selection: Color::Rgb(40, 33, 20),
+                line: Color::Rgb(66, 56, 38),
+                text: Color::Rgb(230, 220, 200),
+                dim: Color::Rgb(166, 146, 112),
+                bright: Color::Rgb(255, 250, 238),
+                accent: Color::Rgb(255, 186, 64),
+                good: Color::Rgb(150, 208, 120),
+                warn: Color::Rgb(255, 146, 92),
+                code: Color::Rgb(228, 206, 140),
+            },
+            Self::Ocean => PageColors {
+                background: Color::Rgb(10, 16, 24),
+                selection: Color::Rgb(20, 35, 52),
+                line: Color::Rgb(36, 56, 80),
+                text: Color::Rgb(200, 220, 235),
+                dim: Color::Rgb(126, 154, 182),
+                bright: Color::Rgb(242, 250, 255),
+                accent: Color::Rgb(100, 220, 240),
+                good: Color::Rgb(104, 216, 160),
+                warn: Color::Rgb(240, 192, 92),
+                code: Color::Rgb(160, 220, 232),
+            },
+            Self::Midnight => PageColors {
+                background: Color::Rgb(12, 18, 32),
+                selection: Color::Rgb(28, 39, 66),
+                line: Color::Rgb(44, 58, 90),
+                text: Color::Rgb(210, 220, 240),
+                dim: Color::Rgb(138, 154, 192),
+                bright: Color::Rgb(246, 249, 255),
+                accent: Color::Rgb(134, 180, 255),
+                good: Color::Rgb(110, 214, 152),
+                warn: Color::Rgb(242, 194, 96),
+                code: Color::Rgb(176, 204, 255),
+            },
+            Self::Rose => PageColors {
+                background: Color::Rgb(18, 12, 18),
+                selection: Color::Rgb(44, 28, 42),
+                line: Color::Rgb(72, 50, 70),
+                text: Color::Rgb(235, 210, 225),
+                dim: Color::Rgb(176, 142, 164),
+                bright: Color::Rgb(255, 245, 251),
+                accent: Color::Rgb(246, 122, 190),
+                good: Color::Rgb(124, 212, 150),
+                warn: Color::Rgb(242, 192, 98),
+                code: Color::Rgb(232, 186, 220),
+            },
+            Self::Slate => PageColors {
+                background: Color::Rgb(28, 32, 38),
+                selection: Color::Rgb(46, 53, 63),
+                line: Color::Rgb(70, 79, 92),
+                text: Color::Rgb(226, 231, 237),
+                dim: Color::Rgb(160, 169, 183),
+                bright: Color::Rgb(255, 255, 255),
+                accent: Color::Rgb(186, 204, 224),
+                good: Color::Rgb(132, 214, 158),
+                warn: Color::Rgb(240, 196, 108),
+                code: Color::Rgb(190, 214, 206),
+            },
+            Self::Crimson => PageColors {
+                background: Color::Rgb(18, 10, 12),
+                selection: Color::Rgb(46, 25, 29),
+                line: Color::Rgb(76, 46, 51),
+                text: Color::Rgb(235, 215, 215),
+                dim: Color::Rgb(178, 144, 149),
+                bright: Color::Rgb(255, 246, 246),
+                accent: Color::Rgb(255, 122, 130),
+                good: Color::Rgb(132, 212, 146),
+                warn: Color::Rgb(242, 190, 96),
+                code: Color::Rgb(236, 192, 180),
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod page_color_tests {
+    use super::*;
+
+    fn luminance(color: Color) -> f64 {
+        let Color::Rgb(r, g, b) = color else {
+            panic!("sayfa renkleri RGB olmalı: {color:?}");
+        };
+        let channel = |v: u8| {
+            let v = f64::from(v) / 255.0;
+            if v <= 0.040_45 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+
+    fn contrast(a: Color, b: Color) -> f64 {
+        let (a, b) = (luminance(a), luminance(b));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    #[test]
+    fn every_text_colour_is_readable_in_every_theme() {
+        for theme in UiTheme::all() {
+            let c = theme.page_colors();
+            for (what, color) in [
+                ("yazı", c.text),
+                ("soluk", c.dim),
+                ("parlak", c.bright),
+                ("vurgu", c.accent),
+                ("iyi", c.good),
+                ("uyarı", c.warn),
+                ("kod", c.code),
+            ] {
+                for (on, ground) in [("zemin", c.background), ("seçim", c.selection)] {
+                    let ratio = contrast(color, ground);
+                    assert!(ratio >= 4.5, "{theme:?} {what}/{on}: {ratio:.2}");
+                }
+            }
+            assert!(contrast(c.text, c.background) >= 7.0, "{theme:?} yazı");
+        }
+    }
+
+    #[test]
+    fn the_selection_is_visible_but_soft() {
+        for theme in UiTheme::all() {
+            let c = theme.page_colors();
+            let ratio = contrast(c.selection, c.background);
+            assert!((1.08..=1.6).contains(&ratio), "{theme:?}: {ratio:.2}");
+        }
+    }
+}

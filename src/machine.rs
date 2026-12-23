@@ -98,6 +98,21 @@ impl System {
         }
     }
 
+    /// Ekranda yazan ad.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Debian => "Debian",
+            Self::Ubuntu => "Ubuntu",
+            Self::Fedora => "Fedora",
+            Self::Arch => "Arch",
+            Self::OpenSuse => "openSUSE",
+            Self::Linux => "Linux",
+            Self::MacOs => "macOS",
+            Self::Windows => "Windows",
+            Self::Android => "Android",
+        }
+    }
+
     pub fn parse(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|system| system.id() == id)
     }
@@ -321,19 +336,16 @@ mod tests {
             desktop_sessions: true,
             ..linux()
         };
-        assert_eq!(
-            Machine::from_parts(Some(DEBIAN), signs).role,
-            Role::Desktop
-        );
+        assert_eq!(Machine::from_parts(Some(DEBIAN), signs).role, Role::Desktop);
     }
 
     #[test]
     fn wsl_is_a_desktop() {
-        let signs = Signs { wsl: true, ..linux() };
-        assert_eq!(
-            Machine::from_parts(Some(DEBIAN), signs).role,
-            Role::Desktop
-        );
+        let signs = Signs {
+            wsl: true,
+            ..linux()
+        };
+        assert_eq!(Machine::from_parts(Some(DEBIAN), signs).role, Role::Desktop);
     }
 
     #[test]
@@ -354,7 +366,15 @@ mod tests {
 
     #[test]
     fn other_operating_systems_do_not_need_os_release() {
-        let of = |os| Machine::from_parts(None, Signs { os, ..Signs::default() });
+        let of = |os| {
+            Machine::from_parts(
+                None,
+                Signs {
+                    os,
+                    ..Signs::default()
+                },
+            )
+        };
         assert_eq!(of("windows").system, System::Windows);
         assert_eq!(of("windows").name, "Windows");
         assert_eq!(of("windows").role, Role::Desktop);

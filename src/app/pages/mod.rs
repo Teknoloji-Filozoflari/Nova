@@ -1,0 +1,414 @@
+//! Sayfa görünümü: her sayfa bir başlık, isteğe bağlı bir metin ve
+//! seçilebilen satırlardan oluşur.
+//!
+//! [`App::page`] uygulama durumundan o anki sayfayı kurar; `ui::pages` çizer.
+//! Sayfalar durum tutmaz: kurulum bitince, tema değişince ya da başka bir
+//! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
+
+mod home;
+pub mod nav;
+
+pub use nav::{Nav, PageId};
+
+use super::App;
+use crate::i18n::Msg;
+use crate::machine::{Role, System};
+
+/// Hangi arayüz çiziliyor?
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum View {
+    /// Panelli eski ekran.
+    #[default]
+    Classic,
+    /// Sayfa görünümü.
+    Pages,
+}
+
+/// Bir yazının anlamı; rengini tema verir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Tone {
+    #[default]
+    Text,
+    Dim,
+    Bright,
+    Accent,
+    Good,
+    Warn,
+    Code,
+}
+
+/// Satır başındaki işaret.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    Done,
+    Warn,
+    Number(usize),
+}
+
+/// Bir satırın türü. Arama sonuçları buna göre gruplanır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Setting,
+    App,
+    Command,
+    Topic,
+    Nova,
+    /// Başka sistemin komutları.
+    Other,
+}
+
+/// Metin parçası; satırlara ekran genişliğine göre `ui` böler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Block {
+    Title(String),
+    Para(String, Tone),
+    /// "şimdi     Kurulu" gibi bir bilgi satırı.
+    Fact {
+        label: String,
+        mark: Option<Mark>,
+        value: String,
+        tone: Tone,
+    },
+    /// Çalışacak komut.
+    Command(String),
+    /// Tamamlanmış komut.
+    Done(String),
+    /// İki sütunlu liste satırı.
+    Pair {
+        mark: Option<Mark>,
+        name: String,
+        width: usize,
+        note: String,
+        tone: Tone,
+    },
+    /// Olduğu gibi yazılır, sarılmaz (komut çıktısı).
+    Raw(String, Tone),
+    Gap,
+}
+
+/// Bir satırda Enter'a basınca olan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    Open(PageId),
+    /// Ana ekrana dön.
+    Home,
+}
+
+/// Seçilebilen satır.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    pub title: String,
+    pub title_tone: Tone,
+    /// Adın sağındaki kısa yazı.
+    pub note: String,
+    pub note_tone: Tone,
+    /// Kaç kayıt var?
+    pub count: Option<usize>,
+    /// Not yerine sığdığı kadar bütün ad (komut adları).
+    pub names: Vec<String>,
+    pub mark: Option<Mark>,
+    /// Seçiliyken altta görünen açıklama.
+    pub detail: Vec<Block>,
+    pub action: Action,
+    /// Sağ ok: bilgi sayfası.
+    pub info: Option<Action>,
+    /// Tuş satırında Enter'ın yaptığı.
+    pub verb: Msg,
+}
+
+/// Sayfanın bir öğesi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Item {
+    Heading(String),
+    Row(Box<Row>),
+}
+
+/// Çizilmeye hazır sayfa.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Page {
+    /// İstem satırındaki yer: "mağaza/sistem".
+    pub path: String,
+    pub title: String,
+    pub subtitle: String,
+    /// Satırların üstündeki metin.
+    pub text: Vec<Block>,
+    pub items: Vec<Item>,
+    /// Tamamlanan ve toplam adım; ince çizgide görünür.
+    pub progress: Option<(usize, usize)>,
+    /// Satırlar numaralı mı? (işaret sütunu geniş olur)
+    pub numbered: bool,
+    /// Açıklama alanının yüksekliği; `None` → ekrana göre.
+    pub detail_rows: Option<usize>,
+    /// Metin okunan sayfa: PgUp/PgDn metni kaydırır, açıklama alanı yoktur.
+    pub reading: bool,
+    /// Arama sonucu sayısı.
+    pub results: Option<usize>,
+    /// En alttaki soluk not, uzundan kısaya; sığan ilki yazılır.
+    pub foot: Vec<String>,
+}
+
+impl Row {
+    pub fn new(title: impl Into<String>, action: Action) -> Self {
+        Self {
+            title: title.into(),
+            title_tone: Tone::Text,
+            note: String::new(),
+            note_tone: Tone::Dim,
+            count: None,
+            names: Vec::new(),
+            mark: None,
+            detail: Vec::new(),
+            action,
+            info: None,
+            verb: Msg::PageKeyOpen,
+        }
+    }
+
+    pub fn note(mut self, note: impl Into<String>) -> Self {
+        self.note = note.into();
+        self
+    }
+
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.note_tone = tone;
+        self
+    }
+
+    pub fn count(mut self, count: usize) -> Self {
+        self.count = Some(count);
+        self
+    }
+
+    pub fn names(mut self, names: Vec<String>) -> Self {
+        self.names = names;
+        self
+    }
+
+    pub fn mark(mut self, mark: Option<Mark>) -> Self {
+        self.mark = mark;
+        self
+    }
+
+    /// Açıklamayı tek paragraf olarak verir.
+    pub fn detail(mut self, text: impl Into<String>) -> Self {
+        self.detail = vec![Block::Para(text.into(), Tone::Text)];
+        self
+    }
+
+    pub fn blocks(mut self, detail: Vec<Block>) -> Self {
+        self.detail = detail;
+        self
+    }
+
+    pub fn info(mut self, action: Action) -> Self {
+        self.info = Some(action);
+        self
+    }
+
+    pub fn verb(mut self, verb: Msg) -> Self {
+        self.verb = verb;
+        self
+    }
+}
+
+impl From<Row> for Item {
+    fn from(row: Row) -> Self {
+        Self::Row(Box::new(row))
+    }
+}
+
+impl Page {
+    pub fn new(path: impl Into<String>, title: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            title: title.into(),
+            ..Self::default()
+        }
+    }
+
+    pub fn subtitle(mut self, text: impl Into<String>) -> Self {
+        self.subtitle = text.into();
+        self
+    }
+
+    pub fn heading(&mut self, text: impl Into<String>) {
+        self.items.push(Item::Heading(text.into()));
+    }
+
+    pub fn row(&mut self, row: Row) {
+        self.items.push(row.into());
+    }
+
+    /// Sayfanın kısa görünüşü: açılınca ne geleceğini gösterir.
+    fn preview(&self) -> Vec<Block> {
+        if !self.text.is_empty() {
+            return self.text.clone();
+        }
+        let mut blocks = vec![Block::Title(self.title.clone())];
+        if !self.subtitle.is_empty() {
+            blocks.push(Block::Para(self.subtitle.clone(), Tone::Text));
+        }
+        blocks.push(Block::Gap);
+        let width = self
+            .rows()
+            .iter()
+            .map(|row| row.title.chars().count())
+            .max()
+            .unwrap_or(0);
+        for (i, item) in self.items.iter().enumerate() {
+            match item {
+                Item::Heading(text) => {
+                    if i > 0 {
+                        blocks.push(Block::Gap);
+                    }
+                    blocks.push(Block::Para(text.clone(), Tone::Dim));
+                }
+                Item::Row(row) => blocks.push(Block::Pair {
+                    mark: row.mark,
+                    name: row.title.clone(),
+                    width,
+                    note: match row.count {
+                        Some(count) => count.to_string(),
+                        None => row.note.clone(),
+                    },
+                    tone: row.title_tone,
+                }),
+            }
+        }
+        blocks
+    }
+
+    /// Seçilebilen satırlar, ara başlıklar olmadan.
+    pub fn rows(&self) -> Vec<&Row> {
+        self.items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Row(row) => Some(row.as_ref()),
+                Item::Heading(_) => None,
+            })
+            .collect()
+    }
+}
+
+/// `{ad}` yer tutucularını doldurur.
+pub(crate) fn fill(template: &str, values: &[(&str, &str)]) -> String {
+    let mut text = template.to_string();
+    for (name, value) in values {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text
+}
+
+impl App {
+    /// Sayfa görünümüne geçer.
+    pub fn show_pages(&mut self) {
+        self.view = View::Pages;
+    }
+
+    /// Listelerin göre seçildiği sistem.
+    pub fn system(&self) -> System {
+        self.nav.viewing.unwrap_or(self.machine.system)
+    }
+
+    /// Başka bir sistemin listelerine mi bakılıyor?
+    pub fn is_foreign(&self) -> bool {
+        self.system() != self.machine.system
+    }
+
+    /// Bakılan sistemin işi. Başka sistemde bilinmez; masaüstü sayılır.
+    pub fn role(&self) -> Role {
+        if self.is_foreign() {
+            Role::Desktop
+        } else {
+            self.machine.role
+        }
+    }
+
+    /// Sistemin ekranda yazan adı; bu makineninki sürümüyle.
+    pub(crate) fn system_label(&self, system: System) -> String {
+        if system == self.machine.system {
+            self.machine.name.clone()
+        } else {
+            system.name().into()
+        }
+    }
+
+    /// Arayüz metni.
+    pub(crate) fn say(&self, key: Msg) -> &'static str {
+        self.ui_lang().t(key)
+    }
+
+    /// Yer tutuculu arayüz metni.
+    pub(crate) fn say_with(&self, key: Msg, values: &[(&str, &str)]) -> String {
+        fill(self.say(key), values)
+    }
+
+    /// O anki sayfa.
+    pub fn page(&self) -> Page {
+        self.page_of(self.nav.current())
+    }
+
+    fn page_of(&self, page: &PageId) -> Page {
+        match page {
+            PageId::Home => self.home_page(),
+            PageId::Help => self.help_page(),
+            PageId::Apps | PageId::Settings | PageId::Store | PageId::Commands | PageId::System => {
+                Page::default()
+            }
+        }
+    }
+
+    /// Geniş pencerede seçili satırın yanında görünen metin: satır başka bir
+    /// sayfa açıyorsa o sayfanın kısa görünüşü, değilse açıklaması.
+    pub fn preview(&self, row: &Row) -> Vec<Block> {
+        if let Action::Open(page) = &row.action {
+            let page = self.page_of(page);
+            if !page.items.is_empty() || !page.text.is_empty() {
+                return page.preview();
+            }
+        }
+        let mut blocks = vec![Block::Title(row.title.clone())];
+        blocks.extend(row.detail.iter().cloned());
+        blocks
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn placeholders_are_filled_by_name() {
+        assert_eq!(
+            fill(
+                "{n} uygulama, {kinds} türde",
+                &[("kinds", "21"), ("n", "768")]
+            ),
+            "768 uygulama, 21 türde"
+        );
+        assert_eq!(fill("yer tutucu yok", &[("n", "1")]), "yer tutucu yok");
+    }
+
+    #[test]
+    fn every_language_keeps_the_placeholders() {
+        use crate::i18n::Language;
+        let holes = |text: &str| {
+            let mut found: Vec<String> = text
+                .split('{')
+                .skip(1)
+                .filter_map(|rest| rest.split_once('}').map(|(name, _)| name.to_string()))
+                .collect();
+            found.sort();
+            found
+        };
+        for key in Msg::ALL {
+            for lang in Language::all() {
+                assert_eq!(
+                    holes(lang.t(*key)),
+                    holes(Language::TR.t(*key)),
+                    "{key:?} {lang:?}"
+                );
+            }
+        }
+    }
+}
