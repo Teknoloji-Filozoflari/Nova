@@ -287,6 +287,29 @@ fn quitting_during_a_work_waits_for_the_running_command() {
 }
 
 #[test]
+fn an_app_being_installed_leads_to_its_work() {
+    let mut app = store_app(&Log::default(), "");
+    let (sender, receiver) = std::sync::mpsc::channel::<()>();
+    let gate = Mutex::new(receiver);
+    app.world.run = Arc::new(move |_, _, _| {
+        let _ = gate.lock().unwrap().recv();
+        Ok(None)
+    });
+    app.run_action(start(Goal::Install, &["htop"]));
+    app.nav.home();
+    app.nav.open(PageId::App("htop".into()));
+    let row = &app.page().rows()[0].clone();
+    assert_eq!(row.title, "htop kuruluyor");
+    assert_eq!(row.action, Action::Open(PageId::Work));
+    assert!(!names(&app).contains(&"Kur".to_string()));
+    // Başka uygulamanın sayfasında kurma satırı durur.
+    app.nav.open(PageId::App("btop".into()));
+    assert!(names(&app).contains(&"Kur".to_string()));
+    drop(sender);
+    finish(&mut app);
+}
+
+#[test]
 fn a_locked_sudo_asks_before_anything_runs() {
     let log = Log::default();
     let mut app = store_app(&log, "");

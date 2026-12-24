@@ -1,7 +1,7 @@
 //! Uygulamalarım ve kurulu bir uygulamanın sayfası.
 
 use super::store::site_of;
-use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use super::{Action, App, Block, Item, Page, PageId, Row, Tone};
 use crate::app::work::Goal;
 use crate::catalog::CatalogEntry;
 use crate::config::{EntryOrigin, LaunchKind, ToolAction};
@@ -150,7 +150,12 @@ impl App {
             let others = format!("→ {}", others.join(", "));
             detail.push(Block::Para(others, Tone::Dim));
         }
-        detail.extend(self.app_story(app).map(|text| Block::Para(text, Tone::Dim)));
+        let story = match (app.store, app.tool) {
+            (Some(store), _) => self.store_story(store),
+            (None, Some(tool)) => Some(sentence(&tool.description)),
+            (None, None) => None,
+        };
+        detail.extend(story.map(|text| Block::Para(text, Tone::Dim)));
         Row::new(app.name(), self.open_action(app))
             .note(self.app_note(app))
             .blocks(detail)
@@ -175,37 +180,29 @@ impl App {
         })
     }
 
-    fn updates_row(&self) -> Row {
-        let found = self.update_center_items().len();
-        let (note, tone) = if self.update_check_running() {
-            (self.say(Msg::AppsUpdatesLooking).into(), Tone::Dim)
-        } else if found > 0 {
-            let found = found.to_string();
-            (
-                self.say_with(Msg::AppsUpdates, &[("n", &found)]),
-                Tone::Warn,
-            )
-        } else if self.update_check_never_ran() {
-            (self.say(Msg::AppsUpdatesLook).into(), Tone::Dim)
-        } else {
-            (self.say(Msg::AppsNoUpdates).into(), Tone::Dim)
-        };
-        Row::new(self.say(Msg::AppsUpdateAll), Action::Updates)
-            .note(note)
-            .tone(tone)
-            .detail(self.say(Msg::AppsUpdateDetail))
-    }
-
     pub(super) fn app_page(&self, id: &str) -> Page {
         let installed = match self.is_foreign() {
             true => None,
             false => self.my_app(id),
         };
-        match (installed, self.store.get_by_id(id)) {
+        let mut page = match (installed, self.store.get_by_id(id)) {
             (Some(app), _) => self.my_app_page(&app),
             (None, Some(entry)) => self.store_app_page(entry),
             (None, None) => Page::default(),
+        };
+        // Uygulama şu an kuruluyorsa sayfası o işe götürür.
+        if let Some(row) = self.work_row_for(id) {
+            let begins_work = |item: &Item| match item {
+                Item::Row(row) => matches!(
+                    row.action,
+                    Action::Start { .. } | Action::Open(PageId::Confirm { .. })
+                ),
+                Item::Heading(_) => false,
+            };
+            page.items.retain(|item| !begins_work(item));
+            page.items.insert(0, row.into());
         }
+        page
     }
 
     fn my_app_page(&self, app: &MyApp) -> Page {
@@ -215,12 +212,7 @@ impl App {
             Block::Title(app.name().into()),
             Block::Para(sentence(&self.app_note(app)), Tone::Text),
             Block::Gap,
-            Block::Fact {
-                label: self.say(Msg::FactNow).into(),
-                mark: Some(Mark::Done),
-                value: self.say(Msg::FactInstalled).into(),
-                tone: Tone::Good,
-            },
+            self.installed_fact(),
             self.fact(Msg::FactCommand, app.executable(), Tone::Code),
         ];
         page.text.extend(
@@ -421,19 +413,6 @@ impl App {
             (None, Some(tool)) => tool.description.trim_end_matches('.').into(),
             (None, None) => String::new(),
         }
-    }
-
-    /// Mağazanın daha uzun açıklaması. Yalnızca Türkçedir; sade metni olan
-    /// uygulamada başka dile Türkçe cümle karışmaz.
-    fn app_story(&self, app: &MyApp) -> Option<String> {
-        let story = app
-            .store
-            .map(|store| &store.description)
-            .or_else(|| Some(&app.tool?.description))?;
-        let plain = app
-            .store
-            .is_some_and(|store| crate::content::store().app(&store.id).is_some());
-        (!plain || self.ui_lang().id() == "tr").then(|| sentence(story))
     }
 
     pub(super) fn fact(&self, label: Msg, value: &str, tone: Tone) -> Block {

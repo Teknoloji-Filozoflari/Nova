@@ -15,6 +15,8 @@ pub enum PageId {
     Help,
     /// Uygulamalarım.
     Apps,
+    /// Yenisi çıkan uygulamalar.
+    Updates,
     /// Tek uygulama: Mağaza kimliği, Mağazada yoksa araç kimliği.
     App(String),
     /// Süren ya da son biten iş.
@@ -28,6 +30,17 @@ pub enum PageId {
     Settings,
     /// Mağaza.
     Store,
+    /// Mağazada bir tür: katalogdaki adı.
+    StoreKind(String),
+    /// Nova'nın bu makine için seçtikleri.
+    StoreSuggested,
+    /// En çok kurulanlar.
+    StoreTop,
+    /// Hazır setler.
+    StoreSets,
+    StoreSet(String),
+    /// Bu uygulamayla aynı işi yapanlar.
+    Similar(String),
     /// Komutlar.
     Commands,
     /// Tek komut: rehberdeki kimliği.

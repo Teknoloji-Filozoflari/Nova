@@ -35,7 +35,7 @@ fn remember(text: &str) -> Copied {
 }
 
 /// apt ve sudo'dan başka aracı olmayan yeni makine.
-fn new_machine(system: System) -> InstallHost {
+pub(super) fn new_machine(system: System) -> InstallHost {
     InstallHost {
         system,
         tools: HostTools {
@@ -70,6 +70,8 @@ pub(super) fn page_app() -> App {
     app.copier = remember;
     app.terminal_size = Some((80, 24));
     app.show_pages();
+    // Testin çalıştığı makinede kurulu olanlar sonucu değiştirmesin.
+    super::page_apps::install(&mut app, &[]);
     app
 }
 

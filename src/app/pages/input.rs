@@ -206,7 +206,7 @@ impl App {
             Action::Copy(lines) => self.copy_lines(&lines),
             Action::Launch { id, way } => self.open_app(&id, way),
             Action::Pin(id) => self.toggle_pin(&id),
-            Action::Updates => self.open_update_center(),
+            Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Stop => self.stop_work(),
         }
@@ -219,6 +219,9 @@ impl App {
             if *goal == Goal::Remove {
                 self.look_for_dependents(ids);
             }
+        }
+        if page == PageId::Updates && self.updates.is_none() {
+            self.look_for_updates();
         }
         self.nav.open(page);
         self.look_at_work();
@@ -276,7 +279,7 @@ impl Action {
             | Self::List
             | Self::Copy(_)
             | Self::Pin(_)
-            | Self::Updates => false,
+            | Self::LookForUpdates => false,
         }
     }
 }

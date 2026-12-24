@@ -587,6 +587,7 @@ impl App {
                 .mark_installed(id, version, &checksum, &download_url);
         }
         self.store_pm_updates.remove(id);
+        self.forget_update(id);
         // Mağaza ✓ → ana katalog (eşleşen araç veya otomatik ekleme).
         self.sync_store_app_to_catalog(id);
     }
@@ -606,6 +607,7 @@ impl App {
         self.store_updates.remove(id);
         self.store_pm_updates.remove(id);
         self.store_check_errors.remove(id);
+        self.forget_update(id);
         // Mağazadan senkron eklenen özel araç kaydını temizle.
         let was_custom = self.state.file.custom_tools.iter().any(|t| t.id == id);
         if was_custom {

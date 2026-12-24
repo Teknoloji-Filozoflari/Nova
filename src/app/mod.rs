@@ -236,6 +236,8 @@ pub struct StoreCheckOutcome {
     pub signed_catalog: Option<Store>,
     /// Katalog yenileme durumu (durum satırı için).
     pub catalog_note: Option<String>,
+    /// Paket yöneticilerinin yenisi var dedikleri.
+    pub outdated: crate::store::host::OutdatedPackages,
 }
 
 pub struct App {
@@ -260,6 +262,8 @@ pub struct App {
     pub work: Option<work::Work>,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
+    /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
+    updates: Option<Vec<pages::AppUpdate>>,
     /// İşin Nova'nın dışına dokunduğu yerler.
     pub world: work::World,
     /// Saat; testte ileri alınır.
@@ -561,6 +565,7 @@ impl App {
             ways: pages::Ways::default(),
             work: None,
             also_removed: Vec::new(),
+            updates: None,
             world: work::World::real(),
             machine,
             meter: crate::machine::Meter::default(),

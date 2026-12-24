@@ -356,6 +356,22 @@ ai = { tr = "ajanlar ve yerel modeller", en = "agents and local models" }
 kabuk = { tr = "akıllı geçmiş, şık komut satırı", en = "smart history, a nice command line" }
 eglence = { tr = "oyunlar ve ekran koruyucular", en = "games and screen savers" }
 
+# Hazır setlerin adları.
+[set_names]
+baslangic = { tr = "Terminale başlangıç", en = "Terminal basics" }
+web = { tr = "Web geliştirici", en = "Web developer" }
+python = { tr = "Python geliştirici", en = "Python developer" }
+rust = { tr = "Rust geliştirici", en = "Rust developer" }
+go = { tr = "Go geliştirici", en = "Go developer" }
+devops = { tr = "DevOps", en = "DevOps" }
+bulut = { tr = "Bulut", en = "Cloud" }
+guvenlik = { tr = "Güvenlik", en = "Security" }
+veri = { tr = "Veri", en = "Data" }
+sistem = { tr = "Sistem yöneticisi", en = "System administrator" }
+ai = { tr = "Yapay zekâ", en = "Artificial intelligence" }
+kabuk = { tr = "Güzel terminal", en = "A nicer terminal" }
+eglence = { tr = "Eğlence", en = "Fun" }
+
 # Sunucuda sıralar.
 [server]
 kinds = [

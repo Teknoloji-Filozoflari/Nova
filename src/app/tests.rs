@@ -5,6 +5,7 @@ use crate::detection::InstalledStatus;
 
 mod modal_mouse;
 mod page_apps;
+mod page_store;
 mod page_work;
 mod pages;
 mod palette;

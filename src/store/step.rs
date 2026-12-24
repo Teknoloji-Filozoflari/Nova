@@ -51,6 +51,14 @@ impl Step {
         self.plan().is_some_and(InstallPlan::uses_sudo)
     }
 
+    /// Uygulama bu makinede kaynak koddan mı derlenir?
+    pub fn compiles(&self) -> bool {
+        self.plan().is_some_and(|plan| {
+            matches!(plan.method, InstallMethod::Cargo | InstallMethod::Go)
+                && plan.argv.iter().any(|arg| arg == "install")
+        })
+    }
+
     /// Yarıda kesilebilir mi? Sistemin paket yöneticisi kesilirse paketler
     /// yarım kalır; onun bitmesi beklenir.
     pub fn can_be_cut(&self) -> bool {

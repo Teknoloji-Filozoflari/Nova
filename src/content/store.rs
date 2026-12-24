@@ -17,6 +17,8 @@ pub struct StoreText {
     #[serde(default)]
     sets: BTreeMap<String, Text>,
     #[serde(default)]
+    set_names: BTreeMap<String, Text>,
+    #[serde(default)]
     server: Order,
     #[serde(default)]
     desktop: Order,
@@ -55,6 +57,11 @@ impl StoreText {
     /// Hazır set ne işe yarar?
     pub fn set(&self, id: &str) -> Option<&Text> {
         self.sets.get(id)
+    }
+
+    /// Hazır setin adı.
+    pub fn set_name(&self, id: &str) -> Option<&Text> {
+        self.set_names.get(id)
     }
 
     /// Hazır setlerden bu makinede başa alınanlar.
@@ -121,6 +128,9 @@ mod tests {
         let catalogue = load_builtin_store().unwrap();
         for set in catalogue.profiles() {
             assert_plain(&set.id, store().set(&set.id).expect(&set.id));
+            let name = store().set_name(&set.id).expect(&set.id);
+            assert_plain(&set.id, name);
+            assert_eq!(name.pick("tr"), set.name);
         }
         for role in [Role::Server, Role::Desktop] {
             for id in store().sets_first(role) {

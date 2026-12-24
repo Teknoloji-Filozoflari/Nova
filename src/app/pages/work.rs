@@ -203,6 +203,13 @@ impl App {
         rows
     }
 
+    /// Bu uygulamada süren iş.
+    pub(super) fn work_row_for(&self, id: &str) -> Option<Row> {
+        let work = self.work.as_ref().filter(|work| work.running())?;
+        work.items.iter().find(|item| item.id == id)?;
+        self.work_row()
+    }
+
     /// Süren ya da sonucu görülmemiş iş, ana ekranın ilk satırı.
     pub(super) fn work_row(&self) -> Option<Row> {
         let work = self.work.as_ref().filter(|work| work.wants_attention())?;
@@ -249,9 +256,11 @@ impl App {
         let mut downloads = Vec::new();
         let mut discards = Vec::new();
         let mut sudo = false;
+        let mut compiles = false;
         for entry in &entries {
             for step in self.work_steps(goal, entry) {
                 sudo |= step.uses_sudo();
+                compiles |= step.compiles();
                 let command = step.shown();
                 match (step, command) {
                     // Ortak komut bir kez çalışır.
@@ -272,12 +281,16 @@ impl App {
                 page.text.push(Block::Para(text, Tone::Text));
             }
         }
-        if sudo {
-            page.text.push(Block::Gap);
-            page.text.push(Block::Para(
-                self.say(Msg::WorkPasswordNote).into(),
-                Tone::Dim,
-            ));
+        let notes = [
+            (compiles, Msg::StoreCompiles),
+            (sudo, Msg::WorkPasswordNote),
+        ];
+        for (i, (_, note)) in notes.into_iter().filter(|(on, _)| *on).enumerate() {
+            if i == 0 {
+                page.text.push(Block::Gap);
+            }
+            page.text
+                .push(Block::Para(self.say(note).into(), Tone::Dim));
         }
 
         let cancel = Row::new(self.say(Msg::WorkCancel), Action::Back).verb(Msg::PageKeyGo);

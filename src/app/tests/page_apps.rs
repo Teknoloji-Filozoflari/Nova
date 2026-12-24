@@ -248,21 +248,17 @@ fn the_update_row_says_what_it_knows() {
         let page = app.page();
         let rows = page.rows();
         rows.iter()
-            .find(|row| row.title == "Hepsini güncelle")
+            .find(|row| row.title == "Güncellemeler")
             .map(|row| (row.note.clone(), row.note_tone))
             .unwrap()
     };
     assert_eq!(note(&app).0, "yenisi çıkanları ara");
-    app.update_check_ran = true;
+    app.world.find = |_| Some("/usr/bin/btop".into());
+    let mut outdated = crate::store::host::OutdatedPackages::empty();
+    app.show_updates(&outdated);
     assert_eq!(note(&app).0, "hepsi güncel");
-    app.store_pm_updates.insert(
-        "btop".into(),
-        crate::store::host::PmUpdatePlan {
-            method: crate::store::InstallMethod::Apt,
-            argv: vec!["sudo".into(), "apt".into()],
-            hint: "btop".into(),
-        },
-    );
+    outdated.apt.insert("btop".into());
+    app.show_updates(&outdated);
     assert_eq!(note(&app), ("1 uygulamanın yenisi var".into(), Tone::Warn));
 }
 

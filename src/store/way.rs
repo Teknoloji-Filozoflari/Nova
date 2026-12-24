@@ -6,7 +6,7 @@
 //! npm, pipx, go) yoksa önce dağıtımın kendi paketinden o kurulur. Program
 //! başka bir yoldan kurulduysa güncelleme ve kaldırma o yoldan yapılır.
 
-use super::host::{self, HostOs, HostTools, InstallPlan};
+use super::host::{self, HostOs, HostTools, InstallPlan, OutdatedPackages};
 use super::native_cli::native_install_kind;
 use super::{validate_install_command, CpuArch, InstallMethod, StoreEntry};
 use crate::machine::System;
@@ -222,6 +222,38 @@ pub fn install_way(entry: &StoreEntry, host: &InstallHost) -> InstallWay {
     }
 }
 
+/// Kurulu programın yenisi çıkmış mı?
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Newer {
+    Yes,
+    No,
+    /// Kuran yöntem önceden söyleyemiyor; güncellerken anlaşılır.
+    Unknown,
+}
+
+/// Programı kuran yöntem ve yenisi olup olmadığı. Yöntem bilinmiyorsa `None`.
+pub fn newer(
+    entry: &StoreEntry,
+    host: &InstallHost,
+    program: &Path,
+    outdated: &OutdatedPackages,
+) -> Option<(InstallMethod, Newer)> {
+    let (method, argv) = installed_by(entry, host, program)?;
+    let package = host::package_name_for_method(method, &argv)?;
+    // Eski listeye bakan apt ve başka klasöre bakan npm "yok" diyebilir.
+    let looks_elsewhere = match method {
+        InstallMethod::Apt => host.old_lists,
+        InstallMethod::Npm => host.npm_prefix.is_some(),
+        _ => false,
+    };
+    let newer = match outdated.has(method, &package) {
+        Some(true) => Newer::Yes,
+        Some(false) if !looks_elsewhere => Newer::No,
+        _ => Newer::Unknown,
+    };
+    Some((method, newer))
+}
+
 /// Kurulu programı günceller; `program` bağlantıları izlenmiş yoludur. Nereden
 /// geldiği bilinmeyen ya da Nova'nın arşivden kurduğu program için `None`.
 pub fn upgrade_steps(
@@ -231,6 +263,8 @@ pub fn upgrade_steps(
 ) -> Option<Vec<InstallPlan>> {
     let (method, argv) = installed_by(entry, host, program)?;
     let mut argv = host::upgrade_argv(method, &argv)?;
+    // cargo yenisi yoksa bir şey yapmaz; `--force` baştan derletirdi.
+    argv.retain(|arg| method != InstallMethod::Cargo || arg != "--force");
     if let Some(prefix) = npm_folder_of(program, method) {
         use_npm_folder(&mut argv, &prefix);
     }
@@ -623,8 +657,9 @@ mod tests {
             ["sudo apt install --only-upgrade -y bat"]
         );
         assert_eq!(
+            // `--force` yenisi yokken de baştan derlerdi.
             update("bat", "/home/ayse/.cargo/bin/bat").unwrap(),
-            ["cargo install --force bat"]
+            ["cargo install bat"]
         );
         assert_eq!(
             update(
@@ -687,6 +722,49 @@ mod tests {
         };
         let steps = removal_steps(&app("htop"), &root, Path::new("/usr/bin/htop"));
         assert_eq!(rendered(&steps.unwrap()), ["dnf remove -y htop"]);
+    }
+
+    #[test]
+    fn only_the_manager_that_installed_it_says_what_is_new() {
+        use InstallMethod::{Apt, Cargo, Npm};
+        let mut outdated = OutdatedPackages::empty();
+        outdated.apt.insert("bat".into());
+        outdated.npm.insert("@openai/codex".into());
+        // Birincil yöntemin "belki"si apt'tan kurulana bulaşmaz.
+        outdated.optimistic_cargo = true;
+        let mut debian = host(System::Debian);
+        let ask = |host: &InstallHost, outdated: &OutdatedPackages, id: &str, program: &str| {
+            newer(&app(id), host, Path::new(program), outdated)
+        };
+        let see = |id, program| ask(&debian, &outdated, id, program);
+        assert_eq!(see("bat", "/usr/bin/batcat"), Some((Apt, Newer::Yes)));
+        assert_eq!(see("htop", "/usr/bin/htop"), Some((Apt, Newer::No)));
+        assert_eq!(
+            see("bat", "/home/ayse/.cargo/bin/bat"),
+            Some((Cargo, Newer::Unknown))
+        );
+        let codex = "/home/ayse/.local/lib/node_modules/@openai/codex/bin/codex.js";
+        assert_eq!(see("codex", codex), Some((Npm, Newer::Yes)));
+        assert_eq!(see("bat", "/usr/local/bin/bat"), None);
+
+        debian.old_lists = true;
+        debian.npm_prefix = Some("/home/ayse/.local".into());
+        assert_eq!(
+            ask(&debian, &outdated, "htop", "/usr/bin/htop"),
+            Some((Apt, Newer::Unknown))
+        );
+        outdated.npm.clear();
+        assert_eq!(
+            ask(&debian, &outdated, "codex", codex),
+            Some((Npm, Newer::Unknown))
+        );
+        // Yanıt alınamadıysa "yenisi yok" denmez.
+        let fedora = host(System::Fedora);
+        outdated.unsure.insert(InstallMethod::Dnf);
+        assert_eq!(
+            ask(&fedora, &outdated, "htop", "/usr/bin/htop"),
+            Some((InstallMethod::Dnf, Newer::Unknown))
+        );
     }
 
     #[test]

@@ -22,13 +22,16 @@ impl App {
                     .detail(self.say(Msg::HomeAppsDetail)),
             );
         }
-        let apps = self.store.entries().len().to_string();
-        let kinds = crate::store::STORE_CATEGORIES.len().to_string();
-        page.row(
-            Row::new(self.say(Msg::HomeStore), Action::Open(PageId::Store))
-                .note(self.say_with(Msg::HomeStoreNote, &[("n", &apps), ("kinds", &kinds)]))
-                .detail(self.say(Msg::HomeStoreDetail)),
-        );
+        let kinds = self.store_kinds();
+        if !kinds.is_empty() {
+            let apps: usize = kinds.iter().map(|(_, apps)| apps.len()).sum();
+            let (apps, kinds) = (apps.to_string(), kinds.len().to_string());
+            page.row(
+                Row::new(self.say(Msg::HomeStore), Action::Open(PageId::Store))
+                    .note(self.say_with(Msg::HomeStoreNote, &[("n", &apps), ("kinds", &kinds)]))
+                    .detail(self.say(Msg::HomeStoreDetail)),
+            );
+        }
         let commands = self.commands_bank.commands.len().to_string();
         page.row(
             Row::new(self.say(Msg::HomeCommands), Action::Open(PageId::Commands))

@@ -11,10 +11,12 @@ mod input;
 pub mod nav;
 mod search;
 mod store;
+mod updates;
 mod work;
 
 pub use nav::{Nav, PageId};
 pub use store::Ways;
+pub use updates::AppUpdate;
 
 use super::work::Goal;
 use super::App;
@@ -114,8 +116,8 @@ pub enum Action {
     },
     /// Uygulamayı listenin başında tut ya da tutma.
     Pin(String),
-    /// Yenisi çıkan uygulamaların listesi.
-    Updates,
+    /// Yenisi çıkan uygulamaları yeniden ara.
+    LookForUpdates,
     /// Kur, güncelle ya da kaldır.
     Start {
         goal: Goal,
@@ -321,6 +323,24 @@ impl Page {
     }
 }
 
+/// Başlığın ilk sözcüğü, yolda yazıldığı gibi: "Dosya ve Arama" → "dosya".
+/// "AI" gibi kısaltmalar olduğu gibi kalır.
+fn path_word(title: &str, language: &str) -> String {
+    let word = title.split_whitespace().next().unwrap_or_default();
+    if word.chars().count() > 1 && word.chars().take(2).all(char::is_uppercase) {
+        return word.into();
+    }
+    let mut lower = String::new();
+    for c in word.chars() {
+        match c {
+            'İ' => lower.push('i'),
+            'I' if matches!(language, "tr" | "az") => lower.push('ı'),
+            _ => lower.extend(c.to_lowercase()),
+        }
+    }
+    lower
+}
+
 /// `{ad}` yer tutucularını doldurur.
 pub(crate) fn fill(template: &str, values: &[(&str, &str)]) -> String {
     let mut text = String::new();
@@ -402,20 +422,39 @@ impl App {
             PageId::Help => self.help_page(),
             PageId::Apps => self.apps_page(),
             PageId::App(id) => self.app_page(id),
+            PageId::Updates => self.updates_page(),
+            PageId::Store => self.store_page(),
+            PageId::StoreKind(kind) => self.store_kind_page(kind),
+            PageId::StoreSuggested => self.store_suggested_page(),
+            PageId::StoreTop => self.store_top_page(),
+            PageId::StoreSets => self.store_sets_page(),
+            PageId::StoreSet(id) => self.store_set_page(id),
+            PageId::Similar(id) => self.similar_page(id),
             PageId::Work => self.work_page(),
             PageId::Confirm { goal, ids } => self.confirm_page(*goal, ids),
-            PageId::Settings
-            | PageId::Store
-            | PageId::Commands
-            | PageId::Command(_)
-            | PageId::System => Page::default(),
+            PageId::Settings | PageId::Commands | PageId::Command(_) | PageId::System => {
+                Page::default()
+            }
         }
     }
 
     /// İstem satırında yazan yer.
     fn path_of(&self, page: &PageId) -> String {
+        let store = |part: &str| format!("{}/{part}", self.say(Msg::StorePath));
         match page {
             PageId::Apps => self.say(Msg::AppsPath).into(),
+            PageId::Updates => {
+                format!("{}/{}", self.say(Msg::AppsPath), self.say(Msg::UpdatesPath))
+            }
+            PageId::Store => self.say(Msg::StorePath).into(),
+            PageId::StoreKind(kind) => {
+                let language = self.ui_lang();
+                store(&path_word(language.store_category(kind), language.id()))
+            }
+            PageId::StoreSuggested => store(self.say(Msg::StorePathSuggested)),
+            PageId::StoreTop => store(self.say(Msg::StorePathTop)),
+            PageId::StoreSets | PageId::StoreSet(_) => store(self.say(Msg::StorePathSets)),
+            PageId::Similar(_) => store(self.say(Msg::StorePathSimilar)),
             PageId::Help => self.say(Msg::HelpPath).into(),
             _ => String::new(),
         }
@@ -445,6 +484,17 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_path_takes_the_first_word() {
+        assert_eq!(path_word("Dosya ve Arama", "tr"), "dosya");
+        assert_eq!(path_word("AI", "tr"), "AI");
+        assert_eq!(path_word("İletişim", "tr"), "iletişim");
+        assert_eq!(path_word("Işık", "az"), "ışık");
+        assert_eq!(path_word("Images", "en"), "images");
+        assert_eq!(path_word("Я", "ru"), "я");
+        assert_eq!(path_word("", "tr"), "");
+    }
 
     #[test]
     fn placeholders_are_filled_by_name() {
