@@ -164,10 +164,18 @@ impl Screen {
             (false, true) => 6,
             (false, false) => 3,
         };
-        let wanted = if rows == 0 || wide {
-            0
-        } else {
-            page.detail_rows.map_or(wanted, rows_of)
+        let wanted = match page.detail_rows {
+            _ if rows == 0 || wide => 0,
+            None => wanted,
+            // En uzun açıklama kadar yer yeter; seçim değişince liste oynamaz.
+            Some(most) => {
+                let height = |row: &&Row| {
+                    let blocks = explanation(row, narrow);
+                    lines(&blocks, width.saturating_sub(2), &colors).len()
+                };
+                let needed = page.rows().iter().map(height).max().unwrap_or(0);
+                rows_of(most.min(needed.max(1)))
+            }
         };
         let kept = rows_of(entries.len()).min(4);
         let detail_rows = wanted.min(room.saturating_sub(kept + 1));
@@ -628,14 +636,9 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
     if let Some((top, rows)) = screen.detail {
         let x = screen.left + 2;
         let width = usize::from(screen.right.saturating_sub(x));
-        let mut blocks = Vec::new();
-        // Dar pencerede satırda görünmeyen not önce gelir.
-        let said = matches!(row.detail.first(), Some(Block::Command(line)) if *line == row.note);
-        if screen.narrow && !row.note.is_empty() && !said {
-            blocks.push(Block::Para(row.note.clone(), row.note_tone));
-        }
-        if !screen.page.reading {
-            blocks.extend(row.detail.iter().cloned());
+        let mut blocks = explanation(row, screen.narrow);
+        if screen.page.reading {
+            blocks.truncate(blocks.len() - row.detail.len());
         }
         let shown = lines(&blocks, width, &screen.colors);
         for (i, line) in shown.iter().take(usize::from(rows)).enumerate() {
@@ -653,6 +656,18 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
             pen.line(side.x, y, line, screen.right);
         }
     }
+}
+
+/// Seçili satırın altında yazanlar.
+fn explanation(row: &Row, narrow: bool) -> Vec<Block> {
+    let mut blocks = Vec::new();
+    // Dar pencerede satırda görünmeyen not önce gelir.
+    let said = matches!(row.detail.first(), Some(Block::Command(line)) if *line == row.note);
+    if narrow && !row.note.is_empty() && !said {
+        blocks.push(Block::Para(row.note.clone(), row.note_tone));
+    }
+    blocks.extend(row.detail.iter().cloned());
+    blocks
 }
 
 /// Durum iletisi; yoksa sayfanın soluk notu.

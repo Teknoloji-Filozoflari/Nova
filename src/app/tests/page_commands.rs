@@ -866,6 +866,26 @@ fn an_example_shows_what_you_will_see() {
 }
 
 #[test]
+fn no_room_is_kept_for_an_explanation_that_nobody_needs() {
+    let mut app = page_app();
+    command_page(&mut app, "tar");
+    app.terminal_size = Some((100, 26));
+    let tar = screen(&app, 100, 26);
+    assert!(tar.contains("Kopya kâğıdıma ekle"), "{tar}");
+    // Örnek çıktısı olan sayfada yer ayrılır; liste seçimle oynamaz.
+    command_page(&mut app, "df");
+    let titles: Vec<String> = app.page().rows().iter().map(|r| r.title.clone()).collect();
+    let shown = |app: &App| -> Vec<String> {
+        let text = screen(app, 100, 26);
+        let seen = |title: &&String| text.contains(&format!(" {title} "));
+        titles.iter().filter(seen).cloned().collect()
+    };
+    let first = shown(&app);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(shown(&app), first);
+}
+
+#[test]
 fn no_command_page_shows_markup() {
     for language in ["tr", "en"] {
         let mut app = page_app();

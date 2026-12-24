@@ -1,6 +1,6 @@
 # Nova ekran görüntüleri
 
-Bu klasördeki PNG’ler README ürün sayfasında kullanılır. Hepsi **gerçek
+Bu klasördeki PNG’ler README’de ve `docs/eski-gorunum.md`’de kullanılır. Hepsi **gerçek
 `nova::ui::draw` çıktısıdır** — elle çizilmiş mock değil. Dil **tr**, tema
 **varsayilan** (README ile aynı).
 
@@ -9,10 +9,8 @@ Bu klasördeki PNG’ler README ürün sayfasında kullanılır. Hepsi **gerçek
 Headless ortamda gerçek bir PTY / Konsole yok; bunun yerine uygulamadaki
 `TestBackend` yolunu (entegrasyon testleriyle aynı) kullanıyoruz:
 
-1. `tools/capture_screens.rs` — `App` durumunu ana liste / Mağaza / Ayarlar /
-   Kurulu AI aksiyon modalı / Komut Rehberi (Başlangıç + görev detayı +
-   sunucu güvenlik checklist)
-   ekranlarına getirir, `ui::draw` ile çizer, hücreleri JSON’a yazar.
+1. `tools/capture_screens.rs` — yeni görünümün sayfalarını (`capture_pages`) ve
+   eski görünümün ekranlarını açar, `ui::draw` ile çizer, hücreleri JSON’a yazar.
 2. `docs/screenshots/render_frames.py` — JSON hücrelerini monospace PNG’ye
    rasterize eder (DejaVu Sans Mono).
 
@@ -20,6 +18,20 @@ Headless ortamda gerçek bir PTY / Konsole yok; bunun yerine uygulamadaki
 cargo run --locked --bin capture-screens -- docs/screenshots/frames
 python3 docs/screenshots/render_frames.py docs/screenshots/frames docs/screenshots
 ```
+
+Yeni görünüm (Debian 13 sunucu, 100 sütun):
+
+| PNG | Sahne |
+| --- | --- |
+| `home.png` | İlk sayfa · Ne yapmak istiyorsun? |
+| `search.png` | Arama · hangi klasör yer kaplıyor |
+| `my-apps.png` | Uygulamalarım |
+| `store-kinds.png` | Mağaza’nın türleri |
+| `app.png` | Mağaza’da bir uygulamanın sayfası |
+| `command.png` | Bir komutun sayfası |
+| `nova-settings.png` | Ayar değiştir |
+
+Eski görünüm (`docs/eski-gorunum.md`):
 
 | PNG | Sahne |
 | --- | --- |

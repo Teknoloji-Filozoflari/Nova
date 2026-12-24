@@ -81,6 +81,14 @@ def main() -> int:
     frames_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/screenshots/frames")
     out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/screenshots")
     mapping = {
+        "page-home.json": "home.png",
+        "page-my-apps.json": "my-apps.png",
+        "page-app.json": "app.png",
+        "page-store.json": "store-kinds.png",
+        "page-command.json": "command.png",
+        "page-search.json": "search.png",
+        "page-settings.json": "nova-settings.png",
+        # Eski görünüm
         "01-main-list.json": "main-list.png",
         "02-store.json": "store.png",
         "03-settings.json": "settings.png",

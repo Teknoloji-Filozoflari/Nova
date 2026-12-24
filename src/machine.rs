@@ -237,6 +237,14 @@ impl Meter {
     /// En çok iki saniyede bir okur.
     pub const EVERY: Duration = Duration::from_secs(2);
 
+    /// Verilen ölçümleri gösterir; belgelerin ekran görüntüleri hep aynı çıkar.
+    pub fn showing(readings: Readings) -> Self {
+        Self {
+            readings,
+            ..Self::default()
+        }
+    }
+
     pub fn tick(&mut self, now: Instant) {
         if self
             .last

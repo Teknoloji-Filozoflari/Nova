@@ -16,7 +16,15 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::state` | `AppState`: favoriler/geçmiş/proje dizinleri yardımcıları, yol normalizasyonu, göreli zaman | `config::state` |
 | `app::form` | Özel araç formu: alanlar, doğrulama, gözden geçirme satırları, kimlik üretimi — yan etkisiz | `catalog`, `config` |
 | `app::modal` | Modal durumları, ayar/form ekranları ve onay eylemleri (saf veri) | `app::form` |
-| `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
+| `app::pages` | Sayfa görünümü: sayfaların içeriği, gezinme (`nav`), tuş ve fare, arama sonuçları. Yazı ve satır üretir, çizmez | `app`, `content`, `commands`, `store`, `search::words` |
+| `app::work` | Onaylanmış işi (kur, güncelle, kaldır) sırayla yürütür; sudo isteyeni terminalde, ötekini arka planda | `store::install`, `process` |
+| `app::fetch` | Listelerin ve Nova sürümünün arka planda denetlenmesi, listelerin yenilenmesi | `store`, `commands`, `update` |
+| `app::open_here` | Uygulamayı Nova'nın penceresinde açar, kapanınca Nova'ya döner | `terminal_guard`, `launcher::request` |
+| `content` | Nova'nın kendi sade metinleri (`assets/content/*.toml`): uygulama, komut, örnek, ders ve araç açıklamaları | `serde`, `commands::bank`, `machine` |
+| `machine` | Sistem (Debian, Fedora, Windows…), sunucu mu masaüstü mü, işlemci/bellek/disk ölçümü | — |
+| `command_line` | Yazılan komutu programa ve argümanlara ayırır, argümanları kopyalanabilir metne çevirir | — |
+| `ui::pages` | Sayfayı çizer, tıklanan noktanın hangi satır olduğunu bulur | `app::pages` (salt okunur) |
+| `app::{input, navigation}` | Olay dağıtımı, tuş/fare işleme, Esc sırası; eski görünümde sekme/odak gezinmesi ve panel boyutları | `app`, `ui` (tıklama alanları) |
 | `app::{tools_tab, commands_tab, store_tab, settings_tab}` | `App` metotlarının sekme başına bölümü (Araçlarım, Komut Rehberi, Mağaza, Ayarlar) | `app` |
 | `app::{store_jobs, modal_input}` | Arka plan kurulum/güncelleme işleri; açık modalın tuşları, faresi ve onaylanan eylemler | `app`, `store`, `update`, `ui::modal` (satır eşlemesi) |
 | `app::palette` | Komut paleti: araç, Mağaza, banka komutu ve eylem araması; Enter hedefi | `app`, `search`, `i18n` |
@@ -52,6 +60,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
 | `search` | Arama metnini sadeleştirme (Türkçe `İ`/`ı`), alaka düzeyi (`Relevance`) ve sıralama | — |
+| `search::words` | Sayfa görünümünün ortak araması: sözcük dizini, eş anlamlılar, tek harflik yazım hatası | — |
 | `file_picker` | Salt okunur dosya seçici durumu | — |
 | `media_launcher` | Dosyayı yapılandırılmış uygulamayla **kabuksuz** açma | `error` |
 | `update` | Nova self-update (Releases ikili + `cargo install --git`), asset seçimi, restart | `ureq`, `sha2` |
@@ -61,6 +70,97 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 **Kural:** `ui` modülü sadece çizer; iş mantığı içermez. `app` modülü durum tutar, karar verir ve `ui` üzerinden render edilir.
 
 Bir istisna: `ui` içindeki `truncate()` ve genişlik eşikleri çizimle doğrudan ilgili olduğu için `ui`'de durur, ancak bunlar saf fonksiyonlardır ve birim testleri vardır.
+
+## Sayfa Görünümü
+
+Nova bir soruyla açılır: "Ne yapmak istiyorsun?". Her ekran aynı biçimdedir:
+üstte `nova@debian:mağaza/sistem` satırı, altında bir başlık, gerekiyorsa kısa
+bir metin ve seçilebilen satırlar. Sekme, kutu, düğme yoktur. Tasarımın
+gerekçesi: `docs/superpowers/specs/2026-12-23-sade-arayuz-ve-sunucu-rehberi-design.md`.
+
+### Sayfa modeli
+
+`App::page()` uygulama durumundan o anki sayfayı kurar, `ui::pages` çizer.
+Sayfalar durum tutmaz. Kurulum bitince, tema değişince ya da başka bir sistem
+seçilince bir sonraki çizimde sayfa kendiliğinden doğru görünür; eskimiş satır
+kalmaz.
+
+| Tür | Anlamı |
+| --- | --- |
+| `Page` | Yol, başlık, alt başlık, metin (`Block`'lar) ve satırlar |
+| `Row` | Ad, yanında kısa not, seçilince altta görünen açıklama, Enter'ın işi (`Action`), `→` ile açılan bilgi |
+| `Block` | Bir parça metin: paragraf, "etiket: değer", komut, tablo, komut çıktısı |
+| `Tone` | Yazının anlamı (sönük, uyarı, komut…); rengini tema verir |
+| `Action` | Enter'ın yapacağı iş. `run_action` yürütür; arama sonucu da aynı işi taşır |
+| `PageId` | Hangi sayfa? Yalnızca kimlik taşır, içerik taşımaz |
+
+`Nav` açılan sayfaların yığınını, her birinde seçili satırı ve arama metnini
+tutar. Seçim satırın sırasıyla değil işiyle hatırlanır, liste değişse de aynı
+satırda kalır.
+
+Genişlik 104 sütun ve üstündeyse açıklama yanda, değilse altta durur; 64
+sütunun altında satırda yalnızca ad kalır. 1×1'e kadar her boyutta çizilir ve
+seçili satır görünür (`tests/pages_test.rs`).
+
+### Eski görünüm
+
+`App::view` `Classic` ya da `Pages` olur. İkisi aynı durumu ve aynı işleri
+kullanır; `prefs.classic_view` seçimi saklar. `App::new` testler için `Classic`
+başlar, `main` ise `Pages` açar. Bu belgede "sekme", "panel" ve "modal" geçen
+bölümler eski görünümü anlatır; sayfa görünümünde pencere (modal) açılmaz.
+
+### Sade metinler (`content`)
+
+Mağaza ve komut listeleri başka depolardan gelir, çalışırken yenilenir ve
+konuyu bilen için yazılmıştır. Nova aynı kayıtların tek cümlelik sade karşılığını
+kendi dosyalarında tutar ve kimlikle eşler. Metni olmayan kayıt kataloğun
+açıklamasıyla görünür; yenilenen listeyle gelen kayıt bu yüzden kaybolmaz.
+
+| Dosya | İçerik |
+| --- | --- |
+| `store.toml` | Uygulamaların ve türlerin metni, öne çıkanlar, hazır setler |
+| `commands.toml` | Komutların metni, türler, işler, örneklerin adı ve açıklaması, bankada olmayan örnekler, hangi komutun hangi dağıtımda listelendiği |
+| `lessons.toml` | Dokuz ders |
+| `tools.toml` | `assets/catalog/` içindeki Türkçe metinlerin İngilizcesi |
+
+Testler gömülü listedeki her uygulamanın ve komutun metni olduğunu, metnin iki
+dilde yazıldığını ve satıra sığdığını denetler.
+
+Arayüz yazıları `Msg` anahtarlarıyla yedi dildedir, içerik Türkçe ve
+İngilizcedir. `src/app/tests/page_languages.rs` İngilizce seçiliyken bütün
+sayfaları dolaşır ve kalan Türkçe yazıyı yakalar.
+
+### İşler (`app::work`)
+
+Kurma, güncelleme ve kaldırma sayfası önce çalışacak komutun tamamını gösterir.
+Enter'dan sonra işler sırayla yürür:
+
+- Yönetici yetkisi istemeyen iş arka planda çalışır; sayfa son satırları
+  gösterir, bu sırada gezilebilir.
+- `sudo` isteyen iş gerçek terminalde çalışır: Nova ekranı bırakır, parolayı
+  `sudo` sorar, bitince Nova döner. Aynı oturumda parola yeniden sorulmaz.
+- Hata bilinen bir nedense (`parola yanlış`, `paket bulunamadı`, `ağ yok`)
+  arayüzün dilinde söylenir; bilinmiyorsa programın kendi yazısı gösterilir.
+- Çalışan iş durdurulabilir. İş sürerken Nova kapatılmadan önce sorulur, Nova
+  güncellenmez ve görünüm değişmez.
+
+`Enter` basılı tutulsa da ikinci bir işi başlatmaz: bir sayfa açıldıktan hemen
+sonra gelen Enter yok sayılır.
+
+### Uygulama açma
+
+Uygulama varsayılan olarak Nova'nın penceresinde açılır: Nova alt ekrandan
+çıkar, süreci bekler, kapanınca kendi ekranına döner. **Uygulamalar nerede
+açılsın?** ayarı `launcher` yolunu (ayrı sekme) seçer.
+
+### Arama
+
+Yazmaya başlamak her sayfada aramayı açar. Uygulamalar, komutlar, konular,
+sayfalar ve Nova'nın satırları tek dizinde aranır ve türüne göre gruplanır.
+`search::words` sözcük tabanlıdır: ekleri ve büyük harfi ayırmaz, eş anlamlıları
+(“şifre” / “parola”) bilir, tek harflik yanlışı hoş görür, anlamsız sözcük
+sonucu boşaltmaz. Dizin listeler yenilenince yeniden kurulur. Eski görünümün
+araması ayrıdır (aşağıda).
 
 ## Araç Kataloğu ve Yapılandırma (Faz 3)
 
@@ -220,7 +320,7 @@ sorguya gider; gezinme yalnızca ↑↓ ve fare tekerleğiyledir.
 
 **Arama ile kategori ilişkisi:** Arama sırasında seçili kategori filtresi uygulanmaz. Aksi hâlde kullanıcı "AI ve Kodlama" seçiliyken `tmux` gibi başka kategorideki bir aracı asla bulamazdı. Arama favori filtresinin üzerine uygulanır (favoriler açıksa yalnızca favoriler içinde arar).
 
-## Uyarlanabilir Düzen (`ui`)
+## Uyarlanabilir Düzen (`ui`, eski görünüm)
 
 Düzen terminal boyutuna göre üç genişlik moduna ve bir yükseklik eşiğine sahiptir. Eşikler `const` ve derleme zamanında tutarlılığı `const` bloklarıyla doğrulanır:
 
@@ -413,7 +513,7 @@ arda iki `Esc` (ya da `q`) ile kapanır.
 
 Tüm geri yükleme mantığı `src/terminal_guard.rs` içindedir; `main.rs` yalnızca sırayı kurar (`TerminalGuard` RAII + panik hook'u):
 
-0. `run()`, terminale dokunmadan önce kataloğu (`load_default`) ve `state.toml`'u okur; hata uyarıları alt ekrana girmeden görünür olmalıdır.
+0. `run()`, terminale dokunmadan önce kataloğu (`load_default`) ve `state.toml`'u okur. Bozuk katalog Nova'yı açmaz, hatayı yazar. `state.toml` uyarıları (bozuk dosya, bulunamayan klasör, yüklenemeyen araç) arayüzün diliyle ilk sayfanın altında görünür (`App::starting_notes`).
 1. Panik hook'u terminal hazırlanmadan **önce** kurulur; önceki hook korunur ve panik mesajı yine yazdırılır. Hook, terminal hazırlık adımlarının paylaşılan ilerleme bilgisini izler.
 2. Raw mode ve alt ekran geçişleri denenmeden önce guard'a işaretlenir. Hazırlık başarısız olursa yalnızca denenmiş adımlar geri alınır; raw mode açılamadıysa alt ekran çıkış dizisi yazılmaz.
 3. Uygulama çalışır.
@@ -429,6 +529,9 @@ Tüm hatalar `NovaError` enum'ı üzerinden temsil edilir. `std::io::Error`, `to
 
 | Katman | Dosya | Kapsam |
 |--------|-------|--------|
+| Birim (sayfalar) | `src/app/tests/page*.rs` | Sayfa görünümü tuşlarla gezilir: sahte makine, saat, pano ve süreçlerle (`work::World`). Kurma, güncelleme, arama, yedi dil |
+| Entegrasyon | `tests/pages_test.rs` | Sayfaların ekrana çizimi, her pencere boyutu, fareyle seçim |
+| Birim (`content`) | `src/content/*.rs` | Her kaydın sade metni var mı, satıra sığıyor mu, kimlikler listelerde duruyor mu |
 | Birim (lib) | `src/**/mod.rs` `mod tests` | Normalizasyon, durum çözümü, `truncate`, düzen eşikleri, TOML ayrıştırma/birleştirme |
 | Entegrasyon | `tests/catalog_test.rs` | Gömülü katalog içeriği (zoxide/HTTPie yok, başlatma türleri, alternatifler), bozuk TOML, kullanıcı dosyası birleştirme, kısmi kayıt, doğrulama hataları, Türkçe arama, tespit |
 | Entegrasyon | `tests/tui_experience_test.rs` | `handle_key` üzerinden gezinme, arama, favori, Esc sırası, `Enter` davranışı (`set_launcher` ile enjekte edilen başlatıcı), boş kategori |
@@ -696,7 +799,7 @@ ikilinin yazdığı ayrışamaz.
 
 ## Bilinen Eksiklikler (güncel)
 
-- **`ui` monolit.** `ui/mod.rs` (~4.700 satır) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
+- **`ui` monolit.** `ui/mod.rs` (~4.700 satır, eski görünümün çizimi) hâlâ tek gövde. `app` bölündü: `app/mod.rs` yalnız tipler, kurulum ve ana döngü; metotlar alan dosyalarında (`input`, `navigation`, `*_tab`, `store_jobs`, `modal_input`), testler `app/tests.rs`'te. En büyük parça `commands_tab.rs` (~1.450 satır).
 - **İmzalı Releases kanalları boş olabilir.** İstemciler (`commands::remote`, `store::remote`) hazır; Nova-Commands ya da Nova-Store yayımlamamışsa istek 404 ile yumuşak başarısız olur ve tek güncelleme yolu imzasız `main` olur. Bir makinede ilk imzalı yayın doğrulandıktan sonra orada `main` kullanılmaz. Runtime’da “imzalı güncel” sanılmamalı.
 - **Bank içerik i18n fiilen TR/EN.** `LocalizedString` 7 dil alanlı; gömülü içerik çoğunlukla `tr`/`en`. Chrome i18n (7 dil) içerik dilinden ayrıdır.
 - **PATH keşfi v1 sınırlı.** `$PATH` salt okunur taranır; paket eşlemesi / shell-hash yok. Limit aşımında `stub: true`.
@@ -708,7 +811,7 @@ ikilinin yazdığı ayrışamaz.
 - **`background` / `detached` yok**; reddedilir.
 - **Form aracı düzenleme yok**; türler sınırlı; boşluklu argüman formdan yok.
 - **Fare: onay, metin girişi ve bilgi pencereleri yalnızca klavyeyle.** Listelerde, dosya seçicide ve formlarda tık/tekerlek var (bkz. Pencerelerde fare). Kutunun dışına tık pencereyi kapatmaz; çift tık algılanmaz (seçili satıra tık açar).
-- **Arama alt dizgi tabanlı.** Sorgu kelimelere bölünmez, yazım hatası hoş
+- **Eski görünümün araması alt dizgi tabanlı.** Sorgu kelimelere bölünmez, yazım hatası hoş
   görülmez. Kısa sorgular kelime içinde de eşleşir: "ağ" Araçlarım'da
   "SSH bağlantısı"nı bulur ve ad eşleşmesi olduğu için Ağ kategorisindeki
   araçların üstüne koyar.
@@ -716,7 +819,7 @@ ikilinin yazdığı ayrışamaz.
 - **Temalar:** 9 tema (`varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil`) Ayarlar’dan seçilir ve `state.toml`’a yazılır.
 - **GitHub Releases ikili yayınları vardır**; .deb / .rpm / Nix yayınla gelir. crates.io (`nova-launcher`), AUR (`nova-launcher`, `nova-launcher-bin`) ve Homebrew tap tarifleri `packaging/` altında hazır ve CI'da denenir; gönderimleri bakımcı hesabı ister (`packaging/PUBLISHING.md`). SPDX `MIT OR Apache-2.0`.
 - **Mağaza sürüm denetimi kullanıcı isteğine bağlı** (`U`); otomatik yok.
-- **Gömülü mağaza ~519 uygulama** (`assets/store/*.toml`). İndirilebilir / PM / manual karışımı; “Kur” yalnızca doğrulanabilir kurulum yollarında.
+- **Gömülü mağaza 768 uygulama** (`assets/store/*.toml`). İndirilebilir / PM / manual karışımı; “Kur” yalnızca doğrulanabilir kurulum yollarında.
 - **Tek çalıştırılabilir dosya kurulur** (man/completion yok).
 - **GitHub yıldızları en fazla 7 gün eski.** Sayılar `<store>/stars-cache.toml`'da
   saklanır; süresi geçen sayı gösterilir ve detay açılınca bir kez yenilenir.

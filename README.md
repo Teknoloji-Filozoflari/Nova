@@ -1,50 +1,122 @@
 # Nova
 
 <p align="center">
-  <img alt="Nova ana liste" src="docs/screenshots/main-list.png" width="820">
+  <img alt="Nova’nın ilk sayfası: Ne yapmak istiyorsun?" src="docs/screenshots/home.png" width="820">
 </p>
 
 <p align="center">
-  <strong>Linux terminal araçlarını keşfet, kur, güncelle — tek TUI’de başlat.</strong><br>
-  <em>Kurulu olanlar bir Enter uzakta. Geri kalanı Mağaza’da, imzalı katalogla.</em>
+  <strong>Terminalde ne yapmak istediğini sorar, yolunu gösterir.</strong><br>
+  <em>Uygulamalarını aç, yenisini kur, komutları öğren ya da hatırla.</em>
 </p>
 
 <p align="center">
   <a href="https://github.com/Teknoloji-Filozoflari/Nova/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/Teknoloji-Filozoflari/Nova?style=flat-square&logo=github"></a>
   <a href="https://github.com/Teknoloji-Filozoflari/Nova-Store"><img alt="Nova-Store" src="https://img.shields.io/badge/catalog-Nova--Store-cyan?style=flat-square"></a>
   <a href="LICENSE.md"><img alt="SPDX: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square"></a>
-  <img alt="Platform: Linux" src="https://img.shields.io/badge/platform-Linux-333?style=flat-square&logo=linux">
+  <img alt="Platform: Linux, macOS, Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-333?style=flat-square">
   <img alt="Rust 2021" src="https://img.shields.io/badge/Rust-2021-orange?style=flat-square&logo=rust">
 </p>
 
-Nova, sık kullandığınız CLI araçlarını **klavye odaklı bir TUI** içinde
-kategorilere ayırır. Kurulu araçları yeni bir terminal sekmesinde başlatır;
-kurulu olmayanları **Mağaza** üzerinden keşfeder, (mümkünse) kurar ve günceller.
-Nova oturumu açık kalır — emülatörünüzün yerini almaz, paket yöneticinizi
-değiştirmez; onları bir araya getirir.
+Nova’yı terminalde `nova` yazarak açarsın. Kurulu terminal uygulamalarını
+listeler ve açar, 768 uygulamalık Mağaza’dan yenisini kurar, komutları sıfırdan
+öğretir ya da unuttuğunu buldurur. Listeler makinene göre gelir: Debian’da
+`apt`, Fedora’da `dnf`, Windows’ta PowerShell komutlarını görürsün.
 
-> Arch kullanıcıları için: kurulum ve güncellemede **`pacman` tercih edilir**
-> (ortamda varsa). Diğer distrolarda `dnf` / `apt` / `brew` / `cargo` /
-> `npm` / `pipx` / `uv` yolları da kullanılır.
+Paket yöneticinin ya da terminalinin yerine geçmez, onları kullanır. Kurmadan
+önce çalışacak komutun tamamını gösterir ve onayını bekler.
 
-## Özellikler
+## Dört şey yeter
 
-| | |
+| Tuş | Ne yapar |
 | --- | --- |
-| **Başlatıcı katalog** | AI, Git, dosya/arama, sistem, ağ, Docker, yardımcılar, özel araçlar — arama, favoriler, geçmiş, proje dizinleri |
-| **Kurulum durumu** | `PATH` + Nova mağaza `bin` taranır; tespit sırasında araç **çalıştırılmaz**. Ana listede yalnızca kurulu olanlar |
-| **Mağaza** | Ayrı katalog; arşiv+SHA-256, paket yöneticisi veya resmi yönerge. Arch’ta `pacman` önce |
-| **İmzalı + repo katalog** | [Nova-Store](https://github.com/Teknoloji-Filozoflari/Nova-Store) **Releases** (minisign) ve **`main` repo** senkronu — imza doğrulanmazsa uzak Releases verisi uygulanmaz |
-| **Nova self-update** | **GitHub Releases** ikilisi *ve* repo **`main`** üzerinden `cargo install --git` (ağ + derleme). İkisi birbirinin yerine geçmez |
-| **AI aksiyonları** | Kurulu AI araçta `Enter` → Mağaza tarzı aksiyon modalı (Aç / Devam / Çıkış / Yardım) |
-| **Komut Rehberi** | Görev odaklı bilgi bankası (Başlangıç → Göreve göre…); PATH ≠ katalog; çalıştırma yok; en fazla 3 içerik paneli |
-| **Hızlı referans** | Komut Rehberi’nin 7. modu: geniş tabloda `KOMUT · NE YAPAR · ÖRNEK · SEVİYE · RİSK` + bölüm/seviye/risk/arama süzgeci; `Enter` komut kartını açar |
-| **Tema + dil** | Dokuz tema; `tr` varsayılan — en / ru / az / uz / kk / tk |
-| **Klavye + fare** | Liste tıklama/kaydırma; açılır pencerelerde de: tıkla seç, seçili satıra yeniden tıkla aç, formda tık alana odaklanır (onay yalnızca klavyeyle); `Tab`/`Shift+Tab` panel odağı; odaklı panel `-`/`+` ile boyutlanır (ekran başına `state.toml`) |
+| `↑` `↓` | satır seçer |
+| `Enter` | açar |
+| `Esc` | geri döner |
+| yazmaya başla | her şeyi arar |
+
+Enter’ın seçili satırda ne yapacağı ekranın altında yazar. `→` uygulamanın bilgi
+sayfasını, `?` yardımı açar. Fare de çalışır: tıkladığın satır açılır, tekerlek
+listeyi gezdirir.
 
 <p align="center">
-  <img alt="Nova Mağaza" src="docs/screenshots/store.png" width="820">
+  <img alt="Nova’da arama: hangi klasör yer kaplıyor" src="docs/screenshots/search.png" width="820">
 </p>
+
+Aradığını günlük sözlerle yazabilirsin: “disk dolu”, “hangi klasör yer
+kaplıyor”, “makinenin adını değiştir”. Uygulamalar, komutlar, konular ve ayarlar
+birlikte gelir.
+
+## Neler var?
+
+### Uygulamalarımı aç
+
+<p align="center">
+  <img alt="Nova’da kurulu uygulamalar" src="docs/screenshots/my-apps.png" width="820">
+</p>
+
+Kurulu uygulamaların, yanında ne işe yaradıkları. Enter uygulamayı bu pencerede
+açar, kapatınca Nova’ya dönersin. Ayrı terminal sekmesinde açılsın istersen
+**Ayar değiştir → Uygulamalar nerede açılsın?** Listede olmayan bir komutu
+**Kendi aracını ekle** ile eklersin. **Güncellemeler** yenisi çıkanları bulur,
+istersen hepsini birlikte günceller.
+
+### Mağazadan uygulama kur
+
+<p align="center">
+  <img alt="Nova Mağaza’nın türleri" src="docs/screenshots/store-kinds.png" width="820">
+</p>
+
+768 uygulama, 21 türde. Her uygulamanın sayfasında ne işe yaradığı, nereden
+geleceği, ne kadar yaygın olduğu ve benzerleri yazar. Hazır setler (başlangıç,
+web, Python, bulut ve diğerleri) birkaç uygulamayı bir kerede kurar.
+
+<p align="center">
+  <img alt="Nova Mağaza’da lazydocker’ın sayfası" src="docs/screenshots/app.png" width="820">
+</p>
+
+### Komut öğren ya da hatırla
+
+<p align="center">
+  <img alt="Nova’da tar komutunun sayfası" src="docs/screenshots/command.png" width="820">
+</p>
+
+Dokuz kısa ders terminali hiç bilmeyene baştan anlatır. 422 komutun her birinde
+Enter ile kopyalanan hazır örnekler vardır; Nova yalnızca makinende işe yarayan
+komutları listeler. Başka bir sisteme bakmak istersen **Ayar değiştir → Sistem
+değiştir**.
+
+- **Güvenli klasörde dene:** 25 komut için Nova örnek dosyalarla geçici bir
+  klasör açar, komutunu orada yazarsın, dönünce doğru olup olmadığını söyler.
+  Klasör çıkınca silinir. Kabuk senin yetkilerinle çalışır; geçici olan yalnızca
+  klasördür.
+- **Kopya kâğıdı:** yanında bulunmasını istediğin komutları eklersin, tek sayfa
+  PDF ya da Markdown olarak alırsın.
+
+### Ayar değiştir
+
+<p align="center">
+  <img alt="Nova’nın ayarları" src="docs/screenshots/nova-settings.png" width="820">
+</p>
+
+| Satır | Ne yapar |
+| --- | --- |
+| **Sistem değiştir** | Nova makineni yanlış tanıdıysa ya da başka bir sistemin komutlarına bakmak istersen |
+| **Nova’nın teması** | Dokuz tema; seçerken ekran o renge döner |
+| **Nova’nın dili** | Türkçe, İngilizce, Rusça, Azerbaycanca, Özbekçe, Kazakça, Türkmence. Uygulama ve komut açıklamaları Türkçe ve İngilizcedir |
+| **Uygulamalar nerede açılsın?** | Bu pencerede ya da ayrı terminal sekmesinde |
+| **Uygulamaların açıldığı klasör** | Uygulamalar bu klasörde başlar |
+| **Nova’yı güncelle** | Yeni sürümü arar, onaylarsan kurup Nova’yı yeniden başlatır |
+| **Listeleri yenile** | Mağaza ve komut listelerinin yenisini indirir |
+| **Eski görünüm** | Panelli ekrana geçer |
+
+Arayüz metinleri `assets/i18n/<kod>.toml` dosyalarındadır
+(`assets/i18n/README.md`).
+
+### Eski görünüm
+
+Panelli ekran bir süre daha duruyor: **Ayar değiştir → Eski görünüm**. Dönmek
+için oradaki Ayarlar’da **Yeni görünüm**’ü seç. Tuşları ve ekranları:
+[docs/eski-gorunum.md](docs/eski-gorunum.md).
 
 ## Kurulum
 
@@ -136,9 +208,9 @@ tar -xzf nova-v0.3.4-aarch64-apple-darwin.tar.gz
 install -m 755 nova-v0.3.4-aarch64-apple-darwin/nova /usr/local/bin/nova
 ```
 
-`~/.local/bin` (Linux) PATH’te olsun. Sonraki sürümler için **Ayarlar → Nova güncelle**
-(`U`) Releases kanalını kullanır; `main`’deki commit’ler için aynı ekranda
-**`G`** → `cargo install --git` (ağ + derleme).
+`~/.local/bin` (Linux) PATH’te olsun. Sonraki sürümler için **Ayar değiştir →
+Nova’yı güncelle** yeterlidir; Releases kanalını kullanır. `main`’deki son
+commit’ler için aşağıdaki `cargo install --git` satırı (ağ ve derleme ister).
 
 ### Kaynaktan / repo `main`
 
@@ -151,125 +223,12 @@ cargo build --release && ./target/release/nova
 cargo install --git https://github.com/Teknoloji-Filozoflari/Nova.git --branch main --force --locked
 ```
 
-Gereksinimler: Rust toolchain; Linux’ta desteklenen bir terminal backend
-(`$TERMINAL`, kitty, alacritty, wezterm, gnome-terminal, konsole, foot, xterm,
-tmux, …). Emülatör yokken arayüz gezilebilir; başlatma backend bulamazsa hata verir.
+Gereksinim: Rust 1.88 ya da yenisi. Uygulamalar Nova’nın kendi penceresinde
+açılır, başka bir şey gerekmez. Ayrı sekmede açılsın istersen tanınan bir
+terminal gerekir (`$TERMINAL`, kitty, alacritty, wezterm, gnome-terminal,
+konsole, foot, xterm, tmux ve diğerleri).
 
-## Kullanım
-
-```text
-┌────────────┬───────────────────┬──────────────────────────────┐
-│ Kategoriler│ Araçlar / Mağaza /│ Ayrıntı (yan veya alt)       │
-│ + Rehber   │ Komut listesi     │ Kurulu AI: Enter → modal     │
-│ + Mağaza   │                   │ Rehber: max 3 içerik paneli  │
-│ + Ayarlar  │                   │                              │
-└────────────┴───────────────────┴──────────────────────────────┘
-```
-
-| Tuş | İşlev |
-| --- | --- |
-| `↑`/`↓`, `j`/`k` | Listede gezin |
-| `←`/`→`, `h`/`l` | Komşu panele (kenarda durur) |
-| `Tab` / `Shift+Tab` | Paneller arası (görsel sırada, başa/sona sarar) |
-| `Enter` | Kategoriye gir / başlat / mağazada kur·onay |
-| `/` | Ara |
-| `:` / `Ctrl+P` | Komut paleti: kurulu araçlar, Mağaza kayıtları, Komut Rehberi komutları ve Nova eylemleri (Ayarlar, Güncellemeler, Mağaza…) tek aramada. `Enter` araca veya kayda gider ve seçer (başlatmak için bir `Enter` daha); eylemleri doğrudan çalıştırır |
-| `f` | Favori |
-| `c` / `p` | Yalnızca favoriler / proje dizinleri |
-| `r` | Favoriler ve geçmiş: favori araçlar, favori komutlar, son kullanılanlar; `Enter` başlatır ya da komut kartını açar |
-| `v` | Güncellemeler: kurulu uygulamaların bekleyen sürüm / paket yöneticisi güncellemeleri; `Enter` seçileni onaylı günceller, `A` hepsini tek onayla sırayla günceller (önce doğrudan indirmeler, sonra paket yöneticisi başına), `U` yeniden denetler |
-| `s` | Ayarlar |
-| `m` | Mağaza |
-| `g` | Komut Rehberi |
-| `b` | Hızlı referans modunda bölüm süzgecini değiştir (`bölüm: Tümü ▾`) |
-| `Enter` | Hızlı referans modunda komut kartını açar / kapatır (alt şerit) |
-| `u` / `U` | Bağlama duyarlı güncelleme (Nova veya Mağaza) |
-| `G` | Nova: repo `main` → `cargo install --git` (güncelleme penceresinde) |
-| `o` | Dosya seçici |
-| `a` | Varsayılan AI CLI |
-| `n` / `d` | Özel araç ekle / sil (Komut Rehberi'nde `d`: pratik modu) |
-| `Space` / `w` | Komut Rehberi: komutu kopya kâğıdına ekle / Markdown·PDF dışa aktar |
-| `?` | Yardım |
-| `-` / `+` (veya `=`) | Odaklı paneli daralt / genişlet (yatayda genişlik, dikeyde yükseklik); ekran başına `state.toml` → `prefs.pane_sizes` |
-| `Esc` / `q` | Geri / çık |
-
-Onay pencerelerinde `Enter` onaylar, `Esc` vazgeçer.
-
-<p align="center">
-  <img alt="Nova Kurulu AI aksiyon modalı" src="docs/screenshots/ai-actions.png" width="820">
-</p>
-
-İlk açılışta Nova bir kez “Terminale ne kadar alışkınsın?” diye sorar ve
-seçime göre Başlangıç rotasını ya da orta / ileri seviye komutları açar.
-
-<p align="center">
-  <img alt="Nova ilk açılış seviye sorusu" src="docs/screenshots/onboarding.png" width="820">
-</p>
-
-Komut kartı kısadır: örnekler kolaydan ileriye sıralanır, her örneğin altında
-örnek çıktı görünür; bu bilgisayarda kurulu değilse dağıtıma uygun kurulum
-satırı gösterilir. `e` tüm ayrıntıyı açar; kurulu bir araçla eşleşen kartta
-`K` aracın Araçlarım kartına (ve geri) geçer.
-
-<p align="center">
-  <img alt="Nova komut kartı: örnekler ve örnek çıktılar" src="docs/screenshots/command-card.png" width="820">
-</p>
-
-Aramaya cümle yazabilirsin: “dosya nasıl sıkıştırılır” ya da “how to compress
-a folder” gibi sorgular niyete göre puanlanır, en uygun komutlar (gzip, tar,
-zip…) üste gelir.
-
-<p align="center">
-  <img alt="Nova niyetle arama" src="docs/screenshots/commands-intent-search.png" width="820">
-</p>
-
-Günlük Linux komutlarının kartında Windows'taki PowerShell karşılığı ayrı bir
-bölümde durur; Linux örneklerine karışmaz.
-
-<p align="center">
-  <img alt="Nova komut kartında Windows (PowerShell) bölümü" src="docs/screenshots/commands-windows-section.png" width="820">
-</p>
-
-**Pratik modu (`d`):** alıştırması olan komutlarda Nova geçici bir deneme
-klasörü açar (örnek dosyalarla), `Enter` ile o klasörde bir kabuk başlatır;
-komutunu yazıp `exit` ile dönünce sonucu kontrol eder. `h` ipucu, `s` çözüm,
-`n` sonraki alıştırma. Klasör pratik kapanınca silinir. Bu bir kum havuzu
-değildir: kabuk senin yetkilerinle çalışır, yalnızca çalışma klasörü geçicidir.
-
-<p align="center">
-  <img alt="Nova pratik modu" src="docs/screenshots/commands-practice.png" width="820">
-</p>
-
-**Kopya kâğıdı:** listede `Space` komutu kopya kâğıdına ekler (satırda `▪`),
-`w` listeyi açar; `m` Markdown, `p` PDF olarak `~/Belgeler` (yoksa
-`~/Documents` ya da ev dizini) altına `nova-kopya-kagidi.md/.pdf` yazar. PDF
-için ek program gerekmez.
-
-<p align="center">
-  <img alt="Nova kopya kâğıdı" src="docs/screenshots/commands-cheat-sheet.png" width="820">
-</p>
-
-<p align="center">
-  <img alt="Nova Komut Rehberi Başlangıç" src="docs/screenshots/commands-start.png" width="820">
-</p>
-
-<p align="center">
-  <img alt="Nova Komut Rehberi görev detayı" src="docs/screenshots/commands-task-detail.png" width="820">
-</p>
-
-<p align="center">
-  <img alt="Nova Komut Rehberi sunucu güvenlik kontrolü" src="docs/screenshots/commands-security-checklist.png" width="820">
-</p>
-
-<p align="center">
-  <img alt="Nova Komut Rehberi hızlı referans" src="docs/screenshots/commands-quick-reference.png" width="820">
-</p>
-
-<p align="center">
-  <img alt="Nova Komut kartı" src="docs/screenshots/commands-quick-reference-card.png" width="820">
-</p>
-
-### Komut satırından
+## Komut satırından
 
 `nova` argümansız arayüzü açar. Argümanla arayüz açılmadan çalışır; betiklerde
 kullanılabilir:
@@ -285,7 +244,7 @@ nova install ripgrep --yes   # betikte: sormadan kurar
 nova --version
 ```
 
-- `launch` aracı yeni sekmede değil **bu terminalde** çalıştırır. Aracın
+- `launch` aracı **bu terminalde** çalıştırır. Aracın
   çalışma dizini "geçerli" ise kabuğun dizini kullanılır; ev ya da özel dizin
   tanımlıysa o. Kayıtlı argümanlar arayüzdeki gibi yalnızca özel komutlarda
   geçer. Kullanım metni araçları metni yazar, programı çalıştırmaz. Geçmişe
@@ -324,24 +283,24 @@ okur. zsh okumaz: `~/.zshrc` içinde `compinit` satırından **önce**
 komutları, seçenekleri ve `nova launch` için kurulu araç kimliklerini
 (`nova list`) önerir. Kimlikler için ağa çıkılmaz.
 
-## Kurulu uygulamalar vs Mağaza
+## Uygulamalarım ve Mağaza
 
-Nova’da **iki katalog** vardır; karıştırmayın:
+Nova’da **iki katalog** vardır:
 
-| | Araç kataloğu (ana liste) | Mağaza |
+| | Araç kataloğu (Uygulamalarım) | Mağaza |
 | --- | --- | --- |
 | Kaynak | `assets/catalog/*.toml` + `~/.config/nova/config.toml` | Gömülü `assets/store/*.toml` → imzalı Nova-Store Releases **ve** repo `main` senkronu |
 | Amaç | Kurulu araçları başlatmak | Kurulu olmayanları keşfetmek / kurmak / güncellemek |
-| Ana listede | Yalnızca kurulu olanlar | Kurulu + kurulabilir / yönergeli |
+| Listede | Yalnızca kurulu olanlar | Kurulu + kurulabilir / yönergeli |
 | Sürüm / checksum | Yok | Var (indirme ve canlı denetim) |
 
 Akış:
 
-1. Nova açılır → kurulum durumu taranır.
-2. Kurulu araçlar kategori listesinde → `Enter` ile yeni sekmede başlar.
-3. Kurulu olmayanlar Mağaza’da kalır → kaynak, lisans, güven sınıfı, yöntem.
-4. Onay sonrası kurulum: arşiv+SHA-256, paket yöneticisi (**Arch’ta `pacman`**), veya yalnızca resmi yönerge.
-5. Kurulumdan sonra araç ana katalogda görünür.
+1. Nova açılır → kurulum durumu taranır; tespit için hiçbir araç çalıştırılmaz.
+2. Kurulu uygulamalar **Uygulamalarımı aç** altındadır → `Enter` ile açılır.
+3. Kurulu olmayanlar Mağaza’da kalır → kaynak, güven sınıfı, yöntem.
+4. Kurma sayfası çalışacak komutun tamamını gösterir. Onaydan sonra kurulum: arşiv+SHA-256, sistemin paket yöneticisi (`apt`, `dnf`, `pacman`, `zypper`, `brew`) ya da `cargo` / `npm` / `pipx` / `uv`. Nova’nın kuramadıklarında resmi yönerge açılır.
+5. Kurulan uygulama Uygulamalarım’da görünür.
 
 **Güven sınıfları (A/B/C/D):** A distro resmi (`pacman`/`dnf`/`apt`), B proje ikili+imza, C kayıt defteri (cargo/npm/pypi) risk notuyla, D yalnızca dokümantasyon. A ile B birleştirilmez.
 
@@ -349,10 +308,11 @@ Akış:
 
 ```mermaid
 flowchart TB
-  subgraph UI["TUI (ratatui)"]
-    Cat[Kategori / araç listesi]
-    StoreTab[Mağaza sekmesi]
-    Settings[Ayarlar / Tema / Dil]
+  subgraph UI["Sayfalar (ratatui)"]
+    Cat[Uygulamalarımı aç]
+    StoreTab[Mağazadan uygulama kur]
+    Guide[Komut öğren ya da hatırla]
+    Settings[Ayar değiştir]
   end
 
   subgraph Core["Çekirdek"]
@@ -365,13 +325,15 @@ flowchart TB
   subgraph Data["Veri"]
     EmbCat["assets/catalog/*.toml"]
     EmbStore["assets/store/*.toml"]
+    EmbBank["assets/commands/catalog.json"]
+    Plain["assets/content/*.toml: sade metinler"]
     UserCfg["~/.config/nova/config.toml"]
     State["~/.config/nova/state.toml"]
     Trusted["trusted-store + .minisig"]
   end
 
   subgraph External["Dış dünya"]
-    Term[Terminal sekmesi]
+    Term[Bu pencere ya da terminal sekmesi]
     GH[Nova Releases ikili]
     GitMain["Nova git main (cargo install)"]
     NSRel[Nova-Store imzalı Releases]
@@ -381,7 +343,10 @@ flowchart TB
 
   Cat --> App
   StoreTab --> App
+  Guide --> App
   Settings --> App
+  EmbBank --> App
+  Plain --> App
   EmbCat --> App
   UserCfg --> App
   EmbStore --> App
@@ -390,31 +355,13 @@ flowchart TB
   App --> Launch --> Term
   App --> Update --> GH
   Update --> GitMain
-  StoreTab -->|"U: imza doğrula"| NSRel
-  StoreTab -->|"repo senkron"| NSRepo
+  Settings -->|"listeleri yenile: imza doğrula"| NSRel
+  Settings -->|"imzalı kopya hiç yoksa"| NSRepo
   StoreTab -->|kurulum| PM
   State -.-> App
 ```
 
 Modül sınırları: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Ayarlar
-
-`s` ile Ayarlar sekmesi:
-
-<p align="center">
-  <img alt="Nova Ayarlar" src="docs/screenshots/settings.png" width="720">
-</p>
-
-| Bölüm | Ne yapar |
-| --- | --- |
-| **Nova güncelle** | GitHub **Releases** ikilisini denetler → onayla `~/.local/bin/nova`. Yayın yoksa veya `main` istiyorsanız **`G`**: `cargo install --git` (ağ + derleme; Releases etiketi gerekmez). |
-| **Mağaza kataloğu** | İmzalı Nova-Store **Releases** + repo **`main`** senkronu. İmzası geçmeyen Releases gövdesi uygulanmaz. |
-| **Özel araç ekle** | Yerel TUI/komutu kataloğa yazmadan kaydet |
-| **Tema** | `varsayilan`, `acik`, `orman`, `amber`, `okyanus`, `gece`, `gul`, `arduvaz`, `kizil` |
-| **Dil** | `tr` (varsayılan), `en`, `ru`, `az`, `uz`, `kk`, `tk` |
-
-Dil metinleri `assets/i18n/<kod>.toml` dosyalarındadır ve ikiliye gömülür; yeni dil kod değişikliği olmadan eklenir (`assets/i18n/README.md`). Tema adları `src/ui/theme.rs` içindedir.
 
 ## Nova-Store
 

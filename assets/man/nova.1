@@ -3,7 +3,7 @@
 .\" /usr/share/man/man1/nova.1. Üretmek için: nova man
 .TH NOVA 1 "" "nova" "Kullanıcı Komutları"
 .SH AD
-nova \- terminal uygulamaları için TUI başlatıcı
+nova \- terminal uygulamalarını açar, kurar, komutları öğretir
 .SH ÖZET
 .B nova
 .br
@@ -41,9 +41,31 @@ nova \- terminal uygulamaları için TUI başlatıcı
 .SH AÇIKLAMA
 Argümansız
 .B nova
-klavyeyle kullanılan arayüzü açar: kurulu komut satırı araçları, Mağaza ve
-Komut Rehberi. Argümanla arayüz açılmadan çalışır ve betiklerde kullanılabilir.
+arayüzü açar: kurulu uygulamalar, Mağaza, komut dersleri ve örnekleri, Nova'nın
+ayarları. Argümanla arayüz açılmadan çalışır ve betiklerde kullanılabilir.
 Liste çıktıları sekmeyle ayrılmış satırlardır.
+.SH TUŞLAR
+.TP
+.B yukarı, aşağı
+Satır seçer.
+.TP
+.B Enter
+Seçili satırı açar. Ne yapacağı ekranın altında yazar.
+.TP
+.B Esc
+Geri döner.
+.TP
+.B yazmaya başlamak
+Uygulamalarda, komutlarda, konularda ve ayarlarda birlikte arar.
+.TP
+.B sağ
+Uygulamanın bilgi sayfasını açar.
+.TP
+.B ?
+Yardımı açar.
+.TP
+.B Ctrl+C
+Nova'dan çıkar. Bir iş sürüyorsa önce sorar.
 .SH KOMUTLAR
 .TP
 .BR list " [" \-\-all ]
@@ -53,7 +75,7 @@ Kurulu araçları listeler: kimlik, ad ve kategori.
 durumdur.
 .TP
 .BI launch " id " "\fR[\fB\-\-\fR \fIargümanlar\fR...]"
-Aracı yeni sekmede değil bu terminalde çalıştırır ve aracın çıkış kodunu
+Aracı bu terminalde çalıştırır ve aracın çıkış kodunu
 döndürür.
 .B \-\-
 sonrasındaki argümanlar araca eklenir. Geçmişe kaydedilmez.
