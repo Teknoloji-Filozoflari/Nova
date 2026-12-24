@@ -50,9 +50,11 @@ pub mod remote;
 pub mod repo_sync;
 pub mod signature;
 pub mod stars;
+pub mod step;
 pub mod sync;
 pub mod trust;
 pub mod try_run;
+pub mod way;
 
 pub use platform::CpuArch;
 
@@ -129,6 +131,8 @@ pub enum InstallMethod {
     Uv,
     /// `nix profile install nixpkgs#…` (kullanıcı onayı sonrası, kabuksuz argv).
     Nix,
+    /// `go install modül@sürüm` (kullanıcı onayı sonrası, kabuksuz argv).
+    Go,
 }
 
 impl InstallMethod {
@@ -158,6 +162,7 @@ impl InstallMethod {
                 | InstallMethod::Pacman
                 | InstallMethod::Uv
                 | InstallMethod::Nix
+                | InstallMethod::Go
         )
     }
 
@@ -183,6 +188,7 @@ impl InstallMethod {
             InstallMethod::Pacman => "pacman",
             InstallMethod::Uv => "uv",
             InstallMethod::Nix => "nix",
+            InstallMethod::Go => "go",
         }
     }
 
@@ -200,6 +206,7 @@ impl InstallMethod {
             InstallMethod::Pacman => "pacman (onaylı komut)",
             InstallMethod::Uv => "uv (onaylı komut)",
             InstallMethod::Nix => "nix (onaylı komut)",
+            InstallMethod::Go => "go (onaylı komut)",
         }
     }
 }
@@ -864,6 +871,7 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
             Ok(())
         }
         InstallMethod::Nix if program == "nix" => validate_nix_argv(argv, &["install", "add"]),
+        InstallMethod::Go if program == "go" => validate_go_argv(argv),
         InstallMethod::Pipx
         | InstallMethod::Npm
         | InstallMethod::Cargo
@@ -872,7 +880,8 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
         | InstallMethod::Dnf
         | InstallMethod::Pacman
         | InstallMethod::Uv
-        | InstallMethod::Nix => Err(format!(
+        | InstallMethod::Nix
+        | InstallMethod::Go => Err(format!(
             "'{}' yöntemi için program '{program}' beklenmiyor",
             method.short_label()
         )),
@@ -909,6 +918,35 @@ pub fn validate_nix_argv(argv: &[String], verbs: &[&str]) -> Result<(), String> 
         }
     }
     Ok(())
+}
+
+/// `go install modül@sürüm` dışındaki biçimleri reddeder: bayrak (`-toolexec`
+/// başka program çalıştırır), yerel klasör ve birden çok modül geçmez.
+fn validate_go_argv(argv: &[String]) -> Result<(), String> {
+    let [_, verb, target] = argv else {
+        return Err("go için 'go install modül@sürüm' bekleniyor".into());
+    };
+    let known = |c: char| c.is_ascii_alphanumeric() || "./-_~+".contains(c);
+    let module_ok = |module: &str| {
+        let host = module.split('/').next().unwrap_or_default();
+        host.contains('.')
+            && !host.starts_with('.')
+            && module
+                .split('/')
+                .all(|part| !part.is_empty() && part != "..")
+            && module.chars().all(known)
+    };
+    match target.split_once('@') {
+        Some((module, version))
+            if verb == "install"
+                && module_ok(module)
+                && !version.is_empty()
+                && version.chars().all(known) =>
+        {
+            Ok(())
+        }
+        _ => Err(format!("go install modül@sürüm bekleniyor: '{target}'")),
+    }
 }
 
 /// `pacman` argv’sinde senkron kurulum/yükseltme (`-S` / `-Sy` / `-Syu` …) var mı?
@@ -967,6 +1005,32 @@ mod tests {
     use super::*;
 
     /// Test kataloğundan indirilebilir bir kayıt üretir.
+    #[test]
+    fn go_installs_one_module_with_a_version() {
+        let check = |text: &str| {
+            let argv: Vec<String> = text.split(' ').map(str::to_string).collect();
+            validate_install_command(InstallMethod::Go, &argv)
+        };
+        assert!(check("go install github.com/charmbracelet/glow@latest").is_ok());
+        assert!(check("go install mvdan.cc/sh/v3/cmd/shfmt@v3.10.0").is_ok());
+        assert!(check("go install filippo.io/age/cmd/...@latest").is_ok());
+        for bad in [
+            "go run github.com/x/y@latest",
+            "go install github.com/x/y",
+            "go install github.com/x/y@",
+            "go install github.com/x/../y@latest",
+            "go install ./y@latest",
+            "go install /tmp/y@latest",
+            "go install -toolexec=/tmp/x github.com/x/y@latest",
+            "go install github.com/x/y@latest github.com/x/z@latest",
+            "go install yerel@latest",
+            "sudo go install github.com/x/y@latest",
+            "gofmt install github.com/x/y@latest",
+        ] {
+            assert!(check(bad).is_err(), "{bad}");
+        }
+    }
+
     #[test]
     fn compact_count_uses_turkish_units() {
         assert_eq!(compact_count(950), "950");

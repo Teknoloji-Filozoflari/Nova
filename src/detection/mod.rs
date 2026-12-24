@@ -7,7 +7,7 @@
 //! "kurulu değil" bilgisi vermemek için gereklidir.
 
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Bir komutun kurulu olma durumu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -89,7 +89,9 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
     match which::which(trimmed) {
         Ok(path) => {
             // npm yer tutucusu / yanlış mimari: “kurulu” sayma; gerçek ikili ara.
-            if crate::store::path::is_broken_cli_placeholder(&path) {
+            if crate::store::path::is_broken_cli_placeholder(&path)
+                || is_another_program(trimmed, &path)
+            {
                 if let Some(good) = resolve_runnable_fallback(trimmed) {
                     return (InstalledStatus::Installed, Some(good));
                 }
@@ -118,7 +120,7 @@ fn resolve_runnable_fallback(cmd: &str) -> Option<PathBuf> {
             return Some(path);
         }
     }
-    resolve_in_user_bins(cmd)
+    resolve_in_known_folders(cmd)
 }
 
 /// Mağazadan kurulan bir uygulamanın çalıştırılabilir dosyasını bulur.
@@ -140,20 +142,54 @@ fn resolve_in_store(cmd: &str) -> Option<PathBuf> {
     None
 }
 
-/// pipx / cargo / kullanıcı npm öneklerinin sık yazdığı dizinlere bakar.
+/// Programların kurulduğu ama PATH'te olmayabilen klasörler.
 ///
-/// Bu dizinler bazen oturum PATH'ine eklenmez; kurulum sonrası "kurulu
-/// değil" göstermemek için doğrudan kontrol edilir.
-fn resolve_in_user_bins(cmd: &str) -> Option<PathBuf> {
-    let home = crate::config::home_dir()?;
+/// pipx, cargo, npm ve go kullanıcının klasörüne yazar; oturum bunları
+/// tanımayabilir. Debian'da sıradan kullanıcının PATH'inde `sbin` yoktur:
+/// `iotop` ya da `lynis` kurulu olduğu hâlde bulunamaz.
+fn known_folders(home: &Path) -> Vec<PathBuf> {
     // ~/.local/bin gerçek native shim’i npm-global yer tutucusundan önce gelir.
-    let candidates = [
-        home.join(".local").join("bin").join(cmd),
-        home.join(".cargo").join("bin").join(cmd),
-        home.join("bin").join(cmd),
-        home.join(".npm-global").join("bin").join(cmd),
-    ];
-    for candidate in candidates {
+    let mut folders: Vec<PathBuf> = [
+        ".local/bin",
+        ".cargo/bin",
+        "bin",
+        ".npm-global/bin",
+        "go/bin",
+    ]
+    .iter()
+    .map(|folder| home.join(folder))
+    .collect();
+    if cfg!(unix) {
+        folders.extend(
+            [
+                "/usr/local/sbin",
+                "/usr/sbin",
+                "/sbin",
+                "/usr/local/games",
+                "/usr/games",
+            ]
+            .map(PathBuf::from),
+        );
+    }
+    folders
+}
+
+/// Bu yoldaki program, aynı adı taşıyan başka bir program mı?
+///
+/// Debian ve Fedora'da `sg` komutu parola paketinin `newgrp` programına
+/// bağlıdır; ast-grep kurulu görünmesin.
+fn is_another_program(cmd: &str, path: &Path) -> bool {
+    cmd == "sg"
+        && path
+            .canonicalize()
+            .is_ok_and(|real| real.file_name() == Some("newgrp".as_ref()))
+}
+
+/// PATH'te bulunmayan programı bilinen klasörlerde arar.
+fn resolve_in_known_folders(cmd: &str) -> Option<PathBuf> {
+    let home = crate::config::home_dir()?;
+    for folder in known_folders(&home) {
+        let candidate = folder.join(cmd);
         if let Ok(meta) = std::fs::metadata(&candidate) {
             if is_executable(&meta) && !crate::store::path::is_broken_cli_placeholder(&candidate) {
                 return Some(candidate);
@@ -280,6 +316,38 @@ mod tests {
         assert_eq!(status, InstalledStatus::Installed);
         assert_eq!(path.as_deref(), Some(exe.as_path()));
         let _ = std::fs::remove_file(&exe);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn go_and_admin_folders_are_searched_too() {
+        // go'nun yazdığı klasör PATH'te olmayabilir; Debian'da sıradan
+        // kullanıcının PATH'inde sbin klasörleri yoktur.
+        let folders = known_folders(Path::new("/home/ayse"));
+        let place = |dir: &str| folders.iter().position(|d| d == Path::new(dir));
+        assert!(place("/home/ayse/go/bin").is_some());
+        for dir in ["/usr/local/sbin", "/usr/sbin", "/sbin", "/usr/games"] {
+            assert!(place(dir) > place("/home/ayse/go/bin"), "{dir}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn another_program_with_the_same_name_is_not_the_app() {
+        // Debian ve Fedora'da `sg`, ast-grep değil parola paketinin `newgrp`
+        // bağlantısıdır.
+        let dir = std::env::temp_dir().join(format!("nova-sg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["newgrp", "ast-grep"] {
+            std::fs::write(dir.join(name), "x").unwrap();
+        }
+        let link = dir.join("sg");
+        std::os::unix::fs::symlink(dir.join("newgrp"), &link).unwrap();
+        assert!(is_another_program("sg", &link));
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(dir.join("ast-grep"), &link).unwrap();
+        assert!(!is_another_program("sg", &link));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

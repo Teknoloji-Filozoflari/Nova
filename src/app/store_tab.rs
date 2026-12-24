@@ -573,6 +573,7 @@ impl App {
                         | InstallMethod::Brew
                         | InstallMethod::Uv
                         | InstallMethod::Nix
+                        | InstallMethod::Go
                         | InstallMethod::DownloadArchive
                 ) && self.store_status.get(&e.id).copied().unwrap_or_default()
                     == crate::detection::InstalledStatus::Installed

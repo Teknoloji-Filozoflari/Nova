@@ -4,10 +4,13 @@
 //! çıktısı terminali doldurmak yerine satır satır yakalanır; ana döngü
 //! [`ProgressEvent`] ile modalı günceller.
 
-use std::io::{BufRead, BufReader};
-use std::process::{Command, Stdio};
+use std::fs::File;
+use std::io::{BufRead, BufReader, Read};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
+use std::time::{Duration, Instant};
 
 /// İlerleme modalında görünen iş türü.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,6 +179,173 @@ pub fn run_command_streaming(
     }
 }
 
+/// Çalışan programın çıktısına bu sıklıkta bakılır.
+const LOOK_EVERY: Duration = Duration::from_millis(40);
+/// Durması istenen program bu kadar sonra zorla durdurulur.
+const STOP_PATIENCE: Duration = Duration::from_secs(3);
+
+/// Programı çalıştırır ve çıktısını satır satır verir. `stop` işaretlenirse
+/// programı, başlattıklarıyla birlikte durdurur.
+///
+/// Çıktı boruya değil dosyaya yazılır. SSH bağlantısı kopup Nova kapanırsa
+/// boruya yazan paket yöneticisi yarıda kesilirdi; paketin başlattığı bir
+/// servis boruyu açık tutunca da iş hiç bitmezdi.
+pub fn run_until(
+    program: &str,
+    args: &[String],
+    envs: &[(&str, &str)],
+    stop: &AtomicBool,
+    on_line: &mut dyn FnMut(&str),
+) -> Result<ExitStatus, String> {
+    let failed = |error: std::io::Error| crate::process::spawn_error_message(program, &error);
+    let mut output = Output::new().map_err(failed)?;
+    let mut command = Command::new(crate::process::resolve_program(program));
+    command
+        .args(args)
+        .envs(envs.iter().copied())
+        .stdin(Stdio::null())
+        .stdout(output.writer().map_err(failed)?)
+        .stderr(output.writer().map_err(failed)?);
+    // Kendi grubunda çalışır: Nova'nın penceresinde açılan bir uygulamaya
+    // basılan Ctrl+C arkadaki kurulumu durdurmaz.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = command.spawn().map_err(failed)?;
+    let mut asked: Option<Instant> = None;
+    loop {
+        // Önce bitti mi diye bakılır; son satırlar kaçmaz.
+        let ended = child.try_wait().map_err(failed)?;
+        output.lines(ended.is_some(), on_line);
+        if let Some(status) = ended {
+            return Ok(status);
+        }
+        if stop.load(Ordering::Relaxed) {
+            match asked {
+                None => {
+                    asked = Some(Instant::now());
+                    end(&mut child, false);
+                }
+                Some(at) if at.elapsed() >= STOP_PATIENCE => end(&mut child, true),
+                Some(_) => {}
+            }
+        }
+        thread::sleep(LOOK_EVERY);
+    }
+}
+
+#[cfg(unix)]
+fn end(child: &mut Child, by_force: bool) {
+    use rustix::process::{kill_process_group, Pid, Signal};
+
+    let signal = if by_force { Signal::KILL } else { Signal::TERM };
+    if let Some(group) = i32::try_from(child.id()).ok().and_then(Pid::from_raw) {
+        let _ = kill_process_group(group, signal);
+    }
+}
+
+#[cfg(not(unix))]
+fn end(child: &mut Child, _by_force: bool) {
+    let _ = child.kill();
+}
+
+/// Bir programın iki çıktısının birlikte aktığı geçici dosya.
+struct Output {
+    path: std::path::PathBuf,
+    write: File,
+    read: File,
+    /// Sonu daha gelmemiş satır.
+    rest: Vec<u8>,
+}
+
+impl Output {
+    fn new() -> std::io::Result<Self> {
+        static COUNT: AtomicUsize = AtomicUsize::new(0);
+        let count = COUNT.fetch_add(1, Ordering::Relaxed);
+        let name = format!("nova-{}-{count}.log", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let mut options = File::options();
+        // Dosya zaten varsa açılmaz: başkasının koyduğu bir bağa yazılmaz.
+        options.append(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let write = options.open(&path)?;
+        let read = File::open(&path)?;
+        Ok(Self {
+            path,
+            write,
+            read,
+            rest: Vec::new(),
+        })
+    }
+
+    fn writer(&self) -> std::io::Result<Stdio> {
+        self.write.try_clone().map(Stdio::from)
+    }
+
+    /// Yeni gelen satırları verir; program bittiyse yarım kalan sonuncuyu da.
+    fn lines(&mut self, ended: bool, on_line: &mut dyn FnMut(&str)) {
+        // Okunamayan parça bir sonraki bakışta yeniden denenir.
+        let _ = self.read.read_to_end(&mut self.rest);
+        let end = match self.rest.iter().rposition(|byte| *byte == b'\n') {
+            _ if ended => self.rest.len(),
+            Some(last) => last + 1,
+            None => return,
+        };
+        let text: Vec<u8> = self.rest.drain(..end).collect();
+        for line in String::from_utf8_lossy(&text).lines() {
+            let line = clean_line(line);
+            if should_keep_log_line(&line) {
+                on_line(&line);
+            }
+        }
+    }
+}
+
+impl Drop for Output {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// Renk ve imleç kodları atılmış satır. Kendini baştan yazan ilerleme
+/// çubuğunun son hâli kalır.
+pub fn clean_line(line: &str) -> String {
+    let mut text = String::new();
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\u{1b}' => skip_escape(&mut chars),
+            '\t' => text.push(' '),
+            '\r' => text.push(c),
+            _ if c.is_control() => {}
+            _ => text.push(c),
+        }
+    }
+    let shown = text.split('\r').rfind(|part| !part.trim().is_empty());
+    shown.unwrap_or_default().trim_end().to_string()
+}
+
+/// ESC'ten sonra gelen denetim dizisini atlar.
+fn skip_escape(chars: &mut std::str::Chars) {
+    match chars.next() {
+        // Renk ve imleç: `[` … harf.
+        Some('[') => {
+            let _ = chars.find(|c| ('@'..='~').contains(c));
+        }
+        // Pencere başlığı gibi yazılar: BEL ya da ESC \ ile biter.
+        Some(']' | 'P' | '_' | '^') => {
+            if chars.find(|c| matches!(c, '\u{7}' | '\u{1b}')) == Some('\u{1b}') {
+                chars.next();
+            }
+        }
+        // Harf takımı: `(B`.
+        Some('(' | ')') => {
+            chars.next();
+        }
+        _ => {}
+    }
+}
+
 /// İlerleme kanalına faz + satır gönderen yardımcı.
 pub fn emit_line(tx: &Sender<ProgressEvent>, line: &str) {
     if let Some(phase) = classify_build_line(line) {
@@ -255,6 +425,38 @@ mod tests {
             classify_build_line("  Installing /home/x/.cargo/bin/nova"),
             Some("Kuruluyor")
         );
+    }
+
+    #[test]
+    fn lines_are_readable_without_colors_and_redraws() {
+        assert_eq!(
+            clean_line("Setting up htop (3.4.1-5) ..."),
+            "Setting up htop (3.4.1-5) ..."
+        );
+        assert_eq!(
+            clean_line("\u{1b}[1;32m   Compiling\u{1b}[0m libc"),
+            "   Compiling libc"
+        );
+        // Aynı satırı yeniden yazan ilerleme çubuğunun son hâli kalır.
+        assert_eq!(clean_line("%10\r%60\r%100 tamam\r"), "%100 tamam");
+        assert_eq!(clean_line("\u{1b}]0;başlık\u{7}yazı\t\u{8}son"), "yazı son");
+        assert_eq!(clean_line("\u{1b}[?25l"), "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_stops_when_asked() {
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let started = std::time::Instant::now();
+        let args = ["-c".to_string(), "echo bir; sleep 30".to_string()];
+        let mut seen = Vec::new();
+        let ended = run_until("sh", &args, &[], &stop, &mut |line| {
+            seen.push(line.to_string());
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        assert_eq!(seen, ["bir"]);
+        assert!(!ended.unwrap().success());
+        assert!(started.elapsed().as_secs() < 10);
     }
 
     #[test]
