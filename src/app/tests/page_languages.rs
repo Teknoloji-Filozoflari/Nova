@@ -217,6 +217,11 @@ fn nothing_is_lost_when_it_cannot_be_saved() {
     assert!(file.custom_tools.iter().any(|tool| tool.id == id));
     assert!(file.favorites.contains(&id));
     assert!(app.my_app(&id).is_some());
+    // `config.toml` içindeki araç silinmez, gizlenir; o da geri gelir.
+    app.state.file.custom_tools.clear();
+    app.run_action(Action::Forget(id.clone()));
+    assert!(app.state.file.hidden_tools.is_empty());
+    assert!(app.my_app(&id).is_some());
 }
 
 #[test]

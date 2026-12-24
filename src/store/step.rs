@@ -219,21 +219,46 @@ fn check(entry: &StoreEntry) -> Result<(), Problem> {
 mod tests {
     use super::*;
 
+    fn command(method: InstallMethod, argv: &[&str]) -> Step {
+        Step::Run(InstallPlan {
+            method,
+            argv: argv.iter().map(|arg| arg.to_string()).collect(),
+        })
+    }
+
     #[test]
     fn apts_warning_for_scripts_is_not_shown() {
         let output = "\nWARNING: apt does not have a stable CLI interface. \
                       Use with caution in scripts.\n\nE: olmadı\n";
-        let plan = InstallPlan {
-            method: InstallMethod::Apt,
-            argv: vec!["printf".into(), output.into()],
-        };
         let mut lines = Vec::new();
         run(
-            &Step::Run(plan),
+            &command(InstallMethod::Apt, &["printf", output]),
             &mut |line| lines.push(line.to_string()),
             &AtomicBool::new(false),
         )
         .unwrap();
         assert_eq!(lines, ["E: olmadı"]);
+    }
+
+    #[test]
+    fn the_package_manager_of_the_system_is_never_cut() {
+        let stop = AtomicBool::new(true);
+        // Kök kullanıcıda komutun başında `sudo` yoktur; kural yine geçer.
+        for method in [
+            InstallMethod::Apt,
+            InstallMethod::Dnf,
+            InstallMethod::Pacman,
+        ] {
+            let step = command(method, &["sleep", "0.3"]);
+            assert!(!step.can_be_cut(), "{method:?}");
+            let ended = run(&step, &mut |_| {}, &stop);
+            assert!(matches!(ended, Ok(None)), "{method:?}: {ended:?}");
+        }
+        assert!(!command(InstallMethod::Manual, &["sudo", "true"]).can_be_cut());
+
+        let step = command(InstallMethod::Cargo, &["sleep", "30"]);
+        assert!(step.can_be_cut());
+        let ended = run(&step, &mut |_| {}, &stop);
+        assert!(matches!(ended, Err(Problem::Exit(None))), "{ended:?}");
     }
 }

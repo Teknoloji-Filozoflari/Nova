@@ -343,19 +343,17 @@ pub fn renewed(
     current_sha: Option<&str>,
 ) -> Result<Option<FetchedCommandsBank>, SignedRefreshError> {
     let key = remote::bank_public_key().map_err(SignedRefreshError::Rejected)?;
-    renewed_at(
-        current_sha,
-        TrustedBankPaths::default_paths().as_ref(),
-        &key,
-    )
+    let paths = TrustedBankPaths::default_paths();
+    let signed = remote::try_refresh_from_remote(paths.as_ref());
+    renewed_from(signed, current_sha, paths.as_ref(), &key)
 }
 
-fn renewed_at(
+fn renewed_from(
+    signed: Result<(FetchedCommandsBank, BankCatalogRefresh), SignedRefreshError>,
     current_sha: Option<&str>,
     paths: Option<&TrustedBankPaths>,
     trusted_key: &PublicKey,
 ) -> Result<Option<FetchedCommandsBank>, SignedRefreshError> {
-    let signed = remote::try_refresh_from_remote(paths);
     let kind = refusal(&signed);
     let (bank, unchanged, note) = choose(signed, current_sha, paths, trusted_key);
     match bank {
@@ -453,10 +451,21 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nova-bank-renewed-{}", std::process::id()));
         let paths = TrustedBankPaths::under(&dir);
         let key = remote::bank_public_key().unwrap();
-        let Err(SignedRefreshError::Unreachable(why)) = renewed_at(None, Some(&paths), &key) else {
+        let missing = remote::try_refresh_from_remote(Some(&paths));
+        let Err(SignedRefreshError::Unreachable(why)) =
+            renewed_from(missing, None, Some(&paths), &key)
+        else {
             panic!("ağ yokken yenilenmemeli");
         };
         assert!(why.contains("test: uzak komut bankası atlandı"), "{why}");
+        // İmzası tutmayan yayın, ulaşılamayan yayın sayılmaz.
+        let refused = Err(SignedRefreshError::Rejected("imza geçersiz".into()));
+        let Err(SignedRefreshError::Rejected(why)) =
+            renewed_from(refused, None, Some(&paths), &key)
+        else {
+            panic!("reddedilen rehber kullanılmamalı");
+        };
+        assert!(why.contains("imza geçersiz"), "{why}");
     }
 
     #[test]

@@ -475,14 +475,13 @@ impl App {
     fn command_brief(&self, command: &CommandEntry) -> Vec<Block> {
         match self.examples_of(command).first() {
             Some(example) => vec![
-                Block::Command(self.for_this_user(&example.command)),
+                Block::Command(self.as_typed(command, example)),
                 self.explanation(&example.command, &example.explanation),
             ],
             None => Vec::new(),
         }
     }
 
-    /// Bu sistemin örnekleri, kolaydan zora.
     /// Komutun bu sistemdeki örnekleri, kolaydan zora: bankadakiler ve
     /// Nova'nın kendi ekledikleri.
     pub(super) fn examples_of<'a>(&self, command: &'a CommandEntry) -> Vec<&'a CommandExample> {
@@ -504,6 +503,7 @@ impl App {
         rich(text.pick(self.ui_lang().id()))
     }
 
+    /// Bu sistemin örnekleri, kolaydan zora.
     pub(super) fn examples_here<'a>(
         &self,
         examples: &'a [CommandExample],
@@ -528,24 +528,38 @@ impl App {
         here
     }
 
-    /// Yöneticiyken ve sudo kurulu değilken başındaki `sudo` yazılmaz: yeni
-    /// kurulan Debian sunucuda böyledir.
+    /// Yöneticiyken ve sudo kurulu değilken `sudo` yazılmaz: yeni kurulan
+    /// Debian sunucuda böyledir. Seçeneği varsa kalır; `sudo -u postgres psql`
+    /// onsuz yazılamaz.
     pub(super) fn for_this_user(&self, command: &str) -> String {
         let host = &self.install_host;
         if self.is_foreign() || !host.root || host.sudo {
             return command.into();
         }
-        let command = command.strip_prefix("sudo ").unwrap_or(command);
-        ["&& ", "| ", "; "]
-            .iter()
-            .fold(command.into(), |text, sign| {
-                text.replace(&format!("{sign}sudo "), sign)
-            })
+        let mut text = String::new();
+        let mut kept = 0;
+        for (at, sudo) in command.match_indices("sudo ") {
+            let (before, after) = (&command[..at], at + sudo.len());
+            let begins = |sign: &&str| before.ends_with(sign);
+            let begins = before.is_empty() || ["&& ", "| ", "; "].iter().any(begins);
+            if begins && !command[after..].starts_with('-') {
+                text.push_str(&command[kept..at]);
+                kept = after;
+            }
+        }
+        text + &command[kept..]
     }
 
-    /// Enter ile kopyalanan örnek.
-    pub(super) fn example_row(&self, example: &CommandExample) -> Row {
-        let command = self.for_this_user(&example.command);
+    /// Örneğin kopyalanacak hâli. `sudo`yu anlatan sayfa onu gizlemez.
+    fn as_typed(&self, command: &CommandEntry, example: &CommandExample) -> String {
+        match command.name.as_str() {
+            "sudo" => example.command.clone(),
+            _ => self.for_this_user(&example.command),
+        }
+    }
+
+    /// Enter ile `command` satırını kopyalayan örnek.
+    pub(super) fn example_row(&self, example: &CommandExample, command: String) -> Row {
         let mut detail = vec![
             Block::Command(command.clone()),
             self.explanation(&example.command, &example.explanation),
@@ -598,7 +612,7 @@ impl App {
 
         page.heading(self.say(Msg::CmdExamples));
         for example in self.examples_of(command) {
-            page.row(self.example_row(example));
+            page.row(self.example_row(example, self.as_typed(command, example)));
         }
 
         page.heading(self.say(Msg::CmdMore));
@@ -655,7 +669,7 @@ impl App {
         for example in self.examples_of(command) {
             blocks.push(Block::Gap);
             blocks.push(Block::Para(self.example_name(example), Tone::Dim));
-            blocks.push(Block::Command(self.for_this_user(&example.command)));
+            blocks.push(Block::Command(self.as_typed(command, example)));
         }
         blocks
     }

@@ -244,6 +244,11 @@ fn a_saved_role_that_means_nothing_is_ignored() {
             !rows.iter().any(|row| row.contains("olarak kullan")),
             "{rows:?}"
         );
+        // Ayar dosyası Linux'tan taşındıysa seçimi burada geçmez.
+        let found = app.machine.role;
+        let other = Role::ALL.into_iter().find(|role| *role != found).unwrap();
+        app.state.file.prefs.machine_role = Some(other.id().into());
+        assert_eq!(app.role(), found, "{system:?}");
     }
 }
 

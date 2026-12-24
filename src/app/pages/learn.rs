@@ -247,7 +247,7 @@ impl App {
             page.heading(self.say(Msg::CmdExamples));
         }
         for example in examples {
-            page.row(self.example_row(example));
+            page.row(self.example_row(example, self.for_this_user(&example.command)));
         }
         let commands = self.fitting(&topic.related_commands);
         if !commands.is_empty() {

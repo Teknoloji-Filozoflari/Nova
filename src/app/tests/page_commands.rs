@@ -315,22 +315,26 @@ fn examples_are_named_in_plain_words() {
     );
 }
 
+/// Komutun sayfasından kopyalanabilen satırlar.
+fn to_copy(app: &mut App, id: &str) -> Vec<String> {
+    let page = command_page(app, id);
+    let copies = page.rows().into_iter().filter_map(|row| match &row.action {
+        Action::Copy(lines) => Some(lines[0].clone()),
+        _ => None,
+    });
+    copies.collect()
+}
+
 #[test]
 fn an_example_of_another_distribution_is_not_offered() {
-    let copied = |app: &mut App| -> Vec<String> {
-        let page = command_page(app, "sudo");
-        let copies = page.rows().into_iter().filter_map(|row| match &row.action {
-            Action::Copy(lines) => Some(lines[0].clone()),
-            _ => None,
-        });
-        copies.collect()
-    };
     // Bankadaki örnek yalnızca `sudo pacman -Syu` ve `sudo -l`.
-    assert_eq!(copied(&mut page_app()), ["sudo apt update", "sudo -l"]);
-    let mut fedora = on(System::Fedora);
-    assert_eq!(copied(&mut fedora), ["sudo dnf upgrade", "sudo -l"]);
-    let mut arch = on(System::Arch);
-    assert_eq!(copied(&mut arch), ["sudo pacman -Syu", "sudo -l"]);
+    for (system, update) in [
+        (System::Debian, "sudo apt update"),
+        (System::Fedora, "sudo dnf upgrade"),
+        (System::Arch, "sudo pacman -Syu"),
+    ] {
+        assert_eq!(to_copy(&mut on(system), "sudo"), [update, "sudo -l"]);
+    }
 }
 
 #[test]
@@ -487,6 +491,30 @@ fn root_without_sudo_gets_commands_that_run() {
     app.install_host.sudo = false;
     app.nav.viewing = Some(System::Fedora);
     assert_eq!(app.page().rows()[0].title, "sudo dnf upgrade");
+}
+
+#[test]
+fn sudo_stays_where_the_command_means_nothing_without_it() {
+    let mut app = page_app();
+    app.install_host.root = true;
+    app.install_host.sudo = false;
+    // sudo'yu anlatan sayfa onu örneklerinden çıkarmaz.
+    let examples = ["sudo apt update", "sudo -l"];
+    assert!(to_copy(&mut app, "sudo").ends_with(&examples.map(String::from)));
+    let mut bank = app.commands_bank.commands.iter();
+    let kind = bank.find(|c| c.id == "sudo").unwrap().category.clone();
+    open(&mut app, PageId::CommandKind(kind));
+    let row = row_of(&app, "sudo");
+    assert_eq!(row.detail[0], Block::Command("sudo apt update".into()));
+
+    // Başka bir kullanıcı adına çalışan komut da "-u postgres" olmaz.
+    let ls = app.commands_bank.commands.iter_mut().find(|c| c.id == "ls");
+    ls.unwrap().examples[0].command = "sudo -u postgres ls && sudo ls".into();
+    let shown = to_copy(&mut app, "ls");
+    assert!(
+        shown.contains(&"sudo -u postgres ls && ls".to_string()),
+        "{shown:?}"
+    );
 }
 
 #[test]

@@ -102,6 +102,12 @@ Genişlik 104 sütun ve üstündeyse açıklama yanda, değilse altta durur; 64
 sütunun altında satırda yalnızca ad kalır. 1×1'e kadar her boyutta çizilir ve
 seçili satır görünür (`tests/pages_test.rs`).
 
+İki konsolun yazı tipi dardır: Windows konsolu ve sunucunun kendi ekranı
+(`TERM=linux`). Orada bulunmayan işaretler (`▌ ✓ ❯`) çizimden sonra
+karşılıklarıyla değiştirilir. Hangi karşılıkların kullanılacağına açılışta bir
+kez karar verilir (`ui::glyphs::for_this_terminal` → `App::safe_marks`);
+`ui::draw` ortam değişkeni okumaz.
+
 ### Eski görünüm
 
 `App::view` `Classic` ya da `Pages` olur. İkisi aynı durumu ve aynı işleri
@@ -517,7 +523,7 @@ Tüm geri yükleme mantığı `src/terminal_guard.rs` içindedir; `main.rs` yaln
 1. Panik hook'u terminal hazırlanmadan **önce** kurulur; önceki hook korunur ve panik mesajı yine yazdırılır. Hook, terminal hazırlık adımlarının paylaşılan ilerleme bilgisini izler.
 2. Raw mode ve alt ekran geçişleri denenmeden önce guard'a işaretlenir. Hazırlık başarısız olursa yalnızca denenmiş adımlar geri alınır; raw mode açılamadıysa alt ekran çıkış dizisi yazılmaz.
 3. Uygulama çalışır.
-4. `Drop` — hata olsa bile — yalnızca işaretlenmiş `disable_raw_mode()` / `LeaveAlternateScreen` adımlarını çağırır. Geri yükleme işaretleri atomik olarak tüketildiğinden panic hook ile `Drop` aynı işi iki kez yapmaz.
+4. `Drop` — hata olsa bile — yalnızca işaretlenmiş `disable_raw_mode()` / `LeaveAlternateScreen` adımlarını çağırır. Alt ekran bırakılmadan önce temizlenir: sunucunun kendi ekranında ikinci bir ekran yoktur, temizlenmeyen görüntü orada kalırdı. Geri yükleme işaretleri atomik olarak tüketildiğinden panic hook ile `Drop` aynı işi iki kez yapmaz.
 
 Doğrulama: normal çıkışta `\x1b[?1049h`/`\x1b[?1049l` çifti görülür; gerçek terminali olmayan ortamda (PTY ustası kapanınca) Nova asılı kalmaz (bkz. Bilinen Eksiklikler).
 
@@ -530,6 +536,7 @@ Tüm hatalar `NovaError` enum'ı üzerinden temsil edilir. `std::io::Error`, `to
 | Katman | Dosya | Kapsam |
 |--------|-------|--------|
 | Birim (sayfalar) | `src/app/tests/page*.rs` | Sayfa görünümü tuşlarla gezilir: sahte makine, saat, pano ve süreçlerle (`work::World`). Kurma, güncelleme, arama, yedi dil |
+| Birim (rastgele) | `src/app/tests/page_random.rs` | Binlerce rastgele tuş, tıklama ve pencere boyutu: Nova kapanmaz, takılmaz, seçili satırı kaybetmez. Aynı tohum aynı yolu yürür |
 | Entegrasyon | `tests/pages_test.rs` | Sayfaların ekrana çizimi, her pencere boyutu, fareyle seçim |
 | Birim (`content`) | `src/content/*.rs` | Her kaydın sade metni var mı, satıra sığıyor mu, kimlikler listelerde duruyor mu |
 | Birim (lib) | `src/**/mod.rs` `mod tests` | Normalizasyon, durum çözümü, `truncate`, düzen eşikleri, TOML ayrıştırma/birleştirme |
