@@ -971,6 +971,7 @@ messages! {
     StateBroken => "state_broken",
     StateNoHome => "state_no_home",
     ToolNotLoaded => "tool_not_loaded",
+    WorkNewest => "work_newest",
 }
 
 #[cfg(test)]

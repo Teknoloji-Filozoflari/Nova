@@ -74,12 +74,28 @@ impl TerminalState for CrosstermState {
     }
 
     fn leave_alternate_screen(&mut self) -> std::io::Result<()> {
-        crossterm::execute!(std::io::stdout(), crossterm::terminal::LeaveAlternateScreen)
+        leave_screen(&mut std::io::stdout())
     }
 
     fn disable_mouse_capture(&mut self) -> std::io::Result<()> {
         crossterm::execute!(std::io::stdout(), crossterm::event::DisableMouseCapture)
     }
+}
+
+/// Nova'nın ekranını temizleyip eskisine döner.
+///
+/// Sunucunun kendi ekranında (Linux konsolu) ikinci bir ekran yoktur: orada
+/// temizlenmeyen görüntü kalır ve komut satırı ortasına yazılır. Öbür
+/// terminallerde yalnızca bırakılan ekran silinir.
+fn leave_screen(out: &mut impl Write) -> std::io::Result<()> {
+    use crossterm::cursor::MoveTo;
+    use crossterm::terminal::{Clear, ClearType, LeaveAlternateScreen};
+    crossterm::execute!(
+        out,
+        Clear(ClearType::All),
+        MoveTo(0, 0),
+        LeaveAlternateScreen
+    )
 }
 
 /// Terminali eski durumuna döndürür.
@@ -276,15 +292,14 @@ pub fn raw_mode_error(err: std::io::Error) -> NovaError {
 /// çağıran [`resume_tui`] ile geri dönmelidir.
 pub fn suspend_tui() -> Result<(), NovaError> {
     use crossterm::event::DisableMouseCapture;
-    use crossterm::terminal::{disable_raw_mode, LeaveAlternateScreen};
+    use crossterm::terminal::disable_raw_mode;
     use crossterm::ExecutableCommand;
     use std::io::stdout;
 
     let mut out = stdout();
     let _ = out.execute(DisableMouseCapture);
     disable_raw_mode().map_err(raw_mode_error)?;
-    out.execute(LeaveAlternateScreen).map_err(raw_mode_error)?;
-    let _ = out.flush();
+    leave_screen(&mut out).map_err(raw_mode_error)?;
     line_settings::save();
     Ok(())
 }
@@ -342,6 +357,19 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
     use std::rc::Rc;
+
+    #[cfg(unix)]
+    #[test]
+    fn leaving_cleans_a_screen_that_has_no_twin() {
+        // Sunucunun kendi ekranında ikinci bir ekran yoktur: temizlenmezse
+        // komut satırı Nova'nın son görüntüsünün ortasına yazılır.
+        let mut out = Vec::new();
+        leave_screen(&mut out).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let at = |text: &str| out.find(text).unwrap_or(usize::MAX);
+        assert!(at("\x1b[2J") < at("\x1b[?1049l"), "{out:?}");
+        assert!(at("\x1b[1;1H") < at("\x1b[?1049l"), "{out:?}");
+    }
 
     /// Panik hook'ları `Send` olmak zorundadır; testler paylaşılan bir
     /// sayaç için `Arc<Mutex<..>>` kullanır.

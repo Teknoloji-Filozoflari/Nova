@@ -789,6 +789,7 @@ lists_rejected = "gelen sanaw barlagdan geçmedi, howpsuzlyk üçin könesi gal�
 state_broken = "Nova-nyň sazlama faýly zaýalanypdyr. Täzesi açyldy, könesi {file} ady bilen saklandy."
 state_no_home = "Öý bukjaň tapylmady (HOME). Saýlanlaryň Nova ýapylanda ýatdan çykýar."
 tool_not_loaded = "Goşan {name} okalmady, sanawda görünmez."
+work_newest = "{name} eýýäm iň täze"
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

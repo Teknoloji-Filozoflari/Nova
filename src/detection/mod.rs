@@ -244,10 +244,18 @@ fn find_exactly(name: &str) -> Option<PathBuf> {
 /// PATH'te bulunmayan programı bilinen klasörlerde arar.
 fn resolve_in_known_folders(cmd: &str) -> Option<PathBuf> {
     let home = crate::config::home_dir()?;
-    for folder in known_folders(&home) {
+    resolve_in(known_folders(&home), cmd)
+}
+
+/// Klasörlerin ilkinde bulunan, çalışabilir program.
+fn resolve_in(folders: Vec<PathBuf>, cmd: &str) -> Option<PathBuf> {
+    for folder in folders {
         let candidate = folder.join(cmd);
         if let Ok(meta) = std::fs::metadata(&candidate) {
-            if is_executable(&meta) && !crate::store::path::is_broken_cli_placeholder(&candidate) {
+            if is_executable(&meta)
+                && !crate::store::path::is_broken_cli_placeholder(&candidate)
+                && !is_another_program(cmd, &candidate)
+            {
                 return Some(candidate);
             }
         }
@@ -423,10 +431,19 @@ mod tests {
         }
         let link = dir.join("sg");
         std::os::unix::fs::symlink(dir.join("newgrp"), &link).unwrap();
+        for file in ["newgrp", "ast-grep"] {
+            use std::os::unix::fs::PermissionsExt;
+            let runnable = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(dir.join(file), runnable).unwrap();
+        }
         assert!(is_another_program("sg", &link));
+        // Fedora'da `/usr/sbin`, `/usr/bin`in kendisidir: PATH'te elenen
+        // program bilinen klasörlerde yeniden bulunmaz.
+        assert_eq!(resolve_in(vec![dir.clone()], "sg"), None);
         std::fs::remove_file(&link).unwrap();
         std::os::unix::fs::symlink(dir.join("ast-grep"), &link).unwrap();
         assert!(!is_another_program("sg", &link));
+        assert_eq!(resolve_in(vec![dir.clone()], "sg"), Some(link));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

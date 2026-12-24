@@ -929,9 +929,9 @@ pub fn draw(f: &mut Frame, app: &App) {
         crate::app::pages::View::Classic => draw_screen(f, app),
         crate::app::pages::View::Pages => pages::draw(f, app),
     }
-    // Windows konsolunda kutu görünen simgeleri güvenli karşılıklarına çevir.
-    if glyphs::enabled() {
-        glyphs::apply(f.buffer_mut());
+    // Konsolun yazı tipinde olmayan simgeler karşılıklarına çevrilir.
+    if let Some(twin) = app.safe_marks {
+        glyphs::replace(f.buffer_mut(), twin);
     }
 }
 

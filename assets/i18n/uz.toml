@@ -789,6 +789,7 @@ lists_rejected = "kelgan roʻyxat tekshiruvdan oʻtmadi, xavfsizlik uchun eskisi
 state_broken = "Nova sozlamalari fayli buzilgan edi. Yangisi ochildi, eskisi {file} nomi bilan saqlandi."
 state_no_home = "Uy jilding topilmadi (HOME). Tanlaganlaring Nova yopilganda unutiladi."
 tool_not_loaded = "Sen qoʻshgan {name} oʻqilmadi, roʻyxatda koʻrinmaydi."
+work_newest = "{name} allaqachon eng yangi"
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

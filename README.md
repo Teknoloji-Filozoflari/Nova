@@ -226,7 +226,8 @@ cargo install --git https://github.com/Teknoloji-Filozoflari/Nova.git --branch m
 Gereksinim: Rust 1.88 ya da yenisi. Uygulamalar Nova’nın kendi penceresinde
 açılır, başka bir şey gerekmez. Ayrı sekmede açılsın istersen tanınan bir
 terminal gerekir (`$TERMINAL`, kitty, alacritty, wezterm, gnome-terminal,
-konsole, foot, xterm, tmux ve diğerleri).
+konsole, foot, xterm, tmux ve diğerleri). Sunucunun kendi siyah ekranında da
+çalışır; oradaki yazı tipinin bilmediği işaretlerin yerine bildikleri çizilir.
 
 ## Komut satırından
 

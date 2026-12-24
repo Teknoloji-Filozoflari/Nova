@@ -274,6 +274,8 @@ pub struct App {
     pub now: fn() -> std::time::Instant,
     /// Panoya kopyalayan işlev; testte sahtesi verilir.
     pub copier: fn(&str) -> crate::clipboard::Copied,
+    /// Terminalin yazı tipinde olmayan simgelerin karşılıkları.
+    pub safe_marks: Option<crate::ui::glyphs::Twin>,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -585,6 +587,7 @@ impl App {
             pending_here: None,
             now: std::time::Instant::now,
             copier: crate::clipboard::copy,
+            safe_marks: None,
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,

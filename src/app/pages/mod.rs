@@ -102,7 +102,6 @@ pub enum Block {
     Pair {
         mark: Option<Mark>,
         name: String,
-        width: usize,
         note: String,
         tone: Tone,
     },
@@ -354,12 +353,6 @@ impl Page {
             blocks.push(Block::Para(self.subtitle.clone(), Tone::Text));
         }
         blocks.push(Block::Gap);
-        let width = self
-            .rows()
-            .iter()
-            .map(|row| row.title.chars().count())
-            .max()
-            .unwrap_or(0);
         for (i, item) in self.items.iter().enumerate() {
             match item {
                 Item::Heading(text) => {
@@ -371,7 +364,6 @@ impl Page {
                 Item::Row(row) => blocks.push(Block::Pair {
                     mark: row.mark,
                     name: row.title.clone(),
-                    width,
                     note: match row.count {
                         Some(count) => count.to_string(),
                         None => row.note.clone(),

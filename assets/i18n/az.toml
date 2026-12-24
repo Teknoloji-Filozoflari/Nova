@@ -789,6 +789,7 @@ lists_rejected = "gələn siyahı yoxlamadan keçmədi, təhlükəsizlik üçün
 state_broken = "Nova-nın ayar faylı zədələnmişdi. Yenisi açıldı, köhnəsi {file} adı ilə qalır."
 state_no_home = "Ev qovluğun tapılmadı (HOME). Seçdiklərin Nova bağlananda unudulur."
 tool_not_loaded = "Əlavə etdiyin {name} oxunmadı, siyahıda görünməyəcək."
+work_newest = "{name} artıq ən yenidir"
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

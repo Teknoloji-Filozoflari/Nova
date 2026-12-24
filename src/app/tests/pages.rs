@@ -115,7 +115,7 @@ fn place(app: &App, row: usize) -> (u16, u16) {
         .unwrap_or_else(|| panic!("{row}. satır ekranda yok"))
 }
 
-fn mouse(app: &mut App, kind: MouseEventKind, (column, row): (u16, u16)) {
+pub(super) fn mouse(app: &mut App, kind: MouseEventKind, (column, row): (u16, u16)) {
     app.handle_mouse(MouseEvent {
         kind,
         column,

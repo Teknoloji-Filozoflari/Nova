@@ -19,8 +19,8 @@ use ratatui::Frame;
 pub const NARROW_BELOW: u16 = 64;
 /// Bu genişlikten itibaren açıklama satırların yanında durur.
 pub const WIDE_FROM: u16 = 104;
-/// Geniş pencerede satırların eni.
-const WIDE_LIST: u16 = 66;
+/// Geniş pencerede satırların en az ve en çok eni.
+const WIDE_LIST: std::ops::RangeInclusive<u16> = 66..=76;
 /// Okunan metnin en geniş hâli; daha uzun satır gözü yorar.
 const TEXT_MAX: usize = 92;
 /// Ad sütununun en geniş hâli.
@@ -121,14 +121,15 @@ impl Screen {
         let rule = take(height >= 7, 1);
         take(height >= 14, 1);
         let title = take(height >= 6 && !page.title.is_empty(), 1);
-        let subtitle = if height >= 14 && !page.subtitle.is_empty() {
-            wrap(&page.subtitle, width)
-                .into_iter()
-                .map(|line| Line::styled(line, colors.of(Tone::Dim)))
-                .collect()
-        } else {
-            Vec::new()
-        };
+        // Çok dar pencerede listeye yer bırakmayacak kadar uzuyorsa yazılmaz.
+        let subtitle = Some(wrap(&page.subtitle, width))
+            .filter(|lines| height >= 14 && lines.len() + 11 <= usize::from(height))
+            .filter(|_| !page.subtitle.is_empty())
+            .unwrap_or_default();
+        let subtitle: Vec<Line> = subtitle
+            .into_iter()
+            .map(|line| Line::styled(line, colors.of(Tone::Dim)))
+            .collect();
         take(!subtitle.is_empty(), rows_of(subtitle.len()));
         take(title.is_some() && height >= 10, 1);
         let keys = (height >= 3).then(|| area.bottom() - 1);
@@ -201,7 +202,12 @@ impl Screen {
 
         let list_top = text_top + text_rows + gap;
         let list_rows = content.saturating_sub(text_rows + gap);
-        let list_right = if wide { left + WIDE_LIST } else { right };
+        let list_right = if wide {
+            // Artan yer önce satırların, sonra yanındaki açıklamanındır.
+            left + (WIDE_LIST.start() + (area.width - WIDE_FROM) / 2).min(*WIDE_LIST.end())
+        } else {
+            right
+        };
         let selected = app.nav.cursor(&page.rows());
         let at = entries
             .iter()
@@ -650,7 +656,9 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
         for y in side.top()..side.bottom() {
             pen.styled(side.x - 2, y, "│", screen.right, style);
         }
-        let blocks = app.preview(row);
+        let mut blocks = app.preview(row);
+        // Görünmeyecek satırlar sütunların enini belirlemesin.
+        blocks.truncate(usize::from(side.height));
         let shown = lines(&blocks, usize::from(side.width), &screen.colors);
         for (y, line) in (side.top()..side.bottom()).zip(&shown) {
             pen.line(side.x, y, line, screen.right);
@@ -684,8 +692,16 @@ fn draw_message(pen: &mut Pen, app: &App, screen: &Screen) {
             } else {
                 Tone::Bright
             };
-            // Uzun ileti yukarı doğru büyür, altındaki satırları geçici örter.
-            let rows = if own_row { MESSAGE_ROWS } else { 1 };
+            // Uzun ileti yukarı doğru büyür, altındaki satırları geçici örter;
+            // seçili satırı örtmez.
+            let selected = screen.visible().find_map(|(y, entry)| match entry {
+                Entry::Row { row, .. } if row == screen.selected => Some(y),
+                _ => None,
+            });
+            let free = selected.map_or(MESSAGE_ROWS, |y| {
+                usize::from(screen.message.saturating_sub(y)).max(1)
+            });
+            let rows = if own_row { MESSAGE_ROWS.min(free) } else { 1 };
             let mut shown = wrap(message, width);
             if shown.len() > rows {
                 let rest = shown.split_off(rows - 1).join(" ");
@@ -838,6 +854,11 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
     let marked = blocks
         .iter()
         .any(|block| matches!(block, Block::Pair { mark: Some(_), .. }));
+    let names = blocks.iter().filter_map(|block| match block {
+        Block::Pair { name, .. } => Some(cells(name)),
+        _ => None,
+    });
+    let name_width = names.max().unwrap_or(0);
     let mut out = Vec::new();
     for block in blocks {
         match block {
@@ -913,7 +934,6 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
             Block::Pair {
                 mark,
                 name,
-                width: name_width,
                 note,
                 tone,
             } => {
@@ -923,8 +943,8 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                     spans.push(Span::styled(format!("{text} "), bold(tone)));
                 }
                 let used = if marked { 2 } else { 0 };
-                // Ad, notun da sığması için alanın yarısını geçmez.
-                let column = (*name_width).min(width.saturating_sub(used) * 3 / 5).max(1);
+                // Ad, not da sığsın diye alanın beşte üçünü geçmez.
+                let column = name_width.min(width.saturating_sub(used) * 3 / 5).max(1);
                 let room = width.saturating_sub(used + column + 2);
                 spans.push(Span::styled(
                     pad(&cut(name, column), column + 2),

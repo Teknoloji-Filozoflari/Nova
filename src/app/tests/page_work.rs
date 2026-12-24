@@ -534,3 +534,38 @@ fn a_program_just_installed_is_known_at_once() {
     app.page();
     assert_eq!(LOOKED.load(Ordering::Relaxed), 2);
 }
+
+#[test]
+fn an_update_that_found_nothing_newer_says_so() {
+    for (answer, title) in [
+        (
+            "0 upgraded, 0 newly installed, 0 to remove.",
+            "htop zaten güncel",
+        ),
+        ("Nothing to do.", "htop zaten güncel"),
+        ("htop is already at latest version 3.4", "htop zaten güncel"),
+        (
+            "1 upgraded, 0 newly installed, 0 to remove.",
+            "htop güncellendi",
+        ),
+        // Birlikte yenilenen on paket "0 upgraded" sayılmasın.
+        (
+            "10 upgraded, 0 newly installed, 0 to remove.",
+            "htop güncellendi",
+        ),
+    ] {
+        let mut app = page_app();
+        install(&mut app, &["htop"]);
+        app.world.find = |_| Some("/usr/bin/htop".into());
+        app.world.run = Arc::new(move |step: &Step, line, _stop| {
+            if step.shown().is_some() {
+                line(answer);
+            }
+            Ok(None)
+        });
+        app.run_action(start(Goal::Update, &["htop"]));
+        finish(&mut app);
+        let shown = text_on(&app);
+        assert!(shown.contains(title), "{answer}\n{shown}");
+    }
+}

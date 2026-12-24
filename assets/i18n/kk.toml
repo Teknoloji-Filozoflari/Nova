@@ -789,6 +789,7 @@ lists_rejected = "келген тізім тексеруден өтпеді, қ�
 state_broken = "Nova баптаулар файлы бүлінген екен. Жаңасы ашылды, ескісі {file} атымен сақталды."
 state_no_home = "Үй қалтаң табылмады (HOME). Таңдағандарың Nova жабылғанда ұмытылады."
 tool_not_loaded = "Сен қосқан {name} оқылмады, тізімде көрінбейді."
+work_newest = "{name} онсыз да ең жаңасы"
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

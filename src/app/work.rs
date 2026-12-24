@@ -248,6 +248,26 @@ fn keep_unlocked(unlocked: fn() -> bool) -> Sender<()> {
     guard
 }
 
+/// Güncelleme komutu daha yenisini bulamadı mı? Paket yöneticileri bunu
+/// yazar ama hata saymaz.
+fn nothing_newer(log: &[String]) -> bool {
+    log.iter().any(|line| {
+        let line = line.trim().to_lowercase();
+        // apt; "10 upgraded" ile karışmasın diye satırın başına bakılır.
+        line.starts_with("0 upgraded, 0 newly installed")
+            // dnf, pacman, zypper, flatpak
+            || line.contains("nothing to do")
+            // pipx
+            || line.contains("is already at latest version")
+            // cargo
+            || line.contains("is already installed, use --force")
+            // snap
+            || line.contains("has no updates available")
+            // brew
+            || line.starts_with("warning:") && line.ends_with("already installed")
+    })
+}
+
 /// Hatanın okuyanın anlayacağı nedeni.
 pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
     use Msg::{
@@ -667,7 +687,11 @@ impl App {
             .items
             .iter()
             .partition(|item| item.state == State::Done);
-        let sentences = [(no, &left), (yes, &done)].map(|(key, items)| {
+        let (same, done): (Vec<_>, Vec<_>) = done
+            .into_iter()
+            .partition(|item| work.goal == Goal::Update && nothing_newer(&item.log));
+        let groups = [(no, &left), (Msg::WorkNewest, &same), (yes, &done)];
+        let sentences = groups.map(|(key, items)| {
             let names = items.iter().map(|item| item.name.as_str());
             let name = (!items.is_empty()).then(|| self.names_or_count(names));
             name.map(|name| self.say_with(key, &[("name", &name)]))

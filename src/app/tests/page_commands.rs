@@ -239,11 +239,27 @@ fn a_narrow_window_does_not_say_things_twice() {
     let shown = screen(&app, 50, 30);
     assert_eq!(shown.matches("df -h").count(), 1, "{shown}");
     open(&mut app, PageId::CommandLists);
-    for width in [50, 80, 120] {
+    for width in [50, 80] {
         let shown = screen(&app, width, 30);
         let note = "Güncelleme, servis, güvenlik duvarı";
         assert_eq!(shown.matches(note).count(), 1, "{shown}");
     }
+}
+
+#[test]
+fn a_preview_keeps_no_room_for_names_that_are_not_shown() {
+    let mut app = page_app();
+    open(&mut app, PageId::CommandLists);
+    // Listede daha uzun adlar da var ama önizlemenin boyunun dışında kalırlar.
+    let shown = screen(&app, 120, 30);
+    let side: Vec<&str> = shown
+        .lines()
+        .filter_map(|line| Some(line.split_once('│')?.1.trim()))
+        .collect();
+    assert!(
+        side.contains(&"df           Diskte ne kadar yer kaldı?"),
+        "{shown}"
+    );
 }
 
 #[test]

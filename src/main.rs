@@ -112,6 +112,7 @@ fn run() -> Result<(), NovaError> {
         app.show_pages();
     }
     app.set_config_tool_ids(config_tool_ids);
+    app.safe_marks = nova::ui::glyphs::for_this_terminal();
     let mut notes = app.starting_notes(loaded.warning);
     if app.state.file.prefs.classic_view {
         notes.extend(prefs_warning);

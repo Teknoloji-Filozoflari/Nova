@@ -9,6 +9,7 @@ mod page_commands;
 mod page_forms;
 mod page_languages;
 mod page_nova;
+mod page_random;
 mod page_search;
 mod page_store;
 mod page_work;

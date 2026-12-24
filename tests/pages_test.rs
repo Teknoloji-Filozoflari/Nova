@@ -146,6 +146,26 @@ fn a_wide_window_explains_on_the_side() {
 }
 
 #[test]
+fn a_wide_window_shows_the_notes_of_the_first_page_whole() {
+    let app = server();
+    for width in [120, 160, 200] {
+        for line in screen(&app, width, 32) {
+            let list = line.split_once('│').map_or("", |(list, _)| list);
+            assert!(!list.contains('…'), "{width}: {line}");
+        }
+    }
+}
+
+#[test]
+fn a_console_without_the_marks_still_shows_the_selected_row() {
+    let mut app = server();
+    app.safe_marks = Some(nova::ui::glyphs::console_safe);
+    let all = screen(&app, 80, 24).join("\n");
+    assert!(all.contains("█ "), "{all}");
+    assert!(!all.contains('▌'), "{all}");
+}
+
+#[test]
 fn a_plain_choice_leaves_no_empty_side() {
     let mut app = server();
     app.run_action(Action::Open(PageId::NovaTheme));
@@ -217,6 +237,17 @@ fn another_language_draws_the_same_page() {
     let lines = screen(&app, 80, 24);
     line_with(&lines, "What do you want to do?");
     line_with(&lines, "This machine is Debian 13 server.");
+}
+
+#[test]
+fn a_message_never_hides_the_selected_row() {
+    let mut app = server();
+    app.status_message = "Bu makinede yalnızca Debian 13 sunucu listeleri gösterilir.".into();
+    for height in 9..20 {
+        let lines = screen(&app, 16, height);
+        let marked = lines.iter().filter(|line| line.contains('▌')).count();
+        assert_eq!(marked, 1, "16×{height}\n{}", lines.join("\n"));
+    }
 }
 
 #[test]

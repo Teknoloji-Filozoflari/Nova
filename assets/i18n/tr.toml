@@ -789,6 +789,7 @@ lists_rejected = "gelen liste doğrulanamadı, güvenlik için eskisi duruyor"
 state_broken = "Nova’nın ayar dosyası bozulmuştu. Yenisi açıldı, eskisi {file} olarak duruyor."
 state_no_home = "Ev klasörün bulunamadı (HOME). Seçtiklerin Nova kapanınca unutulur."
 tool_not_loaded = "Eklediğin {name} okunamadı, listede görünmeyecek."
+work_newest = "{name} zaten güncel"
 
 [catalog_short]
 "AI ve Kodlama" = "AI"
