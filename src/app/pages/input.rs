@@ -1,6 +1,6 @@
 //! Sayfa görünümünde tuş ve fare.
 
-use super::{Action, App, PageId, Row};
+use super::{Action, App, Mark, PageId, Row};
 use crate::app::work::Goal;
 use crate::clipboard::Copied;
 use crate::i18n::{Language, Msg};
@@ -212,6 +212,15 @@ impl App {
             Action::Practice(id) => self.open_practice_for(&id),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
             Action::SaveSheet { pdf } => self.save_sheet(pdf),
+            Action::Set(setting) => self.apply_setting(setting),
+            Action::View(system) => self.view_system(system),
+            Action::RenewLists => self.renew_lists(),
+            Action::LookForNova => self.look_for_nova(),
+            Action::UpdateNova => self.update_nova(),
+            Action::OtherSettings => self.open_advanced_settings_modal(),
+            Action::OldView => self.show_old_view(),
+            Action::AddTool => self.add_own_tool(),
+            Action::Forget(id) => self.forget_tool(&id),
         }
     }
 
@@ -226,8 +235,26 @@ impl App {
         if page == PageId::Updates && self.updates.is_none() {
             self.look_for_updates();
         }
+        if page == PageId::NovaUpdate && self.fetch.nova.is_none() {
+            self.look_for_nova();
+        }
         self.nav.open(page);
+        self.start_at_the_choice();
         self.look_at_work();
+    }
+
+    /// Seçenek sayfası geçerli olan seçenekte açılır.
+    fn start_at_the_choice(&mut self) {
+        let page = self.nav.current();
+        if matches!(
+            page,
+            PageId::NovaTheme | PageId::NovaLanguage | PageId::NovaTerminal
+        ) {
+            let page = self.page();
+            let rows = page.rows();
+            let now = rows.iter().position(|row| row.mark == Some(Mark::Done));
+            self.nav.select(now.unwrap_or_default(), &rows);
+        }
     }
 
     fn copy_lines(&mut self, lines: &[String]) {
@@ -275,7 +302,12 @@ impl Action {
     /// Program çalıştıran ya da bir şeyi değiştiren eylem mi?
     fn starts_work(&self) -> bool {
         match self {
-            Self::Launch { .. } | Self::Start { .. } | Self::Stop => true,
+            Self::Launch { .. }
+            | Self::Start { .. }
+            | Self::Stop
+            | Self::UpdateNova
+            | Self::OldView
+            | Self::Forget(_) => true,
             Self::Open(_)
             | Self::Home
             | Self::Back
@@ -285,7 +317,13 @@ impl Action {
             | Self::LookForUpdates
             | Self::Practice(_)
             | Self::ToggleSheet(_)
-            | Self::SaveSheet { .. } => false,
+            | Self::SaveSheet { .. }
+            | Self::Set(_)
+            | Self::View(_)
+            | Self::RenewLists
+            | Self::LookForNova
+            | Self::OtherSettings
+            | Self::AddTool => false,
         }
     }
 }

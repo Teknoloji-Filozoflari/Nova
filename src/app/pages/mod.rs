@@ -11,6 +11,7 @@ mod home;
 mod input;
 mod learn;
 pub mod nav;
+mod nova;
 mod search;
 mod store;
 mod topic;
@@ -24,8 +25,9 @@ pub use updates::AppUpdate;
 
 use super::work::Goal;
 use super::App;
-use crate::i18n::Msg;
+use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
+use crate::ui::UiTheme;
 
 /// Hangi arayüz çiziliyor?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -147,6 +149,33 @@ pub enum Action {
     SaveSheet {
         pdf: bool,
     },
+    /// Nova'nın bir ayarını değiştir.
+    Set(Setting),
+    /// Listeleri bu sisteme göre getir.
+    View(System),
+    /// Mağaza ve komut listelerinin yenisini indir.
+    RenewLists,
+    /// Nova'nın yenisi var mı diye bak.
+    LookForNova,
+    /// Bulunan yeni Nova'yı kur.
+    UpdateNova,
+    OtherSettings,
+    /// Panelli eski ekrana geç.
+    OldView,
+    /// Mağazada olmayan bir programı listeye ekle.
+    AddTool,
+    /// Kullanıcının eklediği aracı listeden çıkar.
+    Forget(String),
+}
+
+/// Nova'nın bir ayarı ve yeni değeri.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Setting {
+    Theme(UiTheme),
+    Language(Language),
+    /// Uygulamaların açılacağı terminal; `None` Nova'nın penceresi.
+    Terminal(Option<String>),
+    Role(Role),
 }
 
 /// Seçilebilen satır.
@@ -333,6 +362,13 @@ impl Page {
         blocks
     }
 
+    /// Satırlarda adından başka gösterilecek bir şey var mı?
+    pub fn has_previews(&self) -> bool {
+        self.rows()
+            .iter()
+            .any(|row| !row.detail.is_empty() || matches!(row.action, Action::Open(_)))
+    }
+
     /// Seçilebilen satırlar, ara başlıklar olmadan.
     pub fn rows(&self) -> Vec<&Row> {
         self.items
@@ -407,7 +443,7 @@ impl App {
         if self.is_foreign() {
             Role::Desktop
         } else {
-            self.machine.role
+            self.own_role()
         }
     }
 
@@ -470,7 +506,13 @@ impl App {
             PageId::Command(id) => self.command_page(id),
             PageId::CommandDetail(id) => self.command_detail_page(id),
             PageId::CheatSheet => self.cheat_sheet_page(),
-            PageId::Settings | PageId::System => Page::default(),
+            PageId::Settings => self.settings_page(),
+            PageId::NovaTheme => self.theme_page(),
+            PageId::NovaLanguage => self.language_page(),
+            PageId::NovaTerminal => self.terminal_page(),
+            PageId::NovaUpdate => self.nova_update_page(),
+            PageId::System => self.system_page(),
+            PageId::Forget(id) => self.forget_page(id),
         }
     }
 
@@ -478,6 +520,7 @@ impl App {
     fn path_of(&self, page: &PageId) -> String {
         let store = |part: &str| format!("{}/{part}", self.say(Msg::StorePath));
         let command = |part: &str| format!("{}/{part}", self.say(Msg::CmdPath));
+        let setting = |part| format!("{}/{}", self.say(Msg::SettingsPath), self.say(part));
         match page {
             PageId::Apps => self.say(Msg::AppsPath).into(),
             PageId::Updates => {
@@ -512,7 +555,17 @@ impl App {
                 command(self.command(id).map_or(id.as_str(), |c| &c.name))
             }
             PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
-            _ => String::new(),
+            PageId::Settings => self.say(Msg::SettingsPath).into(),
+            PageId::NovaTheme => setting(Msg::ThemePath),
+            PageId::NovaLanguage => setting(Msg::LanguagePath),
+            PageId::NovaTerminal => setting(Msg::TerminalPath),
+            PageId::NovaUpdate => setting(Msg::NovaPath),
+            PageId::System => self.say(Msg::SystemPath).into(),
+            PageId::Home
+            | PageId::App(_)
+            | PageId::Work
+            | PageId::Confirm { .. }
+            | PageId::Forget(_) => String::new(),
         }
     }
 
@@ -575,7 +628,6 @@ mod tests {
 
     #[test]
     fn every_language_keeps_the_placeholders() {
-        use crate::i18n::Language;
         let holes = |text: &str| {
             let mut found: Vec<String> = text
                 .split('{')

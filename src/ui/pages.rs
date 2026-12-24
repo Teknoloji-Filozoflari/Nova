@@ -97,7 +97,7 @@ impl Screen {
         let colors = app.ui_theme().page_colors();
         let height = area.height;
         let narrow = area.width < NARROW_BELOW;
-        let wide = area.width >= WIDE_FROM && page.text.is_empty();
+        let wide = area.width >= WIDE_FROM && page.text.is_empty() && page.has_previews();
         let margin = match area.width {
             0..8 => 0,
             _ if narrow => 1,

@@ -65,6 +65,7 @@ pub(super) fn page_app() -> App {
         find: |_| None,
         ask: |_| None,
         host: new_machine,
+        renew: |_, _| panic!("testte liste indirilmez"),
     };
     app.machine = Machine {
         system: System::Debian,

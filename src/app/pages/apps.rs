@@ -135,6 +135,10 @@ impl App {
                 .note(self.say_with(Msg::AppsCount, &[("n", &count)]))
                 .detail(self.say(Msg::HomeStoreDetail)),
         );
+        page.row(
+            Row::new(self.say(Msg::AppsAddOwn), Action::AddTool)
+                .note(self.say(Msg::AppsAddOwnNote)),
+        );
         page
     }
 
@@ -242,6 +246,15 @@ impl App {
         page.row(
             Row::new(self.say(pin), Action::Pin(app.tool_id().into())).verb(Msg::PageKeyChange),
         );
+        if self.added_by_hand(app.tool_id()) {
+            page.row(
+                Row::new(
+                    self.say(Msg::AppForget),
+                    Action::Open(PageId::Forget(app.tool_id().into())),
+                )
+                .note(self.say(Msg::AppForgetNote)),
+            );
+        }
         page
     }
 

@@ -161,6 +161,7 @@ impl App {
                         valid: Box::new(valid),
                     };
                     if persisted {
+                        self.tell_tool_added();
                         take(modal::Modal::None);
                     } else {
                         // Kayıt kalıcı olmadı: inceleme ekranı açık kalır,

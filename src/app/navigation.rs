@@ -9,7 +9,8 @@ impl App {
             PanelFocus::Category => self.move_tab_down(),
             PanelFocus::Tool => {
                 if self.tab == Tab::Settings {
-                    self.settings_action_index = (self.settings_action_index + 1).min(6);
+                    self.settings_action_index =
+                        (self.settings_action_index + 1).min(ui::SETTINGS_ACTIONS - 1);
                     return;
                 }
                 let tools = self.filtered_tools();

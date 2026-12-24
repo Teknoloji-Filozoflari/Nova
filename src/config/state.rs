@@ -188,6 +188,10 @@ pub struct Prefs {
     /// Panelli eski ekranla aç. Varsayılan `false`: sayfa görünümü.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub classic_view: bool,
+    /// Kullanıcının düzelttiği rol (`server`, `desktop`). `None`: Nova'nın
+    /// bulduğu geçerli.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine_role: Option<String>,
 }
 
 /// Hangi ana sekme / ekran.

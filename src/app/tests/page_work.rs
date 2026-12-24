@@ -32,7 +32,7 @@ fn store_app(log: &Log, fail: &'static str) -> App {
     app
 }
 
-fn finish(app: &mut App) {
+pub(super) fn finish(app: &mut App) {
     let started = std::time::Instant::now();
     while app.work_running() {
         assert!(started.elapsed().as_secs() < 20, "iş bitmedi");

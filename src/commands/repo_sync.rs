@@ -22,8 +22,8 @@ use crate::commands::loader::{
     load_bank_from_str, load_manifest_from_str, load_search_index_from_str, CommandsManifest,
     SearchIndex, MANIFEST_KIND, SEARCH_INDEX_KIND,
 };
-use crate::commands::remote::{self, TrustedBankPaths};
-use crate::store::channel::signed_first;
+use crate::commands::remote::{self, BankCatalogRefresh, TrustedBankPaths};
+use crate::store::channel::{refusal, signed_first, SignedRefreshError};
 use crate::store::net::{self, MAX_TEXT_BYTES};
 use minisign_verify::PublicKey;
 use std::fs;
@@ -337,6 +337,34 @@ pub fn refresh_signed_then_repo(
     }
 }
 
+/// [`refresh_signed_then_repo`] ile aynı kural; yenilenemezse nedenini döner.
+/// `Ok(None)`: eldeki banka zaten en yenisi.
+pub fn renewed(
+    current_sha: Option<&str>,
+) -> Result<Option<FetchedCommandsBank>, SignedRefreshError> {
+    let key = remote::bank_public_key().map_err(SignedRefreshError::Rejected)?;
+    renewed_at(
+        current_sha,
+        TrustedBankPaths::default_paths().as_ref(),
+        &key,
+    )
+}
+
+fn renewed_at(
+    current_sha: Option<&str>,
+    paths: Option<&TrustedBankPaths>,
+    trusted_key: &PublicKey,
+) -> Result<Option<FetchedCommandsBank>, SignedRefreshError> {
+    let signed = remote::try_refresh_from_remote(paths);
+    let kind = refusal(&signed);
+    let (bank, unchanged, note) = choose(signed, current_sha, paths, trusted_key);
+    match bank {
+        Some(bank) => Ok(Some(bank)),
+        None if unchanged => Ok(None),
+        None => Err(kind(note)),
+    }
+}
+
 /// [`refresh_signed_then_repo`] gövdesi: güvenilen kopya `paths` altında
 /// aranır ve `trusted_key` ile doğrulanır.
 fn refresh_signed_then_repo_at(
@@ -344,15 +372,31 @@ fn refresh_signed_then_repo_at(
     paths: Option<&TrustedBankPaths>,
     trusted_key: &PublicKey,
 ) -> (Option<FetchedCommandsBank>, String) {
-    signed_first(
-        remote::try_refresh_from_remote(paths)
-            .map(|(bank, refresh)| (bank, remote::format_refresh_note(&refresh))),
+    let signed = remote::try_refresh_from_remote(paths);
+    let (bank, _, note) = choose(signed, current_sha, paths, trusted_key);
+    (bank, note)
+}
+
+/// İmzalı yayının sonucuna göre uygulanacak bankayı seçer.
+///
+/// Dönüş: (banka, `main` eldekiyle aynı mıydı, insan özeti).
+fn choose(
+    signed: Result<(FetchedCommandsBank, BankCatalogRefresh), SignedRefreshError>,
+    current_sha: Option<&str>,
+    paths: Option<&TrustedBankPaths>,
+    trusted_key: &PublicKey,
+) -> (Option<FetchedCommandsBank>, bool, String) {
+    let mut unchanged = false;
+    let (bank, note) = signed_first(
+        signed.map(|(bank, refresh)| (bank, remote::format_refresh_note(&refresh))),
         || paths.is_some_and(|p| remote::load_last_trusted_with(p, trusted_key).is_ok()),
         || {
             let (bank, sync) = refresh_commands_from_repo(current_sha);
+            unchanged = matches!(sync, CommandsRepoSync::Unchanged { .. });
             (bank, format_sync_note(&sync))
         },
-    )
+    );
+    (bank, unchanged, note)
 }
 
 #[cfg(test)]
@@ -401,6 +445,18 @@ mod tests {
             err.contains("nova-commands-bank") || err.contains("kind"),
             "{err}"
         );
+    }
+
+    #[test]
+    fn a_failed_renewal_says_why_and_is_not_taken_for_the_newest() {
+        let _g = crate::test_env::lock();
+        let dir = std::env::temp_dir().join(format!("nova-bank-renewed-{}", std::process::id()));
+        let paths = TrustedBankPaths::under(&dir);
+        let key = remote::bank_public_key().unwrap();
+        let Err(SignedRefreshError::Unreachable(why)) = renewed_at(None, Some(&paths), &key) else {
+            panic!("ağ yokken yenilenmemeli");
+        };
+        assert!(why.contains("test: uzak komut bankası atlandı"), "{why}");
     }
 
     #[test]

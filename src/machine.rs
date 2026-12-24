@@ -135,6 +135,22 @@ impl System {
     }
 }
 
+impl Role {
+    pub const ALL: [Self; 2] = [Self::Server, Self::Desktop];
+
+    /// Ayar dosyasındaki adı.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Server => "server",
+            Self::Desktop => "desktop",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|role| role.id() == id)
+    }
+}
+
 impl Machine {
     pub fn detect() -> Self {
         let text = std::fs::read_to_string("/etc/os-release")

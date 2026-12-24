@@ -2081,6 +2081,9 @@ fn draw_settings_picker(f: &mut Frame, app: &App, picker: SettingsPicker, area: 
     }
 }
 
+/// Eski ekranın Ayarlar sekmesindeki eylem sayısı.
+pub const SETTINGS_ACTIONS: usize = 8;
+
 fn draw_settings_panel(f: &mut Frame, app: &App, area: Rect) {
     let pal = palette(app);
     let lang = app.ui_lang();
@@ -2115,7 +2118,7 @@ fn draw_settings_panel(f: &mut Frame, app: &App, area: Rect) {
     } else {
         lang.t(Msg::HideCommandDraftsHintOff)
     };
-    let actions = [
+    let actions: [_; SETTINGS_ACTIONS] = [
         (lang.t(Msg::Update), lang.t(Msg::UpdateHint)),
         (lang.t(Msg::UpdateCatalog), lang.t(Msg::UpdateCatalogHint)),
         (
@@ -2126,6 +2129,7 @@ fn draw_settings_panel(f: &mut Frame, app: &App, area: Rect) {
         (lang.t(Msg::Theme), theme_hint.as_str()),
         (lang.t(Msg::Language), language_hint.as_str()),
         (lang.t(Msg::HideCommandDrafts), hide_drafts_hint),
+        (lang.t(Msg::NewView), lang.t(Msg::NewViewHint)),
     ];
     let items: Vec<ListItem> = actions
         .iter()

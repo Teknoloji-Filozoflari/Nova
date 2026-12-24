@@ -351,7 +351,7 @@ impl App {
 
     /// Türler, bakılan sistemin işine göre sıralı. Katalog yenilenince gelen
     /// yeni bir tür sona eklenir.
-    pub(super) fn store_kinds(&self) -> Vec<(&str, Vec<&StoreEntry>)> {
+    pub(crate) fn store_kinds(&self) -> Vec<(&str, Vec<&StoreEntry>)> {
         let order = crate::content::store().kinds(self.role());
         let mut kinds: Vec<(&str, Vec<&StoreEntry>)> =
             order.iter().map(|kind| (kind.as_str(), vec![])).collect();

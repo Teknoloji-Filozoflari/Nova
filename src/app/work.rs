@@ -5,6 +5,7 @@
 //! atlanır, sıradaki uygulamaya geçilir. sudo'nun soracağı parola için ekran
 //! baştan bir kez bırakılır.
 
+use super::fetch::Lists;
 use super::pages::{Block, PageId};
 use super::App;
 use crate::error::NovaError;
@@ -15,7 +16,7 @@ use crate::store::host::HostTools;
 use crate::store::install::InstallOutcome;
 use crate::store::sync::nova_managed_store_id;
 use crate::store::way::{removal_steps, upgrade_steps, InstallHost, InstallWay};
-use crate::store::StoreEntry;
+use crate::store::{Store, StoreEntry};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::io::{BufRead, Stdout, Write};
 use std::path::PathBuf;
@@ -109,6 +110,8 @@ pub struct World {
     pub ask: fn(&[&str]) -> Option<String>,
     /// Nova'nın açık olduğu makine.
     pub host: fn(System) -> InstallHost,
+    /// Mağaza ve komut listelerinin yenisi.
+    pub renew: fn(&Store, Option<&str>) -> Lists,
 }
 
 impl World {
@@ -131,6 +134,7 @@ impl World {
                 Some(String::from_utf8_lossy(&output.stdout).into_owned())
             },
             host: |system| InstallHost::here(system, HostTools::detect()),
+            renew: Lists::download,
         }
     }
 }

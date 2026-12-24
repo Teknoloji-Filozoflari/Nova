@@ -72,7 +72,7 @@ impl App {
             page.row(
                 Row::new(self.say(Msg::UpdatesLook), Action::LookForUpdates)
                     .note(self.say(Msg::UpdatesLookNote))
-                    .verb(Msg::PageKeyGo),
+                    .verb(Msg::PageKeyLook),
             );
         }
         page

@@ -19,6 +19,7 @@
 //! | `learn` | Komut Rehberi pratik modu ve kopya kâğıdı |
 //! | `pages` | Sayfa görünümü: ana ekran, uygulamalar, Mağaza, komutlar, arama |
 //! | `work` | Sayfa görünümünde kurma, güncelleme ve kaldırma |
+//! | `fetch` | Arka planda listelerin ve Nova'nın yenisini indirme |
 //!
 //! Alt modüllerdeki `pub(super)` metotlar yalnız `app` içinden çağrılır.
 
@@ -48,6 +49,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod commands_tab;
+pub mod fetch;
 pub mod form;
 pub mod hub;
 mod input;
@@ -417,7 +419,9 @@ pub struct App {
     /// Medya dosyalarını ayarlarda belirlenen uygulamayla açan başlatıcı.
     pub media_launcher: MediaLauncher,
     /// Güncelleme denetimi sağlayıcısı.
-    pub update_provider: Box<dyn UpdateProvider + Send + Sync>,
+    pub update_provider: Arc<dyn UpdateProvider + Send + Sync>,
+    /// Sayfa görünümünde arka planda inenler.
+    pub fetch: fetch::Fetch,
     /// Arka planda süren mağaza kurulum işi (varsa).
     pub install_job: Option<InstallJob>,
     /// sudo TTY gerektiren PM kurulum/güncelleme (ana döngüde işlenir).
@@ -637,7 +641,8 @@ impl App {
             terminal_size: None,
             store: crate::store::loader::load_store(),
             store_status: BTreeMap::new(),
-            update_provider: Box::new(crate::update::DefaultUpdateProvider),
+            update_provider: Arc::new(crate::update::DefaultUpdateProvider),
+            fetch: fetch::Fetch::default(),
             install_job: None,
             pending_tty_pm: None,
             pending_practice_shell: None,
@@ -698,6 +703,7 @@ impl App {
             self.poll_install();
             self.advance_store_install_queue();
             self.poll_store_check();
+            self.poll_fetch();
             self.poll_github_stars();
             self.ensure_github_stars_for_visible_detail();
             // sudo parola isteyen apt/dnf: TUI’yi bırakıp gerçek TTY ile çalıştır.

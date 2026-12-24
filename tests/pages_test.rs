@@ -1,6 +1,6 @@
 //! Sayfa görünümü: tuşla gezilir, ekranda ne yazdığı okunur.
 
-use nova::app::pages::PageId;
+use nova::app::pages::{Action, PageId};
 use nova::app::App;
 use nova::catalog::Catalog;
 use nova::detection::InstalledStatus;
@@ -143,6 +143,17 @@ fn a_wide_window_explains_on_the_side() {
     let (list, side) = rule.split_once('│').unwrap();
     assert!(list.chars().count() > 60);
     assert!(!side.trim().is_empty(), "{rule}");
+}
+
+#[test]
+fn a_plain_choice_leaves_no_empty_side() {
+    let mut app = server();
+    app.run_action(Action::Open(PageId::NovaTheme));
+    let all = screen(&app, 120, 32).join("\n");
+    assert!(all.contains("✓ Varsayılan"), "{all}");
+    assert!(!all.contains('│'), "{all}");
+    app.run_action(Action::Open(PageId::NovaTerminal));
+    assert!(screen(&app, 120, 32).join("\n").contains('│'));
 }
 
 #[test]

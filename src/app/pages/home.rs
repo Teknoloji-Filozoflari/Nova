@@ -72,10 +72,10 @@ impl App {
     /// Makinenin ekranda yazan adı: "Debian 13 sunucu".
     pub(crate) fn machine_name(&self) -> String {
         let machine = &self.machine;
-        if !machine.system.is_linux() || machine.system == crate::machine::System::Android {
+        if !self.has_role() {
             return machine.name.clone();
         }
-        let role = match machine.role {
+        let role = match self.own_role() {
             Role::Server => Msg::PageServer,
             Role::Desktop => Msg::PageDesktop,
         };

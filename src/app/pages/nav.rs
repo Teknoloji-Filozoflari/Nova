@@ -72,6 +72,14 @@ pub enum PageId {
     CheatSheet,
     /// Makineyi düzelt ya da başka sistemin listelerine bak.
     System,
+    NovaTheme,
+    NovaLanguage,
+    /// Uygulamaların açılacağı terminal.
+    NovaTerminal,
+    /// Nova'nın yeni sürümü.
+    NovaUpdate,
+    /// Kullanıcının eklediği araç listeden çıksın mı?
+    Forget(String),
 }
 
 impl PageId {
@@ -84,6 +92,7 @@ impl PageId {
                 | Self::CommandDetail(_)
                 | Self::Work
                 | Self::Confirm { .. }
+                | Self::Forget(_)
         )
     }
 }
