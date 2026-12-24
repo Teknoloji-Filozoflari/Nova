@@ -542,6 +542,7 @@ store_manual = "Қолмен орнатылатындар"
 store_path_similar = "ұқсас"
 updates_none_known = "белгілі жаңа нұсқа жоқ"
 updates_look_note = "интернеттен сұрайды"
+work_password_again = "sudo бұл машинада құпиясөзді есте сақтамайды, әр командада қайта сұрайды."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

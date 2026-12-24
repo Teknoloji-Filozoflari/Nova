@@ -692,6 +692,7 @@ impl App {
                     // sudo parolayı hiç hatırlamayacak biçimde ayarlanmışsa
                     // komutlar burada çalışır, parolayı her birinde sorar.
                     if !(app.world.unlocked)() {
+                        println!("\n  {}", app.say(Msg::WorkPasswordAgain));
                         app.work_in_view()?;
                     }
                     Ok(true)

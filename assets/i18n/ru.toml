@@ -542,6 +542,7 @@ store_manual = "Ставятся вручную"
 store_path_similar = "похожие"
 updates_none_known = "новых версий не видно"
 updates_look_note = "проверка через интернет"
+work_password_again = "На этой машине sudo не запоминает пароль и спрашивает его для каждой команды."
 
 [catalog_short]
 "AI ve Kodlama" = "ИИ"

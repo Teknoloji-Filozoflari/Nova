@@ -110,6 +110,9 @@ pub fn run(
     }
 }
 
+/// apt, çıktısı bir programa gidince bunu yazar; okuyana bir şey söylemez.
+const APT_WARNING: &str = "WARNING: apt does not have a stable CLI interface";
+
 fn run_command(
     plan: &InstallPlan,
     on_line: &mut dyn FnMut(&str),
@@ -118,8 +121,13 @@ fn run_command(
     let Some((program, args)) = plan.argv.split_first() else {
         return Err(Problem::Other("komut boş".into()));
     };
+    let mut useful = |line: &str| {
+        if !line.starts_with(APT_WARNING) {
+            on_line(line);
+        }
+    };
     let status =
-        crate::progress::run_until(program, args, &environment(plan.method), stop, on_line)
+        crate::progress::run_until(program, args, &environment(plan.method), stop, &mut useful)
             .map_err(Problem::Other)?;
     if status.success() {
         Ok(())
@@ -205,4 +213,27 @@ fn check(entry: &StoreEntry) -> Result<(), Problem> {
         let _ = path::shim_installed_executable(name, &program);
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apts_warning_for_scripts_is_not_shown() {
+        let output = "\nWARNING: apt does not have a stable CLI interface. \
+                      Use with caution in scripts.\n\nE: olmadı\n";
+        let plan = InstallPlan {
+            method: InstallMethod::Apt,
+            argv: vec!["printf".into(), output.into()],
+        };
+        let mut lines = Vec::new();
+        run(
+            &Step::Run(plan),
+            &mut |line| lines.push(line.to_string()),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(lines, ["E: olmadı"]);
+    }
 }

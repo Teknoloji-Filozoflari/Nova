@@ -103,10 +103,12 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
             // PATH'te yoksa: (1) Nova mağaza bin, (2) yaygın kullanıcı bin
             // dizinleri (pipx/cargo/npm -g sıkça buraya yazar ama PATH'e
             // eklenmemiş olabilir).
-            if let Some(path) = resolve_runnable_fallback(trimmed) {
-                return (InstalledStatus::Installed, Some(path));
+            let found = resolve_runnable_fallback(trimmed)
+                .or_else(|| resolve_renamed(trimmed, find_exactly));
+            match found {
+                Some(path) => (InstalledStatus::Installed, Some(path)),
+                None => (InstalledStatus::Missing, None),
             }
-            (InstalledStatus::Missing, None)
         }
         // Yetki hatası gibi diğer tüm durumlar "kontrol edilemedi" sayılır.
         Err(_) => (InstalledStatus::Unknown, None),
@@ -183,6 +185,37 @@ fn is_another_program(cmd: &str, path: &Path) -> bool {
         && path
             .canonicalize()
             .is_ok_and(|real| real.file_name() == Some("newgrp".as_ref()))
+}
+
+/// Debian ve Ubuntu'nun başka adla ya da PATH dışına kurduğu programlar.
+/// Kendi adları başka bir paketindir ya da eklenti olarak çalışırlar.
+const RENAMED: [(&str, &str); 9] = [
+    ("bat", "batcat"),
+    ("fd", "fdfind"),
+    ("fuck", "thefuck"),
+    ("todo", "todoman"),
+    ("tetris", "tetris-bsd"),
+    ("pipes.sh", "pipes"),
+    // ImageMagick 6'da `magick` yoktur.
+    ("magick", "convert-im6.q16"),
+    ("git-absorb", "/usr/lib/git-core/git-absorb"),
+    (
+        "docker-compose",
+        "/usr/libexec/docker/cli-plugins/docker-compose",
+    ),
+];
+
+/// Programı dağıtımın verdiği adla arar.
+fn resolve_renamed(cmd: &str, find: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
+    let (_, other) = RENAMED.iter().find(|(name, _)| *name == cmd)?;
+    find(other)
+}
+
+/// Yol ya da PATH'teki ad.
+fn find_exactly(name: &str) -> Option<PathBuf> {
+    which::which(name)
+        .ok()
+        .or_else(|| resolve_in_known_folders(name))
 }
 
 /// PATH'te bulunmayan programı bilinen klasörlerde arar.
@@ -348,6 +381,21 @@ mod tests {
         std::os::unix::fs::symlink(dir.join("ast-grep"), &link).unwrap();
         assert!(!is_another_program("sg", &link));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_program_the_distribution_renamed_is_found() {
+        let only = |file: &'static str| move |name: &str| (name == file).then(|| name.into());
+        assert_eq!(
+            resolve_renamed("bat", only("batcat")),
+            Some(PathBuf::from("batcat"))
+        );
+        assert_eq!(
+            resolve_renamed("fd", only("fdfind")),
+            Some(PathBuf::from("fdfind"))
+        );
+        assert_eq!(resolve_renamed("bat", only("fdfind")), None);
+        assert_eq!(resolve_renamed("htop", only("htop")), None);
     }
 
     #[test]

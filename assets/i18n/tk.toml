@@ -542,6 +542,7 @@ store_manual = "Elde gurulýanlar"
 store_path_similar = "meňzeş"
 updates_none_known = "belli täze wersiýa ýok"
 updates_look_note = "internetden soraýar"
+work_password_again = "sudo bu maşynda paroly ýatda saklamaýar, her buýrukda täzeden soraýar."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

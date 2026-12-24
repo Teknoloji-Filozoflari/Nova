@@ -542,6 +542,7 @@ store_manual = "Installed by hand"
 store_path_similar = "similar"
 updates_none_known = "no new version known"
 updates_look_note = "asks the internet"
+work_password_again = "sudo does not remember the password on this machine and asks for every command."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

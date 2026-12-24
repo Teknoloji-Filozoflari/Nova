@@ -542,6 +542,7 @@ store_manual = "Elle kurulanlar"
 store_path_similar = "benzer"
 updates_none_known = "bilinen yeni sürüm yok"
 updates_look_note = "internete sorar"
+work_password_again = "sudo bu makinede parolayı hatırlamıyor, her komutta yeniden sorar."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

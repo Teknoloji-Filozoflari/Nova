@@ -542,6 +542,7 @@ store_manual = "Qoʻlda oʻrnatiladiganlar"
 store_path_similar = "oʻxshash"
 updates_none_known = "maʼlum yangi versiya yoʻq"
 updates_look_note = "internetdan soʻraydi"
+work_password_again = "sudo bu mashinada parolni eslab qolmaydi, har buyruqda qayta soʻraydi."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"
