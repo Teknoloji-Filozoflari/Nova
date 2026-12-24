@@ -339,7 +339,7 @@ fn lists_are_renewed_in_the_background() {
     let message = &app.status_message;
     assert!(Language::is_error_message(message), "{message}");
     assert!(message.contains("Mağaza yenilendi"), "{message}");
-    assert!(message.contains("imza tutmuyor"), "{message}");
+    assert!(message.contains("doğrulanamadı"), "{message}");
 
     app.world.renew = |store, _| Lists {
         store: Ok(store.clone()),
@@ -366,7 +366,7 @@ fn lists_are_renewed_in_the_background() {
     assert_eq!(app.store.entries().len(), 40);
 }
 
-fn release(version: &str, file: bool) -> GitHubRelease {
+pub(super) fn release(version: &str, file: bool) -> GitHubRelease {
     let page = "https://github.com/Teknoloji-Filozoflari/Nova/releases";
     GitHubRelease {
         tag_name: format!("v{version}"),
@@ -515,7 +515,7 @@ fn the_newest_nova_has_nothing_to_install() {
 }
 
 /// Yazdığı komutu verdiği adla listeye ekler.
-fn add_tool(app: &mut App, name: &str, command: &str) {
+pub(super) fn add_tool(app: &mut App, name: &str, command: &str) {
     app.run_action(Action::Own(Own::Command(command.into())));
     app.run_action(Action::Own(Own::Name(name.into())));
     app.run_action(Action::Own(Own::Add));

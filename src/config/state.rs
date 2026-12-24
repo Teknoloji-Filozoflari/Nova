@@ -324,13 +324,22 @@ pub fn state_path() -> Option<PathBuf> {
     crate::config::user_config_dir().map(|dir| dir.join("state.toml"))
 }
 
+/// Açılışta kullanıcıya söylenecek durum.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StateWarning {
+    /// Ev klasörü bilinmiyor; durum yalnızca bellekte tutulur.
+    NoHome,
+    /// Dosya okunamadı; eskisi silinmedi, burada duruyor.
+    Broken(PathBuf),
+}
+
 /// Durum yükleme sonucu.
 #[derive(Debug)]
 pub struct StateLoad {
     /// Okunan (ya da boş) durum.
     pub state: StateFile,
     /// Kullanıcıya gösterilecek uyarı (bozuk dosya yedeklendiyse).
-    pub warning: Option<String>,
+    pub warning: Option<StateWarning>,
     /// Dosya diskte var mıydı? `false` ise ilk çalıştırma varsayılanları
     /// (gömülü favoriler) tohumlanır.
     pub existed: bool,
@@ -355,9 +364,7 @@ pub fn load_state(path: &Path) -> StateLoad {
     let content = match fs::read_to_string(path) {
         Ok(c) => c,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return StateLoad::missing(),
-        Err(e) => {
-            return backup_broken(path, StateFile::default(), &format!("okunamadı: {e}"));
-        }
+        Err(_) => return backup_broken(path, StateFile::default()),
     };
     match toml::from_str::<StateFile>(&content) {
         Ok(state) => StateLoad {
@@ -365,7 +372,7 @@ pub fn load_state(path: &Path) -> StateLoad {
             warning: None,
             existed: true,
         },
-        Err(e) => backup_broken(path, StateFile::default(), &e.to_string()),
+        Err(_) => backup_broken(path, StateFile::default()),
     }
 }
 
@@ -373,7 +380,7 @@ pub fn load_state(path: &Path) -> StateLoad {
 ///
 /// Taşıma başarısız olursa dosya **silinmez** (veri kaybından kaçınmak için);
 /// yalnızca yazma sırasında yeni adla çakışmayacak şekilde durum boş kalır.
-fn backup_broken(path: &Path, empty: StateFile, reason: &str) -> StateLoad {
+fn backup_broken(path: &Path, empty: StateFile) -> StateLoad {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -387,19 +394,13 @@ fn backup_broken(path: &Path, empty: StateFile, reason: &str) -> StateLoad {
     } else {
         path.with_extension(format!("{ext}.bozuk-{stamp}"))
     };
-    let warning = match fs::rename(path, &backup) {
-        Ok(()) => format!(
-            "Durum dosyası bozuktu ({reason}); '{}' olarak yedeklendi",
-            backup.display()
-        ),
-        Err(e) => format!(
-            "Durum dosyası bozuktu ({reason}) ve yedeklenemedi ({e}); \
-             dosya olduğu gibi duruyor"
-        ),
+    let kept = match fs::rename(path, &backup) {
+        Ok(()) => backup,
+        Err(_) => path.into(),
     };
     StateLoad {
         state: empty,
-        warning: Some(warning),
+        warning: Some(StateWarning::Broken(kept)),
         existed: false,
     }
 }
@@ -532,7 +533,10 @@ mod tests {
 
         let load = load_state(&path);
         assert!(!load.existed);
-        assert!(load.warning.as_deref().unwrap_or("").contains("yedeklendi"));
+        let Some(StateWarning::Broken(kept)) = &load.warning else {
+            panic!("uyarı yok: {:?}", load.warning);
+        };
+        assert!(kept.exists(), "eskisinin söylenen yeri doğru olmalı");
         assert!(!path.exists(), "bozuk dosya yerinde kalmamalı");
         let backups: Vec<_> = fs::read_dir(&dir)
             .unwrap()

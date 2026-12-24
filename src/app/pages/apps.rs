@@ -6,6 +6,7 @@ use crate::app::work::Goal;
 use crate::catalog::CatalogEntry;
 use crate::command_line;
 use crate::config::{EntryOrigin, LaunchKind, ToolAction};
+use crate::content;
 use crate::detection::InstalledStatus;
 use crate::i18n::Msg;
 use crate::store::StoreEntry;
@@ -36,16 +37,6 @@ impl<'a> MyApp<'a> {
     /// Açarken, sabitlerken ve geçmişte kullanılan kimlik.
     fn tool_id(&self) -> &'a str {
         self.tool.map_or_else(|| self.id(), |tool| &tool.id)
-    }
-
-    /// Kullanıcının kendi eklediği aracın adı korunur.
-    pub(super) fn name(&self) -> &'a str {
-        match (self.store, self.tool) {
-            (_, Some(tool)) if tool.origin == EntryOrigin::User => &tool.name,
-            (Some(store), _) => &store.name,
-            (None, Some(tool)) => &tool.name,
-            (None, None) => "",
-        }
     }
 
     pub(super) fn executable(&self) -> &'a str {
@@ -168,11 +159,14 @@ impl App {
         }
         let story = match (app.store, app.tool) {
             (Some(store), _) => self.store_story(store),
-            (None, Some(tool)) => Some(sentence(&tool.description)),
+            // Listede kesilecek kadar uzunsa.
+            (None, Some(_)) => Some(self.app_note(app))
+                .filter(|note| note.chars().count() > 46)
+                .map(|note| sentence(&note)),
             (None, None) => None,
         };
         detail.extend(story.map(|text| Block::Para(text, Tone::Dim)));
-        Row::new(app.name(), self.open_action(app))
+        Row::new(self.app_name(app), self.open_action(app))
             .note(self.app_note(app))
             .blocks(detail)
             .info(Action::Open(PageId::App(app.id().into())))
@@ -225,7 +219,7 @@ impl App {
         let mut page = Page::new(self.path_above(), "");
         page.reading = true;
         page.text = vec![
-            Block::Title(app.name().into()),
+            Block::Title(self.app_name(app).into()),
             Block::Para(sentence(&self.app_note(app)), Tone::Text),
             Block::Gap,
             self.installed_fact(),
@@ -239,7 +233,7 @@ impl App {
         let guide = self.guide_for(app.executable());
         if let Some(text) = app.text().filter(|_| guide.is_none()) {
             page.text.push(Block::Gap);
-            page.text.extend(fixed_text(text));
+            page.text.extend(fixed_text(self.own_text(text)));
         }
 
         for row in self.open_rows(app) {
@@ -331,7 +325,29 @@ impl App {
             "resume" => self.say(Msg::AppResume),
             "logout" => self.say(Msg::AppLogout),
             "help" => self.say(Msg::AppHelp),
-            _ => &way.label,
+            _ => self.own_text(&way.label),
+        }
+    }
+
+    /// Nova'nın kendi araç listesindeki metnin arayüzün dilindeki karşılığı.
+    fn own_text<'a>(&self, text: &'a str) -> &'a str {
+        content::tools().pick(text, self.ui_lang().id())
+    }
+
+    pub(super) fn app_name<'a>(&self, app: &MyApp<'a>) -> &'a str {
+        match (app.store, app.tool) {
+            (_, Some(tool)) if tool.origin == EntryOrigin::User => &tool.name,
+            (Some(store), _) => &store.name,
+            (None, Some(tool)) => self.tool_name(tool),
+            (None, None) => "",
+        }
+    }
+
+    /// Aracın listedeki adı. Kullanıcının verdiği ada dokunulmaz.
+    pub(in crate::app) fn tool_name<'a>(&self, tool: &'a CatalogEntry) -> &'a str {
+        match tool.origin {
+            EntryOrigin::User => &tool.name,
+            EntryOrigin::Builtin => self.own_text(&tool.name),
         }
     }
 
@@ -364,14 +380,14 @@ impl App {
         apps.sort_by_cached_key(|app| {
             (
                 self.rank(app).unwrap_or(usize::MAX),
-                app.name().to_lowercase(),
+                self.app_name(app).to_lowercase(),
             )
         });
         apps
     }
 
     /// Bu kimlikteki kurulu uygulama.
-    pub(super) fn my_app(&self, id: &str) -> Option<MyApp<'_>> {
+    pub(in crate::app) fn my_app(&self, id: &str) -> Option<MyApp<'_>> {
         self.my_apps()
             .into_iter()
             .find(|app| app.id() == id || app.tool_id() == id)
@@ -415,8 +431,8 @@ impl App {
         {
             tool.favorite = pinned;
         }
-        if let Err(error) = self.persist_state() {
-            self.notice(format!("{} {error}", self.say(Msg::ErrorPrefix)));
+        if self.persist_state().is_err() {
+            self.report_unsaved();
         }
     }
 
@@ -434,7 +450,10 @@ impl App {
     pub(super) fn app_note(&self, app: &MyApp) -> String {
         match (app.store, app.tool) {
             (Some(store), _) => self.store_note(store),
-            (None, Some(tool)) => tool.description.trim_end_matches('.').into(),
+            (None, Some(tool)) => match content::tools().note(&tool.description) {
+                Some(note) => note.pick(self.ui_lang().id()).into(),
+                None => tool.description.trim_end_matches('.').into(),
+            },
             (None, None) => String::new(),
         }
     }

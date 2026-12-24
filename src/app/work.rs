@@ -251,10 +251,10 @@ fn keep_unlocked(unlocked: fn() -> bool) -> Sender<()> {
 /// Hatanın okuyanın anlayacağı nedeni.
 pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
     use Msg::{
-        WhyBusy, WhyCertificate, WhyDenied, WhyDiskFull, WhyNoMemory, WhyNoNetwork, WhyNoPackage,
-        WhyNoProgram, WhyOldCompiler, WhyOldLists, WhyStopped, WhyUnknown,
+        WhyBadFile, WhyBusy, WhyCertificate, WhyDenied, WhyDiskFull, WhyNoMemory, WhyNoNetwork,
+        WhyNoPackage, WhyNoProgram, WhyOldCompiler, WhyOldLists, WhyServer, WhyStopped, WhyUnknown,
     };
-    const SIGNS: [(&str, Msg); 50] = [
+    const SIGNS: &[(&str, Msg)] = &[
         ("could not get lock", WhyBusy),
         ("unable to acquire the dpkg frontend lock", WhyBusy),
         ("unable to lock database", WhyBusy),
@@ -284,6 +284,16 @@ pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
         ("enotfound", WhyNoNetwork),
         ("eai_again", WhyNoNetwork),
         ("dial tcp", WhyNoNetwork),
+        ("failed to lookup address", WhyNoNetwork),
+        ("host not found", WhyNoNetwork),
+        ("timeout: ", WhyNoNetwork),
+        // Nova'nın kendi indirmeleri.
+        ("): http ", WhyServer),
+        ("yanıtı verdi", WhyServer),
+        ("checksum uyuşmazlığı", WhyBadFile),
+        ("arşiv hatası", WhyBadFile),
+        ("imza doğrulanamadı", WhyBadFile),
+        ("ağ hatası", WhyNoNetwork),
         ("  404  not found", WhyOldLists),
         ("unable to locate package", WhyNoPackage),
         ("has no installation candidate", WhyNoPackage),
@@ -318,9 +328,9 @@ pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
     }
     let text = text.to_lowercase();
     SIGNS
-        .into_iter()
+        .iter()
         .find(|(sign, _)| text.contains(sign))
-        .map_or(WhyUnknown, |(_, why)| why)
+        .map_or(WhyUnknown, |(_, why)| *why)
 }
 
 /// Paketle birlikte kalkacak öteki paketler; `apt-get -s` ya da

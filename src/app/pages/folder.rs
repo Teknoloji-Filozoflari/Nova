@@ -123,7 +123,7 @@ impl App {
     }
 
     /// Seçilen klasör artık yoksa ev klasörüne döner; kullanıcıya söylenecek.
-    pub fn forget_missing_folder(&mut self) -> Option<String> {
+    pub(in crate::app) fn forget_missing_folder(&mut self) -> Option<String> {
         let folder = self.start_folder();
         if folder == self.home_dir || folder.is_dir() {
             return None;

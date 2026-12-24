@@ -962,6 +962,15 @@ messages! {
     FindAdd => "find_add",
     AddSign => "add_sign",
     AddMissing => "add_missing",
+    NotSaved => "not_saved",
+    HereMissing => "here_missing",
+    HereNoTerminal => "here_no_terminal",
+    WhyServer => "why_server",
+    WhyBadFile => "why_bad_file",
+    ListsRejected => "lists_rejected",
+    StateBroken => "state_broken",
+    StateNoHome => "state_no_home",
+    ToolNotLoaded => "tool_not_loaded",
 }
 
 #[cfg(test)]

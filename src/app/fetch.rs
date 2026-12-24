@@ -195,7 +195,7 @@ impl App {
         };
         let why = match &why {
             SignedRefreshError::Unreachable(_) => self.say(Msg::ListsUnreachable),
-            SignedRefreshError::Rejected(why) => why,
+            SignedRefreshError::Rejected(_) => self.say(Msg::ListsRejected),
         };
         let text = self.say_with(key, &[("why", why)]);
         self.notice(format!("{} {text}", self.say(Msg::ErrorPrefix)));

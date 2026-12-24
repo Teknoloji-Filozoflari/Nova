@@ -76,6 +76,11 @@ impl App {
                 return page;
             }
         };
+        if words.iter().any(String::is_empty) {
+            let text = self.say_with(Msg::AddSign, &[("sign", "''")]);
+            page.text = vec![Block::Para(text, Tone::Warn)];
+            return page;
+        }
         let Some((program, args)) = words.split_first() else {
             self.add_own_programs(&mut page);
             return page;
@@ -314,7 +319,7 @@ impl App {
                 self.select_row(|row| row.info.as_ref() == Some(&page));
                 self.tell_tool_added();
             }
-            Err(why) => self.report(&why),
+            Err(_) => self.report_unsaved(),
         }
     }
 }

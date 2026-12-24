@@ -7,12 +7,14 @@ use super::pages::{PageId, View};
 use super::App;
 use crate::catalog::CatalogEntry;
 use crate::command_line;
+use crate::config::state::AttemptStatus;
+use crate::detection::InstalledStatus;
 use crate::error::NovaError;
 use crate::i18n::Msg;
 use crate::launcher::{LaunchAction, Prepared};
-use crate::process::{run_in_foreground, spawn_error_message};
+use crate::process::run_in_foreground;
 use ratatui::{backend::CrosstermBackend, Terminal};
-use std::io::{BufRead, Stdout, Write};
+use std::io::{BufRead, ErrorKind, Stdout, Write};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -68,7 +70,45 @@ impl App {
         if let Some(way) = way.and_then(|i| entry.actions.get(i).cloned()) {
             entry = entry.with_action(&way);
         }
-        self.launch_catalog_entry(entry);
+        self.start(entry);
+    }
+
+    /// Aracı bu pencerede ya da seçilen terminalde başlatır.
+    fn start(&mut self, entry: CatalogEntry) {
+        let name = self.tool_name(&entry).to_string();
+        let options = self.launch_options();
+        let refused = if entry.status != InstalledStatus::Installed {
+            Some(self.say_with(Msg::HereMissing, &[("name", &name)]))
+        } else if !self.opens_here() {
+            match (self.launcher)(&entry, &self.home_dir, &options) {
+                Ok(_) => {
+                    self.notice(self.say_with(Msg::HereElsewhere, &[("name", &name)]));
+                    None
+                }
+                Err(_) => Some(self.say_with(Msg::HereNoTerminal, &[("name", &name)])),
+            }
+        } else {
+            match crate::launcher::prepare(&entry, &self.home_dir, &options) {
+                Ok(prepared) => {
+                    self.open_here(&entry, prepared);
+                    None
+                }
+                Err(error) => {
+                    let why = error.to_string();
+                    Some(self.say_with(Msg::HereFailed, &[("name", &name), ("why", &why)]))
+                }
+            }
+        };
+        let status = match &refused {
+            Some(_) => AttemptStatus::Rejected,
+            None => AttemptStatus::RequestSent,
+        };
+        let saved = self.persist_attempt(&entry, status);
+        if let Some(why) = refused {
+            self.report(&why);
+        } else if saved.is_err() {
+            self.report_unsaved();
+        }
     }
 
     /// Aracın kaydı. Paket yöneticisiyle kurulmuş Mağaza uygulamasının ayrı
@@ -92,7 +132,7 @@ impl App {
             String::new()
         };
         self.pending_here = Some(HereRun {
-            name: entry.name.clone(),
+            name: self.tool_name(entry).into(),
             shown,
             prepared,
         });
@@ -109,12 +149,18 @@ impl App {
         let ended = self.off_screen(terminal, |app| app.run_here(&run))?;
         if let Err(error) = ended {
             run.prepared.discard();
-            let program = run.prepared.request.program.display().to_string();
-            let why = spawn_error_message(&program, &error);
-            let text = self.say_with(Msg::HereFailed, &[("name", &run.name), ("why", &why)]);
-            self.notice(format!("{} {text}", self.say(Msg::ErrorPrefix)));
+            self.report(&self.not_started(&run.name, &error));
         }
         Ok(())
+    }
+
+    /// Uygulama neden başlamadı?
+    fn not_started(&self, name: &str, error: &std::io::Error) -> String {
+        if error.kind() == ErrorKind::NotFound {
+            return self.say_with(Msg::HereMissing, &[("name", name)]);
+        }
+        let why = error.to_string();
+        self.say_with(Msg::HereFailed, &[("name", name), ("why", &why)])
     }
 
     /// Nova'nın ekranını bırakır, verilen işi yapar ve ekrana geri döner.

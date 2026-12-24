@@ -296,12 +296,11 @@ impl App {
     pub(super) fn toggle_sheet_row(&mut self, id: &str) {
         let name = self.commands_bank.commands.iter().find(|c| c.id == id);
         let name = name.map_or_else(|| id.to_string(), |c| c.name.clone());
-        let text = match self.toggle_cheat_sheet(id) {
-            Ok(true) => self.say_with(Msg::CmdSheetAdded, &[("name", &name)]),
-            Ok(false) => self.say_with(Msg::CmdSheetRemoved, &[("name", &name)]),
-            Err(error) => format!("{} {error}", self.say(Msg::ErrorPrefix)),
-        };
-        self.notice(text);
+        match self.toggle_cheat_sheet(id) {
+            Ok(true) => self.notice(self.say_with(Msg::CmdSheetAdded, &[("name", &name)])),
+            Ok(false) => self.notice(self.say_with(Msg::CmdSheetRemoved, &[("name", &name)])),
+            Err(_) => self.report_unsaved(),
+        }
     }
 
     /// Sayfa görünümünde "kaydet" satırı.

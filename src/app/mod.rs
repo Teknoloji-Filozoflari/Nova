@@ -529,10 +529,8 @@ impl App {
             if catalog.entries().iter().any(|e| e.id == entry.id) {
                 continue;
             }
-            if let Err(e) = catalog.insert_entry(entry.clone()) {
-                state
-                    .restore_warnings
-                    .push(format!("'{}' özel aracı yüklenemedi: {e}", entry.id));
+            if catalog.insert_entry(entry.clone()).is_err() {
+                state.lost_tools.push(entry.name);
             }
         }
         let hidden = state.file.hidden_tools.clone();

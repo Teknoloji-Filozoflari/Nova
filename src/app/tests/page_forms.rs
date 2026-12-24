@@ -390,6 +390,16 @@ fn a_script_named_from_here_is_found_from_everywhere() {
     app.run_action(Action::Own(Own::Add));
     let tool = app.state.file.custom_tools.last().unwrap();
     assert_eq!(tool.executable, program.display().to_string());
+
+    // Nova yeniden açılınca da yerinde.
+    let saved = toml::to_string(&app.state.file).unwrap();
+    let state = crate::app::state::AppState {
+        file: toml::from_str(&saved).unwrap(),
+        ..Default::default()
+    };
+    let again = App::with_state(sample_app().catalog, state, false);
+    assert_eq!(again.state.lost_tools, Vec::<String>::new());
+    assert!(again.my_app(&tool.id).is_some());
 }
 
 #[test]
@@ -415,6 +425,14 @@ fn signs_of_the_shell_are_not_silently_passed_on() {
     assert!(page_text(&app).contains("| işareti"), "{}", page_text(&app));
     app.nav.search("ssh sunucu 'df | sort'".into());
     assert_eq!(names(&app), ["ssh sunucu 'df | sort'"]);
+    // Boş argüman kaydedilemez; bu, yazarken söylenir.
+    app.nav.search("grep '' notlar.txt".into());
+    assert!(names(&app).is_empty(), "{:?}", names(&app));
+    assert!(
+        page_text(&app).contains("'' işareti"),
+        "{}",
+        page_text(&app)
+    );
 }
 
 #[test]

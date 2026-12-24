@@ -2,11 +2,13 @@
 
 use super::{Action, App, Block, Mark, Page, PageId, Role, Row, Setting, Tone, View};
 use crate::app::fetch::NovaCheck;
-use crate::config::state::Prefs;
+use crate::app::work::reason;
+use crate::config::state::{Prefs, StateWarning};
 use crate::config::EntryOrigin;
 use crate::i18n::{Language, Msg};
 use crate::launcher::terminal::{find_adapter_by_name, inside_nova_desktop, TERMINALS};
 use crate::machine::System;
+use crate::store::step::Problem;
 use crate::ui::UiTheme;
 
 /// Seçeneğin satırı; geçerli olanın yanında ✓ durur.
@@ -252,10 +254,13 @@ impl App {
             _ if self.looking_for_nova() => say(self.say(Msg::NovaLooking).into(), Tone::Dim),
             None => {}
             Some(NovaCheck::Newest) => say(self.say(Msg::NovaNewest).into(), Tone::Good),
-            Some(NovaCheck::Failed(why)) => {
-                say(self.say(Msg::NovaFailed).into(), Tone::Warn);
-                say(why.clone(), Tone::Dim);
-            }
+            Some(NovaCheck::Failed(why)) => match known_reason(why) {
+                Some(reason) => say(self.say(reason).into(), Tone::Warn),
+                None => {
+                    say(self.say(Msg::NovaFailed).into(), Tone::Warn);
+                    say(why.clone(), Tone::Dim);
+                }
+            },
             Some(NovaCheck::Installed(version)) => {
                 let values = [("version", version.as_str())];
                 say(self.say_with(Msg::NovaInstalled, &values), Tone::Good);
@@ -270,7 +275,10 @@ impl App {
             }
             Some(NovaCheck::NotInstalled(_, why)) => {
                 say(self.say(Msg::NovaNotInstalled).into(), Tone::Warn);
-                say(why.clone(), Tone::Dim);
+                match known_reason(why) {
+                    Some(reason) => say(self.say(reason).into(), Tone::Text),
+                    None => say(why.clone(), Tone::Dim),
+                }
                 page.row(
                     Row::new(self.say(Msg::WorkRetry), Action::UpdateNova)
                         .note(self.say(Msg::NovaInstallNote))
@@ -344,16 +352,15 @@ impl App {
         };
         let name = tool.name.clone();
         self.nav.back_to_list();
-        match self.remove_tool(id) {
-            Ok(_) => {
-                self.catalog.remove_entry(id);
-                self.notice(self.say_with(Msg::AppForgotten, &[("name", &name)]));
-            }
-            Err(why) => {
-                // Kaydedilemeyen gizleme bir sonraki açılışta geri gelirdi.
-                self.hidden.remove(id);
-                self.report(&why);
-            }
+        let before = self.state.file.clone();
+        if self.remove_tool(id).is_ok() {
+            self.catalog.remove_entry(id);
+            self.notice(self.say_with(Msg::AppForgotten, &[("name", &name)]));
+        } else {
+            // Kaydedilemeyen değişiklik sonraki kayıtla birlikte yazılırdı.
+            self.state.file = before;
+            self.hidden.remove(id);
+            self.report_unsaved();
         }
     }
 
@@ -361,21 +368,21 @@ impl App {
     pub(super) fn apply_setting(&mut self, setting: Setting) {
         let (key, name) = match setting {
             Setting::Theme(theme) => {
-                if let Err(why) = self.set_theme(theme) {
-                    return self.report(&why);
+                if self.set_theme(theme).is_err() {
+                    return self.report_unsaved();
                 }
                 let name = theme.label_for(self.ui_lang()).to_string();
                 (Msg::ThemeSet, name)
             }
             Setting::Language(language) => {
-                if let Err(why) = self.set_language(language) {
-                    return self.report(&why);
+                if self.set_language(language).is_err() {
+                    return self.report_unsaved();
                 }
                 (Msg::LanguageSet, language.native_name().to_string())
             }
             Setting::Terminal(program) => {
-                if let Err(why) = self.prefer(|prefs| prefs.preferred_terminal = program) {
-                    return self.report(&why);
+                if !self.prefer(|prefs| prefs.preferred_terminal = program) {
+                    return self.report_unsaved();
                 }
                 match self.chosen_terminal() {
                     Some((name, _)) => (Msg::TerminalSet, name),
@@ -384,8 +391,8 @@ impl App {
             }
             Setting::Folder(folder) => {
                 let folder = folder.map(|folder| folder.display().to_string());
-                if let Err(why) = self.prefer(|prefs| prefs.default_working_dir = folder) {
-                    return self.report(&why);
+                if !self.prefer(|prefs| prefs.default_working_dir = folder) {
+                    return self.report_unsaved();
                 }
                 self.answered(&PageId::NovaFolder);
                 (Msg::FolderSet, self.short_path(&self.start_folder()))
@@ -393,8 +400,8 @@ impl App {
             Setting::Role(role) => {
                 // Nova'nın kendi bulduğu ayrıca saklanmaz.
                 let corrected = (role != self.machine.role).then(|| role.id().to_string());
-                if let Err(why) = self.prefer(|prefs| prefs.machine_role = corrected) {
-                    return self.report(&why);
+                if !self.prefer(|prefs| prefs.machine_role = corrected) {
+                    return self.report_unsaved();
                 }
                 (Msg::SystemRoleSaved, self.machine_name())
             }
@@ -404,11 +411,11 @@ impl App {
     }
 
     /// Tercihi değiştirip kaydeder; kaydedilemezse eskisi kalır.
-    fn prefer(&mut self, change: impl FnOnce(&mut Prefs)) -> Result<(), String> {
+    fn prefer(&mut self, change: impl FnOnce(&mut Prefs)) -> bool {
         let old = self.state.file.prefs.clone();
         change(&mut self.state.file.prefs);
-        let saved = self.persist_state();
-        if saved.is_err() {
+        let saved = self.persist_state().is_ok();
+        if !saved {
             self.state.file.prefs = old;
         }
         saved
@@ -450,7 +457,7 @@ impl App {
         self.view = View::Classic;
         match self.persist_state() {
             Ok(()) => self.notice(self.say(Msg::OldViewSet)),
-            Err(why) => self.report(&why),
+            Err(_) => self.report_unsaved(),
         }
     }
 
@@ -463,8 +470,8 @@ impl App {
         self.status_message.clear();
         self.nav.home();
         self.show_pages();
-        if let Err(why) = self.persist_state() {
-            self.report(&why);
+        if self.persist_state().is_err() {
+            self.report_unsaved();
         }
     }
 
@@ -490,7 +497,37 @@ impl App {
         }
     }
 
-    pub(super) fn report(&mut self, why: &str) {
+    /// Açılışta söylenecekler: okunamayan ayarlar ve bulunamayan klasör.
+    pub fn starting_notes(&mut self, warning: Option<StateWarning>) -> Vec<String> {
+        let mut notes: Vec<String> = warning
+            .map(|warning| match warning {
+                StateWarning::NoHome => self.say(Msg::StateNoHome).into(),
+                StateWarning::Broken(kept) => {
+                    self.say_with(Msg::StateBroken, &[("file", &self.short_path(&kept))])
+                }
+            })
+            .into_iter()
+            .collect();
+        let lost = self.state.lost_tools.iter();
+        notes.extend(lost.map(|name| self.say_with(Msg::ToolNotLoaded, &[("name", name)])));
+        notes.extend(self.forget_missing_folder());
+        notes
+    }
+
+    pub(in crate::app) fn report(&mut self, why: &str) {
         self.notice(format!("{} {why}", self.say(Msg::ErrorPrefix)));
     }
+
+    /// Ayar dosyası yazılamadı.
+    pub(in crate::app) fn report_unsaved(&mut self) {
+        let file = self.state.path.as_deref();
+        let file = file.map_or_else(String::new, |file| self.short_path(file));
+        self.report(&self.say_with(Msg::NotSaved, &[("file", &file)]));
+    }
+}
+
+/// Hatanın sade nedeni; tanınmıyorsa `None`.
+fn known_reason(why: &str) -> Option<Msg> {
+    let reason = reason(&Problem::Other(why.into()), &[]);
+    (reason != Msg::WhyUnknown).then_some(reason)
 }

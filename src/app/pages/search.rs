@@ -237,7 +237,8 @@ impl App {
             );
         }
         for app in mine.iter().filter(|app| app.store.is_none()) {
-            let texts = Texts::new([app.name(), app.executable()]).brief(&self.app_note(app));
+            let texts =
+                Texts::new([self.app_name(app), app.executable()]).brief(&self.app_note(app));
             known.add(What::Tool(app.id().into()), Kind::App, 3.0, texts);
         }
         let jobs: Vec<&TaskEntry> = self.jobs().into_iter().flat_map(|(_, jobs)| jobs).collect();

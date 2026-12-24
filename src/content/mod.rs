@@ -9,6 +9,7 @@
 pub mod commands;
 pub mod lessons;
 pub mod store;
+pub mod tools;
 
 pub use crate::commands::bank::LocalizedString as Text;
 
@@ -17,6 +18,7 @@ use std::sync::OnceLock;
 const STORE: &str = include_str!("../../assets/content/store.toml");
 const COMMANDS: &str = include_str!("../../assets/content/commands.toml");
 const LESSONS: &str = include_str!("../../assets/content/lessons.toml");
+const TOOLS: &str = include_str!("../../assets/content/tools.toml");
 
 /// Mağaza metinleri.
 pub fn store() -> &'static store::StoreText {
@@ -34,6 +36,12 @@ pub fn commands() -> &'static commands::CommandText {
 pub fn lessons() -> &'static lessons::Lessons {
     static TEXT: OnceLock<lessons::Lessons> = OnceLock::new();
     TEXT.get_or_init(|| parse(LESSONS))
+}
+
+/// Nova'nın kendi araç listesinin metinleri.
+pub fn tools() -> &'static tools::ToolText {
+    static TEXT: OnceLock<tools::ToolText> = OnceLock::new();
+    TEXT.get_or_init(|| parse(TOOLS))
 }
 
 /// Gömülü dosya testlerle doğrulanır; yine de okunamazsa Nova açılır,

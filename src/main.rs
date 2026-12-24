@@ -62,11 +62,7 @@ fn run() -> Result<(), NovaError> {
         Some(path) => nova::config::state::load_state(path),
         None => nova::config::state::StateLoad {
             state: Default::default(),
-            warning: Some(
-                "Ev dizini (HOME / USERPROFILE) bulunamadı; favoriler ve geçmiş bu oturumda \
-                 yalnızca bellekte tutulacak."
-                    .into(),
-            ),
+            warning: Some(nova::config::state::StateWarning::NoHome),
             existed: false,
         },
     };
@@ -74,10 +70,9 @@ fn run() -> Result<(), NovaError> {
         path: state_path,
         file: loaded.state,
         active_project: None,
-        restore_warnings: Vec::new(),
+        lost_tools: Vec::new(),
     };
     // `config.toml`'daki gelişmiş ayarlar (`[ui] recent_limit`).
-    let state_warning = loaded.warning;
     let mut prefs_warning = None;
     // `config.toml`'da tanımlı araçların kimlikleri: bu araçlar Nova'da
     // silinirse dosya yeniden yazılmaz, yalnızca gizlenir.
@@ -117,15 +112,12 @@ fn run() -> Result<(), NovaError> {
         app.show_pages();
     }
     app.set_config_tool_ids(config_tool_ids);
-    // Sessizce ev klasörüne düşmek yerine söylenir.
-    let folder_warning = app.forget_missing_folder();
-    let messages: Vec<String> = [state_warning, prefs_warning, folder_warning]
-        .into_iter()
-        .flatten()
-        .chain(app.state.restore_warnings.iter().cloned())
-        .collect();
-    if !messages.is_empty() {
-        app.status_message = messages.join(" ");
+    let mut notes = app.starting_notes(loaded.warning);
+    if app.state.file.prefs.classic_view {
+        notes.extend(prefs_warning);
+    }
+    if !notes.is_empty() {
+        app.status_message = notes.join(" ");
     }
     // Başlangıç terminal boyutuna göre dar/geniş modu ayarla.
     if let Ok(size) = terminal.size() {

@@ -24,12 +24,12 @@ pub struct AppState {
     pub file: StateFile,
     /// O an seçili proje dizini (başlatmalara uygulanır).
     pub active_project: Option<PathBuf>,
-    /// Geri yüklenemeyen özel araçlar için uyarılar.
+    /// Kaydı okunamadığı için listeye giremeyen özel araçların adları.
     ///
-    /// Bozuk bir özel araç kaydı (ör. geçersiz kategori) diğer araçların ve
-    /// dosyanın tamamının kaybına yol açmamalı: yalnızca bu araç atlanır ve
-    /// kullanıcıya tek tek söylenir.
-    pub restore_warnings: Vec<String>,
+    /// Bozuk bir kayıt (ör. geçersiz kategori) diğer araçların ve dosyanın
+    /// tamamının kaybına yol açmamalı: yalnızca bu araç atlanır ve
+    /// kullanıcıya söylenir.
+    pub lost_tools: Vec<String>,
 }
 
 impl AppState {
