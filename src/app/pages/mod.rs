@@ -6,16 +6,20 @@
 //! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
 
 mod apps;
+mod commands;
 mod home;
 mod input;
+mod learn;
 pub mod nav;
 mod search;
 mod store;
+mod topic;
 mod updates;
 mod work;
 
 pub use nav::{Nav, PageId};
 pub use store::Ways;
+pub use topic::Parts;
 pub use updates::AppUpdate;
 
 use super::work::Goal;
@@ -94,6 +98,16 @@ pub enum Block {
     },
     /// Olduğu gibi yazılır, sarılmaz (komut çıktısı).
     Raw(String, Tone),
+    /// Renkli parçalardan oluşan paragraf; `lead` ilk satırın başında durur
+    /// ("• "), öbür satırlar altına hizalanır.
+    Rich {
+        lead: String,
+        parts: Parts,
+    },
+    Table {
+        head: Vec<String>,
+        rows: Vec<Vec<Parts>>,
+    },
     Gap,
 }
 
@@ -125,6 +139,14 @@ pub enum Action {
     },
     /// Süren işi durdur.
     Stop,
+    /// Komutu güvenli klasörde dene.
+    Practice(String),
+    /// Komutu kopya kâğıdına ekle ya da çıkar.
+    ToggleSheet(String),
+    /// Kopya kâğıdını dosyaya yaz.
+    SaveSheet {
+        pdf: bool,
+    },
 }
 
 /// Seçilebilen satır.
@@ -432,15 +454,30 @@ impl App {
             PageId::Similar(id) => self.similar_page(id),
             PageId::Work => self.work_page(),
             PageId::Confirm { goal, ids } => self.confirm_page(*goal, ids),
-            PageId::Settings | PageId::Commands | PageId::Command(_) | PageId::System => {
-                Page::default()
-            }
+            PageId::Commands => self.commands_page(),
+            PageId::Lessons => self.lessons_page(),
+            PageId::Lesson(topic) => self.lesson_page(topic),
+            PageId::Practice => self.practice_page(),
+            PageId::Topics => self.topics_page(),
+            PageId::Topic(id) => self.topic_page(id),
+            PageId::TopicExamples(id) => self.topic_examples_page(id),
+            PageId::Jobs => self.jobs_page(),
+            PageId::Job(id) => self.job_page(id),
+            PageId::AllCommands => self.all_commands_page(),
+            PageId::CommandKind(id) => self.command_kind_page(id),
+            PageId::CommandLists => self.command_lists_page(),
+            PageId::CommandList(id) => self.command_list_page(id),
+            PageId::Command(id) => self.command_page(id),
+            PageId::CommandDetail(id) => self.command_detail_page(id),
+            PageId::CheatSheet => self.cheat_sheet_page(),
+            PageId::Settings | PageId::System => Page::default(),
         }
     }
 
     /// İstem satırında yazan yer.
     fn path_of(&self, page: &PageId) -> String {
         let store = |part: &str| format!("{}/{part}", self.say(Msg::StorePath));
+        let command = |part: &str| format!("{}/{part}", self.say(Msg::CmdPath));
         match page {
             PageId::Apps => self.say(Msg::AppsPath).into(),
             PageId::Updates => {
@@ -456,6 +493,25 @@ impl App {
             PageId::StoreSets | PageId::StoreSet(_) => store(self.say(Msg::StorePathSets)),
             PageId::Similar(_) => store(self.say(Msg::StorePathSimilar)),
             PageId::Help => self.say(Msg::HelpPath).into(),
+            PageId::Commands => self.say(Msg::CmdPath).into(),
+            PageId::Lessons | PageId::Lesson(_) => command(self.say(Msg::CmdPathLessons)),
+            PageId::Practice => command(self.say(Msg::CmdPathPractice)),
+            PageId::Topics | PageId::Topic(_) | PageId::TopicExamples(_) => {
+                command(self.say(Msg::CmdPathTopics))
+            }
+            PageId::Jobs | PageId::Job(_) => command(self.say(Msg::CmdPathJobs)),
+            PageId::AllCommands => command(self.say(Msg::CmdPathAll)),
+            PageId::CommandKind(id) => {
+                let kinds = self.command_kinds();
+                let title = kinds.iter().find(|kind| kind.id == id);
+                let title = title.map_or(id.as_str(), |kind| &kind.title);
+                command(&path_word(title, self.ui_lang().id()))
+            }
+            PageId::CommandLists | PageId::CommandList(_) => command(self.say(Msg::CmdPathLists)),
+            PageId::Command(id) | PageId::CommandDetail(id) => {
+                command(self.command(id).map_or(id.as_str(), |c| &c.name))
+            }
+            PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
             _ => String::new(),
         }
     }
@@ -469,6 +525,9 @@ impl App {
     /// Geniş pencerede seçili satırın yanında görünen metin: satır başka bir
     /// sayfa açıyorsa o sayfanın kısa görünüşü, değilse açıklaması.
     pub fn preview(&self, row: &Row) -> Vec<Block> {
+        if let Action::Open(PageId::Command(id)) = &row.action {
+            return self.command_preview(id);
+        }
         if let Action::Open(page) = &row.action {
             let page = self.page_of(page);
             if !page.items.is_empty() || !page.text.is_empty() {

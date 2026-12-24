@@ -590,7 +590,7 @@ fn some_names(apps: &[&StoreEntry], count: usize) -> String {
 }
 
 /// İlk harfi büyük; Türkçede ve Azericede "i" noktalı "İ" olur.
-fn capitalized(text: &str, language: &str) -> String {
+pub(super) fn capitalized(text: &str, language: &str) -> String {
     let mut letters = text.chars();
     let Some(first) = letters.next() else {
         return String::new();

@@ -43,8 +43,33 @@ pub enum PageId {
     Similar(String),
     /// Komutlar.
     Commands,
+    /// Sıfırdan dersler.
+    Lessons,
+    /// Tek ders: anlattığı konunun kimliği.
+    Lesson(String),
+    /// Güvenli klasörde denenebilen komutlar.
+    Practice,
+    /// Rehberin konuları.
+    Topics,
+    Topic(String),
+    /// Konunun örnekleri ve komutları.
+    TopicExamples(String),
+    /// Yapılmak istenene göre komutlar.
+    Jobs,
+    Job(String),
+    /// Bütün komutlar, türüne göre.
+    AllCommands,
+    /// Bir komut türü: rehberdeki kategorisi.
+    CommandKind(String),
+    /// Hazır listeler.
+    CommandLists,
+    CommandList(String),
     /// Tek komut: rehberdeki kimliği.
     Command(String),
+    /// Komutun ayrıntılı anlatımı.
+    CommandDetail(String),
+    /// Kopya kâğıdı.
+    CheatSheet,
     /// Makineyi düzelt ya da başka sistemin listelerine bak.
     System,
 }
@@ -54,7 +79,11 @@ impl PageId {
     fn is_about_one(&self) -> bool {
         matches!(
             self,
-            Self::App(_) | Self::Command(_) | Self::Work | Self::Confirm { .. }
+            Self::App(_)
+                | Self::Command(_)
+                | Self::CommandDetail(_)
+                | Self::Work
+                | Self::Confirm { .. }
         )
     }
 }

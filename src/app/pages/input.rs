@@ -209,6 +209,9 @@ impl App {
             Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Stop => self.stop_work(),
+            Action::Practice(id) => self.open_practice_for(&id),
+            Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
+            Action::SaveSheet { pdf } => self.save_sheet(pdf),
         }
     }
 
@@ -279,7 +282,10 @@ impl Action {
             | Self::List
             | Self::Copy(_)
             | Self::Pin(_)
-            | Self::LookForUpdates => false,
+            | Self::LookForUpdates
+            | Self::Practice(_)
+            | Self::ToggleSheet(_)
+            | Self::SaveSheet { .. } => false,
         }
     }
 }

@@ -34,6 +34,11 @@ fn remember(text: &str) -> Copied {
     Copied::Sure
 }
 
+/// Bu testte panoya gidenler.
+pub(super) fn copied() -> Vec<String> {
+    COPIED.with_borrow(Clone::clone)
+}
+
 /// apt ve sudo'dan başka aracı olmayan yeni makine.
 pub(super) fn new_machine(system: System) -> InstallHost {
     InstallHost {

@@ -6,7 +6,7 @@
 //! her zaman görünen satırdır.
 
 use super::theme::PageColors;
-use crate::app::pages::{Block, Item, Mark, Page, Row, Tone};
+use crate::app::pages::{Block, Item, Mark, Page, Parts, Row, Tone};
 use crate::app::App;
 use crate::i18n::Msg;
 use ratatui::buffer::Buffer;
@@ -31,6 +31,8 @@ const NAME_MAX_RESULTS: usize = 30;
 const COLUMN_GAP: u16 = 3;
 /// Bilgi satırlarında ("şimdi", "nereden") etiketin en az eni.
 const LABEL_MIN: usize = 10;
+/// Tablo sütunu bundan dar olmaz; sığmayan tablo liste olarak yazılır.
+const CELL_MIN: usize = 4;
 /// Durum iletisinin en çok kapladığı satır.
 const MESSAGE_ROWS: usize = 3;
 
@@ -627,7 +629,8 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
         let width = usize::from(screen.right.saturating_sub(x));
         let mut blocks = Vec::new();
         // Dar pencerede satırda görünmeyen not önce gelir.
-        if screen.narrow && !row.note.is_empty() {
+        let said = matches!(row.detail.first(), Some(Block::Command(line)) if *line == row.note);
+        if screen.narrow && !row.note.is_empty() && !said {
             blocks.push(Block::Para(row.note.clone(), row.note_tone));
         }
         if !screen.page.reading {
@@ -832,6 +835,23 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                 text.lines()
                     .map(|line| Line::styled(cut(line, width), colors.of(*tone))),
             ),
+            Block::Rich { lead, parts } => {
+                let indent = cells(lead);
+                for (i, line) in wrap_parts(parts, width.saturating_sub(indent))
+                    .into_iter()
+                    .enumerate()
+                {
+                    let lead = match i {
+                        0 => lead.clone(),
+                        _ => " ".repeat(indent),
+                    };
+                    let lead = Span::styled(lead, colors.of(Tone::Dim));
+                    out.push(Line::from_iter(
+                        [lead].into_iter().chain(spans(line, colors)),
+                    ));
+                }
+            }
+            Block::Table { head, rows } => out.extend(table_lines(head, rows, width, colors)),
             Block::Command(text) | Block::Done(text) | Block::Failed(text) => {
                 let (sign, tone) = match block {
                     Block::Done(_) => ("✓ ", Tone::Good),
@@ -895,6 +915,194 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
         }
     }
     out
+}
+
+fn spans(parts: Parts, colors: &PageColors) -> impl Iterator<Item = Span<'static>> + '_ {
+    let styled = |(text, tone)| Span::styled(text, colors.of(tone));
+    parts.into_iter().map(styled)
+}
+
+/// Sütunları hizalı tablo. En geniş sütun kendi içinde bölünerek daralır;
+/// yine de sığmazsa her satır alt alta yazılır.
+fn table_lines(
+    head: &[String],
+    rows: &[Vec<Parts>],
+    width: usize,
+    colors: &PageColors,
+) -> Vec<Line<'static>> {
+    let gap = usize::from(COLUMN_GAP);
+    let mut widths: Vec<usize> = head.iter().map(|name| cells(name)).collect();
+    widths.resize(
+        rows.iter()
+            .map(Vec::len)
+            .max()
+            .unwrap_or(0)
+            .max(widths.len()),
+        0,
+    );
+    for row in rows {
+        for (column, cell) in widths.iter_mut().zip(row) {
+            *column = (*column).max(part_cells(cell));
+        }
+    }
+    let gaps = gap * widths.len().saturating_sub(1);
+    while widths.iter().sum::<usize>() + gaps > width {
+        match widths.iter_mut().max() {
+            Some(widest) if *widest > CELL_MIN => *widest -= 1,
+            _ => return table_list(head, rows, width, colors),
+        }
+    }
+    // Sözcükleri ortasından bölen sütun okunmaz.
+    let whole = |cell: &Parts, column: usize| {
+        let words = cell.iter().flat_map(|(text, _)| text.split_whitespace());
+        words.map(cells).max().unwrap_or(0) <= column
+    };
+    let fits = |row: &Vec<Parts>| row.iter().zip(&widths).all(|(cell, w)| whole(cell, *w));
+    if !rows.iter().all(fits) || !head.iter().zip(&widths).all(|(name, w)| cells(name) <= *w) {
+        return table_list(head, rows, width, colors);
+    }
+
+    let mut out = Vec::new();
+    if !head.is_empty() {
+        let names = head.iter().zip(&widths);
+        let names = names
+            .map(|(name, column)| pad(name, column + gap))
+            .collect();
+        out.push(Line::styled::<String, Style>(names, colors.of(Tone::Dim)));
+    }
+    for row in rows {
+        let columns: Vec<Vec<Parts>> = row
+            .iter()
+            .zip(&widths)
+            .map(|(cell, column)| wrap_parts(cell, *column))
+            .collect();
+        let height = columns.iter().map(Vec::len).max().unwrap_or(0);
+        for i in 0..height {
+            let mut line = Vec::new();
+            for (column, width) in columns.iter().zip(&widths) {
+                let parts = column.get(i).cloned().unwrap_or_default();
+                let rest = (width + gap).saturating_sub(part_cells(&parts));
+                line.extend(spans(parts, colors));
+                line.push(Span::raw(" ".repeat(rest)));
+            }
+            out.push(Line::from(line));
+        }
+    }
+    out
+}
+
+/// Dar pencerede tablo: her satırın ilk hücresi başlıktır.
+fn table_list(
+    head: &[String],
+    rows: &[Vec<Parts>],
+    width: usize,
+    colors: &PageColors,
+) -> Vec<Line<'static>> {
+    let room = width.saturating_sub(2);
+    let mut out = Vec::new();
+    for row in rows {
+        for (i, cell) in row.iter().enumerate() {
+            let name = head.get(i).map_or("", String::as_str);
+            if i == 0 {
+                let lines = wrap_parts(cell, width).into_iter();
+                out.extend(lines.map(|line| Line::from_iter(spans(line, colors))));
+                continue;
+            }
+            let label = if name.is_empty() {
+                String::new()
+            } else {
+                format!("{name}: ")
+            };
+            let beside = cells(&label) + part_cells(cell) <= room;
+            let mut lines: Vec<Vec<Span>> = wrap_parts(cell, room)
+                .into_iter()
+                .map(|line| spans(line, colors).collect())
+                .collect();
+            let label = Span::styled(label, colors.of(Tone::Dim));
+            match lines.first_mut() {
+                Some(first) if beside || name.is_empty() => first.insert(0, label),
+                _ => lines.insert(0, vec![label]),
+            }
+            for mut line in lines {
+                line.insert(0, Span::raw("  "));
+                out.push(Line::from(line));
+            }
+        }
+    }
+    out
+}
+
+fn part_cells(parts: &Parts) -> usize {
+    parts.iter().map(|(text, _)| cells(text)).sum()
+}
+
+/// Renkli parçaları kelime sınırlarından böler. Sığan kod parçası bölünmez.
+fn wrap_parts(parts: &Parts, width: usize) -> Vec<Parts> {
+    if width == 0 {
+        return Vec::new();
+    }
+    let mut out = vec![Parts::new()];
+    let mut used = 0;
+    for word in words_of(parts, width) {
+        let size = part_cells(&word);
+        if used > 0 && used + 1 + size > width {
+            out.push(Parts::new());
+            used = 0;
+        }
+        if used > 0 {
+            join(&mut out, " ", Tone::Text);
+            used += 1;
+        }
+        for (text, tone) in &word {
+            if size <= width {
+                join(&mut out, text, *tone);
+                used += cells(text);
+                continue;
+            }
+            for c in text.chars() {
+                let size = char_cells(c);
+                if used > 0 && used + size > width {
+                    out.push(Parts::new());
+                    used = 0;
+                }
+                join(&mut out, c.encode_utf8(&mut [0; 4]), *tone);
+                used += size;
+            }
+        }
+    }
+    out
+}
+
+/// Son satırın sonuna yazar; aynı renkteki yazılar tek parça kalır.
+fn join(lines: &mut [Parts], text: &str, tone: Tone) {
+    let Some(line) = lines.last_mut() else {
+        return;
+    };
+    match line.last_mut() {
+        Some((last, same)) if *same == tone => last.push_str(text),
+        _ => line.push((text.into(), tone)),
+    }
+}
+
+/// Boşlukla ayrılan sözcükler; bir sözcük birkaç renkten oluşabilir ("ls,").
+fn words_of(parts: &Parts, width: usize) -> Vec<Parts> {
+    let mut words = vec![Parts::new()];
+    for (text, tone) in parts {
+        if *tone == Tone::Code && cells(text) <= width {
+            join(&mut words, text, *tone);
+            continue;
+        }
+        for (i, piece) in text.split(char::is_whitespace).enumerate() {
+            if i > 0 {
+                words.push(Parts::new());
+            }
+            if !piece.is_empty() {
+                join(&mut words, piece, *tone);
+            }
+        }
+    }
+    words.retain(|word| !word.is_empty());
+    words
 }
 
 /// Yazının ekranda kapladığı hücre.
@@ -1062,5 +1270,118 @@ mod tests {
         assert_eq!(whole_names(&names, 9), "ls cd pwd");
         assert_eq!(whole_names(&names, 8), "ls cd");
         assert_eq!(whole_names(&names, 1), "");
+    }
+
+    fn parts(text: &str) -> Vec<(String, Tone)> {
+        // "`kod`" yazımı yalnızca sınavda kolaylık.
+        let tone = |i: usize| if i % 2 == 1 { Tone::Code } else { Tone::Text };
+        let pieces = text.split('`').enumerate();
+        pieces.map(|(i, piece)| (piece.into(), tone(i))).collect()
+    }
+
+    fn shown(blocks: &[Block], width: usize) -> Vec<String> {
+        let colors = crate::ui::theme::UiTheme::Default.page_colors();
+        let lines = lines(blocks, width, &colors);
+        lines
+            .iter()
+            .map(|line| line.to_string().trim_end().to_string())
+            .collect()
+    }
+
+    fn rich(lead: &str, text: &str) -> Block {
+        Block::Rich {
+            lead: lead.into(),
+            parts: parts(text),
+        }
+    }
+
+    #[test]
+    fn styled_text_wraps_at_words_and_keeps_short_code_whole() {
+        assert_eq!(
+            shown(&[rich("", "Önce `ls -l` yaz, sonra bak.")], 14),
+            ["Önce ls -l", "yaz, sonra", "bak."]
+        );
+        // Kodun bittiği yere yapışık nokta kopmaz.
+        assert_eq!(shown(&[rich("", "sonu `-l`.")], 6), ["sonu", "-l."]);
+        // Sığmayan kod boşluğundan bölünür.
+        assert_eq!(
+            shown(&[rich("", "`find ~ -name x`")], 8),
+            ["find ~", "-name x"]
+        );
+        assert_eq!(shown(&[rich("", "`abcdef`")], 4), ["abcd", "ef"]);
+    }
+
+    #[test]
+    fn a_list_item_hangs_under_its_own_text() {
+        assert_eq!(
+            shown(
+                &[rich("• ", "klasörü listeler"), rich("10. ", "iki satır")],
+                11
+            ),
+            ["• klasörü", "  listeler", "10. iki", "    satır"]
+        );
+    }
+
+    #[test]
+    fn styled_text_keeps_its_colors() {
+        let colors = crate::ui::theme::UiTheme::Default.page_colors();
+        let lines = lines(&[rich("", "yaz `ls` ve bak")], 40, &colors);
+        let code: String = lines[0]
+            .spans
+            .iter()
+            .filter(|span| span.style.fg == Some(colors.code))
+            .map(|span| span.content.as_ref())
+            .collect();
+        assert_eq!(code, "ls");
+    }
+
+    fn table() -> Block {
+        let row = |cells: &[&str]| cells.iter().map(|cell| parts(cell)).collect();
+        Block::Table {
+            head: vec!["Hak".into(), "Dosyada".into(), "Sayı".into()],
+            rows: vec![
+                row(&["`r`", "içindekini okur", "4"]),
+                row(&["`w`", "değiştirir", "2"]),
+            ],
+        }
+    }
+
+    #[test]
+    fn a_table_keeps_its_columns() {
+        assert_eq!(
+            shown(&[table()], 40),
+            [
+                "Hak   Dosyada           Sayı",
+                "r     içindekini okur   4",
+                "w     değiştirir        2",
+            ]
+        );
+        // Dar pencerede en geniş sütun kendi içinde bölünür.
+        assert_eq!(
+            shown(&[table()], 23),
+            [
+                "Hak   Dosyada      Sayı",
+                "r     içindekini   4",
+                "      okur",
+                "w     değiştirir   2",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_table_that_does_not_fit_becomes_a_list() {
+        assert_eq!(
+            shown(&[table()], 18),
+            [
+                "r",
+                "  Dosyada:",
+                "  içindekini okur",
+                "  Sayı: 4",
+                "w",
+                "  Dosyada:",
+                "  değiştirir",
+                "  Sayı: 2",
+            ]
+        );
     }
 }

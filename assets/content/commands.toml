@@ -302,6 +302,19 @@ inspect-container = { tr = "Hangi konteynerler çalışıyor?", en = "Which cont
 check-firewall-status = { tr = "Güvenlik duvarı açık mı?", en = "Is the firewall on?" }
 connect-ssh = { tr = "Başka bilgisayara bağlan", en = "Connect to another computer" }
 
+# İşin adının söylediğini yapan örnek; bankadaki sıradan önce gelir.
+[job_examples]
+backup-directory = ["rsync -aHAX --info=progress2 /path/to/src/ /path/to/backup/"]
+inspect-disk-usage = ["du -sh /* 2>/dev/null | sort -h"]
+clone-git-repo = ["git clone https://github.com/Teknoloji-Filozoflari/Nova-Commands.git"]
+install-package = [
+  "sudo pacman -S package-name",
+  "sudo zypper install package-name",
+  "sudo apk add package-name",
+  "sudo xbps-install package-name",
+  "sudo emerge --ask package-name",
+]
+
 # Komut türleri, sayfadaki sırayla. `first` en çok gerekenlerdir.
 
 [[groups]]
@@ -431,44 +444,6 @@ categories = ["system", "packages", "hardware"]
 title = { tr = "Proje ve konteyner", en = "Projects and containers" }
 categories = ["development", "containers"]
 
-# Sıfırdan dersler, sırayla. Metinleri bankadaki konulardır.
-
-[[lessons]]
-topic = "terminal-basics"
-question = { tr = "Komut nedir, nasıl yazılır?", en = "What is a command, how is it written?" }
-
-[[lessons]]
-topic = "linux-directory-structure"
-question = { tr = "Dosyalar nerede durur?", en = "Where do files live?" }
-
-[[lessons]]
-topic = "finding-files"
-question = { tr = "Kaybettiğin dosyayı bul", en = "Find a file you lost" }
-
-[[lessons]]
-topic = "permissions"
-question = { tr = "Kim neyi açabilir?", en = "Who can open what?" }
-
-[[lessons]]
-topic = "shell-pipes-redirection"
-question = { tr = "Komutları birbirine bağla", en = "Join commands together" }
-
-[[lessons]]
-topic = "processes"
-question = { tr = "Ne çalışıyor, nasıl durur?", en = "What is running, how do I stop it?" }
-
-[[lessons]]
-topic = "package-managers"
-question = { tr = "Program nasıl kurulur?", en = "How is a program installed?" }
-
-[[lessons]]
-topic = "networking-basics"
-question = { tr = "IP, DNS ve port ne demek?", en = "What are IP, DNS and a port?" }
-
-[[lessons]]
-topic = "systemd"
-question = { tr = "Arka planda çalışanlar", en = "What runs in the background" }
-
 # Komut sayfasının başında duran sık işler.
 
 [[common_unix]]
@@ -510,3 +485,227 @@ command = "winget"
 [[common_windows]]
 title = { tr = "IP adresim ne?", en = "What is my IP address?" }
 command = "ipconfig"
+
+# Yalnızca bazı dağıtımlarda bulunan komutlar. Burada adı geçmeyen komut,
+# bankada platformu yazan her sistemde listelenir. Nova'nın tanımadığı bir
+# dağıtımda hepsi görünür.
+
+[[only]]
+systems = ["debian", "ubuntu"]
+commands = ["apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-reconfigure", "add-apt-repository", "snap", "ufw", "update-alternatives"]
+
+[[only]]
+systems = ["fedora"]
+commands = ["dnf", "rpm", "rpm-ostree", "firewall-cmd"]
+
+[[only]]
+systems = ["arch"]
+commands = ["pacman", "paccache", "pactree", "checkupdates", "yay", "paru", "makepkg", "reflector", "ufw", "firewall-cmd"]
+
+[[only]]
+systems = ["opensuse"]
+commands = ["zypper", "rpm", "firewall-cmd", "update-alternatives"]
+
+[[only]]
+systems = []
+commands = ["apk", "emerge", "eopkg", "installpkg", "removepkg", "upgradepkg", "slackpkg", "nixos-rebuild", "opkg", "xbps-install", "xbps-query", "xbps-remove", "rc-service", "rc-status", "sv"]
+
+# Yönetici izni olmayan Android'de (Termux) işe yaramayanlar. Bankada
+# yönetici istediği yazan komutlar zaten gelmez.
+
+[[without]]
+systems = ["android"]
+commands = ["blkid", "crictl", "dmesg", "docker", "docker-compose", "findmnt", "flatpak", "iw", "journalctl", "kind", "last", "localectl", "loginctl", "lshw", "lsblk", "lsmod", "lspci", "lsusb", "minikube", "nerdctl", "nmcli", "podman", "resolvectl", "sensors", "su", "sudo", "sysctl", "systemd-analyze", "systemd-run", "unshare", "vagrant"]
+
+# Konular: bankadaki metnin adı ve tek satırlık karşılığı, bölümlerine göre.
+
+[[topic_groups]]
+title = { tr = "Temeller", en = "Basics" }
+topics = ["terminal-basics", "linux-directory-structure", "finding-files", "text-processing", "shell-pipes-redirection", "permissions", "processes", "path", "archives-compression"]
+
+[[topic_groups]]
+title = { tr = "Sistem", en = "System" }
+topics = ["package-managers", "package-managers-comparison", "systemd", "storage", "hardware-inspection", "monitoring-and-logs", "debugging", "backup"]
+
+[[topic_groups]]
+title = { tr = "Ağ ve sunucu", en = "Network and server" }
+topics = ["networking-basics", "firewalls", "server-security-checklist", "reverse-proxy", "databases", "containers-basics", "kubernetes", "virtualization", "cloud", "infrastructure-as-code"]
+
+[[topic_groups]]
+title = { tr = "Geliştirme", en = "Development" }
+topics = ["development-basics", "json-data", "software", "nix-guix"]
+
+[topics.terminal-basics]
+name = { tr = "Terminal temelleri", en = "Terminal basics" }
+note = { tr = "Komut, seçenek, hata ve yardım", en = "Commands, options, errors and help" }
+
+[topics.linux-directory-structure]
+name = { tr = "Linux klasörleri", en = "Linux folders" }
+note = { tr = "/etc, /var ve /home ne tutar?", en = "What do /etc, /var and /home hold?" }
+
+[topics.finding-files]
+name = { tr = "Dosya arama", en = "Finding files" }
+note = { tr = "Adına, boyutuna, tarihine göre bul", en = "By name, size or date" }
+
+[topics.text-processing]
+name = { tr = "Metin işleme", en = "Working with text" }
+note = { tr = "Satırları süz, say, değiştir", en = "Filter, count and change lines" }
+
+[topics.shell-pipes-redirection]
+name = { tr = "Borular ve yönlendirme", en = "Pipes and redirection" }
+note = { tr = "Bir komutun sonucunu öbürüne ver", en = "Hand the result of one command to another" }
+
+[topics.permissions]
+name = { tr = "İzinler ve sudo", en = "Permissions and sudo" }
+note = { tr = "Kim okur, kim yazar, kim çalıştırır?", en = "Who reads, who writes, who runs?" }
+
+[topics.processes]
+name = { tr = "Çalışan programlar", en = "Running programs" }
+note = { tr = "Gör, yavaşlat, durdur", en = "See them, slow them down, stop them" }
+
+[topics.path]
+name = { tr = "Kabuk komutu nerede arar?", en = "Where the shell looks for commands" }
+note = { tr = "PATH ve “command not found” hatası", en = "PATH and the “command not found” error" }
+
+[topics.archives-compression]
+name = { tr = "Arşiv ve sıkıştırma", en = "Archives and compression" }
+note = { tr = "tar, zip ve gzip", en = "tar, zip and gzip" }
+
+[topics.package-managers]
+name = { tr = "Program kurma", en = "Installing programs" }
+note = { tr = "Hangi sistemde hangi paket yöneticisi?", en = "Which package manager on which system?" }
+
+[topics.package-managers-comparison]
+name = { tr = "Paket komutları yan yana", en = "Package commands side by side" }
+note = { tr = "Aynı iş apt, dnf ve pacman ile", en = "The same job with apt, dnf and pacman" }
+
+[topics.systemd]
+name = { tr = "Servisler (systemd)", en = "Services (systemd)" }
+note = { tr = "Başlat, durdur, açılışta çalıştır", en = "Start, stop, run at startup" }
+
+[topics.storage]
+name = { tr = "Diskler", en = "Disks" }
+note = { tr = "Bölümler, bağlama ve boş yer", en = "Partitions, mounting and free space" }
+
+[topics.hardware-inspection]
+name = { tr = "Donanım", en = "Hardware" }
+note = { tr = "Makinenin içinde ne var?", en = "What is inside the machine?" }
+
+[topics.monitoring-and-logs]
+name = { tr = "İzleme ve günlükler", en = "Monitoring and logs" }
+note = { tr = "Ne oldu, ne zaman oldu?", en = "What happened, and when?" }
+
+[topics.debugging]
+name = { tr = "Sorunun nedenini bulma", en = "Finding the cause of a problem" }
+note = { tr = "Program neden çalışmıyor?", en = "Why does a program not work?" }
+
+[topics.backup]
+name = { tr = "Yedekleme", en = "Backups" }
+note = { tr = "restic, Borg ve rclone", en = "restic, Borg and rclone" }
+
+[topics.networking-basics]
+name = { tr = "Ağ temelleri", en = "Network basics" }
+note = { tr = "Adres, DNS ve bağlantı denemesi", en = "Addresses, DNS and testing a connection" }
+
+[topics.firewalls]
+name = { tr = "Güvenlik duvarı", en = "Firewalls" }
+note = { tr = "Hangi sistemde hangi araç?", en = "Which tool on which system?" }
+
+[topics.server-security-checklist]
+name = { tr = "Sunucu güvenlik kontrolü", en = "Server security check" }
+note = { tr = "On adımda nereye bakılır?", en = "Where to look, in ten steps" }
+
+[topics.reverse-proxy]
+name = { tr = "Web sunucusu", en = "Web servers" }
+note = { tr = "nginx ve Caddy ne yapar?", en = "What do nginx and Caddy do?" }
+
+[topics.databases]
+name = { tr = "Veritabanları", en = "Databases" }
+note = { tr = "mysql, psql ve redis-cli", en = "mysql, psql and redis-cli" }
+
+[topics.containers-basics]
+name = { tr = "Konteynerler", en = "Containers" }
+note = { tr = "docker ve podman ile ilk adımlar", en = "First steps with docker and podman" }
+
+[topics.kubernetes]
+name = { tr = "Kubernetes", en = "Kubernetes" }
+note = { tr = "Birçok konteyneri birlikte yönet", en = "Run many containers together" }
+
+[topics.virtualization]
+name = { tr = "Sanal makineler", en = "Virtual machines" }
+note = { tr = "KVM, virsh ve disk dosyaları", en = "KVM, virsh and disk files" }
+
+[topics.cloud]
+name = { tr = "Bulut komutları", en = "Cloud commands" }
+note = { tr = "aws, az ve gcloud", en = "aws, az and gcloud" }
+
+[topics.infrastructure-as-code]
+name = { tr = "Kurulumu dosyaya yazmak", en = "Writing your setup as files" }
+note = { tr = "Terraform ve Ansible", en = "Terraform and Ansible" }
+
+[topics.development-basics]
+name = { tr = "Geliştirmeye başlangıç", en = "Starting with development" }
+note = { tr = "git, derleyiciler ve diller", en = "git, compilers and languages" }
+
+[topics.json-data]
+name = { tr = "JSON ile çalışma", en = "Working with JSON" }
+note = { tr = "jq ile istediğin alanı al", en = "Pick the field you want with jq" }
+
+[topics.software]
+name = { tr = "Geliştirici araçları", en = "Developer tools" }
+note = { tr = "Diller, editörler, veri ve oyun", en = "Languages, editors, data and games" }
+
+[topics.nix-guix]
+name = { tr = "Nix ve Guix", en = "Nix and Guix" }
+note = { tr = "Kurulumu tarif eden paket yöneticileri", en = "Package managers that describe a setup" }
+
+# Hazır listeler: bankadaki profillerin adı ve tek satırlık karşılığı.
+
+[lists.debian-server]
+name = { tr = "Debian ve Ubuntu sunucu", en = "Debian and Ubuntu server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.fedora-server]
+name = { tr = "Fedora sunucu", en = "Fedora server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.arch-server]
+name = { tr = "Arch sunucu", en = "Arch server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.linux-server]
+name = { tr = "Linux sunucu", en = "Linux server" }
+note = { tr = "Her dağıtımda işe yarayanlar", en = "What works on every distribution" }
+any = true
+
+[lists.homelab]
+name = { tr = "Ev sunucusu", en = "Home server" }
+note = { tr = "Docker, web, yedek ve SSH", en = "Docker, web, backups and SSH" }
+
+[lists.docker-host]
+name = { tr = "Docker sunucusu", en = "Docker server" }
+note = { tr = "Konteyner, disk ve servis", en = "Containers, disks and services" }
+
+[lists.web-server]
+name = { tr = "Web sunucusu", en = "Web server" }
+note = { tr = "nginx, Caddy ve sertifika", en = "nginx, Caddy and certificates" }
+
+[lists.database-server]
+name = { tr = "Veritabanı sunucusu", en = "Database server" }
+note = { tr = "mysql, psql ve redis-cli", en = "mysql, psql and redis-cli" }
+
+[lists.nas-server]
+name = { tr = "Depolama sunucusu", en = "Storage server" }
+note = { tr = "Disk, paylaşım ve yedek", en = "Disks, sharing and backups" }
+
+[lists.kubernetes]
+name = { tr = "Kubernetes", en = "Kubernetes" }
+note = { tr = "kubectl, helm ve yardımcıları", en = "kubectl, helm and helpers" }
+
+[lists.virtualization-host]
+name = { tr = "Sanal makine sunucusu", en = "Virtual machine server" }
+note = { tr = "virsh ve qemu-img", en = "virsh and qemu-img" }
+
+[lists.windows-server]
+name = { tr = "Windows yönetimi", en = "Managing Windows" }
+note = { tr = "Servis, ağ, disk ve güncelleme", en = "Services, network, disks and updates" }

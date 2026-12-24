@@ -32,7 +32,7 @@ impl App {
                     .detail(self.say(Msg::HomeStoreDetail)),
             );
         }
-        let commands = self.commands_bank.commands.len().to_string();
+        let commands = self.command_count().to_string();
         page.row(
             Row::new(self.say(Msg::HomeCommands), Action::Open(PageId::Commands))
                 .note(self.say_with(Msg::HomeCommandsNote, &[("n", &commands)]))
