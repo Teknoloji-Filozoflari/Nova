@@ -21,6 +21,7 @@ use crate::store::step::run_in_view;
 use crate::store::sync::nova_managed_store_id;
 use crate::store::way::{removal_steps, upgrade_steps, InstallHost, InstallWay};
 use crate::store::{Store, StoreEntry};
+use crate::ui::pages::wrap;
 use crate::update::{GitHubRelease, UpdateOutcome};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::io::{BufRead, Stdout, Write};
@@ -39,6 +40,8 @@ pub use crate::store::step::{Problem, Step};
 const KEEP_EVERY: Duration = Duration::from_secs(60);
 /// Çıkmak için ikinci Ctrl+C bu süre içinde gelmelidir.
 const SURE_WITHIN: Duration = Duration::from_secs(6);
+/// Terminale yazılan açıklamanın en uzun satırı; daha uzunu zor okunur.
+const READABLE: usize = 76;
 /// Uygulama başına saklanan çıktı satırı.
 const LOG_LINES: usize = 400;
 
@@ -896,24 +899,37 @@ impl App {
         Ok(())
     }
 
-    /// Terminale geçerken ne olacağını yazar. Parola sorulacaksa komutların
-    /// hepsi, sorulmayacaksa her komut sırası gelince yazılır.
+    /// Terminale geçerken ne olacağını yazar.
     fn introduce_work(&self, locked: bool) -> std::io::Result<()> {
         let mut out = std::io::stdout();
-        writeln!(out)?;
+        write!(out, "{}", self.introduction(locked))?;
+        out.flush()
+    }
+
+    /// Parola sorulacaksa komutların hepsi, sorulmayacaksa her komut sırası
+    /// gelince yazılır.
+    pub(in crate::app) fn introduction(&self, locked: bool) -> String {
+        let width = self.terminal_size.map_or(80, |(width, _)| width);
+        let width = usize::from(width).saturating_sub(4).min(READABLE);
+        let in_lines = |text: &str| -> String {
+            let lines = wrap(text, width).into_iter();
+            lines.map(|line| format!("  {line}\n")).collect()
+        };
+        let mut told = String::from("\n");
         for block in self.page().text {
             match block {
-                Block::Title(title) => writeln!(out, "  {title}\n")?,
-                Block::Para(text, _) => writeln!(out, "  {text}")?,
-                Block::Command(command) if locked => writeln!(out, "  $ {command}")?,
-                Block::File(path) if locked => writeln!(out, "  + {path}")?,
+                Block::Title(title) => told += &format!("{}\n", in_lines(&title)),
+                Block::Para(text, _) => told += &in_lines(&text),
+                // Komut kopyalanabilir; satırlarına Nova karışmaz.
+                Block::Command(command) if locked => told += &format!("  $ {command}\n"),
+                Block::File(path) if locked => told += &format!("  + {path}\n"),
                 _ => {}
             }
         }
         if locked {
-            writeln!(out, "\n  {}\n", self.say(Msg::WorkPassword))?;
+            told += &format!("\n{}\n", in_lines(self.say(Msg::WorkPassword)));
         }
-        out.flush()
+        told
     }
 
     /// Adımları bu pencerede, Nova'nın ekranı kapalıyken yapar.

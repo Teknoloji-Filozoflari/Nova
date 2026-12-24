@@ -847,7 +847,7 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
     let label_width = blocks
         .iter()
         .filter_map(|block| match block {
-            Block::Fact { label, .. } => Some(cells(label) + 2),
+            Block::Fact { label, .. } | Block::Colored { label, .. } => Some(cells(label) + 2),
             _ => None,
         })
         .max()
@@ -944,6 +944,16 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                     }
                     spans.push(Span::styled(line, colors.of(*tone)));
                     out.push(Line::from(spans));
+                }
+            }
+            Block::Colored { label, parts } => {
+                let room = width.saturating_sub(label_width);
+                for (i, line) in wrap_parts(parts, room).into_iter().enumerate() {
+                    let label = if i == 0 { label.as_str() } else { "" };
+                    let label = Span::styled(pad(label, label_width), colors.of(Tone::Dim));
+                    out.push(Line::from_iter(
+                        [label].into_iter().chain(spans(line, colors)),
+                    ));
                 }
             }
             Block::Pair {
@@ -1266,7 +1276,7 @@ fn fold(text: &str, width: usize) -> Vec<String> {
 }
 
 /// Kelime sınırlarından böler; sığmayan tek kelimeyi ortasından böler.
-fn wrap(text: &str, width: usize) -> Vec<String> {
+pub fn wrap(text: &str, width: usize) -> Vec<String> {
     if width == 0 {
         return Vec::new();
     }

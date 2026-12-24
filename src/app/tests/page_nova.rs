@@ -81,8 +81,11 @@ fn nova_settings_show_what_is_chosen() {
     open(&mut app, PageId::Settings);
     assert_eq!(app.page().title, "Ayar değiştir");
     assert_eq!(app.page().path, "ayar");
+    // Makinenin ayarlarından sonra Nova'nınkiler gelir.
+    let names = names(&app);
+    let own = names.iter().position(|name| name == "Sistem değiştir");
     assert_eq!(
-        names(&app),
+        names[own.unwrap()..],
         [
             "Sistem değiştir",
             "Nova’nın teması",

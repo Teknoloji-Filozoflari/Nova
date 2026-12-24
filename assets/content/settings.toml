@@ -164,7 +164,7 @@ name = { tr = "evsunucu", en = "homeserver" }
 id = "update"
 title = { tr = "Sistemi güncelle", en = "Update the system" }
 why = { tr = "Yeni kurulan sistemde bile bilinen açıklar olabilir. İlk iş onları kapat.", en = "Even a fresh install can have known holes. Close them first." }
-words = "update upgrade yükselt paket güncelleme güvenlik security package apt dnf yama patch"
+words = "güncelle, sistemi güncelle, paketleri güncelle, güvenlik güncellemesi, yama, update, upgrade, security updates, patch, apt, dnf"
 minutes = 5
 risk = "low"
 undo_text = { tr = "Gerek yok. Çekirdek güncellendiyse makineyi bir kez yeniden başlat.", en = "No need. If the kernel was updated, restart the machine once." }
@@ -191,7 +191,7 @@ run = ["sudo dnf upgrade --refresh -y"]
 id = "user"
 title = { tr = "Kendi kullanıcını aç", en = "Create your own user" }
 why = { tr = "root ile çalışırken tek bir yazım hatası bütün sistemi bozabilir. Günlük işi kendi hesabınla yap.", en = "As root, a single typo can break the whole system. Do everyday work with your own account." }
-words = "kullanıcı ekle hesap user add account adduser useradd root sudo yetki"
+words = "kullanıcı, kullanıcı ekle, kullanıcı aç, yeni kullanıcı, hesap aç, add user, new account, adduser, useradd, root yerine, sudo kullanıcısı"
 minutes = 2
 risk = "low"
 undo_text = { tr = "Hesabı silmek istersen: sudo userdel ve hesabın adı.", en = "To remove the account: sudo userdel and the account’s name." }
@@ -227,7 +227,7 @@ undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 id = "ssh-key"
 title = { tr = "SSH anahtarını ekle", en = "Add your SSH key" }
 why = { tr = "Parola tahmin edilebilir, anahtar edilemez. Anahtar kendi bilgisayarında kalır, sunucuya yalnızca eşi gider.", en = "A password can be guessed, a key can’t. The key stays on your computer; only its public half goes to the server." }
-words = "ssh key anahtar ssh-keygen ssh-copy-id giriş bağlan uzaktan public açık login"
+words = "ssh anahtarı, ssh key, anahtarla giriş, parolasız giriş, açık anahtar, public key, key login, ssh-keygen, ssh-copy-id, authorized_keys"
 minutes = 3
 risk = "low"
 guard = { tr = "Zaten anahtarın varsa ilk komutu atla, üstüne yazma.", en = "If you already have a key, skip the first command; don’t overwrite it." }
@@ -253,7 +253,7 @@ windows = [
 id = "ssh-password"
 title = { tr = "Parolayla girişi kapat", en = "Turn off password login" }
 why = { tr = "İnternete açık sunuculara sürekli parola denenir. Anahtarın çalışıyorsa parolaya gerek yok.", en = "Servers on the internet get password guesses all day. If your key works, you don’t need the password." }
-words = "ssh parola şifre password sshd güvenlik root giriş kapat sertleştir harden login"
+words = "parolayla giriş, parola girişini kapat, ssh parola, ssh sertleştir, root girişini kapat, password login, harden ssh, sshd"
 minutes = 2
 risk = "medium"
 guard = { tr = "Bu pencereyi kapatma. Önce ikinci bir pencereden girmeyi dene.", en = "Keep this window open. First try to log in from a second one." }
@@ -294,7 +294,7 @@ undo = [
 id = "firewall"
 title = { tr = "Güvenlik duvarını aç", en = "Turn on the firewall" }
 why = { tr = "Sunucuna yalnızca izin verdiğin kapılardan girilsin.", en = "Let people in only through the ports you allow." }
-words = "güvenlik duvarı firewall ufw firewalld firewall-cmd port kapı koru nftables"
+words = "güvenlik duvarı, duvarı aç, portları kapat, firewall, enable firewall, ufw, firewalld, firewall-cmd, nftables"
 minutes = 1
 risk = "medium"
 guard = { tr = "Dışarıda kalmaman için önce SSH kapına ({ssh_port}) izin verilir.", en = "Your SSH port ({ssh_port}) is allowed first, so you don’t lock yourself out." }
@@ -333,7 +333,7 @@ undo = [
 id = "auto-update"
 title = { tr = "Otomatik güncellemeyi aç", en = "Turn on automatic updates" }
 why = { tr = "Güvenlik güncellemeleri sen bakmadığında da kurulsun.", en = "Security updates get installed even when you’re not looking." }
-words = "otomatik güncelleme unattended-upgrades dnf-automatic dnf5-automatic kendiliğinden automatic update"
+words = "otomatik güncelleme, kendiliğinden güncelle, automatic updates, unattended-upgrades, dnf-automatic, dnf5-automatic"
 minutes = 2
 risk = "low"
 
@@ -367,7 +367,7 @@ undo = [
 id = "fail2ban"
 title = { tr = "Deneme saldırılarını engelle", en = "Block break-in attempts" }
 why = { tr = "Arka arkaya yanlış giriş yapan adresler bir süre engellenir. Parolayla girişi kapattıysan isteğe bağlı.", en = "Addresses that keep failing to log in are blocked for a while. Optional once password login is off." }
-words = "fail2ban saldırı engelle ban brute force kaba kuvvet güvenlik attack block"
+words = "fail2ban, saldırı engelle, parola denemesi, kaba kuvvet, ip engelle, ban, brute force, block attacks"
 minutes = 3
 risk = "low"
 
@@ -400,7 +400,7 @@ undo = ["sudo systemctl disable --now fail2ban"]
 id = "clock"
 title = { tr = "Saat dilimi ve makine adı", en = "Time zone and machine name" }
 why = { tr = "Günlüklerdeki saat doğru olursa bir sorunun ne zaman başladığını görürsün.", en = "With the right time in the logs you can see when a problem started." }
-words = "saat timezone hostname isim ad timedatectl hostnamectl zaman bölge"
+words = "saat dilimi, makine adı, sunucu adı, saat, timezone, hostname"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Aynı yerden eskisini seçersin.", en = "Pick the old one again in the same place." }
@@ -414,7 +414,7 @@ open = { tr = "{zone}, {name}", en = "{zone}, {name}" }
 id = "backup"
 title = { tr = "Yedek al, geri yüklemeyi dene", en = "Back up and test a restore" }
 why = { tr = "Disk bir gün bozulur. Yedek başka bir diskte ya da başka bir makinede dursun.", en = "Disks fail one day. Keep the backup on another disk or another machine." }
-words = "yedek backup restic geri yükle restore kopya"
+words = "yedek al, yedekle, geri yükle, yedekten dön, backup, restore, restic"
 minutes = 10
 risk = "low"
 guard = { tr = "restic bir yedek parolası ister. Unutursan yedek açılmaz; bir yere yaz.", en = "restic asks for a backup password. Without it the backup can’t be opened, so write it down." }
@@ -448,12 +448,13 @@ run = [
 id = "monitor"
 title = { tr = "Sunucunu izle", en = "Keep an eye on the server" }
 why = { tr = "Bellek mi doldu, işlemci mi yoruldu? btop hepsini tek ekranda gösterir.", en = "Out of memory? Processor busy? btop shows it all on one screen." }
-words = "izle monitör btop htop bellek işlemci durum monitor memory cpu"
+words = "sunucuyu izle, bellek, işlemci, sistem izleme, monitor, watch the server, memory, cpu, htop, btop"
 minutes = 3
 risk = "low"
 
 [tasks.states]
 good = { tr = "{app} kurulu", en = "{app} is installed" }
+other = { tr = "{app} kurulu", en = "{app} is installed" }
 none = { tr = "İzleme aracı yok", en = "No monitoring tool" }
 
 [tasks.apt]
@@ -470,7 +471,7 @@ undo = ["sudo dnf remove -y btop"]
 id = "unused-packages"
 title = { tr = "Kullanılmayan paketleri sil", en = "Remove unused packages" }
 why = { tr = "Başka paketlerle gelip artık kimsenin kullanmadığı paketleri kaldırır, yer açar.", en = "Removes packages that came along with others and nobody needs any more. Frees up space." }
-words = "temizle autoremove yer aç disk paket kaldır clean space orphan"
+words = "gereksiz paketler, paketleri temizle, sistemi temizle, yer aç, temizle, remove unused, free up space, clean, autoremove, orphan"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Silinen paket gerekirse yeniden kurabilirsin.", en = "If you need one again, just install it." }
@@ -489,7 +490,7 @@ run = ["sudo dnf autoremove -y"]
 id = "package-cache"
 title = { tr = "Paket önbelleğini boşalt", en = "Empty the package cache" }
 why = { tr = "İndirilmiş kurulum dosyalarını siler. Kurulu programlara dokunmaz.", en = "Deletes downloaded installer files. Installed programs are not touched." }
-words = "temizle cache önbellek yer aç disk clean space"
+words = "önbellek, önbelleği temizle, yer aç, temizle, clear cache, free up space, clean, apt clean, dnf clean"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Gerekirse yeniden indirilir.", en = "They are downloaded again when needed." }
@@ -508,7 +509,7 @@ run = ["sudo dnf clean packages"]
 id = "old-logs"
 title = { tr = "Eski günlükleri sil", en = "Delete old logs" }
 why = { tr = "İki haftadan eski sistem günlüklerini siler.", en = "Deletes system logs older than two weeks." }
-words = "log journal günlük temizle yer aç disk vacuum journalctl clean space"
+words = "günlükleri sil, günlükleri temizle, logları sil, yer aç, temizle, delete logs, free up space, clean, vacuum, journalctl"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Silinen günlük geri gelmez.", en = "Deleted logs don’t come back." }
@@ -525,7 +526,7 @@ run = ["sudo journalctl --vacuum-time=14d"]
 id = "admin"
 title = { tr = "Yönetici yetkisi ver", en = "Give admin rights" }
 why = { tr = "Seçtiğin kişi sudo ile yönetici işi yapabilsin.", en = "Lets someone do admin work with sudo." }
-words = "sudo wheel grup kullanıcı yetki admin rights group"
+words = "yönetici yap, sudo yetkisi, yetki ver, gruba ekle, make admin, admin rights, sudo, wheel"
 minutes = 1
 risk = "medium"
 ask = "person"
@@ -542,10 +543,11 @@ undo = ["sudo gpasswd -d {user} {group}"]
 id = "password"
 title = { tr = "Parolanı değiştir", en = "Change your password" }
 why = { tr = "Önce eski parolanı, sonra iki kez yenisini sorar. Yazarken ekranda bir şey görünmez, bu normaldir.", en = "It asks for the old one, then the new one twice. Nothing shows while you type; that’s normal." }
-words = "şifre parola password passwd değiştir change"
+words = "parola, parola değiştir, şifre değiştir, yeni parola, change password, passwd"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Aynı yerden eskisini geri yazabilirsin.", en = "You can set the old one again in the same way." }
+fine = { tr = "Parolan değişti.", en = "Your password is changed." }
 
 [tasks.any]
 run = [{ run = "passwd {me}", view = "ask" }]
@@ -554,7 +556,7 @@ run = [{ run = "passwd {me}", view = "ask" }]
 id = "ssh-server"
 title = { tr = "SSH ile girişi aç", en = "Turn on SSH access" }
 why = { tr = "SSH, bu makineye başka bir bilgisayarın terminalinden girmeni sağlar. Başında oturman gerekmez.", en = "SSH lets you use this machine from another computer’s terminal. You don’t have to sit in front of it." }
-words = "ssh openssh sshd uzaktan bağlan giriş remote login server sunucu kur"
+words = "ssh kur, ssh sunucusu, uzaktan bağlan, uzaktan giriş, install ssh, remote login, openssh, sshd"
 minutes = 2
 risk = "medium"
 undo_text = { tr = "Servisini durdurursan SSH kapanır, uzaktan giremezsin.", en = "Stopping its service turns SSH off; you can’t log in from afar any more." }
@@ -581,12 +583,13 @@ run = [
 id = "open-port"
 title = { tr = "Port aç", en = "Open a port" }
 why = { tr = "Bir programa dışarıdan ulaşılsın. Web sitesi için 80 ve 443 gerekir.", en = "Lets others reach a program from outside. A website needs 80 and 443." }
-words = "port kapı aç izin ver firewall güvenlik duvarı ufw web 80 443 open allow"
+words = "port aç, kapı aç, porta izin ver, web sitesi aç, open port, allow port, 80, 443, ufw allow"
 minutes = 1
 risk = "medium"
 guard = { tr = "Açık kapıdan herkes girebilir. Yalnızca ihtiyacın olanı aç.", en = "Anyone can use an open port. Open only what you need." }
 need = ["firewall"]
 need_why = { tr = "duvar kapalıyken bütün kapılar açıktır", en = "with the firewall off, every port is open" }
+fine = { tr = "Port açıldı.", en = "The port is open." }
 word = "port"
 ask = "port"
 
@@ -606,10 +609,11 @@ undo = [
 id = "restart-service"
 title = { tr = "Servisi yeniden başlat", en = "Restart a service" }
 why = { tr = "Ayar değiştirdikten sonra ya da servis takılınca kullanılır.", en = "Use it after changing settings, or when a service hangs." }
-words = "servis restart systemctl hizmet nginx yeniden başlat service takıldı"
+words = "servisi yeniden başlat, servis takıldı, restart service, nginx, systemctl restart"
 minutes = 1
 risk = "medium"
 undo_text = { tr = "Gerek yok. Servis açılmazsa günlüğüne bak.", en = "No need. If the service doesn’t come up, look at its log." }
+fine = { tr = "Servis yeniden başladı.", en = "The service has restarted." }
 word = "service"
 ask = "service"
 fix = ["service-fails"]
@@ -621,9 +625,10 @@ run = ["sudo systemctl restart {service}", "systemctl is-active {service}"]
 id = "start-service"
 title = { tr = "Servis açılışta başlasın", en = "Start a service at boot" }
 why = { tr = "Makine yeniden başlayınca servis de kendiliğinden kalkar.", en = "When the machine restarts, the service comes up by itself." }
-words = "servis enable otomatik başlat boot systemctl service açılış"
+words = "servis başlat, servis aç, açılışta başlat, otomatik başlat, start service, start at boot, enable service, systemctl enable"
 minutes = 1
 risk = "low"
+fine = { tr = "Servis çalışıyor, açılışta da başlayacak.", en = "The service is running and will start at boot." }
 word = "service"
 ask = "service"
 
@@ -635,7 +640,7 @@ undo = ["sudo systemctl disable {service}"]
 id = "trim"
 title = { tr = "SSD bakımını aç", en = "Turn on SSD care" }
 why = { tr = "Haftada bir SSD’ye boş alanları bildirir, disk hızını korur.", en = "Tells the SSD about free space once a week, which keeps it fast." }
-words = "ssd trim fstrim disk performans hız speed"
+words = "ssd bakımı, ssd, disk hızı, trim, fstrim"
 minutes = 1
 risk = "low"
 
@@ -652,7 +657,7 @@ undo = ["sudo systemctl disable --now fstrim.timer"]
 id = "zone"
 title = { tr = "Saat dilimini seç", en = "Choose the time zone" }
 why = { tr = "Günlükler ve zamanlanmış işler bu saate göre yazılır.", en = "Logs and scheduled jobs use this time." }
-words = "saat timezone zaman bölge timedatectl dilim time"
+words = "saat dilimi, saati değiştir, bölge, timezone, change time zone, timedatectl"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Aynı yerden eskisini seçersin.", en = "Pick the old one again in the same place." }
@@ -670,7 +675,7 @@ run = ["sudo timedatectl set-timezone {zone}"]
 id = "name"
 title = { tr = "Makine adını ver", en = "Name the machine" }
 why = { tr = "Birden çok sunucun olunca hangisinde olduğunu adından anlarsın.", en = "With more than one server, the name tells you which one you’re on." }
-words = "hostname isim ad hostnamectl makine sunucu adı name"
+words = "makine adı, sunucu adı, bilgisayar adı, adını değiştir, hostname, rename, hostnamectl"
 minutes = 1
 risk = "low"
 undo_text = { tr = "Aynı yerden eski adını yazarsın.", en = "Type the old name again in the same place." }
@@ -694,9 +699,10 @@ run = ["sudo hostnamectl set-hostname {name}"]
 id = "flathub"
 title = { tr = "Flathub mağazasını ekle", en = "Add the Flathub store" }
 why = { tr = "Dağıtımında olmayan masaüstü uygulamalarını da kurabilirsin.", en = "Lets you install desktop apps your distribution doesn’t have." }
-words = "flatpak flathub uygulama mağaza kur app store install"
+words = "flathub, flatpak, uygulama mağazası, app store"
 minutes = 2
 risk = "low"
+desktop = true
 
 [tasks.states]
 good = { tr = "Ekli", en = "Added" }
@@ -720,7 +726,7 @@ undo = ["sudo flatpak remote-delete flathub"]
 id = "reboot"
 title = { tr = "Makineyi yeniden başlat", en = "Restart the machine" }
 why = { tr = "Çekirdek güncellemesi ancak yeniden başlatınca işler.", en = "A kernel update only takes effect after a restart." }
-words = "reboot restart yeniden başlat kapat aç makine çekirdek kernel"
+words = "yeniden başlat, makineyi yeniden başlat, bilgisayarı kapat aç, restart, restart computer, reboot"
 minutes = 3
 risk = "medium"
 guard = { tr = "Bağlantın kopar. Bir iki dakika sonra yeniden bağlan.", en = "Your connection will drop. Connect again in a minute or two." }
@@ -742,7 +748,7 @@ run = ["sudo systemctl reboot"]
 id = "ports"
 title = { tr = "Açık portları gör", en = "See open ports" }
 why = { tr = "Bağlantı bekleyen programları ve kapılarını listeler.", en = "Lists the programs waiting for connections, and their ports." }
-words = "port kapı dinleyen ss netstat hangi port kim kullanıyor listening open"
+words = "açık portlar, hangi port açık, portu kim kullanıyor, dinleyen portlar, open ports, listening ports, ss, netstat"
 read = { tr = "0.0.0.0, * ya da [::] ile başlayan satırlar dışarıya açıktır. Tanımadığın bir program varsa araştır.", en = "Lines starting with 0.0.0.0, * or [::] can be reached from outside. Look into any program you don’t know." }
 word = "port"
 
@@ -753,7 +759,7 @@ run = ["sudo ss -tulpn"]
 id = "address"
 title = { tr = "IP adresini gör", en = "See the IP address" }
 why = { tr = "Makinenin ağ adreslerini kısa biçimde gösterir.", en = "Shows the machine’s network addresses in short." }
-words = "ip adres ağ network address"
+words = "ip adresi, ip adresim, ip, ip address, my ip"
 read = { tr = "lo iç adrestir. UP yazan satırdaki adresle bağlanırsın.", en = "lo is the inner address. Connect with the one on the line that says UP." }
 
 [tasks.any]
@@ -763,7 +769,7 @@ run = ["ip -br address"]
 id = "logged-in"
 title = { tr = "Kim bağlı?", en = "Who is logged in?" }
 why = { tr = "Şu anda oturum açmış kişileri gösterir.", en = "Shows who has a session open right now." }
-words = "who w oturum kullanıcı bağlı giriş session login"
+words = "kim bağlı, kim girmiş, açık oturumlar, bağlı kullanıcılar, who is logged in, sessions, who, w"
 read = { tr = "Tanımadığın bir ad ya da adres varsa parolaları ve anahtarları değiştir.", en = "If you see a name or address you don’t know, change the passwords and keys." }
 
 [tasks.any]
@@ -773,7 +779,7 @@ run = [{ run = "who", empty = { tr = "Şu anda açık bir oturum görünmüyor."
 id = "services"
 title = { tr = "Çalışan servisler", en = "Running services" }
 why = { tr = "Arka planda çalışan servisleri listeler.", en = "Lists the services running in the background." }
-words = "servis hizmet service systemctl çalışan liste running list"
+words = "çalışan servisler, servis listesi, arka planda çalışanlar, running services, list services, systemctl"
 read = { tr = "Soldaki ad, servisi durdurup başlatırken yazacağın addır.", en = "The name on the left is what you type to stop or start it." }
 word = "service"
 
@@ -784,7 +790,7 @@ run = ["systemctl list-units --type=service --state=running"]
 id = "failed-services"
 title = { tr = "Hata veren servisler", en = "Failed services" }
 why = { tr = "Başlayamamış ya da çökmüş servisleri gösterir.", en = "Shows services that crashed or never started." }
-words = "servis hata failed çöktü düştü systemctl crash error"
+words = "hata veren servis, çöken servis, servis çöktü, failed services, crashed, systemctl --failed"
 read = { tr = "Liste boşsa sorun yok. Bir ad görürsen günlüğüne bak.", en = "An empty list means all is well. If you see a name, look at its log." }
 word = "service"
 fix = ["service-fails", "restart-service"]
@@ -800,7 +806,7 @@ run = ["systemctl --failed"]
 id = "live-log"
 title = { tr = "Günlükleri canlı izle", en = "Watch the logs live" }
 why = { tr = "Olan biteni anında gösterir. Çıkmak için Ctrl+C.", en = "Shows what happens as it happens. Press Ctrl+C to leave." }
-words = "log journal journalctl günlük canlı takip follow live"
+words = "günlükler, canlı günlük, günlükleri izle, logları izle, watch logs, follow logs, live logs, journalctl"
 read = { tr = "Önce bunu aç, sonra sorunu tekrarla. Nedeni çoğu zaman o anda yazılır.", en = "Open this first, then repeat the problem. The reason usually shows up right then." }
 word = "log"
 
@@ -811,7 +817,7 @@ run = [{ run = "sudo journalctl -f", view = "full" }]
 id = "disk"
 title = { tr = "Disk ne kadar dolu?", en = "How full is the disk?" }
 why = { tr = "Disklerin doluluğunu okunur boyutlarla gösterir.", en = "Shows how full the disks are, in readable sizes." }
-words = "disk dolu doldu yer alan df kapasite full space"
+words = "disk dolu, disk doldu, ne kadar yer kaldı, disk alanı, disk full, free space, disk space, df"
 read = { tr = "Kullanım %90’ı geçtiyse yer açma zamanı gelmiştir.", en = "Above 90% it’s time to make room." }
 fix = ["big-files", "unused-packages", "package-cache", "old-logs"]
 
@@ -826,7 +832,7 @@ run = ["df -h -x tmpfs -x devtmpfs"]
 id = "big-files"
 title = { tr = "En çok ne yer kaplıyor?", en = "What takes up the most space?" }
 why = { tr = "Klasörleri boyutuna göre sıralar, içine girip bakabilirsin.", en = "Sorts folders by size; you can walk into them." }
-words = "disk dolu doldu yer büyük dosya klasör ncdu du large files space"
+words = "disk doldu, büyük dosyalar, ne yer kaplıyor, yer aç, large files, disk usage, du, ncdu"
 guard = { tr = "ncdu kurulu değilse önce onu kurar.", en = "Installs ncdu first if it’s missing." }
 read = { tr = "Ok tuşlarıyla gez, q ile çık. Emin olmadığın dosyayı silme.", en = "Move with the arrow keys, leave with q. Don’t delete a file you’re not sure about." }
 
@@ -848,7 +854,7 @@ run = [
 id = "no-internet"
 title = { tr = "İnternet yok", en = "No internet" }
 why = { tr = "Sırayla bakar: ağ kartı açık mı, dışarı çıkılıyor mu, adlar çözülüyor mu?", en = "Checks in order: is the network up, can it reach outside, do names resolve?" }
-words = "internet bağlantı ağ dns ping çalışmıyor yok connection network down"
+words = "internet yok, internet çalışmıyor, bağlantı yok, site açılmıyor, no internet, not connected, dns, ping"
 read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
 fine = { tr = "İnternet çalışıyor. Tek bir site açılmıyorsa sorun o sitede olabilir.", en = "The internet works. If only one site fails, the problem may be on its side." }
 
@@ -864,7 +870,7 @@ run = [
 id = "ssh-fails"
 title = { tr = "SSH ile giremiyorum", en = "I can’t log in with SSH" }
 why = { tr = "Bağlantının nerede takıldığını adım adım yazdırır.", en = "Prints step by step where the connection gets stuck." }
-words = "ssh giremiyorum bağlanmıyor permission denied refused timeout login can’t"
+words = "ssh çalışmıyor, ssh bağlanmıyor, sunucuya giremiyorum, permission denied, connection refused, timeout, cannot login"
 read = { tr = "refused: SSH kapalı ya da port farklı. timed out: güvenlik duvarı ya da adres. denied: anahtar ya da kullanıcı adı.", en = "refused: SSH is off or on another port. timed out: firewall or wrong address. denied: key or user name." }
 word = "ssh"
 fix = ["ssh-server", "ssh-key"]
@@ -876,7 +882,7 @@ unix = ["ssh -v {ssh}{user}@{address}"]
 id = "service-fails"
 title = { tr = "Servis açılmıyor", en = "A service won’t start" }
 why = { tr = "Servisin durumunu ve son 50 günlük satırını gösterir.", en = "Shows the service’s state and the last 50 lines of its log." }
-words = "servis açılmıyor çalışmıyor başlamıyor hata nginx failed service start error"
+words = "servis açılmıyor, servis çalışmıyor, servis başlamıyor, nginx açılmıyor, service failed, service error, won’t start"
 read = { tr = "En alttaki satırlardan başla. Hata çoğu zaman dosya adı ve satır numarası verir.", en = "Start from the lines at the bottom. The error often names a file and a line number." }
 word = "service"
 ask = "service"
@@ -892,10 +898,11 @@ run = [
 id = "broken-packages"
 title = { tr = "Paket kurulumu yarım kaldı", en = "An install stopped halfway" }
 why = { tr = "Yarıda kesilen kurulumu tamamlar, eksik bağımlılıkları düzeltir.", en = "Finishes an interrupted install and fixes missing dependencies." }
-words = "apt dpkg dnf kilit bozuk paket yarım broken lock takıldı package"
+words = "kurulum yarım kaldı, paket bozuk, apt kilitli, broken packages, dpkg interrupted, could not get lock, apt, dpkg, dnf"
 minutes = 2
 risk = "low"
 undo_text = { tr = "Gerek yok.", en = "No need." }
+fine = { tr = "Yarım kalan kurulum yok.", en = "No install is left halfway." }
 
 [tasks.apt]
 run = ["sudo dpkg --configure -a", "sudo apt --fix-broken install -y"]
@@ -910,7 +917,7 @@ run = [
 id = "wrong-time"
 title = { tr = "Saat yanlış", en = "The clock is wrong" }
 why = { tr = "Saati internetten kendiliğinden ayarlatır. Saat yanlışsa güvenli siteler ve güncellemeler de hata verir.", en = "Sets the clock from the internet. With a wrong clock, secure sites and updates fail too." }
-words = "saat tarih zaman ntp yanlış geri ileri time clock date sync"
+words = "saat yanlış, saat geri, saat ileri, tarih yanlış, saat eşitle, wrong time, wrong clock, sync time, ntp"
 minutes = 1
 risk = "low"
 fix = ["zone"]
@@ -944,7 +951,7 @@ undo = ["sudo timedatectl set-ntp false"]
 id = "check-accounts"
 title = { tr = "Hesaplar ve oturumlar", en = "Accounts and sessions" }
 why = { tr = "Tanımadığın bir hesap ya da oturum, birinin içeri girdiğini gösterebilir.", en = "An account or session you don’t know can mean someone got in." }
-words = "hesap kullanıcı oturum user account session güvenlik kontrol security check"
+words = "hesapları kontrol et, kullanıcıları listele, son girişler, check accounts, last logins"
 read = { tr = "Her satır bir hesap. Tanımadığın bir ad varsa kim olduğunu öğren. UID’si 0 olan yalnızca root olmalı.", en = "Each line is an account. Find out who any unknown name is. Only root should have UID 0." }
 fix = ["user"]
 
@@ -963,7 +970,7 @@ run = [
 id = "check-updates"
 title = { tr = "Güncellemeler", en = "Updates" }
 why = { tr = "Eski kalan program, herkesin bildiği bir açık demektir.", en = "An outdated program is a hole everybody knows about." }
-words = "güncelleme yama update patch güvenlik kontrol security check"
+words = "güncelleme var mı, güncellemeleri kontrol et, check for updates"
 read = { tr = "Listedeki her satır bekleyen bir güncelleme. Adında security geçenler acildir.", en = "Each line is an update waiting. The ones that say security are urgent." }
 fix = ["update", "auto-update", "reboot"]
 
@@ -984,7 +991,7 @@ run = [{ run = "dnf -q check-upgrade", fine = [100], empty = { tr = "Bekleyen g�
 id = "check-ssh"
 title = { tr = "SSH girişi", en = "SSH access" }
 why = { tr = "SSH sunucunun ön kapısıdır. En çok orası denenir.", en = "SSH is your server’s front door. It gets tried the most." }
-words = "ssh sshd giriş parola root güvenlik kontrol security check login"
+words = "ssh güvenli mi, ssh ayarı, ssh kontrol, check ssh, root girişi, sshd"
 read = { tr = "passwordauthentication ve permitrootlogin satırlarında no görmelisin.", en = "You want to see no on the passwordauthentication and permitrootlogin lines." }
 word = "ssh"
 fix = ["ssh-password", "ssh-key", "fail2ban"]
@@ -1004,7 +1011,7 @@ run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogi
 id = "check-firewall"
 title = { tr = "Güvenlik duvarı ve portlar", en = "Firewall and ports" }
 why = { tr = "Her açık kapı, denenecek bir yer demektir. Gerekmeyeni kapat.", en = "Every open port is one more place to try. Close what you don’t need." }
-words = "güvenlik duvarı port firewall ufw firewalld kontrol security check"
+words = "duvar açık mı, güvenlik duvarı kontrol, açık portlar, check firewall, open ports"
 read = { tr = "Önce programlar, sonra duvarın izin verdikleri yazar. Tanımadığın bir program ya da kapı varsa araştır.", en = "Programs come first, then what the firewall allows. Look into any program or port you don’t know." }
 word = "port"
 fix = ["firewall", "open-port"]
@@ -1025,7 +1032,7 @@ run = [
 id = "check-admins"
 title = { tr = "Yönetici yetkileri", en = "Admin rights" }
 why = { tr = "Yönetici olan hesap her şeyi yapabilir. Sayıları az olsun.", en = "An admin account can do anything. Keep them few." }
-words = "sudo yetki yönetici wheel admin rights kontrol security check"
+words = "kim yönetici, sudo yetkisi olanlar, yöneticileri listele, who is admin, check admins, sudo, wheel"
 read = { tr = "İlk satırın sonundaki adlar yöneticilerdir. NOPASSWD yazan kural parola sormaz.", en = "The names at the end of the first line are the admins. A NOPASSWD rule never asks for a password." }
 word = "root"
 fix = ["admin"]
@@ -1044,7 +1051,7 @@ run = [
 id = "check-docker"
 title = { tr = "Docker kapları", en = "Docker containers" }
 why = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlayabilir.", en = "Ports opened by Docker can bypass the firewall." }
-words = "docker container konteyner kap port kontrol security check"
+words = "docker portları, docker kapları, konteyner, docker güvenliği, docker, docker ports, containers"
 read = { tr = "0.0.0.0 ile başlayan kapı herkese açıktır. Yalnızca bu makineye açmak için 127.0.0.1:8080:80 yaz.", en = "A port starting with 0.0.0.0 is open to everyone. Write 127.0.0.1:8080:80 to keep it on this machine." }
 
 [tasks.states]
@@ -1058,7 +1065,7 @@ run = [{ run = 'sudo docker ps --format "{{.Names}}  {{.Ports}}"', when = ["dock
 id = "check-web"
 title = { tr = "Web sunucusu ve sertifika", en = "Web server and certificate" }
 why = { tr = "Süresi geçen sertifika siteni kapatır, bozuk ayar sunucuyu durdurur.", en = "An expired certificate closes your site; a broken config stops the server." }
-words = "web nginx apache caddy certbot tls https sertifika certificate kontrol security check"
+words = "web sunucusu, https sertifikası, sertifika süresi, web server, certificate, ssl, nginx, apache, caddy, certbot"
 read = { tr = "syntax is ok iyi demektir. Sertifikada VALID yanındaki gün 30’un altındaysa yenilenmiyor olabilir.", en = "syntax is ok means good. If the days next to VALID are below 30, renewal may not be working." }
 
 [tasks.states]
@@ -1077,7 +1084,7 @@ run = [
 id = "check-dns"
 title = { tr = "DNS ve VPN", en = "DNS and VPN" }
 why = { tr = "Yanlış bir DNS sunucusu seni sahte sitelere götürebilir.", en = "A wrong DNS server can send you to fake sites." }
-words = "dns vpn wireguard resolv ağ kontrol security check"
+words = "dns ayarı, vpn, dns, wireguard, check dns"
 read = { tr = "İlk komuttaki adresler DNS sunucularındır. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The addresses from the first command are your DNS servers. If you don’t know them, check the network settings or your router." }
 fix = ["no-internet"]
 
@@ -1097,7 +1104,7 @@ run = [
 id = "check-backup"
 title = { tr = "Yedek ve geri yükleme", en = "Backup and restore" }
 why = { tr = "Denenmemiş yedek, yedek değildir.", en = "A backup you never tested is not a backup." }
-words = "yedek backup restic geri yükle restore kontrol security check"
+words = "yedek var mı, yedeği kontrol et, son yedek, check backup, last backup"
 read = { tr = "Her satır bir yedek. En alttaki en yenisidir.", en = "Each line is a backup. The one at the bottom is the newest." }
 fix = ["backup"]
 
@@ -1114,7 +1121,7 @@ run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backe
 id = "check-logs"
 title = { tr = "Günlükler ve hatalar", en = "Logs and errors" }
 why = { tr = "Günlükler sorunu büyümeden haber verir.", en = "Logs tell you about trouble before it grows." }
-words = "log günlük hata error journal kontrol security check"
+words = "hataları gör, sistem hataları, son hatalar, günlükleri oku, check logs, recent errors, error"
 read = { tr = "Bir iki hata olağandır. Aynı satır durmadan yineleniyorsa o programın adını araştır.", en = "One or two errors are normal. If the same line keeps coming back, look up that program." }
 word = "log"
 fix = ["failed-services", "old-logs"]

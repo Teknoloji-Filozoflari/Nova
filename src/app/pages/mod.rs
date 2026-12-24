@@ -17,6 +17,7 @@ mod nova;
 mod own_tool;
 mod search;
 mod setting;
+mod setting_work;
 mod store;
 mod topic;
 mod updates;
@@ -92,6 +93,11 @@ pub enum Block {
         mark: Option<Mark>,
         value: String,
         tone: Tone,
+    },
+    /// Değeri renkli parçalardan oluşan bilgi satırı.
+    Colored {
+        label: String,
+        parts: Parts,
     },
     /// Çalışacak komut.
     Command(String),
@@ -406,6 +412,7 @@ impl Page {
 /// "AI" gibi kısaltmalar olduğu gibi kalır.
 fn path_word(title: &str, language: &str) -> String {
     let word = title.split_whitespace().next().unwrap_or_default();
+    let word = word.trim_end_matches(',');
     if word.chars().count() > 1 && word.chars().take(2).all(char::is_uppercase) {
         return word.into();
     }
@@ -529,6 +536,8 @@ impl App {
             PageId::CommandDetail(id) => self.command_detail_page(id),
             PageId::CheatSheet => self.cheat_sheet_page(),
             PageId::Settings => self.settings_page(),
+            PageId::SettingKind(id) => self.setting_kind_page(id),
+            PageId::Setting(id) => self.setting_page(id),
             PageId::NovaTheme => self.theme_page(),
             PageId::NovaLanguage => self.language_page(),
             PageId::NovaTerminal => self.terminal_page(),
@@ -592,6 +601,14 @@ impl App {
             }
             PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
             PageId::Settings => self.say(Msg::SettingsPath).into(),
+            PageId::SettingKind(id) => {
+                let folder = crate::content::settings().folders.iter();
+                let folder = folder.clone().find(|folder| folder.id == *id);
+                let language = self.ui_lang().id();
+                let title = folder.map_or(id.as_str(), |folder| folder.title.pick(language));
+                let word = path_word(title, language);
+                format!("{}/{word}", self.say(Msg::SettingsPath))
+            }
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),
@@ -600,6 +617,7 @@ impl App {
             PageId::System => self.say(Msg::SystemPath).into(),
             PageId::Home
             | PageId::App(_)
+            | PageId::Setting(_)
             | PageId::Work
             | PageId::Confirm { .. }
             | PageId::NoFolder { .. }

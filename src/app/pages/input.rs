@@ -181,6 +181,20 @@ impl App {
         }
     }
 
+    /// `change` sayfanın satırlarını değiştirirse, tam o sırada basılan Enter
+    /// daha görülmemiş bir işi başlatmaz.
+    pub(in crate::app) fn change_rows(&mut self, change: impl FnOnce(&mut Self)) {
+        let actions = |app: &Self| -> Vec<Action> {
+            let page = app.page();
+            page.rows().iter().map(|row| row.action.clone()).collect()
+        };
+        let before = actions(self);
+        change(self);
+        if actions(self) != before {
+            self.nav.pressed = Some((self.now)());
+        }
+    }
+
     /// Önceki basıştan bu yana yeterince zaman geçti mi?
     pub(in crate::app) fn settled(&mut self) -> bool {
         let now = (self.now)();

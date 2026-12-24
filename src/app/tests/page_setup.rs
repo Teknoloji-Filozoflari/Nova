@@ -26,7 +26,7 @@ pub(super) struct Server {
 
 pub(super) type Shared = Arc<Mutex<Server>>;
 
-fn person(name: &str) -> Person {
+pub(super) fn person(name: &str) -> Person {
     Person {
         name: name.into(),
         home: format!("/home/{name}"),
@@ -148,7 +148,7 @@ pub(super) fn settle(app: &mut App) {
     }
 }
 
-fn finish(app: &mut App) {
+pub(super) fn finish(app: &mut App) {
     super::page_work::finish(app);
     settle(app);
 }
@@ -431,6 +431,42 @@ fn a_change_is_undone_and_checked_again() {
     assert!(!good && text.contains("Açık"), "{text}");
 }
 
+/// Terminale yazılan açıklama sözcük ortasından bölünmez.
+#[test]
+fn the_terminal_is_told_what_will_happen_in_whole_words() {
+    let (mut app, _) = server_app(fresh());
+    app.terminal_size = Some((40, 20));
+    app.run_action(start(Goal::Apply, "password"));
+    let told = app.introduction(false);
+    assert_eq!(
+        told,
+        "\n\
+         \x20 Parolanı değiştir\n\
+         \n\
+         \x20 Önce eski parolanı, sonra iki kez\n\
+         \x20 yenisini sorar. Yazarken ekranda bir\n\
+         \x20 şey görünmez, bu normaldir.\n"
+    );
+    // Parola sorulacaksa çalışacak her şey önceden yazar.
+    let (mut app, _) = server_app(fresh());
+    app.terminal_size = Some((200, 50));
+    app.run_action(start(Goal::Apply, "ssh-password"));
+    let told = app.introduction(true);
+    for line in [
+        "  + /etc/ssh/sshd_config.d/00-nova.conf\n",
+        "  $ sudo systemctl try-reload-or-restart ssh\n",
+        "\n  Parolayı sudo sorar, Nova görmez. Vazgeçmek için Ctrl+C.\n\n",
+    ] {
+        assert!(told.contains(line), "{told}");
+    }
+    // Geniş pencerede de satırlar okunur uzunluktadır.
+    assert!(
+        told.lines().all(|line| line.chars().count() <= 78),
+        "{told}"
+    );
+    finish(&mut app);
+}
+
 #[test]
 fn a_new_account_can_be_taken_back() {
     let (mut app, server) = server_app(fresh());
@@ -451,6 +487,15 @@ fn a_new_account_can_be_taken_back() {
     let (text, good) = app.work_result();
     assert!(good && text.contains("mehmet"), "{text}");
 
+    // Olmazsa aynı komut bir daha denenir: hesap artık "var olan hesap"tır.
+    server.lock().unwrap().fail = "userdel";
+    for _ in 0..2 {
+        app.run_action(start(Goal::Undo, "user"));
+        finish(&mut app);
+        assert_eq!(log(&server), ["sudo userdel mehmet"]);
+        assert!(!app.work_result().1);
+    }
+    server.lock().unwrap().fail = "";
     app.run_action(start(Goal::Undo, "user"));
     finish(&mut app);
     assert_eq!(log(&server), ["sudo userdel mehmet"]);

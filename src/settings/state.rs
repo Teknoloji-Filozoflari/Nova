@@ -113,7 +113,9 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         "name" => name(seen)?,
         "backup" | "check-backup" => backed_up(backup, now),
         "monitor" => match seen.monitor {
-            Some(app) => good("good").with("app", app),
+            Some("btop") => good("good").with("app", "btop"),
+            // Başkasını Nova kurmadı; geri almak da onun işi değildir.
+            Some(app) => good("other").with("app", app),
             None => open("none"),
         },
         "unused-packages" => counted(seen.unused.as_ref()?.len()),
@@ -415,6 +417,7 @@ mod tests {
                     seen.fail2ban = Some(Daemon::Stopped);
                     seen.clock = Some(Clock::NoProgram);
                     seen.trim = Some(Trim::Unneeded);
+                    seen.monitor = Some("htop");
                     seen.rulers = vec!["toor".into()];
                 }),
                 None,

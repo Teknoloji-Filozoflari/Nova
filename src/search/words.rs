@@ -698,7 +698,9 @@ fn is_long_ended(word: &str, stem: &str) -> bool {
         return false;
     }
     if let Some(ending) = word.strip_prefix(stem) {
+        // "fail2ban", "fail" sözcüğünün ek almışı değildir.
         return ending.chars().count() <= ENDING_MAX
+            && ending.chars().all(char::is_alphabetic)
             && (ending.contains(is_vowel)
                 || matches!(ending, "m" | "n" | "r" | "t" | "k" | "l" | "s"));
     }
@@ -794,6 +796,7 @@ mod tests {
             ("systemd", "system"),
             ("findmnt", "find"),
             ("login", "log"),
+            ("fail2ban", "fail"),
             ("disk", "diskini"),
             ("disk", "dis"),
             ("agac", "ag"),

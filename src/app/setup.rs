@@ -5,7 +5,7 @@
 //! hemen, paket yöneticisi ve SSH biraz sonra gelir.
 
 use super::pages::PageId;
-use super::work::{Goal, State, Step, Work, WorkItem};
+use super::work::{Goal, State, Step, WorkItem};
 use super::{now_secs, App};
 use crate::config::state::Backup;
 use crate::content;
@@ -136,7 +136,7 @@ impl App {
             match looking.try_recv() {
                 Ok(seen) => {
                     let known = self.tells_the_result(&seen);
-                    self.setup.take(seen);
+                    self.change_rows(|app| app.setup.take(seen));
                     if known {
                         self.work_checked();
                     }
@@ -209,28 +209,35 @@ impl App {
 
     /// İşi geri alacak adımlar ve yanıtı. Az önce uygulandıysa uygularken
     /// bilinenler geçerlidir: yeni açılan hesap artık "var olan hesap"tır.
+    /// Bitmeyen geri alma kaldığı yerden sürer.
     fn undo_steps(&self, task: &'static Task) -> Option<(Option<Answer>, Vec<Step>)> {
         let work = self.work.as_ref().filter(|work| !work.running());
-        if let Some(Work {
-            goal: Goal::Apply,
-            about: Some(about),
-            items,
-            ..
-        }) = work
-        {
-            let steps: Vec<Step> = items
-                .iter()
-                .filter(|item| item.state == State::Done)
-                .flat_map(|item| item.undo.iter().map(|(step, _)| step.clone()))
-                .collect();
-            if about.task.id == task.id && !steps.is_empty() {
-                return Some((about.answer.clone(), steps));
+        let about = work.and_then(|work| Some((work, work.about.as_ref()?)));
+        if let Some((work, about)) = about.filter(|(_, about)| about.task.id == task.id) {
+            let applied = work.items.iter().filter(|item| item.state == State::Done);
+            let steps: Vec<&(Step, State)> = match work.goal {
+                Goal::Apply => applied.flat_map(|item| &item.undo).collect(),
+                Goal::Undo => {
+                    let steps = work.items.iter().flat_map(|item| &item.steps);
+                    steps.filter(|(_, state)| *state != State::Done).collect()
+                }
+                _ => Vec::new(),
+            };
+            if !steps.is_empty() {
+                let steps = steps.into_iter().map(|(step, _)| step.clone());
+                return Some((about.answer.clone(), steps.collect()));
             }
         }
         let answer = self.task_answer(task);
         let undo = self.ground(answer)?.plan(task)?.undo;
         let answer = answer.map(|(ask, text)| (ask, text.to_string()));
         Some((answer, undo.into_iter().map(|job| job.step).collect()))
+    }
+
+    /// İşi geri alacak adımlar; geri alınamıyorsa boştur.
+    pub(super) fn steps_to_undo(&self, task: &'static Task) -> Vec<Step> {
+        let steps = self.undo_steps(task).map(|(_, steps)| steps);
+        steps.unwrap_or_default()
     }
 
     /// Ayar işinin yapılacakları; bu makinede yapılamıyorsa yoktur.

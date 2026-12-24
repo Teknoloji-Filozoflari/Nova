@@ -33,6 +33,10 @@ fn words(app: &App) -> Vec<String> {
                 Block::Rich { parts, .. } => {
                     all.push(parts.iter().map(|(text, _)| text.as_str()).collect());
                 }
+                Block::Colored { label, parts } => {
+                    all.push(label.clone());
+                    all.push(parts.iter().map(|(text, _)| text.as_str()).collect());
+                }
                 Block::Pair { name, note, .. } => all.extend([name.clone(), note.clone()]),
                 Block::Table { head, rows } => {
                     all.extend(head.iter().cloned());

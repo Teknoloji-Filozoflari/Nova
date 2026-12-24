@@ -1,5 +1,6 @@
 //! Ayarların yazdığı dosyalar: sistemin ayar dosyaları ve SSH anahtarları.
 
+use crate::command_line::join;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -41,6 +42,34 @@ impl RootFile {
             text.push_str(&lines);
         }
         text
+    }
+
+    /// Terminale yapıştırılınca aynı işi yapan satırlar. `new_folder`,
+    /// dosyanın klasörü daha yoksa.
+    pub fn pasted(&self, new_folder: bool) -> Vec<String> {
+        let sudo = self.sudo.then_some("sudo");
+        let command = |words: &[&str]| join(sudo.into_iter().chain(words.iter().copied()));
+        if let Some(word) = &self.swap {
+            // Yenisi en sona eklenir, eskisi silinir.
+            let new = self.lines.iter().map(|line| format!("$a {line}"));
+            let old = format!("/^{}[[:space:]]/d", word.replace('.', "\\."));
+            let changes: Vec<String> = new.chain([old]).collect();
+            let mut words = vec!["sed", "-i"];
+            words.extend(changes.iter().flat_map(|change| ["-e", change]));
+            words.push(&self.path);
+            return vec![command(&words)];
+        }
+        let mut lines = Vec::new();
+        if let Some((folder, _)) = self.path.rsplit_once('/').filter(|_| new_folder) {
+            lines.push(command(&["mkdir", "-p", folder]));
+        }
+        lines.push(format!(
+            "{} >/dev/null <<'EOF'",
+            command(&["tee", &self.path])
+        ));
+        lines.extend(self.lines.iter().cloned());
+        lines.push("EOF".into());
+        lines
     }
 
     /// Dosyayı yerine koyacak komut. Şimdiden böyleyse yoktur.

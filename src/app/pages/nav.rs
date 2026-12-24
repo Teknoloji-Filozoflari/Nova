@@ -29,6 +29,10 @@ pub enum PageId {
     },
     /// Ayarlar.
     Settings,
+    /// Aynı konudaki makine ayarları: içerikteki klasörün kimliği.
+    SettingKind(String),
+    /// Tek ayar, onarım ya da kontrol: içerikteki işin kimliği.
+    Setting(String),
     /// Mağaza.
     Store,
     /// Mağazada bir tür: katalogdaki adı.
@@ -141,8 +145,8 @@ impl PageId {
             | Self::Topics
             | Self::Topic(_)
             | Self::TopicExamples(_) => Some(Kind::Topic),
-            Self::Settings
-            | Self::System
+            Self::Settings | Self::SettingKind(_) | Self::Setting(_) => Some(Kind::Setting),
+            Self::System
             | Self::NovaTheme
             | Self::NovaLanguage
             | Self::NovaTerminal
@@ -161,7 +165,10 @@ impl PageId {
 
     /// Makinenin durumundan bir şey yazan sayfa mı?
     pub(super) fn shows_the_machine(&self) -> bool {
-        matches!(self, Self::Home | Self::Settings)
+        matches!(
+            self,
+            Self::Home | Self::Settings | Self::SettingKind(_) | Self::Setting(_)
+        )
     }
 
     /// Liste değil, tek bir şeyin sayfası mı?
@@ -169,6 +176,7 @@ impl PageId {
         matches!(
             self,
             Self::App(_)
+                | Self::Setting(_)
                 | Self::Command(_)
                 | Self::CommandDetail(_)
                 | Self::Work

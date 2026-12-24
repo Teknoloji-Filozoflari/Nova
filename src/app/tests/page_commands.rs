@@ -84,6 +84,7 @@ pub(super) fn text_of(blocks: &[Block]) -> String {
         | Block::Output(text)
         | Block::Raw(text, _) => text.clone(),
         Block::Fact { label, value, .. } => format!("{label}: {value}"),
+        Block::Colored { label, parts: text } => format!("{label}: {}", parts(text)),
         Block::Pair { name, note, .. } => format!("{name}  {note}"),
         Block::Rich { lead, parts: text } => format!("{lead}{}", parts(text)),
         Block::Table { head, rows } => {

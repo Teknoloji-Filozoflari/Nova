@@ -14,7 +14,7 @@ impl App {
         let mut page = Page::new(self.path_above(), "");
         page.reading = true;
         let Some(work) = &self.work else {
-            page.row(Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo));
+            page.row(self.to_list_row());
             return page;
         };
         page.text = match &work.about {
@@ -147,11 +147,15 @@ impl App {
         self.say_with(key, &[("name", &self.work_name())])
     }
 
+    pub(super) fn to_list_row(&self) -> Row {
+        Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo)
+    }
+
     fn work_rows(&self, work: &Work) -> Vec<Row> {
         if self.waits_for_terminal() {
             return Vec::new();
         }
-        let to_list = Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo);
+        let to_list = self.to_list_row();
         if work.running() {
             // İlk satır zararsızdır: alışkanlıkla basılan Enter işi durdurmaz.
             let mut rows = vec![Row::new(self.say(Msg::WorkBackground), Action::List)
@@ -169,6 +173,9 @@ impl App {
                 );
             }
             return rows;
+        }
+        if let Some(about) = &work.about {
+            return self.setting_work_rows(work, about);
         }
         let mut rows = Vec::new();
         let left = work.left();
@@ -341,7 +348,9 @@ pub(super) fn goal_verb(goal: Goal) -> Msg {
         Goal::Install => Msg::PageKeyInstall,
         Goal::Update => Msg::PageKeyUpdate,
         Goal::Remove => Msg::PageKeyRemove,
-        Goal::Apply | Goal::Undo | Goal::Look => Msg::PageKeyGo,
+        Goal::Apply => Msg::PageKeyApply,
+        Goal::Undo => Msg::PageKeyUndo,
+        Goal::Look => Msg::PageKeyRun,
     }
 }
 

@@ -9,10 +9,16 @@ impl App {
         if let Some(row) = self.work_row() {
             page.row(row);
         }
+        // Makinenin ayarları yoksa orada yalnızca Nova'nınkiler vardır.
+        let (note, detail) = match (self.system().family(), self.role()) {
+            (None, _) => (Msg::HomeSettingsNote, Msg::HomeSettingsDetail),
+            (_, Role::Server) => (Msg::HomeSettingsServer, Msg::HomeSettingsWhy),
+            (_, Role::Desktop) => (Msg::HomeSettingsDesktop, Msg::HomeSettingsWhy),
+        };
         page.row(
             Row::new(self.say(Msg::HomeSettings), Action::Open(PageId::Settings))
-                .note(self.say(Msg::HomeSettingsNote))
-                .detail(self.say(Msg::HomeSettingsDetail)),
+                .note(self.say(note))
+                .detail(self.say(detail)),
         );
         if !self.is_foreign() {
             let installed = self.my_apps().len().to_string();

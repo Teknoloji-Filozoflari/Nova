@@ -123,6 +123,9 @@ pub struct Task {
     #[serde(default)]
     pub lock: bool,
     pub ask: Option<Ask>,
+    /// Masaüstü uygulamalarıyla ilgili; sunucuda gösterilmez.
+    #[serde(default)]
+    pub desktop: bool,
     /// Kendi sayfası olan parçalar; işin kendi komutu yoktur.
     #[serde(default)]
     pub parts: Vec<String>,
@@ -453,6 +456,22 @@ mod tests {
         }
     }
 
+    /// Aratan sözler virgülle ayrılır: "yeniden başlat" yazanı da bulsun,
+    /// tek başına "yeniden" yazana çıkmasın.
+    #[test]
+    fn search_words_are_written_as_people_type_them() {
+        for task in settings().tasks() {
+            let mut seen = BTreeSet::new();
+            for said in task.words.split(", ") {
+                assert_eq!(said, said.trim().to_lowercase(), "{}: {said:?}", task.id);
+                let count = said.split_whitespace().count();
+                assert!((1..=4).contains(&count), "{}: {said:?}", task.id);
+                assert!(!said.contains(','), "{}: {said:?}", task.id);
+                assert!(seen.insert(said), "{}: {said} iki kez", task.id);
+            }
+        }
+    }
+
     #[test]
     fn commands_are_plain_programs() {
         for task in settings().tasks() {
@@ -486,6 +505,17 @@ mod tests {
                     let sure = words.iter().any(|word| word == "-y");
                     assert!(sure || line.view.is_some(), "{}: {run} -y ister", task.id);
                 }
+            }
+        }
+    }
+
+    /// Durumu okunamayan işin sonunda ne olduğunu kendi cümlesi söyler.
+    #[test]
+    fn a_change_without_a_state_says_what_happened() {
+        for task in settings().tasks() {
+            let changes = !task.looks_only() && task.own.is_none() && task.parts.is_empty();
+            if changes && task.states.is_empty() {
+                assert!(task.fine.is_some(), "{}", task.id);
             }
         }
     }
