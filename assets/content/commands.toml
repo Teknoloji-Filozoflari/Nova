@@ -274,6 +274,163 @@ get-process = { tr = "Çalışan programların listesi", en = "List of running p
 robocopy = { tr = "Klasörleri hızlı kopyalar", en = "Copies folders, fast" }
 ipconfig = { tr = "IP adresin ve ağ kartların", en = "Your IP address and network cards" }
 
+# Her makinede bulunmayanlar
+apk = { tr = "Alpine’da uygulama kurar, günceller", en = "Installs and updates apps on Alpine" }
+bcdedit = { tr = "Windows’un açılış menüsünü ayarlar", en = "Edits the Windows boot menu" }
+bootctl = { tr = "Açılış menüsüne bakar, günceller", en = "Checks and updates the boot menu" }
+checkupdates = { tr = "Arch’ta bekleyen güncellemeleri gösterir", en = "Shows waiting updates on Arch" }
+chkdsk = { tr = "Diskte hata arar, onarır", en = "Looks for disk errors, repairs them" }
+chroot = { tr = "Diskteki başka bir sistemin içine girer", en = "Enters another system on the disk" }
+comm = { tr = "İki listenin ortak satırlarını bulur", en = "Finds the lines two lists share" }
+defaults = { tr = "macOS’in gizli ayarlarını değiştirir", en = "Changes hidden macOS settings" }
+diskpart = { tr = "Diski böler, biçimlendirir", en = "Partitions and formats disks" }
+diskutil = { tr = "Mac’in disklerini yönetir", en = "Manages the disks of a Mac" }
+dism = { tr = "Windows’un kendisini onarır", en = "Repairs Windows itself" }
+doas = { tr = "Komutu yönetici olarak çalıştırır", en = "Runs a command as administrator" }
+dscl = { tr = "Mac’teki kullanıcıları yönetir", en = "Manages users on a Mac" }
+emerge = { tr = "Gentoo’da uygulama kurar, günceller", en = "Installs and updates apps on Gentoo" }
+eopkg = { tr = "Solus’ta uygulama kurar, günceller", en = "Installs and updates apps on Solus" }
+eslint = { tr = "JavaScript kodunda hata arar", en = "Looks for mistakes in JavaScript" }
+ffmpeg = { tr = "Video ve sesi çevirir, keser", en = "Converts and cuts video and sound" }
+flutter = { tr = "Flutter uygulaması hazırlar, çalıştırır", en = "Builds and runs Flutter apps" }
+freebsd-update = { tr = "FreeBSD’yi günceller", en = "Updates FreeBSD" }
+gcc = { tr = "C programı derler", en = "Compiles C programs" }
+gdb = { tr = "Programı adım adım inceler", en = "Steps through a program" }
+gem = { tr = "Ruby paketi kurar", en = "Installs Ruby packages" }
+get-command = { tr = "Aradığın komutu buldurur", en = "Finds the command you are after" }
+get-computerinfo = { tr = "Bilgisayarın özetini gösterir", en = "Shows a summary of the computer" }
+get-content = { tr = "Dosyanın içini gösterir", en = "Shows what is in a file" }
+get-disk = { tr = "Diskleri listeler", en = "Lists disks" }
+get-executionpolicy = { tr = "Betikler çalışabiliyor mu, gösterir", en = "Shows whether scripts may run" }
+get-help = { tr = "Komutun yardımını açar", en = "Opens the help of a command" }
+get-item = { tr = "Dosya ya da klasörün bilgisini gösterir", en = "Shows details of a file or folder" }
+get-itemproperty = { tr = "Dosya ya da kayıt değerini gösterir", en = "Shows a file property or registry value" }
+get-netipconfiguration = { tr = "IP adresini ve ağ ayarını gösterir", en = "Shows your IP address and network" }
+get-nettcpconnection = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+get-scheduledtask = { tr = "Zamanlanmış işleri listeler", en = "Lists scheduled jobs" }
+get-service = { tr = "Servisleri listeler", en = "Lists services" }
+get-volume = { tr = "Sürücüleri ve boş yeri listeler", en = "Lists drives and free space" }
+get-winevent = { tr = "Windows günlüklerini okutur", en = "Read the Windows logs" }
+getfacl = { tr = "Dosyaya kimin izni var, gösterir", en = "Shows who may use a file" }
+go = { tr = "Go programı derler, çalıştırır", en = "Builds and runs Go programs" }
+godot = { tr = "Godot oyununu açar, paketler", en = "Opens and exports Godot games" }
+gradle = { tr = "Java ve Android projesi derler", en = "Builds Java and Android projects" }
+guix = { tr = "Guix ile uygulama kurar, geri alır", en = "Installs apps with Guix, can undo" }
+helix = { tr = "Terminalde kod düzenleyici", en = "Code editor for the terminal" }
+icacls = { tr = "Windows dosya izinlerini değiştirir", en = "Changes file permissions on Windows" }
+iconv = { tr = "Bozuk çıkan harfleri düzeltir", en = "Fixes garbled letters in a text" }
+ifconfig = { tr = "IP adresini ve ağ kartını gösterir", en = "Shows your IP address and network card" }
+installpkg = { tr = "Slackware’de paket dosyası kurar", en = "Installs a package file on Slackware" }
+ionice = { tr = "Diski önce hangi program kullansın?", en = "Which program gets the disk first?" }
+iw = { tr = "Wi-Fi kartını yönetir", en = "Manages the Wi-Fi card" }
+java = { tr = "Java programı çalıştırır", en = "Runs Java programs" }
+javac = { tr = "Java kodunu derler", en = "Compiles Java code" }
+jexec = { tr = "FreeBSD jail içinde komut çalıştırır", en = "Runs a command inside a FreeBSD jail" }
+jls = { tr = "FreeBSD jail’lerini listeler", en = "Lists FreeBSD jails" }
+launchctl = { tr = "macOS servislerini yönetir", en = "Manages macOS services" }
+log = { tr = "Mac’in günlüklerini okutur", en = "Read the logs of a Mac" }
+losetup = { tr = "Disk kalıbını disk gibi bağlar", en = "Uses a disk image like a disk" }
+ltrace = { tr = "Programın kütüphane çağrılarını izler", en = "Follows the library calls of a program" }
+makepkg = { tr = "Arch paketini kaynağından hazırlar", en = "Builds an Arch package from its source" }
+mkswap = { tr = "Takas alanı hazırlar", en = "Prepares swap space" }
+modprobe = { tr = "Donanım sürücüsünü yükler, kaldırır", en = "Loads and unloads a driver" }
+mvn = { tr = "Java projesi derler", en = "Builds Java projects" }
+netsh = { tr = "Windows ağ ayarını değiştirir", en = "Changes Windows network settings" }
+netstat = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+netstat-bsd = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+networksetup = { tr = "Mac’in ağ ayarını değiştirir", en = "Changes the network settings of a Mac" }
+newsyslog = { tr = "BSD günlüklerinin büyümesini önler", en = "Keeps BSD logs from growing too large" }
+ng = { tr = "Angular projesi açar, derler", en = "Creates and builds Angular projects" }
+nix = { tr = "Nix ile uygulama kurar, geri alır", en = "Installs apps with Nix, can undo" }
+nix-channel = { tr = "Nix’in paket kaynaklarını ayarlar", en = "Sets where Nix gets its packages" }
+nix-collect-garbage = { tr = "Nix’in kullanmadığı paketleri siler", en = "Deletes packages Nix no longer uses" }
+nix-env = { tr = "Nix’in eski kurma komutu", en = "The old install command of Nix" }
+nix-shell = { tr = "Programı kurmadan denettirir", en = "Try a program without installing it" }
+nix-store = { tr = "Nix’in paket deposuna bakar", en = "Looks into the Nix package store" }
+nixos-rebuild = { tr = "NixOS ayarını uygular", en = "Applies your NixOS settings" }
+nvim = { tr = "Gelişmiş metin düzenleyici", en = "Advanced text editor" }
+opkg = { tr = "OpenWrt modeminde uygulama kurar", en = "Installs apps on an OpenWrt router" }
+paccache = { tr = "Arch’ın eski paket dosyalarını siler", en = "Deletes old package files on Arch" }
+pacman = { tr = "Arch’ta uygulama kurar, günceller", en = "Installs and updates apps on Arch" }
+pactree = { tr = "Paket neye ihtiyaç duyuyor, gösterir", en = "Shows what a package needs" }
+parallel = { tr = "Aynı anda birçok iş yapar", en = "Does many jobs at the same time" }
+paru = { tr = "AUR’dan uygulama kurar", en = "Installs apps from the AUR" }
+paste = { tr = "Dosyaları yan yana birleştirir", en = "Joins files side by side" }
+patch = { tr = "Yama dosyasını koda uygular", en = "Applies a patch file to code" }
+perf = { tr = "Program nerede yavaş, ölçer", en = "Measures where a program is slow" }
+pfctl = { tr = "BSD güvenlik duvarını yönetir", en = "Manages the BSD firewall" }
+php = { tr = "PHP dosyası çalıştırır", en = "Runs PHP files" }
+pipx = { tr = "Python uygulamalarını ayrı ayrı kurar", en = "Installs Python apps side by side" }
+pkg = { tr = "FreeBSD’de uygulama kurar, günceller", en = "Installs and updates apps on FreeBSD" }
+pkg_add = { tr = "OpenBSD’de uygulama kurar", en = "Installs apps on OpenBSD" }
+pkgin = { tr = "NetBSD’de uygulama kurar, günceller", en = "Installs and updates apps on NetBSD" }
+pkgsrc = { tr = "NetBSD’de kaynaktan uygulama kurar", en = "Installs apps from source on NetBSD" }
+plutil = { tr = "Mac ayar dosyasını denetler, çevirir", en = "Checks and converts Mac settings files" }
+pmset = { tr = "Mac’in uyku ve pil ayarını değiştirir", en = "Changes sleep and battery of a Mac" }
+pnpm = { tr = "Node paketlerini az yer tutarak kurar", en = "Installs Node packages, saves space" }
+poetry = { tr = "Python projesinin paketlerini yönetir", en = "Manages packages of a Python project" }
+port = { tr = "macOS’te MacPorts ile uygulama kurar", en = "Installs apps on macOS with MacPorts" }
+ports = { tr = "FreeBSD’de kaynaktan uygulama kurar", en = "Installs apps from source on FreeBSD" }
+profiles = { tr = "Mac’teki yönetim profillerini gösterir", en = "Shows the management profiles of a Mac" }
+psql = { tr = "PostgreSQL’e bağlanır", en = "Connects to PostgreSQL" }
+rc-service = { tr = "Servisi açar, kapatır (OpenRC)", en = "Starts and stops a service (OpenRC)" }
+rc-status = { tr = "Servisler çalışıyor mu? (OpenRC)", en = "Are the services running? (OpenRC)" }
+rcctl = { tr = "OpenBSD servislerini yönetir", en = "Manages OpenBSD services" }
+reflector = { tr = "Arch’a en hızlı sunucuyu seçer", en = "Picks the fastest server for Arch" }
+removepkg = { tr = "Slackware’de paketi kaldırır", en = "Removes a package on Slackware" }
+resize2fs = { tr = "ext4 bölümünü büyütür, küçültür", en = "Grows or shrinks an ext4 partition" }
+restart-service = { tr = "Servisi yeniden başlatır", en = "Restarts a service" }
+route = { tr = "Trafik hangi yoldan gidiyor, gösterir", en = "Shows which way traffic goes" }
+rpm-ostree = { tr = "Silverblue gibi Fedora’ları günceller", en = "Updates Fedora Silverblue and the like" }
+ruby = { tr = "Ruby dosyası çalıştırır", en = "Runs Ruby files" }
+rustc = { tr = "Rust kodunu derler", en = "Compiles Rust code" }
+rustup = { tr = "Rust dilini kurar, günceller", en = "Installs and updates Rust" }
+sc = { tr = "Windows servislerini yönetir", en = "Manages Windows services" }
+schtasks = { tr = "Windows’ta iş zamanlar", en = "Schedules jobs on Windows" }
+scutil = { tr = "Mac’in DNS ve vekil ayarını gösterir", en = "Shows DNS and proxy settings of a Mac" }
+security = { tr = "Mac’in anahtarlığına bakar", en = "Looks into the keychain of a Mac" }
+service = { tr = "FreeBSD servislerini yönetir", en = "Manages FreeBSD services" }
+set-service = { tr = "Servis açılışta başlasın mı, ayarlar", en = "Sets whether a service starts by itself" }
+setfacl = { tr = "Tek bir kişiye dosya izni verir", en = "Gives one person access to a file" }
+sfc = { tr = "Bozuk Windows dosyalarını onarır", en = "Repairs damaged Windows files" }
+shellcheck = { tr = "Kabuk betiğindeki hatayı bulur", en = "Finds mistakes in shell scripts" }
+slackpkg = { tr = "Slackware’de uygulama kurar, günceller", en = "Installs and updates apps on Slackware" }
+socat = { tr = "İki bağlantıyı birbirine bağlar", en = "Joins two connections together" }
+softwareupdate = { tr = "macOS’i günceller", en = "Updates macOS" }
+split = { tr = "Büyük dosyayı parçalara böler", en = "Splits a large file into pieces" }
+sqlite3 = { tr = "SQLite dosyasını açar", en = "Opens an SQLite file" }
+start-service = { tr = "Servisi başlatır", en = "Starts a service" }
+stop-service = { tr = "Servisi durdurur", en = "Stops a service" }
+strace = { tr = "Program sistemden ne istiyor, izler", en = "Follows what a program asks the system" }
+strings = { tr = "Programın içindeki yazıları gösterir", en = "Shows the text inside a program" }
+sv = { tr = "Void servislerini yönetir", en = "Manages Void services" }
+swift = { tr = "Swift programı derler, çalıştırır", en = "Builds and runs Swift programs" }
+sysctl = { tr = "Çekirdek ayarını gösterir, değiştirir", en = "Shows and changes kernel settings" }
+sysrc = { tr = "FreeBSD’nin açılış ayarını değiştirir", en = "Changes FreeBSD start-up settings" }
+system-profiler = { tr = "Mac’in donanımını gösterir", en = "Shows the hardware of a Mac" }
+systemd-analyze = { tr = "Açılış neden uzun sürüyor, gösterir", en = "Shows why starting up takes long" }
+systemd-run = { tr = "Komutu servis gibi çalıştırır", en = "Runs a command as a service" }
+takeown = { tr = "Dosyanın sahipliğini alır", en = "Takes ownership of a file" }
+taskset = { tr = "Programı seçilen çekirdekte çalıştırır", en = "Runs a program on chosen CPU cores" }
+tsc = { tr = "TypeScript’i JavaScript’e çevirir", en = "Turns TypeScript into JavaScript" }
+update-alternatives = { tr = "Varsayılan programı seçtirir", en = "Choose which program is the default" }
+upgradepkg = { tr = "Slackware’de paketi yeniler", en = "Upgrades a package on Slackware" }
+uv = { tr = "Python paketlerini çok hızlı kurar", en = "Installs Python packages very fast" }
+visudo = { tr = "sudo ayarını güvenle düzenletir", en = "Edit the sudo settings safely" }
+vite = { tr = "Web projesini açar, derler", en = "Runs and builds web projects" }
+wevtutil = { tr = "Windows günlüklerini okur, temizler", en = "Reads and clears Windows logs" }
+wipefs = { tr = "Diskin biçim bilgisini siler", en = "Clears the format of a disk" }
+xbps-install = { tr = "Void’da uygulama kurar, günceller", en = "Installs and updates apps on Void" }
+xbps-query = { tr = "Void’da paket arar, bilgisini gösterir", en = "Searches packages on Void" }
+xbps-remove = { tr = "Void’da uygulama kaldırır", en = "Removes apps on Void" }
+xcode-select = { tr = "Hangi Xcode kullanılsın, seçtirir", en = "Choose which Xcode to use" }
+xcrun = { tr = "Xcode’un araçlarını çalıştırır", en = "Runs the tools of Xcode" }
+yarn = { tr = "Node paketlerini kurar", en = "Installs Node packages" }
+yay = { tr = "AUR’dan uygulama kurar", en = "Installs apps from the AUR" }
+zfs = { tr = "ZFS bölümlerini ve anlık yedekleri yönetir", en = "Manages ZFS datasets and snapshots" }
+zpool = { tr = "ZFS disk havuzunu yönetir", en = "Manages a ZFS pool of disks" }
+zypper = { tr = "openSUSE’de uygulama kurar, günceller", en = "Installs and updates apps on openSUSE" }
+
 # İşlerin sade adı.
 [jobs]
 backup-directory = { tr = "Klasörü yedekle", en = "Back up a folder" }

@@ -85,9 +85,24 @@ mod tests {
     use crate::store::STORE_CATEGORIES;
 
     #[test]
+    fn every_app_is_explained_in_plain_words() {
+        let catalogue = load_builtin_store().unwrap();
+        let missing: Vec<&str> = catalogue
+            .entries()
+            .iter()
+            .map(|entry| entry.id.as_str())
+            .filter(|id| store().app(id).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{} uygulamanın assets/content/store.toml içinde metni yok: {missing:?}",
+            missing.len()
+        );
+    }
+
+    #[test]
     fn every_app_text_belongs_to_a_catalogue_entry() {
         let catalogue = load_builtin_store().unwrap();
-        assert!(store().apps.len() > 300);
         for (id, text) in &store().apps {
             assert!(catalogue.get_by_id(id).is_some(), "katalogda yok: {id}");
             assert_plain(id, text);

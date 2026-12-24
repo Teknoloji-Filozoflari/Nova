@@ -110,6 +110,14 @@ fn everyday_words_find_the_app() {
         ("dosya yöneticisi", "yazi"),
         ("trafik", "iftop"),
         ("video indir", "yt-dlp"),
+        ("not al", "nb"),
+        ("hava durumu", "wego"),
+        ("yazım yanlışı", "codespell"),
+        ("internet hızı", "speedtest-cli"),
+        ("wi-fi", "nmcli (NetworkManager)"),
+        ("pil", "TLP"),
+        ("satranç", "chess-tui"),
+        ("takvim", "calcurse"),
     ] {
         let found = search(&mut app, query);
         let apps = under(&found, APPS);

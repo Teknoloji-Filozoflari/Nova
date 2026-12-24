@@ -167,9 +167,24 @@ mod tests {
     use crate::content::{assert_plain, commands};
 
     #[test]
+    fn every_command_is_explained_in_plain_words() {
+        let bank = load_bank().unwrap();
+        let missing: Vec<&str> = bank
+            .commands
+            .iter()
+            .map(|command| command.id.as_str())
+            .filter(|id| !commands().commands.contains_key(*id))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{} komutun assets/content/commands.toml içinde metni yok: {missing:?}",
+            missing.len()
+        );
+    }
+
+    #[test]
     fn every_command_text_belongs_to_a_bank_entry() {
         let bank = load_bank().unwrap();
-        assert!(commands().commands.len() > 250);
         for (id, text) in &commands().commands {
             assert!(
                 bank.commands.iter().any(|c| &c.id == id),
