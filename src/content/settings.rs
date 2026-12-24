@@ -172,8 +172,7 @@ pub struct Line {
     pub when: Vec<String>,
     /// Biri varsa çalışmaz.
     pub unless: Vec<String>,
-    /// Terminalde soru sorar ya da ekranı kaplar.
-    pub view: bool,
+    pub view: Option<View>,
     /// Sıfırdan başka sorun sayılmayan çıkış kodları.
     pub fine: Vec<i32>,
     /// Çıktının yalnızca bunlarla başlayan satırları gösterilir.
@@ -182,6 +181,16 @@ pub struct Line {
     pub fail: Option<Text>,
     /// Komut bir şey yazmadıysa bunun anlamı.
     pub empty: Option<Text>,
+}
+
+/// Komutun terminali nasıl kullandığı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum View {
+    /// Soru sorar. Yazdıkları okunana kadar ekranda kalır.
+    Ask,
+    /// Bütün ekranı kullanır; ondan çıkınca iş biter.
+    Full,
 }
 
 /// Kullanıcının kendi bilgisayarında çalışacak komutlar.
@@ -475,7 +484,7 @@ mod tests {
                     && words.iter().any(|w| asks.contains(&w.as_str()))
                 {
                     let sure = words.iter().any(|word| word == "-y");
-                    assert!(sure || line.view, "{}: {run} -y ister", task.id);
+                    assert!(sure || line.view.is_some(), "{}: {run} -y ister", task.id);
                 }
             }
         }
@@ -552,12 +561,13 @@ mod tests {
         struct Sample {
             way: Way,
         }
-        let sample: Sample =
-            toml::from_str("[way]\nrun = [\"sudo apt update\", { run = \"passwd\", view = true }]")
-                .unwrap();
+        let sample: Sample = toml::from_str(
+            "[way]\nrun = [\"sudo apt update\", { run = \"passwd\", view = \"ask\" }]",
+        )
+        .unwrap();
         assert_eq!(sample.way.run[0].run.as_deref(), Some("sudo apt update"));
-        assert!(!sample.way.run[0].view);
-        assert!(sample.way.run[1].view);
+        assert_eq!(sample.way.run[0].view, None);
+        assert_eq!(sample.way.run[1].view, Some(View::Ask));
         assert!(sample.way.undo.is_empty());
         let wrong = "[way]\nrun = [{ rum = \"passwd\" }]";
         assert!(toml::from_str::<Sample>(wrong).is_err());

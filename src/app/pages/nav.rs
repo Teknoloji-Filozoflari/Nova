@@ -159,6 +159,11 @@ impl PageId {
         )
     }
 
+    /// Makinenin durumundan bir şey yazan sayfa mı?
+    pub(super) fn shows_the_machine(&self) -> bool {
+        matches!(self, Self::Home | Self::Settings)
+    }
+
     /// Liste değil, tek bir şeyin sayfası mı?
     pub(super) fn is_about_one(&self) -> bool {
         matches!(

@@ -9,9 +9,12 @@ use super::install::{self, InstallError, InstallOutcome};
 use super::manifest::{ConditionalRelease, ReleaseProvider, ReleaseSource, ResolvedRelease};
 use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
 use crate::command_line::join;
+use crate::content::settings::View;
 use crate::detection::resolve;
-use crate::settings::files::{KeyFile, RootFile};
+use crate::process::{resolve_program, run_in_foreground, spawn_error_message};
+use crate::settings::files::{KeyFile, Ready, RootFile};
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -47,8 +50,8 @@ pub struct Order {
     pub fine: Vec<i32>,
     /// Çıktının yalnızca bunlarla başlayan satırları alınır; boşsa hepsi.
     pub keep: Vec<String>,
-    /// Terminalde soru sorar ya da ekranı kaplar.
-    pub view: bool,
+    /// Terminalde mi çalışır?
+    pub view: Option<View>,
     /// Yarıda kesilebilir.
     pub cut: bool,
 }
@@ -71,6 +74,15 @@ impl Step {
         match self {
             Self::Run(plan) => Some(plan.rendered()),
             Self::Order(order) => Some(join(order.argv.iter().map(String::as_str))),
+            _ => None,
+        }
+    }
+
+    /// Adımın yazdığı dosya.
+    pub fn writes(&self) -> Option<String> {
+        match self {
+            Self::Place(file) => Some(file.path.clone()),
+            Self::Keys(file) => Some(file.home.join(".ssh/authorized_keys").display().to_string()),
             _ => None,
         }
     }
@@ -110,9 +122,30 @@ impl Step {
             .is_some_and(|argv| argv.ends_with(&["apt".into(), "update".into()]))
     }
 
+    /// Yalnızca paketlerle mi ilgili? Ayarın kendisi henüz değişmemiştir.
+    pub fn is_about_packages(&self) -> bool {
+        let words = self.argv().unwrap_or_default().iter();
+        let mut words = words.map(String::as_str).skip_while(|word| *word == "sudo");
+        matches!(words.next(), Some("apt" | "dnf"))
+    }
+
     /// Terminalde soru sorar ya da ekranı kaplar mı?
     pub fn needs_view(&self) -> bool {
-        matches!(self, Self::Order(order) if order.view)
+        matches!(self, Self::Order(order) if order.view.is_some())
+    }
+
+    /// Komut bu kodla bitince iş olmuş sayılır mı? Ekranı kaplayan programdan
+    /// Ctrl+C ile çıkmak hata değildir.
+    fn ended_well(&self, code: Option<i32>) -> bool {
+        let Self::Order(order) = self else {
+            return code == Some(0);
+        };
+        match code {
+            Some(0) => true,
+            None | Some(130) if order.view == Some(View::Full) => true,
+            Some(code) => order.fine.contains(&code),
+            None => false,
+        }
     }
 
     fn argv(&self) -> Option<&[String]> {
@@ -129,6 +162,43 @@ impl Step {
             _ => None,
         }
     }
+}
+
+/// Adımın komutunu doğrudan terminalde çalıştırır: soru sorabilir, ekranı
+/// kaplayabilir. Nova'nın ekranı o sırada kapalıdır.
+pub fn run_in_view(step: &Step) -> Result<(), Problem> {
+    // Hazırlanan dosya, komut bitene kadar yerinde durmalıdır.
+    let ready;
+    let (argv, method) = match step {
+        Step::Place(file) => {
+            ready = prepare(file)?;
+            match &ready {
+                Some(ready) => (&ready.argv[..], InstallMethod::Manual),
+                None => return Ok(()),
+            }
+        }
+        Step::Run(plan) => (&plan.argv[..], plan.method),
+        _ => (step.argv().unwrap_or_default(), InstallMethod::Manual),
+    };
+    let Some((program, args)) = argv.split_first() else {
+        return Ok(());
+    };
+    let status = run_in_foreground(
+        Command::new(resolve_program(program))
+            .args(args)
+            .envs(environment(method)),
+    );
+    match status {
+        Ok(status) if step.ended_well(status.code()) => Ok(()),
+        Ok(status) => Err(Problem::Exit(status.code())),
+        Err(error) => Err(Problem::Other(spawn_error_message(program, &error))),
+    }
+}
+
+/// Dosyanın hazır hâli; yerindeki zaten böyleyse yoktur.
+fn prepare(file: &RootFile) -> Result<Option<Ready>, Problem> {
+    let failed = |error| Problem::Other(format!("{}: {error}", file.path));
+    file.prepare().map_err(failed)
 }
 
 /// Adımı yapar; komutun yazdıklarını satır satır verir.
@@ -165,14 +235,12 @@ pub fn run(
             let never = AtomicBool::new(false);
             let stop = if order.cut { stop } else { &never };
             match run_argv(&order.argv, &envs, &mut on_line, stop) {
-                Err(Problem::Exit(Some(code))) if order.fine.contains(&code) => Ok(None),
+                Err(Problem::Exit(code)) if step.ended_well(code) => Ok(None),
                 ended => ended.map(|()| None),
             }
         }
         Step::Place(file) => {
-            let failed = |error| Problem::Other(format!("{}: {error}", file.path));
-            // Dosya zaten böyleyse yapılacak bir şey yoktur.
-            if let Some(ready) = file.prepare().map_err(failed)? {
+            if let Some(ready) = prepare(file)? {
                 let never = AtomicBool::new(false);
                 run_argv(
                     &ready.argv,
@@ -319,6 +387,54 @@ fn check(entry: &StoreEntry) -> Result<(), Problem> {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leaving_a_full_screen_program_is_not_a_failure() {
+        let order = |view, fine: &[i32]| {
+            Step::Order(Order {
+                view,
+                fine: fine.into(),
+                ..Order::default()
+            })
+        };
+        let log = order(Some(View::Full), &[]);
+        // Ctrl+C programı sinyalle ya da 130 koduyla bitirir.
+        assert!(log.ended_well(None) && log.ended_well(Some(130)) && log.ended_well(Some(0)));
+        assert!(!log.ended_well(Some(1)));
+        // Yarıda kesilen soru yanıtlanmamıştır.
+        let asks = order(Some(View::Ask), &[1]);
+        assert!(!asks.ended_well(None) && !asks.ended_well(Some(130)));
+        assert!(asks.ended_well(Some(1)) && !asks.ended_well(Some(2)));
+    }
+
+    #[test]
+    fn a_step_runs_in_the_terminal_with_its_own_rules() {
+        let order = |script: &str, fine: &[i32]| {
+            Step::Order(Order {
+                argv: ["sh", "-c", script].map(String::from).into(),
+                fine: fine.into(),
+                ..Order::default()
+            })
+        };
+        assert_eq!(run_in_view(&order("exit 0", &[])), Ok(()));
+        assert_eq!(run_in_view(&order("exit 3", &[3])), Ok(()));
+        let failed = Err(Problem::Exit(Some(4)));
+        assert_eq!(run_in_view(&order("exit 4", &[3])), failed);
+        // Dosya, onu yerine koyacak komut bitene kadar silinmez.
+        let folder = std::env::temp_dir().join(format!("nova-view-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("ayar.conf");
+        let file = RootFile {
+            path: path.display().to_string(),
+            lines: vec!["bir = 1".into()],
+            swap: None,
+            sudo: false,
+        };
+        assert_eq!(run_in_view(&Step::Place(file)), Ok(()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "bir = 1\n");
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(folder).unwrap();
+    }
 
     fn command(method: InstallMethod, argv: &[&str]) -> Step {
         Step::Run(InstallPlan {

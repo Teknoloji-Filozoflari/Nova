@@ -296,6 +296,15 @@ impl Seen {
         self.whole = true;
     }
 
+    /// Yavaş okunanlar gelene kadar öncekiler geçerlidir.
+    pub fn complete_from(&mut self, old: Self) {
+        self.updates = old.updates;
+        self.old_lists = old.old_lists;
+        self.unused = old.unused;
+        self.ssh.password = old.ssh.password;
+        self.whole = old.whole;
+    }
+
     fn see_people(&mut self, eyes: &dyn Eyes, family: Family) {
         let accounts = eyes.read("/etc/passwd").unwrap_or_default();
         let accounts: Vec<Account> = accounts.lines().filter_map(Account::parse).collect();

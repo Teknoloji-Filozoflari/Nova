@@ -497,7 +497,7 @@ mod tests {
             .unwrap()
             .steps
             .iter()
-            .map(|job| matches!(&job.step, Step::Order(order) if order.view))
+            .map(|job| job.step.needs_view())
             .collect();
         assert_eq!(view, [false, true], "parolayı passwd sorar");
 

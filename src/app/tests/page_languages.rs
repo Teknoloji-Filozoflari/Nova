@@ -23,7 +23,10 @@ fn words(app: &App) -> Vec<String> {
     fn of(blocks: &[Block], all: &mut Vec<String>) {
         for block in blocks {
             match block {
-                Block::Title(text) | Block::Para(text, _) | Block::Raw(text, _) => {
+                Block::Title(text)
+                | Block::Para(text, _)
+                | Block::Outcome(text, _)
+                | Block::Raw(text, _) => {
                     all.push(text.clone());
                 }
                 Block::Fact { label, value, .. } => all.extend([label.clone(), value.clone()]),
@@ -36,7 +39,12 @@ fn words(app: &App) -> Vec<String> {
                     let cells = rows.iter().flatten();
                     all.extend(cells.map(|parts| parts.iter().map(|(text, _)| &**text).collect()));
                 }
-                Block::Command(_) | Block::Done(_) | Block::Failed(_) | Block::Gap => {}
+                Block::Command(_)
+                | Block::Done(_)
+                | Block::Failed(_)
+                | Block::File(_)
+                | Block::Output(_)
+                | Block::Gap => {}
             }
         }
     }

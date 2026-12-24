@@ -210,7 +210,7 @@ run = [
   { run = "sudo apt install -y sudo", unless = ["sudo"] },
   { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
   { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
-  { run = "sudo passwd {user}", when = ["@no-password"], view = true },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
 ]
 undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 
@@ -219,7 +219,7 @@ run = [
   { run = "sudo dnf install -y sudo", unless = ["sudo"] },
   { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
   { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
-  { run = "sudo passwd {user}", when = ["@no-password"], view = true },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
 ]
 undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 
@@ -431,17 +431,17 @@ none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
 [tasks.apt]
 run = [
   { run = "sudo apt install -y restic", unless = ["restic"] },
-  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = true, fine = [1] },
-  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
-  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
 ]
 
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y restic", unless = ["restic"] },
-  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = true, fine = [1] },
-  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
-  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
 ]
 
 [[tasks]]
@@ -548,7 +548,7 @@ risk = "low"
 undo_text = { tr = "Aynı yerden eskisini geri yazabilirsin.", en = "You can set the old one again in the same way." }
 
 [tasks.any]
-run = [{ run = "passwd {me}", view = true }]
+run = [{ run = "passwd {me}", view = "ask" }]
 
 [[tasks]]
 id = "ssh-server"
@@ -726,6 +726,7 @@ risk = "medium"
 guard = { tr = "Bağlantın kopar. Bir iki dakika sonra yeniden bağlan.", en = "Your connection will drop. Connect again in a minute or two." }
 undo_text = { tr = "Gerek yok.", en = "No need." }
 word = "kernel"
+fine = { tr = "Makine yeniden başlıyor. Bağlantın birazdan kopar.", en = "The machine is restarting. Your connection will drop in a moment." }
 again = { tr = "Yine de yeniden başlat", en = "Restart anyway" }
 
 [tasks.states]
@@ -804,7 +805,7 @@ read = { tr = "Önce bunu aç, sonra sorunu tekrarla. Nedeni çoğu zaman o anda
 word = "log"
 
 [tasks.any]
-run = [{ run = "sudo journalctl -f", view = true }]
+run = [{ run = "sudo journalctl -f", view = "full" }]
 
 [[tasks]]
 id = "disk"
@@ -832,13 +833,13 @@ read = { tr = "Ok tuşlarıyla gez, q ile çık. Emin olmadığın dosyayı silm
 [tasks.apt]
 run = [
   { run = "sudo apt install -y ncdu", unless = ["ncdu"] },
-  { run = "sudo ncdu -x /", view = true },
+  { run = "sudo ncdu -x /", view = "full" },
 ]
 
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y ncdu", unless = ["ncdu"] },
-  { run = "sudo ncdu -x /", view = true },
+  { run = "sudo ncdu -x /", view = "full" },
 ]
 
 # ---------- bir şey bozuldu ----------
@@ -1107,7 +1108,7 @@ old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" 
 none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
 
 [tasks.both]
-run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = true }]
+run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = "ask" }]
 
 [[tasks]]
 id = "check-logs"

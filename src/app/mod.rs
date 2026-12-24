@@ -61,6 +61,7 @@ pub(crate) mod open_here;
 pub mod pages;
 pub mod palette;
 mod settings_tab;
+pub(crate) mod setup;
 pub mod state;
 mod store_jobs;
 mod store_tab;
@@ -264,6 +265,8 @@ pub struct App {
     finder: pages::Finder,
     /// Süren ya da son biten iş.
     pub work: Option<work::Work>,
+    /// Makinenin görülen hâli ve ayar sorularının yanıtları.
+    setup: setup::Setup,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -579,6 +582,7 @@ impl App {
             ways: pages::Ways::default(),
             finder: pages::Finder::default(),
             work: None,
+            setup: setup::Setup::default(),
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),
@@ -715,7 +719,7 @@ impl App {
             }
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
             self.poll_work();
-            self.run_pending_password(terminal)?;
+            self.run_pending_terminal(terminal)?;
             self.poll_install();
             self.advance_store_install_queue();
             self.poll_store_check();

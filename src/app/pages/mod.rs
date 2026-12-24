@@ -16,6 +16,7 @@ pub mod nav;
 mod nova;
 mod own_tool;
 mod search;
+mod setting;
 mod store;
 mod topic;
 mod updates;
@@ -98,6 +99,13 @@ pub enum Block {
     Done(String),
     /// Olmayan komut.
     Failed(String),
+    /// Yazılacak dosya.
+    File(String),
+    /// İşin sonucu; ikinci değer iyi mi?
+    Outcome(String, bool),
+    /// Bakmak için çalıştırılan komutun yazdığı satır. Sütunları bozulmaz,
+    /// sığmayan satır bölünür.
+    Output(String),
     /// İki sütunlu liste satırı.
     Pair {
         mark: Option<Mark>,

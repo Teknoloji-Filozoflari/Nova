@@ -68,6 +68,7 @@ pub(super) fn page_app() -> App {
         renew: |_, _| panic!("testte liste indirilmez"),
         programs: Vec::new,
         install_nova: |_| panic!("testte Nova kurulmaz"),
+        look: Arc::new(|_, _| {}),
     };
     app.machine = Machine {
         system: System::Debian,

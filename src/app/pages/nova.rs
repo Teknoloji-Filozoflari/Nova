@@ -437,7 +437,7 @@ impl App {
     /// Bir iş sürerken başka bir iş ya da ekran değişimi başlamaz.
     pub(in crate::app) fn busy(&mut self) -> bool {
         let busy = self.work_running()
-            || self.waits_for_password()
+            || self.waits_for_terminal()
             || self.install_job.is_some()
             || self.pending_tty_pm.is_some()
             || self.installing_nova()

@@ -1,0 +1,365 @@
+//! Makineye bakma ve ayarları uygulama.
+//!
+//! Makineye yalnızca bir neden olunca bakılır: Nova açılınca, ayarlara
+//! girilince ve bir ayar uygulanınca. Bakış arka planda sürer; hızlı okunanlar
+//! hemen, paket yöneticisi ve SSH biraz sonra gelir.
+
+use super::pages::PageId;
+use super::work::{Goal, State, Step, Work, WorkItem};
+use super::{now_secs, App};
+use crate::config::state::Backup;
+use crate::content;
+use crate::content::settings::{Ask, Task};
+use crate::i18n::Msg;
+use crate::settings;
+use crate::settings::{Ground, Job, Seen};
+use std::collections::BTreeMap;
+use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+/// İki bakışın en kısa arası. Her bakış sshd'ye bir bağlantı açar; sık
+/// yineleyeni sshd bir süre geri çevirir.
+const LOOK_EVERY: Duration = Duration::from_secs(20);
+
+/// Makinenin son görülen hâli ve sorulara verilen yanıtlar.
+#[derive(Default)]
+pub struct Setup {
+    seen: Option<Seen>,
+    looking: Option<Receiver<Seen>>,
+    /// Son bakışın başladığı an.
+    looked_at: Option<Instant>,
+    /// Süren bakış bir değişikliğin sonucuna mı bakıyor?
+    after_change: bool,
+    /// En son hangi sayfada bakılıp bakılmayacağına karar verildi?
+    pub(super) page: Option<PageId>,
+    /// İşin sorusuna verilen yanıt; işin kimliğine göre.
+    pub(super) answers: BTreeMap<String, String>,
+}
+
+/// Neyin sorulduğu ve verilen yanıt.
+type Answer = (Ask, String);
+
+/// Üzerinde çalışılan ayar.
+pub struct About {
+    pub task: &'static Task,
+    /// İş başlarkenki yanıt; sonradan değişen yanıt sonucu etkilemez.
+    pub answer: Option<Answer>,
+    /// İş başlarkenki durum.
+    before: Option<settings::State>,
+}
+
+impl About {
+    fn answer(&self) -> Option<(Ask, &str)> {
+        answer_ref(&self.answer)
+    }
+
+    /// Sonucu makineye bakınca belli olur mu?
+    pub(super) fn has_a_state(&self) -> bool {
+        self.task.fine.is_none() && !self.task.states.is_empty()
+    }
+}
+
+fn answer_ref(answer: &Option<Answer>) -> Option<(Ask, &str)> {
+    answer.as_ref().map(|(ask, text)| (*ask, text.as_str()))
+}
+
+impl Setup {
+    fn take(&mut self, mut seen: Seen) {
+        if let Some(old) = self.seen.take() {
+            if !seen.whole {
+                seen.complete_from(old);
+            } else if seen.ssh.active && !self.after_change {
+                // sshd bu kez yanıt vermediyse son bilinen geçerlidir. Az önce
+                // değişen ayarda değil: eski yanıt sonucu yanlış gösterirdi.
+                seen.ssh.password = seen.ssh.password.or(old.ssh.password);
+            }
+        }
+        self.seen = Some(seen);
+    }
+}
+
+impl App {
+    /// Makinenin son görülen hâli.
+    pub(crate) fn seen(&self) -> Option<&Seen> {
+        self.setup.seen.as_ref()
+    }
+
+    /// Makineye şu anda bakılıyor mu?
+    pub(crate) fn looking(&self) -> bool {
+        self.setup.looking.is_some()
+    }
+
+    /// Makineye arka planda bakar; az önce bakıldıysa bakmaz.
+    pub(crate) fn look_around(&mut self) {
+        let now = (self.now)();
+        let recent = self
+            .setup
+            .looked_at
+            .is_some_and(|at| now.saturating_duration_since(at) < LOOK_EVERY);
+        if !recent && !self.looking() {
+            self.look(false);
+        }
+    }
+
+    /// Değişikliğin sonucunu görmek için hemen bakar. Süren bakış
+    /// değişiklikten önce başlamıştır; beklenmez.
+    pub(super) fn look_after_change(&mut self) {
+        self.look(true);
+    }
+
+    /// Bir sonraki bakış gecikmeden yapılır.
+    pub(super) fn forget_look(&mut self) {
+        self.setup.looked_at = None;
+    }
+
+    fn look(&mut self, after_change: bool) {
+        let Some(family) = self.machine.system.family() else {
+            return;
+        };
+        let look = Arc::clone(&self.world.look);
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            look(family, &mut |seen| {
+                let _ = sender.send(seen);
+            });
+        });
+        self.setup.looking = Some(receiver);
+        self.setup.looked_at = Some((self.now)());
+        self.setup.after_change = after_change;
+    }
+
+    /// Süren bakıştan gelenleri alır; her karede çağrılır.
+    pub(crate) fn poll_look(&mut self) {
+        while let Some(looking) = &self.setup.looking {
+            match looking.try_recv() {
+                Ok(seen) => {
+                    let known = self.tells_the_result(&seen);
+                    self.setup.take(seen);
+                    if known {
+                        self.work_checked();
+                    }
+                }
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => {
+                    self.setup.looking = None;
+                    self.work_checked();
+                }
+            }
+        }
+    }
+
+    /// Bu bakış, biten ayarın sonucunu söylüyor mu? Yavaş okunanlar gelmeden
+    /// de söyleyebilir.
+    fn tells_the_result(&self, seen: &Seen) -> bool {
+        let about = self.work.as_ref().and_then(|work| work.about.as_ref());
+        about.is_some_and(|about| {
+            let state = self.state_in(seen, &about.task.id, about.answer());
+            seen.whole || state.is_some()
+        })
+    }
+
+    /// İşin bu makinedeki durumu; bilinmiyorsa yoktur.
+    pub fn task_state(&self, id: &str) -> Option<settings::State> {
+        self.state_in(self.seen()?, id, None)
+    }
+
+    fn state_in(
+        &self,
+        seen: &Seen,
+        id: &str,
+        answer: Option<(Ask, &str)>,
+    ) -> Option<settings::State> {
+        let backup = self.state.file.backup.as_ref();
+        match answer {
+            // Yeni açılan hesabın durumu, Nova'yı açanınki değil.
+            Some((Ask::User, name)) => {
+                let mut seen = seen.clone();
+                seen.user = Some(name.into());
+                settings::state(id, &seen, backup, now_secs())
+            }
+            _ => settings::state(id, seen, backup, now_secs()),
+        }
+    }
+
+    /// Adımların kurulacağı makine. Başka bir sisteme bakarken bu makineden
+    /// bir şey alınmaz.
+    pub(crate) fn ground<'a>(&'a self, answer: Option<(Ask, &'a str)>) -> Option<Ground<'a>> {
+        let family = self.system().family()?;
+        let here = !self.is_foreign();
+        let seen = self.seen().filter(|_| here);
+        let backup = self.state.file.backup.as_ref().filter(|_| here);
+        Some(Ground {
+            family,
+            seen,
+            backup: backup.map(|backup| backup.place.as_str()),
+            answer,
+            repository: false,
+            old_lists: here
+                && (self.install_host.old_lists || seen.is_some_and(|seen| seen.old_lists)),
+            lang: self.ui_lang().id(),
+        })
+    }
+
+    /// İşin sorusuna verilmiş yanıt.
+    pub(crate) fn task_answer(&self, task: &Task) -> Option<(Ask, &str)> {
+        Some((task.ask?, self.setup.answers.get(&task.id)?.as_str()))
+    }
+
+    /// İşi geri alacak adımlar ve yanıtı. Az önce uygulandıysa uygularken
+    /// bilinenler geçerlidir: yeni açılan hesap artık "var olan hesap"tır.
+    fn undo_steps(&self, task: &'static Task) -> Option<(Option<Answer>, Vec<Step>)> {
+        let work = self.work.as_ref().filter(|work| !work.running());
+        if let Some(Work {
+            goal: Goal::Apply,
+            about: Some(about),
+            items,
+            ..
+        }) = work
+        {
+            let steps: Vec<Step> = items
+                .iter()
+                .filter(|item| item.state == State::Done)
+                .flat_map(|item| item.undo.iter().map(|(step, _)| step.clone()))
+                .collect();
+            if about.task.id == task.id && !steps.is_empty() {
+                return Some((about.answer.clone(), steps));
+            }
+        }
+        let answer = self.task_answer(task);
+        let undo = self.ground(answer)?.plan(task)?.undo;
+        let answer = answer.map(|(ask, text)| (ask, text.to_string()));
+        Some((answer, undo.into_iter().map(|job| job.step).collect()))
+    }
+
+    /// Ayar işinin yapılacakları; bu makinede yapılamıyorsa yoktur.
+    pub(super) fn setting_work(
+        &self,
+        goal: Goal,
+        ids: &[String],
+    ) -> Option<(About, Vec<WorkItem>)> {
+        let task = content::settings().task(ids.first()?)?;
+        // Başka bir sistemin komutları burada çalışmaz.
+        if self.is_foreign() {
+            return None;
+        }
+        let seen = self.seen()?;
+        let title = task.title.pick(self.ui_lang().id());
+        let (answer, items) = if goal == Goal::Undo {
+            let (answer, steps) = self.undo_steps(task)?;
+            (answer, vec![WorkItem::new(&task.id, title, steps)])
+        } else {
+            let answer = self.task_answer(task);
+            let plan = self.ground(answer)?.plan(task)?;
+            let steps = |jobs: Vec<Job>| jobs.into_iter().map(|job| job.step);
+            let items = match goal {
+                Goal::Look => plan
+                    .steps
+                    .into_iter()
+                    .map(|job| {
+                        let name = job.step.shown().unwrap_or_default();
+                        let mut item = WorkItem::new(&task.id, &name, vec![job.step]);
+                        item.line = job.line;
+                        item
+                    })
+                    .collect(),
+                _ => {
+                    let mut item = WorkItem::new(&task.id, title, steps(plan.steps).collect());
+                    item.undo = steps(plan.undo)
+                        .map(|step| (step, State::Waiting))
+                        .collect();
+                    item.lock = task.lock;
+                    vec![item]
+                }
+            };
+            (answer.map(|(ask, text)| (ask, text.to_string())), items)
+        };
+        let before = self.state_in(seen, &task.id, answer_ref(&answer));
+        let about = About {
+            task,
+            answer,
+            before,
+        };
+        Some((about, items))
+    }
+
+    /// Yedek alındıysa yerini ve zamanını saklar.
+    pub(super) fn remember_backup(&mut self) {
+        let Some(work) = self.work.as_ref().filter(|work| work.goal == Goal::Apply) else {
+            return;
+        };
+        let done = work.items.iter().all(|item| item.state == State::Done);
+        let Some(about) = &work.about else {
+            return;
+        };
+        if !done || about.task.ask != Some(Ask::Place) {
+            return;
+        }
+        let answered = about.answer.as_ref().map(|(_, place)| place.clone());
+        let known = self.state.file.backup.as_ref();
+        let place = answered.or_else(|| known.map(|backup| backup.place.clone()));
+        self.state.file.backup = place.map(|place| Backup {
+            place,
+            at: now_secs(),
+        });
+        if self.persist_state().is_err() {
+            self.report_unsaved();
+        }
+    }
+
+    /// Ayar işi nasıl bitti ve iyi mi? Komutların hatasız bitmesi yetmez;
+    /// makinenin yeni durumuna bakılır.
+    pub(crate) fn setting_outcome(&self) -> (String, bool) {
+        let work = self.work.as_ref();
+        let Some((work, about)) = work.and_then(|work| Some((work, work.about.as_ref()?))) else {
+            return (String::new(), true);
+        };
+        let task = about.task;
+        let language = self.ui_lang().id();
+        let say = |key, good| (self.say(key).to_string(), good);
+        let failed = work.items.iter().find(|item| item.state != State::Done);
+        if let Some(item) = failed {
+            return match work.goal {
+                Goal::Look => {
+                    let why = item.line.and_then(|line| line.fail.as_ref());
+                    let why = why.map(|text| text.pick(language).to_string());
+                    (
+                        why.unwrap_or_else(|| self.say(Msg::SetLooked).into()),
+                        false,
+                    )
+                }
+                Goal::Undo => say(Msg::SetNotUndone, false),
+                _ => say(Msg::SetNotApplied, false),
+            };
+        }
+        if let Some(fine) = task.fine.as_ref().filter(|_| work.goal != Goal::Undo) {
+            return (fine.pick(language).to_string(), true);
+        }
+        let state = self
+            .seen()
+            .and_then(|seen| self.state_in(seen, &task.id, about.answer()));
+        let text = state
+            .as_ref()
+            .and_then(|state| state.text(task, language))
+            .unwrap_or_default();
+        // Seçilen saat dilimi UTC olabilir: istenen oldu, durum "iyi" değil.
+        let as_answered = |state: &settings::State| {
+            about.answer().is_some_and(|(ask, answer)| {
+                let same = |(name, value): &(&str, String)| *name == ask.place() && value == answer;
+                state.values.iter().any(same)
+            })
+        };
+        match (work.goal, state) {
+            (Goal::Look, _) => say(Msg::SetLooked, true),
+            (Goal::Undo, now) => match now.is_some() && now == about.before {
+                true => (self.say_with(Msg::SetStill, &[("state", &text)]), false),
+                false => say(Msg::SetUndone, true),
+            },
+            _ if task.states.is_empty() => say(Msg::SetDone, true),
+            (_, None) => say(Msg::SetUnseen, false),
+            (_, Some(state)) if state.is_good() || as_answered(&state) => (text, true),
+            _ => (self.say_with(Msg::SetNotYet, &[("state", &text)]), false),
+        }
+    }
+}

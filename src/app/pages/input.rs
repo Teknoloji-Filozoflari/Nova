@@ -308,10 +308,18 @@ impl App {
         self.status_message = text.into();
     }
 
-    /// Her karede: ölçümleri tazeler, süresi dolan iletiyi siler.
+    /// Her karede: ölçümleri tazeler, süresi dolan iletiyi siler, durumların
+    /// yazdığı sayfaya gelindiyse makineye bakar.
     pub(in crate::app) fn page_tick(&mut self) {
         let now = (self.now)();
         self.meter.tick(now);
+        if self.setup.page.as_ref() != Some(self.nav.current()) {
+            let page = self.nav.current().clone();
+            if page.shows_the_machine() {
+                self.look_around();
+            }
+            self.setup.page = Some(page);
+        }
         let message = &self.status_message;
         if message.is_empty() || Language::is_error_message(message) {
             self.nav.shown = None;

@@ -33,6 +33,8 @@ const COLUMN_GAP: u16 = 3;
 const LABEL_MIN: usize = 10;
 /// Tablo sütunu bundan dar olmaz; sığmayan tablo liste olarak yazılır.
 const CELL_MIN: usize = 4;
+/// Bölünen komut çıktısının devamı bu kadar içeriden başlar.
+const FOLD_INDENT: usize = 4;
 /// Durum iletisinin en çok kapladığı satır.
 const MESSAGE_ROWS: usize = 3;
 
@@ -894,20 +896,33 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                 }
             }
             Block::Table { head, rows } => out.extend(table_lines(head, rows, width, colors)),
-            Block::Command(text) | Block::Done(text) | Block::Failed(text) => {
-                let (sign, tone) = match block {
-                    Block::Done(_) => ("✓ ", Tone::Good),
-                    Block::Failed(_) => ("! ", Tone::Warn),
-                    _ => ("$ ", Tone::Accent),
+            Block::Command(text)
+            | Block::File(text)
+            | Block::Done(text)
+            | Block::Failed(text)
+            | Block::Outcome(text, _) => {
+                let code = colors.of(Tone::Code);
+                let (sign, tone, style) = match block {
+                    Block::Done(_) => ("✓ ", Tone::Good, code),
+                    Block::Failed(_) => ("! ", Tone::Warn, code),
+                    Block::Outcome(_, true) => ("✓ ", Tone::Good, bold(Tone::Good)),
+                    Block::Outcome(_, false) => ("! ", Tone::Warn, bold(Tone::Warn)),
+                    Block::File(_) => ("+ ", Tone::Accent, code),
+                    _ => ("$ ", Tone::Accent, code),
                 };
                 for (i, line) in wrap(text, width.saturating_sub(2)).into_iter().enumerate() {
                     let sign = if i == 0 { sign } else { "  " };
                     out.push(Line::from(vec![
                         Span::styled(sign, bold(tone)),
-                        Span::styled(line, colors.of(Tone::Code)),
+                        Span::styled(line, style),
                     ]));
                 }
             }
+            Block::Output(text) => out.extend(
+                fold(text, width.saturating_sub(2))
+                    .into_iter()
+                    .map(|line| Line::styled(format!("  {line}"), colors.of(Tone::Text))),
+            ),
             Block::Fact {
                 label,
                 mark,
@@ -1212,6 +1227,44 @@ fn whole_names(names: &[String], width: usize) -> String {
     line
 }
 
+/// Komut çıktısını boşluklarını koruyarak böler; devamı içeriden başlar.
+fn fold(text: &str, width: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    loop {
+        let indent = match out.is_empty() {
+            true => 0,
+            false => FOLD_INDENT.min(width / 4),
+        };
+        let room = width - indent;
+        let mut used = 0;
+        let end = rest.char_indices().find(|(_, c)| {
+            used += char_cells(*c);
+            used > room
+        });
+        // Sığan bir şey yoksa bölmek de sonuç vermez.
+        let end = match end {
+            Some((0, _)) => return out,
+            Some((end, _)) => end,
+            None => rest.len(),
+        };
+        // Bölünen yer sözcük ortasıysa sözcüğün başına dönülür.
+        let split = match rest[end..].starts_with(' ') || end == rest.len() {
+            true => end,
+            false => match rest[..end].trim_start().rfind(' ') {
+                Some(_) => rest[..end].rfind(' ').unwrap_or(end),
+                None => end,
+            },
+        };
+        let (line, after) = rest.split_at(split);
+        out.push(format!("{}{}", " ".repeat(indent), line.trim_end()));
+        rest = after.trim_start();
+        if rest.is_empty() {
+            return out;
+        }
+    }
+}
+
 /// Kelime sınırlarından böler; sığmayan tek kelimeyi ortasından böler.
 fn wrap(text: &str, width: usize) -> Vec<String> {
     if width == 0 {
@@ -1374,6 +1427,48 @@ mod tests {
             .map(|span| span.content.as_ref())
             .collect();
         assert_eq!(code, "ls");
+    }
+
+    /// Program adı satırın sonundadır; kesilseydi görünmezdi.
+    #[test]
+    fn output_is_folded_and_keeps_its_columns() {
+        let lines = ["tcp   LISTEN 0   0.0.0.0:22   sshd", "lo        127.0.0.1"];
+        let blocks = lines.map(|line| Block::Output(line.into()));
+        assert_eq!(
+            shown(&blocks, 60),
+            [
+                "  tcp   LISTEN 0   0.0.0.0:22   sshd",
+                "  lo        127.0.0.1"
+            ]
+        );
+        assert_eq!(
+            shown(&blocks, 32),
+            [
+                "  tcp   LISTEN 0   0.0.0.0:22",
+                "      sshd",
+                "  lo        127.0.0.1"
+            ]
+        );
+        // Boşluğu olmayan uzun yazı da kaybolmaz.
+        let long = Block::Output("a".repeat(30));
+        let all: String = shown(&[long], 20).concat();
+        assert_eq!(all.matches('a').count(), 30);
+        for width in 0..12 {
+            shown(&blocks, width);
+        }
+    }
+
+    #[test]
+    fn results_and_files_have_their_own_signs() {
+        let blocks = [
+            Block::File("/etc/hosts".into()),
+            Block::Outcome("Açık.".into(), true),
+            Block::Outcome("Hâlâ kapalı.".into(), false),
+        ];
+        assert_eq!(
+            shown(&blocks, 40),
+            ["+ /etc/hosts", "✓ Açık.", "! Hâlâ kapalı."]
+        );
     }
 
     fn table() -> Block {

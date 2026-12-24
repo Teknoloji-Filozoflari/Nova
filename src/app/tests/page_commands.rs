@@ -79,6 +79,9 @@ pub(super) fn text_of(blocks: &[Block]) -> String {
         | Block::Command(text)
         | Block::Done(text)
         | Block::Failed(text)
+        | Block::File(text)
+        | Block::Outcome(text, _)
+        | Block::Output(text)
         | Block::Raw(text, _) => text.clone(),
         Block::Fact { label, value, .. } => format!("{label}: {value}"),
         Block::Pair { name, note, .. } => format!("{name}  {note}"),

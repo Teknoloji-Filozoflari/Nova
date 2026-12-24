@@ -9,6 +9,7 @@
 
 use std::path::PathBuf;
 use std::process::{Command, ExitStatus};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Once};
 
 /// Program adını çalıştırılabilir yola çözer.
@@ -63,9 +64,26 @@ pub fn spawn_error_message(program: &str, err: &std::io::Error) -> String {
 /// Terminal Ctrl+C'yi ön plandaki bütün programlara gönderir; burada yalnızca
 /// çalışan program durur, Nova kapanmaz.
 pub fn run_in_foreground(command: &mut Command) -> std::io::Result<ExitStatus> {
-    static CATCHING: Once = Once::new();
-    CATCHING.call_once(catch_interrupts);
+    catch_interrupts();
     command.status()
+}
+
+/// Değer yaşadıkça Ctrl+C verilen işareti koyar.
+pub struct Watch(Option<signal_hook::SigId>);
+
+/// Bu sırada basılan Ctrl+C Nova'yı kapatmaz, işareti koyar.
+pub fn watch_interrupts(flag: &Arc<AtomicBool>) -> Watch {
+    catch_interrupts();
+    let watch = signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(flag));
+    Watch(watch.ok())
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        if let Some(id) = self.0 {
+            signal_hook::low_level::unregister(id);
+        }
+    }
 }
 
 /// Kesme sinyallerini bundan sonra yakalar ve bir şey yapmaz.
@@ -77,14 +95,17 @@ pub fn run_in_foreground(command: &mut Command) -> std::io::Result<ExitStatus> {
 fn catch_interrupts() {
     use signal_hook::consts;
 
+    static CATCHING: Once = Once::new();
     #[cfg(unix)]
     let signals = [consts::SIGINT, consts::SIGQUIT];
     #[cfg(not(unix))]
     let signals = [consts::SIGINT];
-    for signal in signals {
-        // Kurulamazsa Ctrl+C eskisi gibi Nova'yı da kapatır.
-        let _ = signal_hook::flag::register(signal, Arc::default());
-    }
+    CATCHING.call_once(|| {
+        for signal in signals {
+            // Kurulamazsa Ctrl+C eskisi gibi Nova'yı da kapatır.
+            let _ = signal_hook::flag::register(signal, Arc::default());
+        }
+    });
 }
 
 #[cfg(test)]
@@ -96,12 +117,43 @@ mod tests {
     fn an_interrupt_stops_the_program_not_nova() {
         use std::os::unix::process::ExitStatusExt;
 
+        let _alone = ONE_AT_A_TIME.lock().unwrap();
         let script = "kill -INT $PPID; kill -INT $$; exit 0";
         let status = run_in_foreground(Command::new("sh").args(["-c", script])).unwrap();
         assert_eq!(status.signal(), Some(2), "program durmalı");
         // Program durduktan sonra bir kez daha basılan Ctrl+C.
         let late = Command::new("sh").args(["-c", "kill -INT $PPID"]).status();
         assert!(late.unwrap().success());
+    }
+
+    /// Sinyal bütün sürece gider; bu testler birbirini beklemelidir.
+    #[cfg(unix)]
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    #[cfg(unix)]
+    #[test]
+    fn an_interrupt_sets_the_flag_only_while_watched() {
+        use std::sync::atomic::Ordering;
+        use std::time::{Duration, Instant};
+
+        let _alone = ONE_AT_A_TIME.lock().unwrap();
+        let interrupt = || {
+            let sent = Command::new("sh").args(["-c", "kill -INT $PPID"]).status();
+            assert!(sent.unwrap().success());
+        };
+        let stop = Arc::new(AtomicBool::new(false));
+        let watch = watch_interrupts(&stop);
+        interrupt();
+        let sent = Instant::now();
+        while !stop.load(Ordering::Relaxed) {
+            assert!(sent.elapsed() < Duration::from_secs(10), "Ctrl+C görülmedi");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        drop(watch);
+        stop.store(false, Ordering::Relaxed);
+        interrupt();
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!stop.load(Ordering::Relaxed), "artık izlenmiyor");
     }
 
     #[test]

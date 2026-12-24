@@ -7,13 +7,17 @@
 
 use super::fetch::Lists;
 use super::pages::{Block, PageId};
+use super::setup::About;
 use super::App;
+use crate::content::settings::{Line, View};
 use crate::error::NovaError;
 use crate::i18n::Msg;
-use crate::machine::System;
-use crate::process::run_in_foreground;
+use crate::machine::{Family, System};
+use crate::process::{run_in_foreground, watch_interrupts};
+use crate::settings::{Here, Seen};
 use crate::store::host::HostTools;
 use crate::store::install::InstallOutcome;
+use crate::store::step::run_in_view;
 use crate::store::sync::nova_managed_store_id;
 use crate::store::way::{removal_steps, upgrade_steps, InstallHost, InstallWay};
 use crate::store::{Store, StoreEntry};
@@ -44,6 +48,19 @@ pub enum Goal {
     Install,
     Update,
     Remove,
+    /// Ayarı uygula.
+    Apply,
+    /// Ayarı eski hâline döndür.
+    Undo,
+    /// Hiçbir şeyi değiştirmeyen komutları çalıştır.
+    Look,
+}
+
+impl Goal {
+    /// İş bir uygulamada değil, bir ayarda mı?
+    pub fn is_setting(self) -> bool {
+        matches!(self, Self::Apply | Self::Undo | Self::Look)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +71,7 @@ pub enum State {
     Failed,
 }
 
-/// Bir uygulamanın adımları ve durumu.
+/// Bir uygulamanın ya da ayarın adımları ve durumu.
 #[derive(Debug, Clone)]
 pub struct WorkItem {
     pub id: String,
@@ -64,19 +81,48 @@ pub struct WorkItem {
     pub problem: Option<Problem>,
     /// Komutların yazdığı son satırlar.
     pub log: Vec<String>,
+    /// Ayarı geri alacak adımlar.
+    pub undo: Vec<(Step, State)>,
+    /// Yarım kalırsa dışarıda bırakabilir: bir adım olmazsa `undo`
+    /// kendiliğinden çalışır.
+    pub lock: bool,
+    /// Komutun içerikteki satırı; olmadığında ne anlama geldiği oradadır.
+    pub line: Option<&'static Line>,
+}
+
+impl WorkItem {
+    pub(super) fn new(id: &str, name: &str, steps: Vec<Step>) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            steps: steps.into_iter().map(|s| (s, State::Waiting)).collect(),
+            state: State::Waiting,
+            problem: None,
+            log: Vec::new(),
+            undo: Vec::new(),
+            lock: false,
+            line: None,
+        }
+    }
 }
 
 enum Phase {
-    /// sudo'nun parola sorması bekleniyor.
-    Password,
+    /// Nova'nın ekranı bırakması bekleniyor: sudo parola soracak ya da
+    /// komut terminalde çalışacak.
+    Terminal,
     Running(Receiver<Event>),
+    /// Komutlar bitti, makineye yeniden bakılıyor.
+    Checking,
     Ended,
 }
 
-/// Bir ya da birkaç uygulamanın kurulması, güncellenmesi ya da kaldırılması.
+/// Uygulamaların kurulması, güncellenmesi, kaldırılması ya da bir ayarın
+/// uygulanması.
 pub struct Work {
     pub goal: Goal,
     pub items: Vec<WorkItem>,
+    /// İş bir ayardaysa o ayar.
+    pub about: Option<About>,
     /// Çalışan adımın başladığı an.
     pub(super) since: Instant,
     phase: Phase,
@@ -92,6 +138,8 @@ pub struct Work {
 /// Çalışan işin bildirdikleri; sayılar uygulamanın ve adımın sırasıdır.
 enum Event {
     Step(usize, usize, State),
+    /// Yarım kalan ayarı geri alan adım.
+    Undo(usize, usize, State),
     Line(usize, String),
     Ended(usize, Result<Option<InstallOutcome>, Problem>),
 }
@@ -99,6 +147,8 @@ enum Event {
 pub type RunStep = dyn Fn(&Step, &mut dyn FnMut(&str), &AtomicBool) -> Result<Option<InstallOutcome>, Problem>
     + Send
     + Sync;
+
+pub type Look = dyn Fn(Family, &mut dyn FnMut(Seen)) + Send + Sync;
 
 /// İşin Nova'nın dışına dokunduğu yerler; testler sahtesini verir.
 pub struct World {
@@ -117,6 +167,8 @@ pub struct World {
     pub programs: fn() -> Vec<PathBuf>,
     /// Nova'nın bu sürümünü indirir, doğrular ve kurar.
     pub install_nova: fn(&GitHubRelease) -> Result<UpdateOutcome, String>,
+    /// Makineye bakar: önce hızlı okunanları, sonra hepsini verir.
+    pub look: Arc<Look>,
 }
 
 impl World {
@@ -142,13 +194,24 @@ impl World {
             renew: Lists::download,
             programs: crate::detection::programs,
             install_nova: crate::update::install_nova_release,
+            look: Arc::new(|family, tell| {
+                let mut seen = Seen::glance(&Here, family);
+                tell(seen.clone());
+                seen.finish(&Here, family);
+                tell(seen);
+            }),
         }
     }
 }
 
 impl Work {
     pub fn running(&self) -> bool {
-        matches!(self.phase, Phase::Running(_))
+        matches!(self.phase, Phase::Running(_) | Phase::Checking)
+    }
+
+    /// Komutlar bitti, sonucuna mı bakılıyor?
+    pub(super) fn checking(&self) -> bool {
+        matches!(self.phase, Phase::Checking)
     }
 
     /// Ctrl+C iki kez basıldı mı?
@@ -185,16 +248,17 @@ impl Work {
 }
 
 /// Adımları sırayla yapar ve olanları bildirir.
-fn drive(items: &[Vec<Step>], run: &RunStep, stop: &AtomicBool, tell: &mut dyn FnMut(Event)) {
+fn drive(items: &[Todo], run: &RunStep, stop: &AtomicBool, tell: &mut dyn FnMut(Event)) {
     // Birkaç uygulamanın ortak komutu (`apt update`, cargo'nun kurulması) bir
     // kez çalışır; olmadıysa öbürlerinde de yeniden denenmez.
     let mut known: Vec<(&Step, Option<Problem>)> = Vec::new();
-    for (i, steps) in items.iter().enumerate() {
+    for (i, Todo { steps, rescue }) in items.iter().enumerate() {
         if stop.load(Ordering::Relaxed) {
             return;
         }
         let mut outcome = None;
         let mut problem = None;
+        let mut changed = false;
         for (j, step) in steps.iter().enumerate() {
             let command = step.shown().is_some();
             let before = known.iter().find(|(other, _)| command && *other == step);
@@ -223,6 +287,7 @@ fn drive(items: &[Vec<Step>], run: &RunStep, stop: &AtomicBool, tell: &mut dyn F
                 Ok(found) => {
                     tell(Event::Step(i, j, State::Done));
                     outcome = found.or(outcome);
+                    changed |= !step.is_about_packages();
                 }
                 Err(why) => {
                     tell(Event::Step(i, j, State::Failed));
@@ -233,7 +298,27 @@ fn drive(items: &[Vec<Step>], run: &RunStep, stop: &AtomicBool, tell: &mut dyn F
                 }
             }
         }
+        if problem.is_some() && changed {
+            take_back(i, rescue, run, tell);
+        }
         tell(Event::Ended(i, problem.map_or(Ok(outcome), Err)));
+    }
+}
+
+/// Yarım kalan ayarı geri alır. İş durdurulmuş olsa da sonuna kadar gider.
+fn take_back(i: usize, steps: &[Step], run: &RunStep, tell: &mut dyn FnMut(Event)) {
+    let never = AtomicBool::new(false);
+    for (j, step) in steps.iter().enumerate() {
+        tell(Event::Undo(i, j, State::Running));
+        let mut lines = Vec::new();
+        let done = run(step, &mut |line| lines.push(line.to_string()), &never).is_ok();
+        if !done {
+            for line in lines {
+                tell(Event::Line(i, line));
+            }
+        }
+        let state = if done { State::Done } else { State::Failed };
+        tell(Event::Undo(i, j, state));
     }
 }
 
@@ -380,9 +465,9 @@ impl App {
     }
 
     /// Başlamak için sudo parolası mı bekleniyor?
-    pub fn waits_for_password(&self) -> bool {
+    pub fn waits_for_terminal(&self) -> bool {
         let work = self.work.as_ref();
-        work.is_some_and(|work| matches!(work.phase, Phase::Password))
+        work.is_some_and(|work| matches!(work.phase, Phase::Terminal))
     }
 
     /// Bakılan sistemin kurulum bilgisi.
@@ -400,6 +485,7 @@ impl App {
         let program = || (self.world.find)(&entry.executable);
         let host = &self.install_host;
         let (commands, last) = match goal {
+            Goal::Apply | Goal::Undo | Goal::Look => return Vec::new(),
             Goal::Install => match self.way_of(entry) {
                 InstallWay::Archive => return vec![Step::Unpack(own())],
                 InstallWay::Steps(commands) => (Some(commands), Step::Check(own())),
@@ -433,9 +519,9 @@ impl App {
     }
 
     /// İşi başlatır. sudo parola soracaksa önce ekran bırakılır
-    /// ([`App::run_pending_password`]).
+    /// ([`App::run_pending_terminal`]).
     pub(crate) fn start_work(&mut self, goal: Goal, ids: &[String]) {
-        if self.work_running() || self.waits_for_password() {
+        if self.work_running() || self.waits_for_terminal() {
             let busy = self.work_title();
             self.notice(self.say_with(Msg::WorkWait, &[("work", &busy)]));
             return;
@@ -444,21 +530,16 @@ impl App {
             self.notice(self.say(Msg::WorkBusy));
             return;
         }
-        let items: Vec<WorkItem> = ids
-            .iter()
-            .filter_map(|id| self.store.get_by_id(id))
-            .filter_map(|entry| {
-                let steps = self.work_steps(goal, entry);
-                (!steps.is_empty()).then(|| WorkItem {
-                    id: entry.id.clone(),
-                    name: entry.name.clone(),
-                    steps: steps.into_iter().map(|s| (s, State::Waiting)).collect(),
-                    state: State::Waiting,
-                    problem: None,
-                    log: Vec::new(),
-                })
-            })
-            .collect();
+        let (about, items) = if goal.is_setting() {
+            self.setting_work(goal, ids).unzip()
+        } else {
+            let entries = ids.iter().filter_map(|id| self.store.get_by_id(id));
+            let items = entries
+                .map(|entry| WorkItem::new(&entry.id, &entry.name, self.work_steps(goal, entry)));
+            (None, Some(items.collect()))
+        };
+        let mut items = items.unwrap_or_default();
+        items.retain(|item| !item.steps.is_empty());
         if items.is_empty() {
             self.notice(self.say(Msg::WorkNothing));
             return;
@@ -469,12 +550,14 @@ impl App {
             self.notice(self.say(Msg::WorkNeedsRoot));
             return;
         }
-        let locked = sudo && !(self.world.unlocked)();
+        let view = steps().any(|(step, _)| step.needs_view());
+        let leaves = view || sudo && !(self.world.unlocked)();
         self.work = Some(Work {
             goal,
             items,
+            about,
             since: (self.now)(),
-            phase: Phase::Password,
+            phase: Phase::Terminal,
             stop: Arc::default(),
             asked_to_leave: None,
             leaving: false,
@@ -487,13 +570,13 @@ impl App {
             self.nav.back();
         }
         self.nav.open(PageId::Work);
-        if !locked {
+        if !leaves {
             self.begin_work();
         }
     }
 
     /// Adımları arka planda çalıştırmaya başlar.
-    fn begin_work(&mut self) {
+    pub(super) fn begin_work(&mut self) {
         let now = (self.now)();
         let run = Arc::clone(&self.world.run);
         let unlocked = self.world.unlocked;
@@ -502,7 +585,7 @@ impl App {
         };
         let items = work.plan();
         let stop = Arc::clone(&work.stop);
-        let sudo = items.iter().flatten().any(Step::uses_sudo);
+        let sudo = items.iter().any(Todo::uses_sudo);
         let (sender, events) = mpsc::channel();
         work.phase = Phase::Running(events);
         work.since = now;
@@ -529,7 +612,8 @@ impl App {
     /// Nova'dan çıkar. Süren iş varsa önce sorar, sonra çalışan komutun
     /// bitmesini bekler: paket yöneticisi yarıda bırakılmaz.
     pub(crate) fn quit_pages(&mut self) {
-        if !self.work_running() {
+        // Komutlar bittiyse sonucun okunması beklenmez.
+        if !self.work_running() || self.work.as_ref().is_some_and(Work::checking) {
             self.running = false;
             return;
         }
@@ -552,6 +636,7 @@ impl App {
 
     /// Çalışan işten gelenleri işler; her karede çağrılır.
     pub(crate) fn poll_work(&mut self) {
+        self.poll_look();
         loop {
             let Some(Work {
                 phase: Phase::Running(events),
@@ -563,7 +648,7 @@ impl App {
             match events.try_recv() {
                 Ok(event) => self.apply_event(event),
                 Err(TryRecvError::Empty) => return,
-                Err(TryRecvError::Disconnected) => return self.end_work(),
+                Err(TryRecvError::Disconnected) => return self.commands_ended(),
             }
         }
     }
@@ -582,6 +667,7 @@ impl App {
                     work.since = now;
                 }
             }
+            Event::Undo(i, j, state) => work.items[i].undo[j].1 = state,
             Event::Line(i, line) => {
                 let log = &mut work.items[i].log;
                 if log.len() == LOG_LINES {
@@ -598,7 +684,10 @@ impl App {
                         let version = outcome.map(|outcome| outcome.version);
                         match goal {
                             Goal::Remove => self.record_removed(&id),
-                            _ => self.record_installed(&id, version.as_deref()),
+                            Goal::Install | Goal::Update => {
+                                self.record_installed(&id, version.as_deref());
+                            }
+                            Goal::Apply | Goal::Undo | Goal::Look => {}
                         }
                     }
                     Err(problem) => {
@@ -607,6 +696,35 @@ impl App {
                     }
                 }
             }
+        }
+    }
+
+    /// Değişen ayarın sonucu, makineye yeniden bakılınca belli olur.
+    fn commands_ended(&mut self) {
+        let Some(work) = &mut self.work else {
+            return;
+        };
+        if !matches!(work.goal, Goal::Apply | Goal::Undo) {
+            return self.end_work();
+        }
+        let done = work.items.iter().all(|item| item.state == State::Done);
+        let tells = work.about.as_ref().is_some_and(About::has_a_state);
+        let waits = done && tells && !work.leaving;
+        if waits {
+            work.phase = Phase::Checking;
+        }
+        self.remember_backup();
+        self.look_after_change();
+        // Bakılamayan sistemde beklenecek bir şey de yoktur.
+        if !waits || !self.looking() {
+            self.end_work();
+        }
+    }
+
+    /// Makineye bakıldı; sonucu beklenen iş varsa biter.
+    pub(super) fn work_checked(&mut self) {
+        if self.work.as_ref().is_some_and(Work::checking) {
+            self.end_work();
         }
     }
 
@@ -635,6 +753,9 @@ impl App {
         self.install_host = host;
         self.install_host.old_lists |= old_lists;
         self.refresh_detection();
+        if !self.looking() {
+            self.forget_look();
+        }
         self.nav.restart(&PageId::Work, (self.now)());
         if !here {
             let (text, good) = self.work_result();
@@ -661,6 +782,9 @@ impl App {
         let Some(work) = &self.work else {
             return String::new();
         };
+        if let Some(about) = &work.about {
+            return about.task.title.pick(self.ui_lang().id()).into();
+        }
         self.names_or_count(work.items.iter().map(|item| item.name.as_str()))
     }
 
@@ -678,10 +802,14 @@ impl App {
         let Some(work) = &self.work else {
             return (String::new(), true);
         };
+        if work.goal.is_setting() {
+            let (text, good) = self.setting_outcome();
+            return (format!("{}: {text}", self.work_name()), good);
+        }
         let (yes, no) = match work.goal {
             Goal::Install => (Msg::WorkInstalled, Msg::WorkNotInstalled),
             Goal::Update => (Msg::WorkUpdated, Msg::WorkNotUpdated),
-            Goal::Remove => (Msg::WorkRemoved, Msg::WorkNotRemoved),
+            _ => (Msg::WorkRemoved, Msg::WorkNotRemoved),
         };
         let (done, left): (Vec<_>, Vec<_>) = work
             .items
@@ -727,52 +855,64 @@ impl App {
 
     /// Bekleyen iş varsa ekranı bırakır, sudo'nun parola sormasını sağlar ve
     /// işi başlatır. Nova parolayı görmez.
-    pub(crate) fn run_pending_password(
+    pub(crate) fn run_pending_terminal(
         &mut self,
         terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ) -> Result<(), NovaError> {
-        if !self.waits_for_password() {
+        if !self.waits_for_terminal() {
             return Ok(());
         }
         let granted = self.off_screen(terminal, |app| {
-            app.introduce_password()?;
-            let granted = run_in_foreground(Command::new("sudo").arg("-v"));
-            crate::terminal_guard::line_settings::restore();
-            match granted {
-                Ok(status) if status.success() => {
-                    // sudo parolayı hiç hatırlamayacak biçimde ayarlanmışsa
-                    // komutlar burada çalışır, parolayı her birinde sorar.
-                    if !(app.world.unlocked)() {
-                        println!("\n  {}", app.say(Msg::WorkPasswordAgain));
-                        app.work_in_view()?;
-                    }
-                    Ok(true)
+            let work = app.work.as_ref();
+            let has = |wanted: fn(&Step) -> bool| work.is_some_and(|work| work.has(wanted));
+            let view = has(Step::needs_view);
+            let locked = has(Step::uses_sudo) && !(app.world.unlocked)();
+            app.introduce_work(locked)?;
+            if locked {
+                let granted = run_in_foreground(Command::new("sudo").arg("-v"));
+                crate::terminal_guard::line_settings::restore();
+                if !granted.is_ok_and(|status| status.success()) {
+                    return Ok(false);
                 }
-                _ => Ok(false),
             }
+            // sudo parolayı hiç hatırlamayacak biçimde ayarlanmışsa komutlar
+            // burada çalışır, parolayı her birinde sorar.
+            let forgets = locked && !(app.world.unlocked)();
+            if forgets {
+                println!("\n  {}", app.say(Msg::WorkPasswordAgain));
+            }
+            if forgets || view {
+                app.work_in_view()?;
+            }
+            Ok(true)
         })?;
         if !matches!(granted, Ok(true)) {
             self.work = None;
             self.nav.back();
             self.notice(self.say(Msg::WorkNoPassword));
-        } else if self.waits_for_password() {
+        } else if self.waits_for_terminal() {
             self.begin_work();
         }
         Ok(())
     }
 
-    /// Parola istenmeden önce ne olacağını yazar.
-    fn introduce_password(&self) -> std::io::Result<()> {
+    /// Terminale geçerken ne olacağını yazar. Parola sorulacaksa komutların
+    /// hepsi, sorulmayacaksa her komut sırası gelince yazılır.
+    fn introduce_work(&self, locked: bool) -> std::io::Result<()> {
         let mut out = std::io::stdout();
         writeln!(out)?;
         for block in self.page().text {
             match block {
                 Block::Title(title) => writeln!(out, "  {title}\n")?,
-                Block::Command(command) => writeln!(out, "  $ {command}")?,
+                Block::Para(text, _) => writeln!(out, "  {text}")?,
+                Block::Command(command) if locked => writeln!(out, "  $ {command}")?,
+                Block::File(path) if locked => writeln!(out, "  + {path}")?,
                 _ => {}
             }
         }
-        writeln!(out, "\n  {}\n", self.say(Msg::WorkPassword))?;
+        if locked {
+            writeln!(out, "\n  {}\n", self.say(Msg::WorkPassword))?;
+        }
         out.flush()
     }
 
@@ -785,30 +925,34 @@ impl App {
         let (items, stop) = (work.plan(), Arc::clone(&work.stop));
         let (sender, events) = mpsc::channel();
         work.phase = Phase::Running(events);
-        let run = move |step: &Step, line: &mut dyn FnMut(&str), stop: &AtomicBool| match step {
-            Step::Run(plan) => {
-                println!("\n$ {}", plan.rendered());
-                let (program, args) = plan.argv.split_first().unzip();
-                let mut command = Command::new(program.map_or("true", String::as_str));
-                command
-                    .args(args.unwrap_or_default())
-                    .envs(crate::store::step::environment(plan.method));
-                let status = run_in_foreground(&mut command);
-                crate::terminal_guard::line_settings::restore();
-                match status {
-                    Ok(status) if status.success() => Ok(None),
-                    Ok(status) => Err(Problem::Exit(status.code())),
-                    Err(error) => Err(Problem::Other(error.to_string())),
-                }
+        let unlocked = self.world.unlocked;
+        let run = move |step: &Step, line: &mut dyn FnMut(&str), stop: &AtomicBool| {
+            if let Some(command) = step.shown() {
+                println!("\n$ {command}");
+            } else if let Some(path) = step.writes() {
+                println!("\n+ {path}");
             }
-            _ => run(step, line, stop),
+            // Arkada parola sorulamaz; sorulacaksa komut öne alınır.
+            if step.needs_view() || step.uses_sudo() && !unlocked() {
+                let ended = run_in_view(step);
+                crate::terminal_guard::line_settings::restore();
+                return ended.map(|()| None);
+            }
+            let mut line = |text: &str| {
+                println!("{text}");
+                line(text);
+            };
+            run(step, &mut line, stop)
         };
-        drive(&items, &run, &stop, &mut |event| {
-            let _ = sender.send(event);
-        });
+        {
+            let _watch = watch_interrupts(&stop);
+            drive(&items, &run, &stop, &mut |event| {
+                let _ = sender.send(event);
+            });
+        }
         drop(sender);
         self.poll_work();
-        if !self.work_result().1 {
+        if self.work.as_ref().is_some_and(Work::left_something_to_read) {
             print!("\n{} ", self.say(Msg::HereContinue));
             std::io::stdout().flush()?;
             std::io::stdin().lock().read_line(&mut String::new())?;
@@ -817,10 +961,45 @@ impl App {
     }
 }
 
+/// Bir uygulamanın ya da ayarın çalışacak adımları.
+struct Todo {
+    steps: Vec<Step>,
+    /// Bir adım olmazsa çalışacaklar.
+    rescue: Vec<Step>,
+}
+
+impl Todo {
+    fn uses_sudo(&self) -> bool {
+        self.steps.iter().any(Step::uses_sudo)
+    }
+}
+
 impl Work {
-    fn plan(&self) -> Vec<Vec<Step>> {
-        let steps = |item: &WorkItem| item.steps.iter().map(|(step, _)| step.clone()).collect();
-        self.items.iter().map(steps).collect()
+    /// Terminalde kalan yazı Nova'nın ekranı gelmeden okunmalı mı? Olmayan
+    /// komutun hatası ve bakmak için çalıştırılanın yazdığı yalnızca oradadır.
+    fn left_something_to_read(&self) -> bool {
+        let failed = |item: &WorkItem| {
+            let problem = item.problem.as_ref();
+            problem.is_some_and(|problem| *problem != Problem::Stopped)
+        };
+        let told = |(step, _): &(Step, State)| matches!(step, Step::Order(order) if order.view == Some(View::Ask));
+        self.items
+            .iter()
+            .any(|item| failed(item) || self.goal == Goal::Look && item.steps.iter().any(told))
+    }
+
+    fn has(&self, wanted: fn(&Step) -> bool) -> bool {
+        let mut steps = self.items.iter().flat_map(|item| &item.steps);
+        steps.any(|(step, _)| wanted(step))
+    }
+
+    fn plan(&self) -> Vec<Todo> {
+        let steps = |steps: &[(Step, State)]| steps.iter().map(|(step, _)| step.clone()).collect();
+        let todo = |item: &WorkItem| Todo {
+            steps: steps(&item.steps),
+            rescue: steps(if item.lock { &item.undo } else { &[] }),
+        };
+        self.items.iter().map(todo).collect()
     }
 }
 

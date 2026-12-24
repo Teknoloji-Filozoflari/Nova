@@ -17,7 +17,10 @@ impl App {
             page.row(Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo));
             return page;
         };
-        page.text = self.work_text(work);
+        page.text = match &work.about {
+            Some(about) => self.setting_work_text(work, about),
+            None => self.work_text(work),
+        };
         page.progress = work_progress(work);
         for row in self.work_rows(work) {
             page.row(row);
@@ -70,19 +73,8 @@ impl App {
     }
 
     /// Tek uygulamanın komutları ve çıktısı.
-    fn item_text(&self, work: &Work, item: &WorkItem) -> Vec<Block> {
-        let mut text: Vec<Block> = item
-            .steps
-            .iter()
-            .filter_map(|(step, state)| {
-                let command = step.shown()?;
-                Some(match state {
-                    State::Done => Block::Done(command),
-                    State::Failed => Block::Failed(command),
-                    State::Waiting | State::Running => Block::Command(command),
-                })
-            })
-            .collect();
+    pub(super) fn item_text(&self, work: &Work, item: &WorkItem) -> Vec<Block> {
+        let mut text = step_lines(&item.steps);
         let by_nova = item
             .steps
             .iter()
@@ -124,7 +116,7 @@ impl App {
     }
 
     /// Neden olmadı ve ne yapılabilir?
-    fn explain(&self, problem: &Problem, item: &WorkItem) -> String {
+    pub(super) fn explain(&self, problem: &Problem, item: &WorkItem) -> String {
         let why = reason(problem, &item.log);
         match problem {
             Problem::Other(text) if why == Msg::WhyUnknown && !text.is_empty() => text.clone(),
@@ -141,19 +133,22 @@ impl App {
         let Some(work) = &self.work else {
             return String::new();
         };
-        if !work.running() && !self.waits_for_password() {
+        if !work.running() && !self.waits_for_terminal() {
             return self.work_result().0;
         }
         let key = match work.goal {
             Goal::Install => Msg::WorkInstalling,
             Goal::Update => Msg::WorkUpdating,
             Goal::Remove => Msg::WorkRemoving,
+            Goal::Apply => Msg::SetApplying,
+            Goal::Undo => Msg::SetUndoing,
+            Goal::Look => Msg::SetLooking,
         };
         self.say_with(key, &[("name", &self.work_name())])
     }
 
     fn work_rows(&self, work: &Work) -> Vec<Row> {
-        if self.waits_for_password() {
+        if self.waits_for_terminal() {
             return Vec::new();
         }
         let to_list = Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo);
@@ -162,7 +157,7 @@ impl App {
             let mut rows = vec![Row::new(self.say(Msg::WorkBackground), Action::List)
                 .note(self.say(Msg::WorkBackgroundNote))
                 .verb(Msg::PageKeyGo)];
-            if !work.stopping() {
+            if !work.stopping() && !work.checking() {
                 let note = match work.can_be_cut() {
                     true => Msg::WorkStopNote,
                     false => Msg::WorkStopLater,
@@ -212,7 +207,8 @@ impl App {
 
     /// Bu uygulamalarda süren ya da olmamış iş; ikinci değer sürüyor mu?
     pub(super) fn work_row_for(&self, ids: &[&str]) -> Option<(Row, bool)> {
-        let work = self.work.as_ref()?;
+        // Ayarın adı bir uygulamanınkiyle aynı olabilir.
+        let work = self.work.as_ref().filter(|work| work.about.is_none())?;
         let running = work.running();
         let ours = |item: &WorkItem| {
             ids.contains(&item.id.as_str()) && (running || item.state != State::Done)
@@ -249,7 +245,7 @@ impl App {
         let (question, yes) = match goal {
             Goal::Install => (Msg::ConfirmInstall, Msg::AppInstall),
             Goal::Update => (Msg::ConfirmUpdate, Msg::AppUpdate),
-            Goal::Remove => (Msg::ConfirmRemove, Msg::AppUninstall),
+            _ => (Msg::ConfirmRemove, Msg::AppUninstall),
         };
         page.text = vec![Block::Title(self.say_with(question, &[("name", &name)]))];
         if entries.len() > 1 {
@@ -316,7 +312,7 @@ impl App {
         // Silen eylem kendiliğinden seçili gelmez.
         let rows = match goal {
             Goal::Remove => [cancel, yes],
-            Goal::Install | Goal::Update => [yes, cancel],
+            _ => [yes, cancel],
         };
         for row in rows {
             page.row(row);
@@ -325,11 +321,27 @@ impl App {
     }
 }
 
+/// Adımların ekrandaki hâli; Nova'nın kendi içinde yaptığı görünmez.
+pub(super) fn step_lines(steps: &[(Step, State)]) -> Vec<Block> {
+    let line = |(step, state): &(Step, State)| {
+        let command = step.shown();
+        let text = command.clone().or_else(|| step.writes())?;
+        Some(match state {
+            State::Done => Block::Done(text),
+            State::Failed => Block::Failed(text),
+            _ if command.is_some() => Block::Command(text),
+            _ => Block::File(text),
+        })
+    };
+    steps.iter().filter_map(line).collect()
+}
+
 pub(super) fn goal_verb(goal: Goal) -> Msg {
     match goal {
         Goal::Install => Msg::PageKeyInstall,
         Goal::Update => Msg::PageKeyUpdate,
         Goal::Remove => Msg::PageKeyRemove,
+        Goal::Apply | Goal::Undo | Goal::Look => Msg::PageKeyGo,
     }
 }
 
@@ -344,7 +356,7 @@ fn work_progress(work: &Work) -> Option<(usize, usize)> {
         [item] => count(
             item.steps
                 .iter()
-                .filter(|(step, _)| step.shown().is_some())
+                .filter(|(step, _)| step.shown().or_else(|| step.writes()).is_some())
                 .map(|(_, state)| *state)
                 .collect(),
         ),
