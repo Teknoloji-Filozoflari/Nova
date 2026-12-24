@@ -78,7 +78,7 @@ fn app_with_state(state_path: Option<PathBuf>, seed: bool) -> App {
         path: state_path,
         file,
         active_project: None,
-        restore_warnings: Vec::new(),
+        lost_tools: Vec::new(),
     };
     App::with_state(catalog, state, seed)
 }

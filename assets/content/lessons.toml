@@ -1,0 +1,217 @@
+# Sıfırdan dersler, sırayla. Hiç terminal kullanmamış birine yazılır.
+#
+# `topic` bankadaki konudur; ayrıntısı orada okunur. `practice` güvenli
+# klasörde denenecek komuttur. Bir parça şunlardan biridir:
+#   title          ara başlık
+#   run + text     komut ve altında ne yaptığı
+#   name + text    bir adın karşılığı: "/etc", "755"
+#   text           paragraf; `warn = true` uyarı rengindedir
+# `on` yalnızca o sistemlerde, `without` o sistemler dışında gösterir.
+# Metinde `komut` ters tırnak içinde yazılır.
+
+[[lessons]]
+topic = "terminal-basics"
+question = { tr = "Komut nedir, nasıl yazılır?", en = "What is a command, how is it written?" }
+practice = "ls"
+without = ["windows"]
+parts = [
+  { text = { tr = "Terminal, bilgisayara yazarak iş yaptırdığın yerdir. Bir satır yazar, Enter’a basarsın. Komut işini bitirince yeni satır gelir.", en = "The terminal is where you give the computer orders by typing. You write one line and press Enter. When the command is done, a new line appears." } },
+  { title = { tr = "Satırın başındaki yazı", en = "The text at the start of the line" } },
+  { text = { tr = "`ayse@sunucu:~$` gibi bir yazı görürsün: kim olduğun, hangi makinede ve hangi klasörde olduğun. `~` kendi klasörün demektir. Sonunda `$` varsa sıradan kullanıcısın, `#` varsa yöneticisin.", en = "You see something like `ayse@server:~$`: who you are, which machine and which folder you are in. `~` means your own folder. A `$` at the end means a normal user, a `#` means the administrator." } },
+  { title = { tr = "Komutun parçaları", en = "The parts of a command" } },
+  { text = { tr = "Önce komutun adı, sonra nasıl çalışacağını söyleyen seçenekler, en sonda neyin üzerinde çalışacağı yazılır. Aralarına boşluk koy.", en = "First the name of the command, then the options that change how it works, then what it should work on. Put spaces between them." } },
+  { run = "ls -l /etc", text = { tr = "`ls` klasörü listeler, `-l` ayrıntı ister, `/etc` bakılacak klasördür.", en = "`ls` lists a folder, `-l` asks for details, `/etc` is the folder to look at." } },
+  { run = "cd \"My Files\"", text = { tr = "Adında boşluk olan klasör tırnak içinde yazılır. Büyük ve küçük harf farklıdır: `LS` çalışmaz.", en = "A folder with a space in its name goes in quotes. Upper and lower case differ: `LS` does not work." } },
+  { title = { tr = "Takılınca", en = "When you are stuck" } },
+  { run = "ls --help", without = ["mac"], text = { tr = "Komutun kısa yardımını yazar.", en = "Prints the short help of the command." } },
+  { run = "man ls", without = ["android"], text = { tr = "Kılavuzunu açar. Oklarla gezer, `q` ile çıkarsın.", en = "Opens its manual. Move with the arrows, leave with `q`." } },
+  { name = "Ctrl+C", text = { tr = "Süren komutu durdurur.", en = "Stops the running command." } },
+  { name = "Tab", text = { tr = "Yarım yazdığın adı tamamlar.", en = "Finishes a name you started." } },
+  { name = "↑", text = { tr = "Önceki komutu geri getirir.", en = "Brings the previous command back." } },
+  { title = { tr = "Hata çıkarsa", en = "When you get an error" } },
+  { name = "not found", text = { tr = "Bu adda bir program yok. Yanlış yazmış olabilirsin ya da kurulu değildir.", en = "There is no program with this name. You may have mistyped it, or it is not installed." } },
+  { name = "No such file", text = { tr = "Dosya orada değil. Adına ve bulunduğun klasöre bak.", en = "The file is not there. Check its name and the folder you are in." } },
+  { name = "denied", text = { tr = "Buna iznin yok. Dosya başkasınındır ya da iş yönetici ister.", en = "You are not allowed. The file belongs to someone else, or the job needs the administrator." } },
+]
+
+[[lessons]]
+topic = "linux-directory-structure"
+question = { tr = "Dosyalar nerede durur?", en = "Where do files live?" }
+practice = "mkdir"
+without = ["windows"]
+parts = [
+  { text = { tr = "Burada C: ya da D: yoktur. Her şey tek bir ağaçtadır ve ağacın kökü `/` işaretidir. Taktığın disk de bu ağacın bir dalı olur.", en = "There is no C: or D: here. Everything is in one tree, and the root of the tree is `/`. A disk you plug in becomes a branch of the same tree." } },
+  { name = "/home", without = ["mac", "android"], text = { tr = "Kullanıcıların klasörleri. Senin dosyaların burada.", en = "The folders of the users. Your files are here." } },
+  { name = "/Users", on = ["mac"], text = { tr = "Kullanıcıların klasörleri. Senin dosyaların burada.", en = "The folders of the users. Your files are here." } },
+  { name = "/etc", text = { tr = "Sistemin ve programların ayar dosyaları.", en = "The settings of the system and its programs." } },
+  { name = "/var", without = ["android"], text = { tr = "Büyüyen şeyler: günlükler, siteler, veritabanları.", en = "Things that grow: logs, websites, databases." } },
+  { name = "/usr", without = ["mac", "android"], text = { tr = "Kurulu programlar.", en = "Installed programs." } },
+  { name = "/tmp", without = ["android"], text = { tr = "Geçici dosyalar. Makine yeniden başlayınca silinebilir.", en = "Temporary files. They may be gone after a restart." } },
+  { name = "/Applications", on = ["mac"], text = { tr = "Pencereli uygulamalar.", en = "Apps with windows." } },
+  { name = "$PREFIX", on = ["android"], text = { tr = "Termux’un programları, ayarları ve geçici dosyaları.", en = "The programs, settings and temporary files of Termux." } },
+  { name = "~/storage", on = ["android"], text = { tr = "Telefonun kendi dosyaları. Önce `termux-setup-storage` yazıp izin verirsin.", en = "The files of the phone. First type `termux-setup-storage` and allow it." } },
+  { name = "/root", without = ["mac", "android"], text = { tr = "Yöneticinin kendi klasörü.", en = "The administrator’s own folder." } },
+  { title = { tr = "Ağaçta gezmek", en = "Moving around the tree" } },
+  { run = "pwd", text = { tr = "Şu an hangi klasördesin?", en = "Which folder are you in right now?" } },
+  { run = "ls", text = { tr = "Bu klasörde ne var?", en = "What is in this folder?" } },
+  { run = "cd /etc", text = { tr = "O klasöre geçer.", en = "Goes to that folder." } },
+  { run = "cd ..", text = { tr = "Bir üst klasöre çıkar. Tek başına `cd` seni kendi klasörüne döndürür.", en = "Goes one folder up. `cd` alone takes you back to your own folder." } },
+  { title = { tr = "İki tür adres", en = "Two kinds of address" } },
+  { text = { tr = "`/` ile başlayan adres her yerden aynı dosyayı gösterir: `/etc/hosts`. Başında `/` olmayan adres bulunduğun klasörden sayılır: `notlar/liste.txt`.", en = "An address that starts with `/` means the same file from everywhere: `/etc/hosts`. An address without `/` in front starts from the folder you are in: `notes/list.txt`." } },
+  { warn = true, text = { tr = "`/etc` ve `/usr` sistemin kendisidir. Bakmak zarar vermez; değiştirmeden önce dosyanın bir kopyasını al.", en = "`/etc` and `/usr` are the system itself. Looking does no harm; copy a file before you change it." } },
+]
+
+[[lessons]]
+topic = "finding-files"
+question = { tr = "Kaybettiğin dosyayı bul", en = "Find a file you lost" }
+practice = "find"
+without = ["windows"]
+parts = [
+  { text = { tr = "`find` bir klasöre ve altındaki her yere bakar. Önce nereye, sonra neye bakacağını yazarsın.", en = "`find` looks in a folder and everything below it. First write where to look, then what to look for." } },
+  { run = "find ~ -name \"*.pdf\"", text = { tr = "Kendi klasöründeki bütün PDF dosyaları. `*` “ne olursa olsun” demektir.", en = "All PDF files in your own folder. `*` means “anything”." } },
+  { run = "find ~ -iname \"*photo*\"", text = { tr = "Adında photo geçenler. `-iname` büyük küçük harfe bakmaz.", en = "Names that contain photo. `-iname` ignores upper and lower case." } },
+  { run = "find ~ -size +500M", text = { tr = "500 MB’tan büyük dosyalar. Disk dolunca işe yarar.", en = "Files larger than 500 MB. Useful when the disk is full." } },
+  { run = "find ~ -mtime -1", text = { tr = "Son bir günde değişenler.", en = "What changed in the last day." } },
+  { title = { tr = "Adını değil, içindekini hatırlıyorsan", en = "If you remember the text, not the name" } },
+  { run = "grep -rn \"Port\" /etc/ssh", text = { tr = "Klasördeki dosyaların içinde Port yazan satırları, dosya adı ve satır numarasıyla gösterir.", en = "Shows the lines that contain Port in the files of the folder, with file name and line number." } },
+  { title = { tr = "Program nerede?", en = "Where is a program?" } },
+  { run = "which ls", text = { tr = "Komutun hangi dosyadan çalıştığını yazar.", en = "Prints the file the command runs from." } },
+  { text = { tr = "“Permission denied” satırları bakmaya iznin olmayan klasörlerdir. Komutun sonuna `2>/dev/null` eklersen görünmezler.", en = "“Permission denied” lines are folders you may not look into. Add `2>/dev/null` to the end of the command to hide them." } },
+]
+
+[[lessons]]
+topic = "permissions"
+question = { tr = "Kim neyi açabilir?", en = "Who can open what?" }
+practice = "chmod"
+without = ["windows"]
+parts = [
+  { text = { tr = "Her dosyanın bir sahibi ve bir grubu vardır. İzin üç kişiye ayrı verilir: sahibine, gruba ve geri kalan herkese.", en = "Every file has an owner and a group. Permission is given separately to three: the owner, the group and everyone else." } },
+  { run = "ls -l", text = { tr = "Satır `-rw-r--r--` gibi başlar. İlk üç harf sahibin, sonraki üçü grubun, son üçü herkesindir.", en = "The line starts like `-rw-r--r--`. The first three letters are for the owner, the next three for the group, the last three for everyone." } },
+  { name = "r", text = { tr = "Okuyabilir. Değeri 4.", en = "May read. Counts 4." } },
+  { name = "w", text = { tr = "Değiştirebilir. Değeri 2.", en = "May change it. Counts 2." } },
+  { name = "x", text = { tr = "Çalıştırabilir, klasörse içine girebilir. Değeri 1.", en = "May run it, or enter it if it is a folder. Counts 1." } },
+  { title = { tr = "İzni değiştirmek", en = "Changing permissions" } },
+  { run = "chmod +x script.sh", text = { tr = "Dosyayı çalıştırılabilir yapar. Sonra `./script.sh` ile çalıştırırsın.", en = "Makes the file runnable. Then run it with `./script.sh`." } },
+  { run = "chmod 600 notes.txt", text = { tr = "Yalnızca sen okur ve değiştirirsin. Parola ve anahtar dosyaları böyle olmalı.", en = "Only you can read and change it. Files with passwords and keys should be like this." } },
+  { name = "644", text = { tr = "Sen değiştirirsin, herkes okur. Sıradan dosyalar.", en = "You change it, everyone reads it. Normal files." } },
+  { name = "755", text = { tr = "Sen değiştirirsin, herkes okur ve açar. Klasörler ve programlar.", en = "You change it, everyone reads and opens it. Folders and programs." } },
+  { name = "777", text = { tr = "Herkes her şeyi yapar. Kullanma, güvenli değildir.", en = "Everyone can do anything. Do not use it, it is not safe." } },
+  { title = { tr = "Yönetici olmak", en = "Acting as the administrator" } },
+  { text = { tr = "Sistem dosyalarını yalnızca yönetici (root) değiştirir. Başına `sudo` yazdığın komut yönetici olarak çalışır ve senin parolanı sorar. Parolayı yazarken ekranda bir şey görünmez, bu normaldir.", en = "Only the administrator (root) changes system files. A command that starts with `sudo` runs as the administrator and asks for your password. Nothing appears while you type the password; that is normal." } },
+  { run = "sudo chown ayse notes.txt", without = ["android"], text = { tr = "Dosyanın sahibini ayse yapar.", en = "Makes ayse the owner of the file." } },
+]
+
+[[lessons]]
+topic = "shell-pipes-redirection"
+question = { tr = "Komutları birbirine bağla", en = "Join commands together" }
+practice = "sort"
+without = ["windows"]
+parts = [
+  { text = { tr = "Küçük komutlar birlikte büyük iş yapar. `|` işareti, soldaki komutun yazdıklarını sağdakine verir.", en = "Small commands do big jobs together. The `|` sign hands what the left command prints to the right one." } },
+  { run = "ls /etc | wc -l", text = { tr = "`/etc` içinde kaç şey olduğunu sayar.", en = "Counts how many things are in `/etc`." } },
+  { run = "ps aux | grep ssh", text = { tr = "Çalışan programlardan adında ssh geçenleri gösterir.", en = "Of the running programs, shows those with ssh in the name." } },
+  { run = "du -s /var/* 2>/dev/null | sort -n | tail -5", without = ["android"], text = { tr = "`/var` içinde en çok yer kaplayan beş klasör, en büyüğü en altta.", en = "The five largest folders in `/var`, the biggest at the bottom." } },
+  { title = { tr = "Sonucu dosyaya yazmak", en = "Writing the result to a file" } },
+  { run = "ls > list.txt", text = { tr = "Ekrana değil dosyaya yazar. Dosya varsa eski içi silinir.", en = "Writes to a file instead of the screen. If the file exists, its old content is lost." } },
+  { run = "date >> list.txt", text = { tr = "Dosyanın sonuna ekler, eskisi durur.", en = "Adds to the end of the file, the old content stays." } },
+  { run = "ls /root 2> errors.txt", without = ["mac"], text = { tr = "Yalnızca hataları dosyaya yazar.", en = "Writes only the errors to the file." } },
+  { title = { tr = "Arka arkaya çalıştırmak", en = "One after the other" } },
+  { run = "mkdir backup && cd backup", text = { tr = "`&&` ilk komut başarılı olursa ikincisini çalıştırır.", en = "`&&` runs the second command only if the first one worked." } },
+]
+
+[[lessons]]
+topic = "processes"
+question = { tr = "Ne çalışıyor, nasıl durur?", en = "What is running, how do I stop it?" }
+without = ["windows"]
+parts = [
+  { text = { tr = "Çalışan her programa süreç denir. Her birinin bir numarası (PID) vardır; durdururken bu numarayı kullanırsın.", en = "Every running program is called a process. Each has a number (PID); you use this number to stop it." } },
+  { run = "top", text = { tr = "Canlı liste. İşlemciyi en çok kullananlar üsttedir, `q` ile çıkarsın.", en = "A live list. Those using the most processor are on top, leave with `q`." } },
+  { run = "ps aux | grep ssh", text = { tr = "Adını bildiğin programı bulur. İkinci sütun numarasıdır.", en = "Finds a program by its name. The second column is its number." } },
+  { title = { tr = "Durdurmak", en = "Stopping one" } },
+  { run = "kill 1234", text = { tr = "1234 numaralı programa kapanmasını söyler. Program işini toparlayıp kapanır.", en = "Tells program number 1234 to close. It finishes up and closes." } },
+  { run = "kill -9 1234", text = { tr = "Cevap vermiyorsa zorla kapatır. Kaydedilmemiş iş kaybolur.", en = "Forces it to close when it does not answer. Unsaved work is lost." } },
+  { run = "pkill nginx", text = { tr = "Numarasını aramadan, adıyla kapatır.", en = "Closes it by name, without looking up the number." } },
+  { title = { tr = "Arka planda çalıştırmak", en = "Running in the background" } },
+  { run = "sleep 60 &", text = { tr = "Sondaki `&` komutu arka plana alır, terminal sana kalır.", en = "The `&` at the end sends the command to the background and leaves you the terminal." } },
+  { run = "jobs", text = { tr = "Arka plandakileri listeler. `fg` geri getirir.", en = "Lists what runs in the background. `fg` brings it back." } },
+  { warn = true, without = ["android"], text = { tr = "Ne olduğunu bilmediğin programı kapatma. Uzaktaki bir sunucuda sshd kapanırsa bir daha bağlanamazsın.", en = "Do not close a program you do not know. If sshd stops on a remote server, you can no longer connect to it." } },
+]
+
+[[lessons]]
+topic = "package-managers"
+question = { tr = "Program nasıl kurulur?", en = "How is a program installed?" }
+without = ["windows"]
+parts = [
+  { without = ["mac"], text = { tr = "Linux’ta programı bir siteden indirmezsin. Dağıtımın deposunda hazır durur; paket yöneticisi bulur, kurar ve günceller.", en = "On Linux you do not download programs from a website. They are ready in the repository of your distribution; the package manager finds, installs and updates them." } },
+  { on = ["mac"], text = { tr = "macOS’ta terminal programlarını Homebrew kurar. Kendisini bir kez brew.sh adresindeki satırla kurarsın.", en = "On macOS, Homebrew installs terminal programs. You install Homebrew itself once, with the line on brew.sh." } },
+  { run = "sudo apt update", on = ["debian", "ubuntu"], text = { tr = "Depodaki listeyi tazeler. Kurmadan önce bir kez çalıştır.", en = "Refreshes the list of the repository. Run it once before installing." } },
+  { run = "apt search htop", on = ["debian", "ubuntu"], text = { tr = "Depoda arar.", en = "Searches the repository." } },
+  { run = "sudo apt install htop", on = ["debian", "ubuntu"], text = { tr = "Kurar.", en = "Installs it." } },
+  { run = "sudo apt remove htop", on = ["debian", "ubuntu"], text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "sudo apt upgrade", on = ["debian", "ubuntu"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { run = "dnf search htop", on = ["fedora"], text = { tr = "Depoda arar.", en = "Searches the repository." } },
+  { run = "sudo dnf install htop", on = ["fedora"], text = { tr = "Kurar.", en = "Installs it." } },
+  { run = "sudo dnf remove htop", on = ["fedora"], text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "sudo dnf upgrade", on = ["fedora"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { run = "pacman -Ss htop", on = ["arch"], text = { tr = "Depoda arar.", en = "Searches the repository." } },
+  { run = "sudo pacman -S htop", on = ["arch"], text = { tr = "Kurar.", en = "Installs it." } },
+  { run = "sudo pacman -Rs htop", on = ["arch"], text = { tr = "Kaldırır, artık gerekmeyenleri de siler.", en = "Removes it and whatever is no longer needed." } },
+  { run = "sudo pacman -Syu", on = ["arch"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { run = "zypper search htop", on = ["opensuse"], text = { tr = "Depoda arar.", en = "Searches the repository." } },
+  { run = "sudo zypper install htop", on = ["opensuse"], text = { tr = "Kurar.", en = "Installs it." } },
+  { run = "sudo zypper remove htop", on = ["opensuse"], text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "sudo zypper update", on = ["opensuse"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { run = "brew search htop", on = ["mac"], text = { tr = "Arar.", en = "Searches." } },
+  { run = "brew install htop", on = ["mac"], text = { tr = "Kurar.", en = "Installs it." } },
+  { run = "brew uninstall htop", on = ["mac"], text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "brew upgrade", on = ["mac"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { run = "pkg search htop", on = ["android"], text = { tr = "Depoda arar.", en = "Searches the repository." } },
+  { run = "pkg install htop", on = ["android"], text = { tr = "Kurar. Termux’ta `sudo` gerekmez.", en = "Installs it. Termux does not need `sudo`." } },
+  { run = "pkg uninstall htop", on = ["android"], text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "pkg upgrade", on = ["android"], text = { tr = "Kurulu olan her şeyi günceller.", en = "Updates everything that is installed." } },
+  { name = "apt", on = ["linux"], text = { tr = "Debian, Ubuntu ve onlardan türeyenler.", en = "Debian, Ubuntu and their relatives." } },
+  { name = "dnf", on = ["linux"], text = { tr = "Fedora, Rocky ve AlmaLinux.", en = "Fedora, Rocky and AlmaLinux." } },
+  { name = "pacman", on = ["linux"], text = { tr = "Arch ve ondan türeyenler.", en = "Arch and its relatives." } },
+  { name = "apk", on = ["linux"], text = { tr = "Alpine.", en = "Alpine." } },
+  { title = { tr = "Nova ile kurmak", en = "Installing with Nova" } },
+  { text = { tr = "Mağazadaki uygulamaları Nova aynı yöneticiyle kurar. Komutu önce gösterir, sen onaylayınca çalıştırır.", en = "Nova installs the apps in its store with the same manager. It shows the command first and runs it when you agree." } },
+  { warn = true, text = { tr = "İnternetten kopyaladığın `curl … | sudo bash` gibi satırlar bu yolu atlar. Kaynağına güvenmiyorsan çalıştırma.", en = "Lines copied from the internet like `curl … | sudo bash` go around all this. Do not run them unless you trust the source." } },
+]
+
+[[lessons]]
+topic = "networking-basics"
+question = { tr = "IP, DNS ve port ne demek?", en = "What are IP, DNS and a port?" }
+without = ["windows"]
+parts = [
+  { name = "IP", text = { tr = "Makinenin ağdaki adresi: 192.168.1.20", en = "The address of a machine on the network: 192.168.1.20" } },
+  { name = "DNS", text = { tr = "example.com gibi bir adı IP adresine çeviren rehber.", en = "The phone book that turns a name like example.com into an IP address." } },
+  { name = "Port", text = { tr = "Makinedeki kapı numarası. Web 443, SSH 22 numaralı kapıyı kullanır.", en = "The door number on a machine. The web uses door 443, SSH uses door 22." } },
+  { title = { tr = "Bakmak için", en = "Having a look" } },
+  { run = "ip -br addr", without = ["mac", "android"], text = { tr = "Bu makinenin adresleri.", en = "The addresses of this machine." } },
+  { run = "ifconfig", on = ["mac", "android"], text = { tr = "Bu makinenin adresleri.", en = "The addresses of this machine." } },
+  { run = "ping -c 3 example.com", text = { tr = "Karşıdan cevap geliyor mu, ne kadar sürede?", en = "Does the other side answer, and how fast?" } },
+  { run = "getent hosts example.com", without = ["mac", "android"], text = { tr = "Bu ad hangi IP adresine gidiyor?", en = "Which IP address does this name lead to?" } },
+  { run = "host example.com", on = ["mac"], text = { tr = "Bu ad hangi IP adresine gidiyor?", en = "Which IP address does this name lead to?" } },
+  { run = "ss -tln", without = ["mac", "android"], text = { tr = "Bu makinede hangi kapılar açık?", en = "Which doors are open on this machine?" } },
+  { run = "curl -I https://example.com", text = { tr = "Site ayakta mı? İlk satırdaki 200 “iyi” demektir.", en = "Is the site up? A 200 in the first line means “fine”." } },
+  { title = { tr = "İnternet yoksa", en = "When there is no internet" } },
+  { text = { tr = "Sırayla bak: makinenin adresi var mı, `ping 1.1.1.1` cevap veriyor mu, site adı bir IP adresine çevriliyor mu? Hangisinde takılırsa sorun oradadır.", en = "Check in this order: does the machine have an address, does `ping 1.1.1.1` answer, does a site name turn into an IP address? The step that fails is where the problem is." } },
+]
+
+[[lessons]]
+topic = "systemd"
+question = { tr = "Arka planda çalışanlar", en = "What runs in the background" }
+without = ["windows", "mac", "android"]
+parts = [
+  { text = { tr = "Servis, sen bakmasan da arka planda çalışan programdır: web sunucusu, SSH, zamanlanmış işler. Servisleri `systemctl` yönetir.", en = "A service is a program that runs in the background even when you are not looking: a web server, SSH, scheduled jobs. `systemctl` manages services." } },
+  { run = "systemctl status ssh", on = ["debian", "ubuntu"], text = { tr = "Çalışıyor mu, son ne yazdı? `q` ile çıkarsın.", en = "Is it running, what did it write last? Leave with `q`." } },
+  { run = "systemctl status sshd", without = ["debian", "ubuntu"], text = { tr = "Çalışıyor mu, son ne yazdı? `q` ile çıkarsın.", en = "Is it running, what did it write last? Leave with `q`." } },
+  { run = "sudo systemctl restart nginx", text = { tr = "Kapatıp yeniden açar. Ayar dosyasını değiştirince gerekir.", en = "Stops and starts it again. Needed after changing its settings." } },
+  { run = "sudo systemctl enable --now nginx", text = { tr = "Hemen başlatır ve makine her açıldığında başlamasını sağlar.", en = "Starts it now and every time the machine starts." } },
+  { run = "sudo systemctl disable --now nginx", text = { tr = "Durdurur ve bir daha kendiliğinden başlamaz.", en = "Stops it, and it no longer starts by itself." } },
+  { title = { tr = "Bir şey çalışmıyorsa", en = "When something does not work" } },
+  { run = "systemctl --failed", text = { tr = "Başlayamayan servisler.", en = "Services that could not start." } },
+  { run = "journalctl -u nginx -n 20", text = { tr = "Servisin günlüğündeki son 20 satır. Hatanın nedeni çoğu zaman burada yazar.", en = "The last 20 lines in the log of the service. The reason is usually written here." } },
+  { run = "journalctl -f", text = { tr = "Bütün günlüğü canlı izler. Ctrl+C ile çıkarsın.", en = "Watches the whole log live. Leave with Ctrl+C." } },
+  { warn = true, text = { tr = "Uzaktan bağlıysan SSH servisini durdurma. Bağlantı bir kez kopunca geri giremezsin.", en = "Do not stop the SSH service while connected remotely. Once the connection drops, you cannot get back in." } },
+]

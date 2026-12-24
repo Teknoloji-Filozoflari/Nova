@@ -6,8 +6,8 @@
 //!
 //! 1. Host’ta hangi PM’lerin PATH’te olduğunu tespit eder.
 //! 2. OS tercihine göre uygun komutu seçer:
-//!    - Arch: **pacman > apt > dnf > nix > pipx > uv > npm > cargo > brew**
-//!    - diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > cargo > brew**
+//!    - Arch: **pacman > apt > dnf > nix > pipx > uv > npm > go > cargo > brew**
+//!    - diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > go > cargo > brew**
 //! 3. Kurulu PM uygulamaları için `install` → `upgrade` argv üretir ve
 //!    apt/dnf/pacman/brew/npm için “outdated” çıktısından güncelleme adaylarını
 //!    bulur.
@@ -40,6 +40,7 @@ pub struct HostTools {
     pub npm: bool,
     pub cargo: bool,
     pub nix: bool,
+    pub go: bool,
 }
 
 impl HostTools {
@@ -55,6 +56,7 @@ impl HostTools {
             npm: which::which("npm").is_ok(),
             cargo: which::which("cargo").is_ok(),
             nix: which::which("nix").is_ok(),
+            go: which::which("go").is_ok(),
         }
     }
 
@@ -70,6 +72,7 @@ impl HostTools {
             npm,
             cargo,
             nix: false,
+            go: false,
         }
     }
 
@@ -109,6 +112,7 @@ impl HostTools {
             InstallMethod::Npm => self.npm,
             InstallMethod::Cargo => self.cargo,
             InstallMethod::Nix => self.nix,
+            InstallMethod::Go => self.go,
             InstallMethod::Manual | InstallMethod::DownloadArchive => false,
         }
     }
@@ -245,8 +249,8 @@ fn unquote_os_release(value: &str) -> String {
 
 /// OS’e göre tercih sırası (soldan sağa yüksek öncelik).
 ///
-/// Arch: **pacman > apt > dnf > nix > pipx > uv > npm > cargo > brew**.
-/// Diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > cargo > brew**.
+/// Arch: **pacman > apt > dnf > nix > pipx > uv > npm > go > cargo > brew**.
+/// Diğer Linux: **apt > dnf > pacman > nix > pipx > uv > npm > go > cargo > brew**.
 /// macOS’ta brew öne alınır; uv pipx’ten sonra gelir.
 pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
     match os {
@@ -258,6 +262,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
+            InstallMethod::Go,
             InstallMethod::Cargo,
             InstallMethod::Brew,
         ],
@@ -269,6 +274,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
+            InstallMethod::Go,
             InstallMethod::Cargo,
             InstallMethod::Brew,
         ],
@@ -278,6 +284,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Pipx,
             InstallMethod::Uv,
             InstallMethod::Npm,
+            InstallMethod::Go,
             InstallMethod::Cargo,
             InstallMethod::Apt,
             InstallMethod::Dnf,
@@ -289,7 +296,7 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
 /// `install_notes` satırlarından desteklenen PM seçeneklerini çıkarır.
 ///
 /// Tanınan etiketler: `apt`, `dnf`, `pacman`, `brew`, `pipx`, `uv`, `npm`,
-/// `cargo`. `curl` / `go` / `pip` / `gh` / `Resmî` yok sayılır.
+/// `cargo`, `nix`, `go`. `curl` / `pip` / `gh` / `Resmî` yok sayılır.
 pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
     let mut out = Vec::new();
     for raw in notes.lines() {
@@ -313,6 +320,7 @@ pub fn parse_notes_options(notes: &str) -> Vec<InstallPlan> {
             "npm" => InstallMethod::Npm,
             "cargo" => InstallMethod::Cargo,
             "nix" => InstallMethod::Nix,
+            "go" => InstallMethod::Go,
             _ => continue,
         };
         let cmd = rest.trim();
@@ -458,6 +466,8 @@ pub fn upgrade_argv(method: InstallMethod, install_argv: &[String]) -> Option<Ve
             let pkg = package_token(install_argv, "install")?;
             Some(vec!["pipx".into(), "upgrade".into(), pkg])
         }
+        // Aynı komut yeni sürümü kurar.
+        InstallMethod::Go => Some(install_argv.to_vec()),
         InstallMethod::Nix => {
             // nix profile install nixpkgs#ATTR → nix profile upgrade ATTR
             let attr = nix_attr(install_argv)?;
@@ -586,7 +596,8 @@ pub fn uninstall_argv(method: InstallMethod, install_argv: &[String]) -> Option<
             let pkg = cargo_package_name(install_argv)?;
             Some(vec!["cargo".into(), "uninstall".into(), pkg])
         }
-        InstallMethod::Manual | InstallMethod::DownloadArchive => None,
+        // go'nun kaldırma komutu yoktur.
+        InstallMethod::Go | InstallMethod::Manual | InstallMethod::DownloadArchive => None,
     }
 }
 
@@ -706,9 +717,33 @@ pub struct OutdatedPackages {
     pub optimistic_uv: bool,
     pub optimistic_cargo: bool,
     pub optimistic_nix: bool,
+    pub optimistic_go: bool,
+    /// Sorulamayanlar (ağ yok, komut hata verdi).
+    pub unsure: BTreeSet<InstallMethod>,
 }
 
 impl OutdatedPackages {
+    /// Paketin yenisi var mı? Topluca sorulamayan ya da yanıt vermeyen
+    /// yöntemde `None`.
+    pub fn has(&self, method: InstallMethod, package: &str) -> Option<bool> {
+        use InstallMethod::{Apt, Brew, Dnf, Npm, Pacman};
+        let (found, short) = match method {
+            Apt => (&self.apt, package.split('/').next()),
+            Dnf => (&self.dnf, package.split('.').next()),
+            Brew => (&self.brew, package.rsplit('/').next()),
+            Pacman => (&self.pacman, None),
+            Npm => (&self.npm, None),
+            _ => return None,
+        };
+        if found.contains(package) || short.is_some_and(|name| found.contains(name)) {
+            Some(true)
+        } else if self.unsure.contains(&method) {
+            None
+        } else {
+            Some(false)
+        }
+    }
+
     /// Gerçek host komutlarıyla doldurur (ağ/IO; arka plan işinde çağrılır).
     pub fn probe(host: &HostTools) -> Self {
         let mut out = Self {
@@ -716,32 +751,39 @@ impl OutdatedPackages {
             optimistic_uv: host.uv,
             optimistic_cargo: host.cargo,
             optimistic_nix: host.nix,
+            optimistic_go: host.go,
             ..Self::default()
         };
-        if host.apt {
-            if let Ok(text) = run_capture("apt", &["list", "--upgradable"]) {
-                out.apt = parse_apt_upgradable(&text);
-            }
-        }
-        if host.dnf {
-            if let Ok(text) = run_capture("dnf", &["check-update", "-q"]) {
-                out.dnf = parse_dnf_check_update(&text);
-            }
-        }
+        let mut ask = |method, program, args: &[&str]| {
+            run_capture(program, args).unwrap_or_else(|| {
+                out.unsure.insert(method);
+                String::new()
+            })
+        };
+        let apt = host
+            .apt
+            .then(|| ask(InstallMethod::Apt, "apt", &["list", "--upgradable"]));
+        let dnf = host
+            .dnf
+            .then(|| ask(InstallMethod::Dnf, "dnf", &["check-update", "-q"]));
+        let brew = host
+            .brew
+            .then(|| ask(InstallMethod::Brew, "brew", &["outdated", "--quiet"]));
+        let npm = host.npm.then(|| {
+            ask(
+                InstallMethod::Npm,
+                "npm",
+                &["outdated", "-g", "--parseable"],
+            )
+        });
+        out.apt = apt.map_or_else(BTreeSet::new, |text| parse_apt_upgradable(&text));
+        out.dnf = dnf.map_or_else(BTreeSet::new, |text| parse_dnf_check_update(&text));
+        out.brew = brew.map_or_else(BTreeSet::new, |text| parse_brew_outdated(&text));
+        out.npm = npm.map_or_else(BTreeSet::new, |text| parse_npm_outdated(&text));
         if host.pacman {
-            if let Ok(text) = run_capture("pacman", &["-Qu"]) {
-                out.pacman = parse_pacman_outdated(&text);
-            }
-        }
-        if host.brew {
-            if let Ok(text) = run_capture("brew", &["outdated", "--quiet"]) {
-                out.brew = parse_brew_outdated(&text);
-            }
-        }
-        if host.npm {
-            if let Ok(text) = run_capture("npm", &["outdated", "-g", "--parseable"]) {
-                out.npm = parse_npm_outdated(&text);
-            }
+            // Yenisi yokken de hata koduyla biter; ağa çıkmaz.
+            let text = run_capture("pacman", &["-Qu"]).unwrap_or_default();
+            out.pacman = parse_pacman_outdated(&text);
         }
         out
     }
@@ -781,27 +823,16 @@ pub fn collect_pm_updates(
         let Some(pkg) = package_name_for_method(install.method, &install.argv) else {
             continue;
         };
-        let wanted = match install.method {
-            InstallMethod::Apt => {
-                outdated.apt.contains(&pkg)
-                    || outdated.apt.contains(pkg.split('/').next().unwrap_or(&pkg))
-            }
-            InstallMethod::Dnf => {
-                let short = pkg.split('.').next().unwrap_or(&pkg);
-                outdated.dnf.contains(&pkg) || outdated.dnf.contains(short)
-            }
-            InstallMethod::Pacman => outdated.pacman.contains(&pkg),
-            InstallMethod::Brew => {
-                let short = pkg.rsplit('/').next().unwrap_or(&pkg);
-                outdated.brew.contains(&pkg) || outdated.brew.contains(short)
-            }
-            InstallMethod::Npm => outdated.npm.contains(&pkg),
-            InstallMethod::Pipx => outdated.optimistic_pipx,
-            InstallMethod::Uv => outdated.optimistic_uv,
-            InstallMethod::Cargo => outdated.optimistic_cargo,
-            InstallMethod::Nix => outdated.optimistic_nix,
-            InstallMethod::Manual | InstallMethod::DownloadArchive => false,
-        };
+        let wanted = outdated
+            .has(install.method, &pkg)
+            .unwrap_or(match install.method {
+                InstallMethod::Pipx => outdated.optimistic_pipx,
+                InstallMethod::Uv => outdated.optimistic_uv,
+                InstallMethod::Cargo => outdated.optimistic_cargo,
+                InstallMethod::Nix => outdated.optimistic_nix,
+                InstallMethod::Go => outdated.optimistic_go,
+                _ => false,
+            });
         if !wanted {
             continue;
         }
@@ -880,7 +911,7 @@ pub fn validate_upgrade_command(method: InstallMethod, argv: &[String]) -> Resul
             }
             Ok(())
         }
-        InstallMethod::Pacman => validate_install_command(method, argv),
+        InstallMethod::Pacman | InstallMethod::Go => validate_install_command(method, argv),
         InstallMethod::Cargo if program == "cargo" => validate_install_command(method, argv),
         _ => Err(format!(
             "'{}' için upgrade argv geçersiz: {}",
@@ -900,6 +931,7 @@ pub fn package_name_for_method(method: InstallMethod, argv: &[String]) -> Option
         InstallMethod::Npm => package_token(argv, "install").or_else(|| package_token(argv, "i")),
         InstallMethod::Cargo => cargo_package_name(argv),
         InstallMethod::Nix => nix_attr(argv).map(str::to_string),
+        InstallMethod::Go => argv.last().cloned(),
         InstallMethod::Manual | InstallMethod::DownloadArchive => None,
     }
 }
@@ -1079,15 +1111,18 @@ fn split_command_line(cmd: &str) -> Vec<String> {
         .collect()
 }
 
-fn run_capture(program: &str, args: &[&str]) -> Result<String, String> {
+/// Komutun yazdıkları. `dnf check-update` ve `npm outdated` yenisi varken
+/// hata koduyla biter; yalnızca bir şey yazmadan hata veren yanıtsız sayılır.
+fn run_capture(program: &str, args: &[&str]) -> Option<String> {
     let output = Command::new(crate::process::resolve_program(program))
         .args(args)
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .output()
-        .map_err(|e| e.to_string())?;
-    // apt list / dnf check-update bazen exit 0 dışı döner; stdout’u yine de oku.
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+        .ok()?;
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    (output.status.success() || !text.trim().is_empty()).then_some(text)
 }
 
 /// `apt list --upgradable` çıktısından paket adları.

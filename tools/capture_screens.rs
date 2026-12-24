@@ -8,10 +8,13 @@
 //!   cargo run --bin capture-screens -- docs/screenshots/frames
 //!   python3 docs/screenshots/render_frames.py docs/screenshots/frames docs/screenshots
 
+use crossterm::event::KeyCode;
+use nova::app::pages::{Action, PageId};
 use nova::app::{App, PanelFocus};
 use nova::catalog::{Catalog, CATEGORIES};
 use nova::commands::CommandsBrowseMode;
 use nova::detection::InstalledStatus;
+use nova::machine::{Machine, Meter, Readings, Role, System};
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
 use ratatui::Terminal;
@@ -27,6 +30,8 @@ fn main() {
         .unwrap_or_else(|| PathBuf::from("docs/screenshots/frames"));
     fs::create_dir_all(&out).expect("frames dizini oluşturulamadı");
 
+    capture_pages(&out);
+    // Buradan sonrası eski görünüm.
     capture_main_list(&out);
     capture_store(&out);
     capture_settings(&out);
@@ -50,6 +55,76 @@ fn main() {
     capture_cheat_sheet(&out);
 
     eprintln!("frames → {}", out.display());
+}
+
+/// Debian sunucuda yeni görünümle açılmış Nova.
+fn page_app() -> App {
+    let mut app = base_app();
+    let installed = [
+        "btop", "lazygit", "bat", "fzf", "rg", "duf", "gh", "yazi", "claude", "htop", "tmux",
+        "ncdu", "curl", "vim", "git",
+    ];
+    // Çekimin yapıldığı makinede kurulu olanlar görüntüyü değiştirmesin.
+    let status = |id: &str| match installed.contains(&id) {
+        true => InstalledStatus::Installed,
+        false => InstalledStatus::Missing,
+    };
+    for entry in app.catalog.entries_mut() {
+        entry.status = status(&entry.id);
+    }
+    for (id, state) in app.store_status.iter_mut() {
+        *state = status(id);
+    }
+    app.machine = Machine {
+        system: System::Debian,
+        name: "Debian 13".into(),
+        role: Role::Server,
+    };
+    const GB: u64 = 1 << 30;
+    app.meter = Meter::showing(Readings {
+        cpu: Some(3),
+        memory: Some((GB * 6 / 10, GB * 4)),
+        disk: Some((GB * 8, GB * 80)),
+    });
+    app.show_pages();
+    app
+}
+
+/// Yeni görünüm: açılan sayfalar, seçili satır ve görüntünün yüksekliği.
+fn capture_pages(out: &Path) {
+    for (page, row, height, name) in [
+        (None, "Mağazadan uygulama kur", 20, "home"),
+        (Some(PageId::Apps), "btop", 30, "my-apps"),
+        (Some(PageId::Store), "Sistem", 34, "store"),
+        (Some(PageId::App("lazydocker".into())), "Kur", 22, "app"),
+        (
+            Some(PageId::Command("tar".into())),
+            "Arşivi aç",
+            26,
+            "command",
+        ),
+        (Some(PageId::Settings), "Nova’nın teması", 22, "settings"),
+    ] {
+        let mut app = page_app();
+        if let Some(page) = page {
+            app.run_action(Action::Open(page));
+        }
+        select(&mut app, row);
+        dump(&mut app, 100, height, out.join(format!("page-{name}.json")));
+    }
+    let mut app = page_app();
+    for letter in "hangi klasör yer kaplıyor".chars() {
+        key(&mut app, KeyCode::Char(letter));
+    }
+    dump(&mut app, 100, 20, out.join("page-search.json"));
+}
+
+/// Adı bu olan satıra iner.
+fn select(app: &mut App, title: &str) {
+    let page = app.page();
+    let at = page.rows().iter().position(|row| row.title == title);
+    let at = at.unwrap_or_else(|| panic!("satır yok: {title}"));
+    (0..at).for_each(|_| key(app, KeyCode::Down));
 }
 
 fn base_app() -> App {

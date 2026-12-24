@@ -17,6 +17,9 @@
 //! | `modal_input` | Açık modalın tuşları ve onaylanan eylemler |
 //! | `hub` | Favoriler / geçmiş (`R`) ve güncelleme merkezi (`v`) |
 //! | `learn` | Komut Rehberi pratik modu ve kopya kâğıdı |
+//! | `pages` | Sayfa görünümü: ana ekran, uygulamalar, Mağaza, komutlar, arama |
+//! | `work` | Sayfa görünümünde kurma, güncelleme ve kaldırma |
+//! | `fetch` | Arka planda listelerin ve Nova'nın yenisini indirme |
 //!
 //! Alt modüllerdeki `pub(super)` metotlar yalnız `app` içinden çağrılır.
 
@@ -46,6 +49,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod commands_tab;
+pub mod fetch;
 pub mod form;
 pub mod hub;
 mod input;
@@ -53,12 +57,15 @@ mod learn;
 pub mod modal;
 mod modal_input;
 mod navigation;
+pub(crate) mod open_here;
+pub mod pages;
 pub mod palette;
 mod settings_tab;
 pub mod state;
 mod store_jobs;
 mod store_tab;
 mod tools_tab;
+pub mod work;
 
 /// Başlatma eyleminin imzası. Testler gerçek terminal açmadan bastırabilir.
 pub type LaunchFn = fn(
@@ -231,11 +238,44 @@ pub struct StoreCheckOutcome {
     pub signed_catalog: Option<Store>,
     /// Katalog yenileme durumu (durum satırı için).
     pub catalog_note: Option<String>,
+    /// Paket yöneticilerinin yenisi var dedikleri.
+    pub outdated: crate::store::host::OutdatedPackages,
 }
 
 pub struct App {
     /// Uygulamanın çalışıp çalışmadığını belirler.
     pub running: bool,
+    /// Çizilen arayüz: sayfalar ya da panelli eski ekran.
+    pub view: pages::View,
+    /// Sayfa görünümünde bulunulan yer.
+    pub nav: pages::Nav,
+    /// Nova'nın açık olduğu makine.
+    pub machine: crate::machine::Machine,
+    /// İstem satırındaki işlemci, bellek ve disk ölçümleri.
+    pub meter: crate::machine::Meter,
+    /// Bu pencerede açılmayı bekleyen uygulama.
+    pub(crate) pending_here: Option<open_here::HereRun>,
+    /// Bu makineye uygulama nasıl kurulur? Sayfa görünümü açılınca ve her
+    /// işin sonunda yeniden bakılır.
+    pub install_host: crate::store::way::InstallHost,
+    /// Kurulum yolları; her karede yeniden hesaplanmaz.
+    ways: pages::Ways,
+    /// Sayfa görünümünün araması.
+    finder: pages::Finder,
+    /// Süren ya da son biten iş.
+    pub work: Option<work::Work>,
+    /// Kaldırma sorusunda: birlikte gidecek paketler.
+    also_removed: Vec<String>,
+    /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
+    updates: Option<Vec<pages::AppUpdate>>,
+    /// İşin Nova'nın dışına dokunduğu yerler.
+    pub world: work::World,
+    /// Saat; testte ileri alınır.
+    pub now: fn() -> std::time::Instant,
+    /// Panoya kopyalayan işlev; testte sahtesi verilir.
+    pub copier: fn(&str) -> crate::clipboard::Copied,
+    /// Terminalin yazı tipinde olmayan simgelerin karşılıkları.
+    pub safe_marks: Option<crate::ui::glyphs::Twin>,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -383,13 +423,23 @@ pub struct App {
     /// Medya dosyalarını ayarlarda belirlenen uygulamayla açan başlatıcı.
     pub media_launcher: MediaLauncher,
     /// Güncelleme denetimi sağlayıcısı.
-    pub update_provider: Box<dyn UpdateProvider + Send + Sync>,
+    pub update_provider: Arc<dyn UpdateProvider + Send + Sync>,
+    /// Sayfa görünümünde arka planda inenler.
+    pub fetch: fetch::Fetch,
     /// Arka planda süren mağaza kurulum işi (varsa).
     pub install_job: Option<InstallJob>,
     /// sudo TTY gerektiren PM kurulum/güncelleme (ana döngüde işlenir).
     pub pending_tty_pm: Option<PendingTtyPm>,
     /// Pratik modunda Enter: TUI askıdayken deneme klasöründe açılacak kabuk.
     pub pending_practice_shell: Option<modal::PracticeSession>,
+    /// Sayfa görünümünde açık alıştırma.
+    pub practice: Option<pages::Exercise>,
+    /// Listeye eklenmekte olan araç.
+    pub draft: Option<pages::Draft>,
+    /// Klasör seçerken son bakılan klasörün içindekiler.
+    pub folders: pages::Folders,
+    /// PATH'teki programlar; araç eklerken bir kez okunur.
+    pub programs: std::cell::OnceCell<Vec<PathBuf>>,
     /// Arka planda süren canlı sürüm denetimi (varsa).
     pub store_check_job: Option<StoreCheckJob>,
     /// Canlı denetimle çözülen sürümler (uygulama kimliği → sürüm).
@@ -481,10 +531,8 @@ impl App {
             if catalog.entries().iter().any(|e| e.id == entry.id) {
                 continue;
             }
-            if let Err(e) = catalog.insert_entry(entry.clone()) {
-                state
-                    .restore_warnings
-                    .push(format!("'{}' özel aracı yüklenemedi: {e}", entry.id));
+            if catalog.insert_entry(entry.clone()).is_err() {
+                state.lost_tools.push(entry.name);
             }
         }
         let hidden = state.file.hidden_tools.clone();
@@ -522,8 +570,24 @@ impl App {
                 )
             }
         };
+        let machine = crate::machine::Machine::detect();
         let mut app = Self {
             running: true,
+            view: pages::View::default(),
+            nav: pages::Nav::default(),
+            install_host: crate::store::way::InstallHost::elsewhere(machine.system),
+            ways: pages::Ways::default(),
+            finder: pages::Finder::default(),
+            work: None,
+            also_removed: Vec::new(),
+            updates: None,
+            world: work::World::real(),
+            machine,
+            meter: crate::machine::Meter::default(),
+            pending_here: None,
+            now: std::time::Instant::now,
+            copier: crate::clipboard::copy,
+            safe_marks: None,
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,
@@ -589,10 +653,15 @@ impl App {
             terminal_size: None,
             store: crate::store::loader::load_store(),
             store_status: BTreeMap::new(),
-            update_provider: Box::new(crate::update::DefaultUpdateProvider),
+            update_provider: Arc::new(crate::update::DefaultUpdateProvider),
+            fetch: fetch::Fetch::default(),
             install_job: None,
             pending_tty_pm: None,
             pending_practice_shell: None,
+            practice: None,
+            draft: None,
+            folders: pages::Folders::default(),
+            programs: std::cell::OnceCell::new(),
             store_check_job: None,
             store_updates: BTreeMap::new(),
             store_pm_updates: BTreeMap::new(),
@@ -641,18 +710,30 @@ impl App {
                 self.handle_event(event, terminal)?;
             }
 
+            if self.view == pages::View::Pages {
+                self.page_tick();
+            }
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
+            self.poll_work();
+            self.run_pending_password(terminal)?;
             self.poll_install();
             self.advance_store_install_queue();
             self.poll_store_check();
+            self.poll_fetch();
             self.poll_github_stars();
             self.ensure_github_stars_for_visible_detail();
             // sudo parola isteyen apt/dnf: TUI’yi bırakıp gerçek TTY ile çalıştır.
             self.run_pending_tty_pm(terminal)?;
             // Pratik modu: deneme klasöründe kabuk.
             self.run_pending_practice_shell(terminal)?;
+            self.run_pending_here(terminal)?;
         }
 
+        // Alıştırma yarımken çıkılırsa deneme klasörü kalmasın.
+        self.practice = None;
+        if let modal::Modal::Practice(session) = &self.modal {
+            crate::commands::practice::remove_sandbox(&session.sandbox);
+        }
         Ok(())
     }
 
@@ -685,6 +766,7 @@ impl App {
 
     /// Katalogdaki tüm araçların kurulum durumunu yeniden belirler.
     pub fn refresh_detection(&mut self) {
+        self.programs.take();
         for entry in self.catalog.entries_mut().iter_mut() {
             entry.refresh_status();
         }
@@ -712,7 +794,7 @@ impl WindowTheme {
             return Ok(());
         }
         self.shown = Some(theme);
-        write_terminal(&theme.window_colors())
+        crate::terminal_guard::write_sequence(&theme.window_colors())
     }
 }
 
@@ -720,16 +802,9 @@ impl Drop for WindowTheme {
     fn drop(&mut self) {
         // Nova bir kabuk sekmesinde çalıştıysa kabuk pencerenin renklerine döner.
         if self.shown.is_some() {
-            let _ = write_terminal(ui::theme::RESET_WINDOW_COLORS);
+            let _ = crate::terminal_guard::write_sequence(ui::theme::RESET_WINDOW_COLORS);
         }
     }
-}
-
-fn write_terminal(sequence: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut out = std::io::stdout().lock();
-    out.write_all(sequence.as_bytes())?;
-    out.flush()
 }
 
 /// Çalışma dizinlerini çözmek için güvenli varsayılan ev dizini.

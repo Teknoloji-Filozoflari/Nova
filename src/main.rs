@@ -62,11 +62,7 @@ fn run() -> Result<(), NovaError> {
         Some(path) => nova::config::state::load_state(path),
         None => nova::config::state::StateLoad {
             state: Default::default(),
-            warning: Some(
-                "Ev dizini (HOME / USERPROFILE) bulunamadı; favoriler ve geçmiş bu oturumda \
-                 yalnızca bellekte tutulacak."
-                    .into(),
-            ),
+            warning: Some(nova::config::state::StateWarning::NoHome),
             existed: false,
         },
     };
@@ -74,10 +70,9 @@ fn run() -> Result<(), NovaError> {
         path: state_path,
         file: loaded.state,
         active_project: None,
-        restore_warnings: Vec::new(),
+        lost_tools: Vec::new(),
     };
     // `config.toml`'daki gelişmiş ayarlar (`[ui] recent_limit`).
-    let state_warning = loaded.warning;
     let mut prefs_warning = None;
     // `config.toml`'da tanımlı araçların kimlikleri: bu araçlar Nova'da
     // silinirse dosya yeniden yazılmaz, yalnızca gizlenir.
@@ -94,19 +89,6 @@ fn run() -> Result<(), NovaError> {
             }
         }
     }
-    // Tercihleri (varsayılan çalışma dizini) yükleme öncesi doğrula: sessizce
-    // ev dizinine düşmek yerine açık bir uyarı gösterilir.
-    if let Some(dir) = app_state.file.prefs.default_working_dir.clone() {
-        let path = std::path::PathBuf::from(&dir);
-        if !path.is_dir() {
-            app_state.file.prefs.default_working_dir = None;
-            prefs_warning = Some(format!(
-                "Ayarlardaki varsayılan çalışma dizini '{}' bulunamadı; bu sefer ev dizini kullanılacak.",
-                path.display()
-            ));
-        }
-    }
-
     // Terminali hazırla (ekranı koruyan bir guard ile).
     let mut guard = TerminalGuard::new(CrosstermState);
     terminal_guard::install_panic_hook(guard.progress());
@@ -124,15 +106,19 @@ fn run() -> Result<(), NovaError> {
         app.github_stars_cache = nova::store::stars::StarsCache::load(path);
     }
     app.persist_first_run();
-    app.open_onboarding_if_needed();
+    if app.state.file.prefs.classic_view {
+        app.open_onboarding_if_needed();
+    } else {
+        app.show_pages();
+    }
     app.set_config_tool_ids(config_tool_ids);
-    let messages: Vec<String> = [state_warning, prefs_warning]
-        .into_iter()
-        .flatten()
-        .chain(app.state.restore_warnings.iter().cloned())
-        .collect();
-    if !messages.is_empty() {
-        app.status_message = messages.join(" ");
+    app.safe_marks = nova::ui::glyphs::for_this_terminal();
+    let mut notes = app.starting_notes(loaded.warning);
+    if app.state.file.prefs.classic_view {
+        notes.extend(prefs_warning);
+    }
+    if !notes.is_empty() {
+        app.status_message = notes.join(" ");
     }
     // Başlangıç terminal boyutuna göre dar/geniş modu ayarla.
     if let Ok(size) = terminal.size() {

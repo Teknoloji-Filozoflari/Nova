@@ -74,6 +74,10 @@ impl App {
         if self.modal.is_open() {
             return self.handle_modal_mouse(mouse);
         }
+        if self.view == pages::View::Pages {
+            self.handle_page_mouse(mouse);
+            return Ok(());
+        }
 
         let Some(areas) = self.click_areas() else {
             return Ok(());
@@ -199,6 +203,17 @@ impl App {
     /// aynı yolu kullanarak davranışı sınar.
     pub fn handle_key(&mut self, key: crossterm::event::KeyEvent) -> Result<(), NovaError> {
         use crossterm::event::{KeyCode, KeyModifiers};
+
+        if self.view == pages::View::Pages {
+            if !self.modal.is_open() {
+                self.handle_page_key(key);
+                return Ok(());
+            }
+            // Soruyu açan Enter basılı kalırsa soruyu da onaylamasın.
+            if key.code == KeyCode::Enter && !self.settled() {
+                return Ok(());
+            }
+        }
 
         // Ctrl+P aramanın ortasında da komut paletini açar; açık bir
         // pencerenin metin alanına `p` yazılması bozulmasın diye pencere

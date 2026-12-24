@@ -36,7 +36,7 @@ id = "cloudflare-speed-test"
 name = "Cloudflare Hız Testi"
 category = "Ağ ve Bağlantı"
 executable = "curl"
-args = ["-fsSL", "--max-time", "20", "-o", "/dev/null", "-w", "Ortalama indirme hızı: %{speed_download} B/s\n", "https://speed.cloudflare.com/__down?bytes=25000000"]
+args = ["-fsSL", "--max-time", "20", "-o", "/dev/null", "-w", "%{speed_download} B/s\n", "https://speed.cloudflare.com/__down?bytes=25000000"]
 description = "Cloudflare'dan 25 MB indirir; curl ortalama indirme hızını verir. Program ve argümanlar config.toml ile değiştirilebilir."
 launch_kind = "custom_command"
 handlers = ["less", "more"]

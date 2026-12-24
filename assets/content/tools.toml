@@ -1,0 +1,346 @@
+# Nova'nın kendi araç listesi (assets/catalog/) Türkçedir. Buradakiler o
+# metinlerin İngilizcesidir; Türkçesiyle eşleşir. Listedeki bir metin
+# değişirse buradaki de değişmelidir (test söyler).
+
+# Mağazada olmayan araçlar ne işe yarar? Listedeki açıklama → sade metin; en
+# çok 46 karakter, sonunda nokta yok.
+[notes]
+"Uzak sunucuya bağlan. Sunucu, kullanıcı ve seçenekler `~/.config/nova/config.toml` içinde bir `ssh` kaydıyla verilir (örn. args = [\"user@host.example\"])." = { tr = "Başka bir bilgisayara uzaktan bağlanır", en = "Connects to another computer" }
+"MiniMax'ın terminalde çalışan kodlama asistanı." = { tr = "Terminalde kod yazan yapay zekâ yardımcısı", en = "AI helper that writes code in the terminal" }
+"Cloudflare'dan 25 MB indirir; curl ortalama indirme hızını verir. Program ve argümanlar config.toml ile değiştirilebilir." = { tr = "İnternetinin ne kadar hızlı olduğunu ölçer", en = "Measures how fast your internet is" }
+
+# --- Adlar -------------------------------------------------------------------
+
+[[texts]]
+tr = "SSH bağlantısı"
+en = "SSH connection"
+
+[[texts]]
+tr = "Cloudflare Hız Testi"
+en = "Cloudflare speed test"
+
+# --- Açılış yolları ----------------------------------------------------------
+
+[[texts]]
+tr = "Geçmişte ara"
+en = "Search the history"
+
+[[texts]]
+tr = "En çok kullandığın komutlar"
+en = "Your most used commands"
+
+[[texts]]
+tr = "Bana atananlar (durum)"
+en = "What is waiting for me"
+
+[[texts]]
+tr = "Açık PR'lar"
+en = "Open pull requests"
+
+[[texts]]
+tr = "Açık issue'lar"
+en = "Open issues"
+
+[[texts]]
+tr = "Depoyu tarayıcıda aç"
+en = "Open the repository in the browser"
+
+[[texts]]
+tr = "Giriş durumu"
+en = "Sign-in status"
+
+[[texts]]
+tr = "Diskleri göster"
+en = "Show the disks"
+
+[[texts]]
+tr = "Tüm bağlama noktaları"
+en = "All mount points"
+
+[[texts]]
+tr = "Durum paneli"
+en = "Status panel"
+
+[[texts]]
+tr = "Dallar"
+en = "Branches"
+
+[[texts]]
+tr = "Geçmiş (log)"
+en = "History (log)"
+
+[[texts]]
+tr = "Stash listesi"
+en = "Stash list"
+
+# --- Kullanım metinleri ------------------------------------------------------
+
+[[texts]]
+tr = """
+Atuin kabuk geçmişini kaydetmek için kabuk entegrasyonu ister.
+
+Kurulumdan sonra shell yapılandırmanıza ekleyin:
+
+  bash:      eval "$(atuin init bash)"
+  zsh:       eval "$(atuin init zsh)"
+  fish:      atuin init fish | source
+
+Entegrasyon olmadan `atuin` komutu geçmişi doldurmaz. Ayrıntılar:
+  atuin --help
+"""
+en = """
+Atuin has to be added to your shell before it can record your history.
+
+After you install it, add this line to your shell settings:
+
+  bash:      eval "$(atuin init bash)"
+  zsh:       eval "$(atuin init zsh)"
+  fish:      atuin init fish | source
+
+Without it `atuin` has no history to search. More:
+  atuin --help
+"""
+
+[[texts]]
+tr = """
+tldr — komutların kısa örnekleri
+
+  tldr <komut>               Komutun kısa kullanımını göster
+  tldr --list                Bilinen sayfaları listele
+  tldr --update              Yerel önbelleği güncelle
+
+Ayrıntılı örnek için:
+  tldr tar
+"""
+en = """
+tldr — short examples of commands
+
+  tldr <command>             Show how the command is used
+  tldr --list                List the known pages
+  tldr --update              Update the local copy
+
+For a longer example:
+  tldr tar
+"""
+
+[[texts]]
+tr = """
+jq — JSON işleme
+
+  jq '.' dosya.json                   JSON'u biçimlendirip yaz
+  curl -fsSL <adres> | jq '.'        JSON yanıtı biçimlendir
+  jq '.[] | .ad' dosya.json           Alandaki değerleri yaz
+  jq '.liste | length' dosya.json     Dizi uzunluğu
+
+jq standart girdi bekler; dosya veya boru hattı olmadan çalıştırmak anlamsızdır.
+"""
+en = """
+jq — working with JSON
+
+  jq '.' file.json                    Format the JSON
+  curl -fsSL <address> | jq '.'      Format a JSON answer
+  jq '.[] | .name' file.json          Print the values of a field
+  jq '.list | length' file.json       How long is the list
+
+jq reads a file or what another command prints; on its own it just waits.
+"""
+
+[[texts]]
+tr = """
+yq — YAML/JSON/TOML işleme
+
+  yq '.' dosya.yaml                  YAML'ı biçimlendirip yaz
+  yq '.alan.ad' dosya.yaml           Alan değerini yaz
+  yq -o=json '.' dosya.yaml          YAML'ı JSON'a çevir
+  yq -i '.yeni = true' dosya.yaml    Dosyayı yerinde güncelle
+
+yq bir dosya bekler; dosya vermeden çalıştırmak anlamsızdır.
+"""
+en = """
+yq — working with YAML, JSON and TOML
+
+  yq '.' file.yaml                   Format the YAML
+  yq '.section.name' file.yaml       Print the value of a field
+  yq -o=json '.' file.yaml           Turn YAML into JSON
+  yq -i '.new = true' file.yaml      Change the file itself
+
+yq needs a file; on its own it just waits.
+"""
+
+[[texts]]
+tr = """
+delta tek başına çalıştırıldığında bir diff bekler; bu bir kabuk/git
+entegrasyonudur.
+
+.gitconfig dosyasına ekleyin:
+
+  [core]
+      pager = delta
+  [interactive]
+      diffFilter = delta --color-only
+
+Olmadan Nova'dan başlatmak anlamlı bir çıktı üretmez.
+"""
+en = """
+delta does not run on its own; git uses it to show differences.
+
+Add this to your .gitconfig file:
+
+  [core]
+      pager = delta
+  [interactive]
+      diffFilter = delta --color-only
+
+After that, git diff is shown with delta.
+"""
+
+[[texts]]
+tr = """
+trippy (trip) — görsel traceroute
+
+  trip <hedef>               Hedefe ağ yolunu izle
+  trip --help                Tüm seçenekleri göster
+
+Nova bir hedef adres uydurmaz; kullanmak için terminalde
+  trip example.com
+biçiminde bir komut yaz.
+"""
+en = """
+trippy (trip) — follows the way to an address
+
+  trip <address>             Watch the network path to the address
+  trip --help                Show all options
+
+It needs an address, so type it in the terminal like this:
+  trip example.com
+"""
+
+[[texts]]
+tr = """
+mtr — ağ yol tanılama
+
+  mtr <hedef>                Etkileşimli görünümde hedefe giden yolu izle
+  mtr --report <hedef>       Tek seferlik rapor üret
+  mtr --tcp --port 443 <hedef>  TCP/443 üzerinden ölç
+
+Nova bir hedef uydurmaz; terminalde örneğin
+  mtr example.com
+yaz.
+"""
+en = """
+mtr — finds where a connection breaks
+
+  mtr <address>              Watch the network path to the address
+  mtr --report <address>     Write a report once
+  mtr --tcp --port 443 <address>  Measure over TCP/443
+
+It needs an address, so type it in the terminal like this:
+  mtr example.com
+"""
+
+[[texts]]
+tr = """
+curl — veri transfer aracı
+
+  curl https://example.com             İçeriği ekrana yaz
+  curl -I https://example.com          Yalnızca başlıkları göster
+  curl -o dosya.zip <adres>            İndirip dosyaya yaz
+  curl -fsSL <adres> | jq             JSON'u biçimlendir (jq kuruluysa)
+  curl --max-time 10 <adres>           Zaman aşımı ver
+
+Nova curl'ü adres vermeden çalıştırmaz; terminalde yukarıdaki biçimlerden
+birini kullan.
+"""
+en = """
+curl — downloads from an address
+
+  curl https://example.com             Print the content
+  curl -I https://example.com          Show only the headers
+  curl -o file.zip <address>           Save it to a file
+  curl -fsSL <address> | jq           Format JSON (if jq is installed)
+  curl --max-time 10 <address>         Give up after 10 seconds
+
+It needs an address; type one of the lines above in the terminal.
+"""
+
+[[texts]]
+tr = """
+ripgrep (rg) — dosya içeriğinde arama
+
+  rg <desen>                 Geçerli dizinde ara
+  rg -i <desen>              Büyük/küçük harf duyarsız ara
+  rg -l <desen>              Yalnızca eşleşen dosya adlarını yaz
+  rg -g '*.rs' <desen>       Yalnızca eşleşen dosyalarda ara
+  rg -C 3 <desen>            Eşleşme çevresinde 3 satır göster
+  rg --hidden <desen>        Gizli dosyalara da bak
+
+Nova ripgrep'i bu sekmeye kendiliğinden bir desen vermeden başlatmaz;
+kullanmak için terminalde yukarıdaki komutlardan birini yaz.
+"""
+en = """
+ripgrep (rg) — searches inside files
+
+  rg <word>                  Search in this folder
+  rg -i <word>               Upper and lower case are the same
+  rg -l <word>               Print only the names of the files
+  rg -g '*.rs' <word>        Search only in these files
+  rg -C 3 <word>             Show 3 lines around each match
+  rg --hidden <word>         Look at hidden files too
+
+It needs a word; type one of the lines above in the terminal.
+"""
+
+[[texts]]
+tr = """
+fd — dosya adında arama
+
+  fd <desen>                 Adı desenle eşleşen dosyaları bul
+  fd -e rs                   Uzantısı .rs olan dosyaları bul
+  fd -t d <desen>            Yalnızca dizinleri ara
+  fd -x <komut>              Her sonuç için komut çalıştır
+  fd --hidden <desen>        Gizli dosyalara da bak
+
+Nova fd'yi argümansız başlatmaz; terminalde yukarıdaki komutlardan birini yaz.
+"""
+en = """
+fd — finds files by name
+
+  fd <word>                  Find files with this word in the name
+  fd -e rs                   Find files that end in .rs
+  fd -t d <word>             Search only folders
+  fd -x <command>            Run a command for each result
+  fd --hidden <word>         Look at hidden files too
+
+Type one of the lines above in the terminal.
+"""
+
+[[texts]]
+tr = """
+ssh — uzak sunucuya bağlanma
+
+  ssh user@host.example              Parola veya anahtarla bağlan
+  ssh -p 2222 user@host.example      Farklı port kullan
+  ssh -i ~/.ssh/anahtar sunucu       Belirli bir anahtar kullan
+
+Nova kendiliğinden bir sunucuya bağlanmaz. Kendi bağlantı profilleriniz için
+~/.config/nova/config.toml dosyasına şu biçimde kayıtlar ekleyin:
+
+[[tools]]
+id = "sunucu-ornek"
+name = "Örnek Sunucu"
+category = "Docker ve Sunucu"
+executable = "ssh"
+args = ["user@host.example"]
+description = "Örnek sunucu bağlantısı"
+launch_kind = "custom_command"
+"""
+en = """
+ssh — connects to another computer
+
+  ssh user@host.example              Connect with a password or a key
+  ssh -p 2222 user@host.example      Use another port
+  ssh -i ~/.ssh/key server           Use a certain key
+
+To open a server from the list of apps, choose "Add your own tool" and
+type the command, for example ssh user@host.example
+"""

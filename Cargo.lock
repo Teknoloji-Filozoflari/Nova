@@ -853,13 +853,16 @@ dependencies = [
 name = "nova-launcher"
 version = "0.3.4"
 dependencies = [
+ "base64 0.23.1",
  "crossterm",
  "flate2",
  "minisign-verify",
  "ratatui",
+ "rustix",
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "signal-hook",
  "tar",
  "toml",
  "ureq",

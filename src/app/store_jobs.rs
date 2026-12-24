@@ -562,8 +562,16 @@ impl App {
 
     /// Kurulum/güncelleme sonucunu mağaza durumuna işler.
     pub(super) fn apply_install_outcome(&mut self, outcome: crate::store::install::InstallOutcome) {
-        let resolved = self.store_updates.get(&outcome.app_id).cloned();
-        let current = self.store.get_by_id(&outcome.app_id).cloned();
+        self.record_installed(&outcome.app_id, Some(&outcome.version));
+        self.status_message = format!("✓ {}", outcome.summary);
+        self.refresh_detection();
+    }
+
+    /// Kurulan ya da güncellenen uygulamayı Mağazaya ve kataloğa işler.
+    /// `version` yalnızca Nova'nın açtığı arşivde bilinir.
+    pub(super) fn record_installed(&mut self, id: &str, version: Option<&str>) {
+        let resolved = self.store_updates.get(id).cloned();
+        let current = self.store.get_by_id(id).cloned();
         let checksum = resolved
             .as_ref()
             .map(|r| r.checksum.clone())
@@ -574,13 +582,14 @@ impl App {
             .map(|r| r.download_url.clone())
             .or_else(|| current.as_ref().and_then(|e| e.download_url.clone()))
             .unwrap_or_default();
-        self.store
-            .mark_installed(&outcome.app_id, &outcome.version, &checksum, &download_url);
-        self.store_pm_updates.remove(&outcome.app_id);
+        if let Some(version) = version {
+            self.store
+                .mark_installed(id, version, &checksum, &download_url);
+        }
+        self.store_pm_updates.remove(id);
+        self.forget_update(id);
         // Mağaza ✓ → ana katalog (eşleşen araç veya otomatik ekleme).
-        self.sync_store_app_to_catalog(&outcome.app_id);
-        self.status_message = format!("✓ {}", outcome.summary);
-        self.refresh_detection();
+        self.sync_store_app_to_catalog(id);
     }
 
     /// Kaldırma sonucunu mağaza / katalog durumuna işler.
@@ -588,26 +597,24 @@ impl App {
         &mut self,
         outcome: crate::store::install::InstallOutcome,
     ) {
-        self.store_updates.remove(&outcome.app_id);
-        self.store_pm_updates.remove(&outcome.app_id);
-        self.store_check_errors.remove(&outcome.app_id);
-        // Mağazadan senkron eklenen özel araç kaydını temizle.
-        let was_custom = self
-            .state
-            .file
-            .custom_tools
-            .iter()
-            .any(|t| t.id == outcome.app_id);
-        if was_custom {
-            self.state
-                .file
-                .custom_tools
-                .retain(|t| t.id != outcome.app_id);
-            let _ = self.catalog.remove_entry(&outcome.app_id);
-            let _ = self.persist_state();
-        }
+        self.record_removed(&outcome.app_id);
         self.status_message = format!("✓ {}", outcome.summary);
         self.refresh_detection();
+    }
+
+    /// Kaldırılan uygulamanın kayıtlarını siler.
+    pub(super) fn record_removed(&mut self, id: &str) {
+        self.store_updates.remove(id);
+        self.store_pm_updates.remove(id);
+        self.store_check_errors.remove(id);
+        self.forget_update(id);
+        // Mağazadan senkron eklenen özel araç kaydını temizle.
+        let was_custom = self.state.file.custom_tools.iter().any(|t| t.id == id);
+        if was_custom {
+            self.state.file.custom_tools.retain(|t| t.id != id);
+            let _ = self.catalog.remove_entry(id);
+            let _ = self.persist_state();
+        }
     }
 
     /// sudo parola isteyen apt/dnf planını TUI askıda çalıştırır.

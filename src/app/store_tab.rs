@@ -573,6 +573,7 @@ impl App {
                         | InstallMethod::Brew
                         | InstallMethod::Uv
                         | InstallMethod::Nix
+                        | InstallMethod::Go
                         | InstallMethod::DownloadArchive
                 ) && self.store_status.get(&e.id).copied().unwrap_or_default()
                     == crate::detection::InstalledStatus::Installed
@@ -647,10 +648,14 @@ impl App {
             return;
         }
         let host_arch = crate::store::CpuArch::host();
+        // Sayfa görünümü yalnızca Nova'nın kurduklarını sorar: GitHub saatte
+        // 60 soruya yanıt verir.
+        let all = self.view == pages::View::Classic;
         let sources: Vec<(String, ReleaseSource)> = self
             .store
             .entries()
             .iter()
+            .filter(|e| all || self.is_ours(e))
             .filter(|e| host_arch.is_none_or(|a| e.supports_arch(a)))
             .filter_map(|e| {
                 let src = match host_arch {
@@ -739,6 +744,7 @@ impl App {
                 pm_updates,
                 signed_catalog,
                 catalog_note,
+                outdated,
             });
         });
 
@@ -830,6 +836,8 @@ impl App {
                 let pm_count = outcome.pm_updates.len();
                 if let Some(store) = outcome.signed_catalog {
                     self.store = store;
+                    self.forget_ways();
+                    self.forget_found();
                     self.refresh_store_status();
                     self.sync_installed_store_apps_to_catalog();
                     // Seçim indekslerini güvenli aralığa çek.
@@ -848,6 +856,10 @@ impl App {
                 self.store_pm_updates = outcome.pm_updates;
                 self.store_check_errors = errors;
                 self.update_check_ran = true;
+                if self.view == pages::View::Pages {
+                    self.show_updates(&outcome.outdated);
+                    return;
+                }
                 let _ = (newer, pm_count);
                 let mut status = self.update_check_summary();
                 if let Some(note) = outcome.catalog_note {
@@ -862,6 +874,13 @@ impl App {
             Err(TryRecvError::Empty) => {
                 // Denetim hâlâ sürüyor.
                 self.store_check_job = Some(job);
+            }
+            Err(TryRecvError::Disconnected) if self.view == pages::View::Pages => {
+                let failed = self.say(crate::i18n::Msg::UpdatesFailed);
+                self.notice(format!(
+                    "{} {failed}",
+                    self.say(crate::i18n::Msg::ErrorPrefix)
+                ));
             }
             Err(TryRecvError::Disconnected) => {
                 self.status_message = "Hata: sürüm denetimi beklenmedik şekilde sonlandı.".into();

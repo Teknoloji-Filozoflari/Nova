@@ -15,7 +15,6 @@ impl App {
 
         let panel_top = areas.content_top;
         let panel_h = areas.content_height;
-        const SETTINGS_ACTIONS: usize = 7;
 
         // Alanlar `draw_content` ile aynı: geniş ekranda seçici eylemlerin
         // sağında, dar ekranda alt yarıda. `picker_hit`: (seçici, üst, yükseklik).
@@ -44,7 +43,7 @@ impl App {
             panel_top,
             actions_h,
             self.settings_action_index,
-            SETTINGS_ACTIONS,
+            crate::ui::SETTINGS_ACTIONS,
         ) {
             self.apply_settings_action_click(row);
         }
@@ -78,7 +77,7 @@ impl App {
 
     /// Ayarlar listesinde tıklanan eylemi uygular (Tema / Dil → paneli aç).
     pub(super) fn apply_settings_action_click(&mut self, index: usize) {
-        self.settings_action_index = index.min(6);
+        self.settings_action_index = index.min(crate::ui::SETTINGS_ACTIONS - 1);
         self.focus = PanelFocus::Tool;
         match self.settings_action_index {
             4 => self.open_theme_picker(),
@@ -90,6 +89,10 @@ impl App {
             6 => {
                 self.settings_picker = None;
                 let _ = self.toggle_hide_command_drafts();
+            }
+            7 => {
+                self.settings_picker = None;
+                self.show_new_view();
             }
             _ => {
                 self.settings_picker = None;
@@ -347,9 +350,10 @@ impl App {
             }
             4 => self.open_theme_picker(),
             5 => self.open_language_picker(),
-            _ => {
+            6 => {
                 let _ = self.toggle_hide_command_drafts();
             }
+            _ => self.show_new_view(),
         }
     }
 
@@ -358,8 +362,7 @@ impl App {
     pub fn start_store_catalog_refresh(&mut self) {
         self.status_message = "Mağaza kataloğu yenileniyor (imzalı Releases)…".into();
         let (store, note) = crate::store::repo_sync::refresh_signed_then_repo(&self.store);
-        self.store = store;
-        self.refresh_store_status();
+        self.use_store(store);
         self.status_message = note;
     }
 
@@ -377,11 +380,7 @@ impl App {
             .or_else(commands::loader::embedded_content_sha256);
         let (fetched, note) = commands::refresh_signed_then_repo(current_sha.as_deref());
         if let Some(fetched) = fetched {
-            self.commands_bank = fetched.bank;
-            self.commands_search_index = fetched.search_index;
-            self.commands_category_index = 0;
-            self.commands_entry_index = 0;
-            self.refresh_local_commands_stub();
+            self.use_commands(fetched);
         }
         self.status_message = note;
     }

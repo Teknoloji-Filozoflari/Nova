@@ -1,0 +1,1338 @@
+# Komut sayfalarının sade metinleri.
+#
+# Komutların kendisi Nova-Commands deposundan gelir. Buradaki metinler aynı
+# kayıtları tek cümleyle anlatır; anahtar, kaydın kimliğidir.
+# Kural: en çok 46 karakter, sonunda nokta yok.
+
+# Komut ne işe yarar?
+[commands]
+ls = { tr = "Klasörün içinde ne var?", en = "What is in this folder?" }
+cp = { tr = "Dosya ya da klasör kopyalar", en = "Copies a file or folder" }
+mv = { tr = "Taşır ya da adını değiştirir", en = "Moves something or renames it" }
+mkdir = { tr = "Yeni klasör açar", en = "Makes a new folder" }
+rm = { tr = "Siler, geri gelmez", en = "Deletes for good, no way back" }
+pwd = { tr = "Şu an hangi klasördeyim?", en = "Which folder am I in?" }
+touch = { tr = "Boş dosya oluşturur", en = "Makes an empty file" }
+tree = { tr = "Klasörleri ağaç gibi gösterir", en = "Shows folders as a tree" }
+stat = { tr = "Boyutu, tarihi ve izinleri", en = "Size, dates and permissions" }
+file = { tr = "Dosyanın türünü söyler", en = "Tells what kind of file it is" }
+ln = { tr = "Dosyaya kısayol yapar", en = "Makes a shortcut to a file" }
+realpath = { tr = "Dosyanın tam adresini yazar", en = "Prints the full path of a file" }
+basename = { tr = "Yoldan yalnızca dosya adını alır", en = "Keeps only the file name of a path" }
+dirname = { tr = "Yoldan yalnızca klasörü alır", en = "Keeps only the folder of a path" }
+rmdir = { tr = "Boş klasörü siler", en = "Deletes an empty folder" }
+mktemp = { tr = "Geçici dosya açar", en = "Makes a temporary file" }
+readlink = { tr = "Kısayol nereye gidiyor?", en = "Where does the shortcut point?" }
+truncate = { tr = "Dosyayı istediğin boya getirir", en = "Sets a file to the size you want" }
+chattr = { tr = "Dosyayı değiştirilemez yapar", en = "Makes a file unchangeable" }
+lsattr = { tr = "Özel nitelikleri gösterir", en = "Shows special file attributes" }
+shred = { tr = "Geri getirilemez biçimde siler", en = "Deletes so it cannot be recovered" }
+find = { tr = "Dosyayı adına ya da boyutuna göre bulur", en = "Finds a file by name or size" }
+df = { tr = "Diskte ne kadar yer kaldı?", en = "How much disk space is left?" }
+fd = { tr = "Dosyayı adıyla hızlı bulur", en = "Finds a file by name, fast" }
+fzf = { tr = "Listede yazdıkça arar", en = "Searches a list as you type" }
+grep = { tr = "Dosyaların içinde yazı arar", en = "Searches for text inside files" }
+locate = { tr = "Dosyayı hazır listeden anında bulur", en = "Finds a file from a ready list" }
+rg = { tr = "Dosyaların içinde hızlı arar", en = "Searches inside files, fast" }
+whatis = { tr = "Komut ne işe yarar, tek satır", en = "What does a command do, in one line" }
+whereis = { tr = "Programın dosyaları nerede?", en = "Where are the files of a program?" }
+which = { tr = "Program hangi klasörden çalışıyor?", en = "Which folder does a program run from?" }
+apropos = { tr = "İşi yazarsın, hangi komut yapar söyler", en = "Describe a job, get the command" }
+cat = { tr = "Dosyanın içini ekrana döker", en = "Prints a file to the screen" }
+less = { tr = "Uzun dosyayı sayfa sayfa okutur", en = "Read a long file page by page" }
+head = { tr = "Dosyanın ilk satırları", en = "The first lines of a file" }
+tail = { tr = "Dosyanın son satırları, canlı izler", en = "The last lines of a file, live too" }
+sort = { tr = "Satırları sıralar", en = "Sorts lines" }
+base64 = { tr = "Veriyi yazıya çevirir, geri açar", en = "Turns data into text and back" }
+column = { tr = "Yazıyı sütunlara dizer", en = "Lines text up in columns" }
+cut = { tr = "Satırın istediğin parçasını alır", en = "Takes the part of a line you want" }
+dos2unix = { tr = "Windows dosyasını Linux’a uydurur", en = "Makes a Windows file fit Linux" }
+md5sum = { tr = "Dosya aynı mı, eski yöntem", en = "Is the file the same? The old way" }
+sha256sum = { tr = "İndirdiğin dosya sağlam mı?", en = "Is the downloaded file intact?" }
+nl = { tr = "Satırlara numara verir", en = "Numbers the lines" }
+tac = { tr = "Dosyayı sondan başa yazar", en = "Prints a file from the end" }
+tee = { tr = "Hem ekrana hem dosyaya yazar", en = "Writes to the screen and to a file" }
+tr = { tr = "Harfleri değiştirir ya da siler", en = "Changes or removes letters" }
+uniq = { tr = "Tekrar eden satırları atar", en = "Drops repeated lines" }
+wc = { tr = "Satır ve kelime sayar", en = "Counts lines and words" }
+awk = { tr = "Sütunlu yazıyı işler", en = "Works with text in columns" }
+sed = { tr = "Dosyada bulur, değiştirir", en = "Finds and replaces in a file" }
+tar = { tr = "Arşiv açar, arşiv yapar", en = "Opens and makes archives" }
+zip = { tr = "ZIP dosyası yapar", en = "Makes a ZIP file" }
+unzip = { tr = "ZIP dosyası açar", en = "Opens a ZIP file" }
+gzip = { tr = "Dosyayı sıkıştırır", en = "Compresses a file" }
+bzip2 = { tr = "Daha çok sıkıştırır, yavaştır", en = "Compresses more, but slowly" }
+xz = { tr = "Çok sıkıştırır, yavaştır", en = "Compresses a lot, but slowly" }
+zstd = { tr = "Hızlı ve iyi sıkıştırır", en = "Compresses fast and well" }
+du = { tr = "Klasör ne kadar yer kaplıyor?", en = "How much space does a folder take?" }
+ncdu = { tr = "Yer kaplayanları gezerek bulursun", en = "Browse to find what takes up space" }
+lsblk = { tr = "Diskleri ve bölümlerini listeler", en = "Lists disks and their partitions" }
+mount = { tr = "Diski bir klasöre bağlar", en = "Connects a disk to a folder" }
+umount = { tr = "Diskin bağlantısını keser", en = "Disconnects a disk" }
+blkid = { tr = "Disklerin kimliğini gösterir", en = "Shows the id of each disk" }
+dd = { tr = "Diski birebir kopyalar, dikkat ister", en = "Copies a disk bit by bit, take care" }
+fdisk = { tr = "Diski bölümlere ayırır", en = "Splits a disk into partitions" }
+findmnt = { tr = "Hangi disk nereye bağlı?", en = "Which disk is mounted where?" }
+fsck = { tr = "Diskte hata arar, onarır", en = "Looks for disk errors and repairs them" }
+mkfs = { tr = "Diski biçimlendirir, içini siler", en = "Formats a disk, erases what is on it" }
+"mkfs.btrfs" = { tr = "Btrfs yapar, içini siler", en = "Makes Btrfs, erases what is on it" }
+"mkfs.ext4" = { tr = "ext4 yapar, içini siler", en = "Makes ext4, erases what is on it" }
+"mkfs.fat" = { tr = "FAT yapar, içini siler", en = "Makes FAT, erases what is on it" }
+"mkfs.xfs" = { tr = "XFS yapar, içini siler", en = "Makes XFS, erases what is on it" }
+parted = { tr = "Diski bölümlere ayırır", en = "Splits a disk into partitions" }
+swapon = { tr = "Takas alanını açar", en = "Turns on swap space" }
+sync = { tr = "Bekleyen yazıları diske işler", en = "Writes waiting data to the disk" }
+smartctl = { tr = "Disk bozuluyor mu?", en = "Is the disk failing?" }
+ps = { tr = "Çalışan programların listesi", en = "List of running programs" }
+top = { tr = "Çalışanları canlı izler", en = "Watch running programs live" }
+htop = { tr = "Çalışan programları izle, durdur", en = "Watch running programs, stop one" }
+kill = { tr = "Programı numarasıyla kapatır", en = "Closes a program by its number" }
+killall = { tr = "Programı adıyla kapatır", en = "Closes a program by its name" }
+pkill = { tr = "Adı uyanları kapatır", en = "Closes programs that match a name" }
+pgrep = { tr = "Programın numarasını bulur", en = "Finds the number of a program" }
+pidof = { tr = "Programın numarasını bulur", en = "Finds the number of a program" }
+pstree = { tr = "Kim kimi çalıştırmış?", en = "Who started whom?" }
+bg = { tr = "Duran işi arkada sürdürür", en = "Continues a paused job behind" }
+fg = { tr = "Arkadaki işi öne getirir", en = "Brings a background job to the front" }
+jobs = { tr = "Arkada çalışan işlerin", en = "Your jobs in the background" }
+lsof = { tr = "Hangi program hangi dosyayı açmış?", en = "Which program has which file open?" }
+nice = { tr = "İşi öncelik vermeden çalıştırır", en = "Runs a job at low priority" }
+nohup = { tr = "Sen çıksan da iş sürer", en = "The job goes on after you leave" }
+renice = { tr = "Çalışanın önceliğini değiştirir", en = "Changes the priority of a program" }
+timeout = { tr = "Süre dolunca işi durdurur", en = "Stops a job when time is up" }
+fuser = { tr = "Dosyayı ya da portu kim kullanıyor?", en = "Who is using a file or a port?" }
+systemctl = { tr = "Servisi açar, kapatır, durumuna bakar", en = "Starts, stops and checks services" }
+reboot = { tr = "Makineyi yeniden başlatır", en = "Restarts the machine" }
+uptime = { tr = "Makine ne zamandır açık?", en = "How long has the machine been on?" }
+date = { tr = "Tarih ve saat", en = "Date and time" }
+hostname = { tr = "Makinenin adı", en = "The name of the machine" }
+hostnamectl = { tr = "Makinenin adını değiştirir", en = "Changes the name of the machine" }
+shutdown = { tr = "Makineyi kapatır", en = "Turns the machine off" }
+uname = { tr = "Hangi sistem, hangi sürüm?", en = "Which system, which version?" }
+at = { tr = "İşi ileri bir saate kurar", en = "Runs a job at a later time" }
+crontab = { tr = "İşi düzenli aralıkla çalıştırır", en = "Runs a job on a schedule" }
+locale = { tr = "Dil ve bölge ayarı", en = "Language and region setting" }
+localectl = { tr = "Dili ve klavyeyi ayarlar", en = "Sets the language and keyboard" }
+loginctl = { tr = "Açık oturumları yönetir", en = "Manages open sessions" }
+lsmod = { tr = "Yüklü çekirdek parçaları", en = "Loaded parts of the kernel" }
+nginx = { tr = "Web sitesi sunar", en = "Serves web sites" }
+caddy = { tr = "Web sitesi sunar, HTTPS hazır gelir", en = "Serves web sites, HTTPS included" }
+timedatectl = { tr = "Saati ve saat dilimini ayarlar", en = "Sets the clock and time zone" }
+journalctl = { tr = "Sistem günlüğünü okur", en = "Reads the system log" }
+free = { tr = "Ne kadar bellek boş?", en = "How much memory is free?" }
+watch = { tr = "Komutu tekrar tekrar çalıştırır", en = "Runs a command again and again" }
+btop = { tr = "İşlemci, bellek ve diski canlı izler", en = "Watch CPU, memory and disk live" }
+dmesg = { tr = "Donanım ve çekirdek mesajları", en = "Messages from hardware and kernel" }
+iostat = { tr = "Disk ne kadar meşgul?", en = "How busy is the disk?" }
+iotop = { tr = "Diski hangi program yoruyor?", en = "Which program is busy on the disk?" }
+vmstat = { tr = "Bellek ve işlemci özeti", en = "Summary of memory and CPU" }
+ip = { tr = "Ağ kartları ve IP adresin", en = "Network cards and your IP address" }
+ping = { tr = "Karşı taraf cevap veriyor mu?", en = "Does the other side answer?" }
+ss = { tr = "Hangi portlar açık?", en = "Which ports are open?" }
+curl = { tr = "Adrese istek atar, dosya indirir", en = "Calls an address, downloads files" }
+nslookup = { tr = "Site adının IP’sini sorar", en = "Asks for the IP of a site" }
+wget = { tr = "Dosya indirir", en = "Downloads files" }
+whois = { tr = "Site kimin üstüne kayıtlı?", en = "Who owns the site?" }
+dig = { tr = "Site adının IP’sini ayrıntılı sorar", en = "Asks for the IP of a site, in detail" }
+ethtool = { tr = "Ağ kablosunun hızı ve durumu", en = "Speed and state of the network cable" }
+host = { tr = "Site adının IP’sini sorar", en = "Asks for the IP of a site" }
+iftop = { tr = "Hangi adresle ne kadar trafik var?", en = "How much traffic, and with whom?" }
+mtr = { tr = "Bağlantı nerede takılıyor?", en = "Where does the connection get stuck?" }
+nc = { tr = "Port açık mı, dener", en = "Tests whether a port is open" }
+nethogs = { tr = "İnterneti hangi program kullanıyor?", en = "Which program is using the internet?" }
+nmcli = { tr = "Wi-Fi ve ağ ayarı", en = "Wi-Fi and network settings" }
+resolvectl = { tr = "Hangi DNS kullanılıyor?", en = "Which DNS is in use?" }
+rsync = { tr = "Dosyaları hızlı eşitler, yedekler", en = "Syncs and backs up files, fast" }
+traceroute = { tr = "Paket hangi yoldan gidiyor?", en = "Which way do the packets go?" }
+tcpdump = { tr = "Ağdan geçenleri yazar", en = "Prints what passes on the network" }
+nmap = { tr = "Ağda hangi port açık?", en = "Which ports are open on the network?" }
+ssh = { tr = "Uzaktaki bilgisayara bağlanır", en = "Connects to a remote computer" }
+scp = { tr = "Başka bilgisayara dosya gönderir", en = "Sends a file to another computer" }
+ufw = { tr = "Güvenlik duvarının kolayı", en = "The easy way to a firewall" }
+firewall-cmd = { tr = "Güvenlik duvarını yönetir", en = "Manages the firewall" }
+gpg = { tr = "Dosya şifreler, imzalar", en = "Encrypts and signs files" }
+openssl = { tr = "Sertifika yapar, sertifikaya bakar", en = "Makes and checks certificates" }
+sftp = { tr = "Uzakta dosya gezdirir, aktarır", en = "Browse and copy files on a remote" }
+ssh-add = { tr = "Anahtarını oturumda hatırlar", en = "Remembers your key for the session" }
+ssh-copy-id = { tr = "Anahtarını sunucuya koyar", en = "Puts your key on the server" }
+ssh-keygen = { tr = "SSH anahtarı üretir", en = "Makes an SSH key" }
+sshd = { tr = "SSH’ın sunucu tarafı", en = "The server side of SSH" }
+iptables = { tr = "Eski güvenlik duvarı kuralları", en = "Old firewall rules" }
+nft = { tr = "Güvenlik duvarının alt katmanı", en = "The layer below the firewall" }
+chmod = { tr = "Dosyayı kim okur, kim yazar?", en = "Who can read and write a file?" }
+passwd = { tr = "Parolayı değiştirir", en = "Changes a password" }
+sudo = { tr = "Komutu yönetici olarak çalıştırır", en = "Runs a command as administrator" }
+useradd = { tr = "Yeni kullanıcı açar", en = "Adds a new user" }
+groups = { tr = "Hangi gruplardasın?", en = "Which groups are you in?" }
+id = { tr = "Kullanıcı numaran ve grupların", en = "Your user number and groups" }
+last = { tr = "En son kim girmiş?", en = "Who logged in last?" }
+w = { tr = "Şu an kim bağlı, ne yapıyor?", en = "Who is on now, and doing what?" }
+who = { tr = "Şu an kim bağlı?", en = "Who is logged in right now?" }
+whoami = { tr = "Hangi kullanıcıyım?", en = "Which user am I?" }
+chgrp = { tr = "Dosyanın grubunu değiştirir", en = "Changes the group of a file" }
+chown = { tr = "Dosyanın sahibini değiştirir", en = "Changes the owner of a file" }
+getent = { tr = "Kullanıcı kaydına bakar", en = "Looks up a user record" }
+groupadd = { tr = "Yeni grup açar", en = "Adds a new group" }
+su = { tr = "Başka kullanıcıya geçer", en = "Switches to another user" }
+umask = { tr = "Yeni dosyanın başlangıç izni", en = "Default permission of new files" }
+userdel = { tr = "Kullanıcıyı siler", en = "Deletes a user" }
+usermod = { tr = "Kullanıcıyı gruba ekler, değiştirir", en = "Changes a user, adds to a group" }
+apt = { tr = "Program kurar, günceller, kaldırır", en = "Installs, updates, removes programs" }
+dnf = { tr = "Program kurar, günceller, kaldırır", en = "Installs, updates, removes programs" }
+winget = { tr = "Program kurar, günceller, kaldırır", en = "Installs, updates, removes programs" }
+brew = { tr = "Program kurar, günceller, kaldırır", en = "Installs, updates, removes programs" }
+dpkg = { tr = "Kurulu paketlere bakar", en = "Looks at installed packages" }
+rpm = { tr = "Kurulu paketlere bakar", en = "Looks at installed packages" }
+flatpak = { tr = "Uygulamayı ayrı bir kutuda kurar", en = "Installs an app in its own box" }
+snap = { tr = "Uygulamayı Canonical’dan kurar", en = "Installs an app from Canonical" }
+apt-cache = { tr = "Pakete kurmadan bakar", en = "Looks at a package before installing" }
+apt-get = { tr = "apt’ın betiklere uygun hâli", en = "apt for use in scripts" }
+apt-mark = { tr = "Paketi sabitler", en = "Holds a package at its version" }
+dpkg-reconfigure = { tr = "Paketin ayarını yeniden sorar", en = "Asks a package's questions again" }
+add-apt-repository = { tr = "Yeni paket deposu ekler", en = "Adds a new package source" }
+cd = { tr = "Başka klasöre geçer", en = "Goes to another folder" }
+echo = { tr = "Yazıyı ekrana basar", en = "Prints text on the screen" }
+history = { tr = "Daha önce yazdığın komutlar", en = "Commands you typed before" }
+alias = { tr = "Uzun komuta kısa ad verir", en = "Gives a long command a short name" }
+bash = { tr = "Komutlarını okuyan program", en = "The program that reads your commands" }
+bc = { tr = "Hesap makinesi", en = "Calculator" }
+clear = { tr = "Ekranı temizler", en = "Clears the screen" }
+env = { tr = "Ortam değişkenlerini gösterir", en = "Shows environment variables" }
+export = { tr = "Değişkeni programlara duyurur", en = "Passes a variable on to programs" }
+man = { tr = "Komutun kılavuzunu açar", en = "Opens the manual of a command" }
+seq = { tr = "Sayıları sırayla yazar", en = "Prints numbers in order" }
+sleep = { tr = "Bir süre bekler", en = "Waits for a while" }
+source = { tr = "Ayar dosyasını hemen uygular", en = "Applies a settings file right away" }
+type = { tr = "Bu komut nereden geliyor?", en = "Where does this command come from?" }
+xdg-open = { tr = "Dosyayı kendi programıyla açar", en = "Opens a file with its own program" }
+zsh = { tr = "Eklentileri bol kabuk", en = "A shell with many plugins" }
+screen = { tr = "Bağlantı kopsa da işin sürer", en = "Keeps your work if you disconnect" }
+tmux = { tr = "Bağlantı kopsa da işin sürer", en = "Keeps your work if you disconnect" }
+xargs = { tr = "Listeyi komuta tek tek verir", en = "Hands a list to a command one by one" }
+lscpu = { tr = "İşlemcin hangisi?", en = "Which CPU do you have?" }
+lsusb = { tr = "Takılı USB aygıtları", en = "USB devices plugged in" }
+lspci = { tr = "Takılı kartlar", en = "Cards in the machine" }
+sensors = { tr = "Sıcaklık kaç derece?", en = "How hot is it?" }
+dmidecode = { tr = "Anakart ve RAM bilgisi", en = "Mainboard and memory details" }
+lshw = { tr = "Bütün donanımın ayrıntısı", en = "Details of all hardware" }
+docker = { tr = "Programları konteynerde çalıştırır", en = "Runs programs in containers" }
+podman = { tr = "Docker gibi, arkada servis istemez", en = "Like Docker, needs no service" }
+kubectl = { tr = "Kubernetes’i yönetir", en = "Manages Kubernetes" }
+docker-compose = { tr = "Birden çok konteyneri birlikte açar", en = "Starts several containers together" }
+helm = { tr = "Kubernetes’e hazır paket kurar", en = "Installs ready packages on Kubernetes" }
+crictl = { tr = "Kubernetes düğümünde konteynere bakar", en = "Looks at containers on a node" }
+nerdctl = { tr = "Docker gibi, containerd kullanır", en = "Like Docker, uses containerd" }
+kind = { tr = "Denemelik Kubernetes kurar", en = "Sets up Kubernetes for trying out" }
+minikube = { tr = "Denemelik Kubernetes kurar", en = "Sets up Kubernetes for trying out" }
+nsenter = { tr = "Çalışan programın ortamına girer", en = "Enters the world of a running program" }
+unshare = { tr = "Komutu ayrı bir ortamda çalıştırır", en = "Runs a command in its own world" }
+mysql = { tr = "MySQL’e bağlanır", en = "Connects to MySQL" }
+mongosh = { tr = "MongoDB’ye bağlanır", en = "Connects to MongoDB" }
+redis-cli = { tr = "Redis’e bağlanır", en = "Connects to Redis" }
+borg = { tr = "Az yer tutan şifreli yedek alır", en = "Encrypted backups that take little space" }
+rclone = { tr = "Bulut depolarla dosya eşitler", en = "Syncs files with cloud storage" }
+restic = { tr = "Yedek alır, geri yükler", en = "Makes backups and restores them" }
+git = { tr = "Projenin geçmişini tutar", en = "Keeps the history of a project" }
+nano = { tr = "En basit metin düzenleyici", en = "The simplest text editor" }
+python3 = { tr = "Python programı çalıştırır", en = "Runs a Python program" }
+make = { tr = "Projeyi derler", en = "Builds a project" }
+code = { tr = "VS Code’u açar", en = "Opens VS Code" }
+codium = { tr = "VSCodium’u açar", en = "Opens VSCodium" }
+node = { tr = "JavaScript programı çalıştırır", en = "Runs a JavaScript program" }
+npm = { tr = "Node paketlerini kurar", en = "Installs Node packages" }
+npx = { tr = "Paketi kurmadan çalıştırır", en = "Runs a package without installing it" }
+pip = { tr = "Python paketi kurar", en = "Installs Python packages" }
+prettier = { tr = "Kodu düzene sokar", en = "Tidies code" }
+bun = { tr = "Hızlı JavaScript çalıştırıcı", en = "Fast JavaScript runner" }
+bundle = { tr = "Ruby projesinin paketlerini kurar", en = "Installs packages of a Ruby project" }
+cargo = { tr = "Rust projesini derler", en = "Builds a Rust project" }
+cmake = { tr = "C ve C++ projesini hazırlar", en = "Prepares C and C++ projects" }
+composer = { tr = "PHP paketlerini kurar", en = "Installs PHP packages" }
+dart = { tr = "Dart programı çalıştırır", en = "Runs a Dart program" }
+deno = { tr = "Güvenli JavaScript çalıştırıcı", en = "Safe JavaScript runner" }
+diff = { tr = "İki dosyanın farkını gösterir", en = "Shows how two files differ" }
+dotnet = { tr = ".NET projesini derler", en = "Builds a .NET project" }
+emacs = { tr = "Her işi yapan klasik düzenleyici", en = "Classic editor that does everything" }
+vim = { tr = "Klasik düzenleyici, öğrenmesi zaman ister", en = "Classic editor, takes time to learn" }
+jq = { tr = "JSON içinden istediğini alır", en = "Picks what you want out of JSON" }
+ansible = { tr = "Birçok sunucuyu aynı anda ayarlar", en = "Sets up many servers at once" }
+gh = { tr = "GitHub’ı terminalden kullan", en = "Use GitHub from the terminal" }
+vagrant = { tr = "Denemelik sanal makine açar", en = "Opens a virtual machine to try things" }
+packer = { tr = "Hazır sunucu kalıbı üretir", en = "Makes ready server images" }
+pulumi = { tr = "Sunucuları kod yazarak kurar", en = "Builds servers by writing code" }
+terraform = { tr = "Sunucuları dosyadan kurar", en = "Builds servers from a file" }
+tofu = { tr = "Sunucuları dosyadan kurar", en = "Builds servers from a file" }
+aws = { tr = "AWS’yi yönetir", en = "Manages AWS" }
+az = { tr = "Azure’u yönetir", en = "Manages Azure" }
+doctl = { tr = "DigitalOcean’ı yönetir", en = "Manages DigitalOcean" }
+flyctl = { tr = "Uygulamanı Fly.io’ya koyar", en = "Puts your app on Fly.io" }
+gcloud = { tr = "Google Cloud’u yönetir", en = "Manages Google Cloud" }
+qemu-img = { tr = "Sanal disk oluşturur, çevirir", en = "Makes and converts virtual disks" }
+virsh = { tr = "Sanal makineleri yönetir", en = "Manages virtual machines" }
+get-childitem = { tr = "Klasörün içinde ne var?", en = "What is in this folder?" }
+get-process = { tr = "Çalışan programların listesi", en = "List of running programs" }
+robocopy = { tr = "Klasörleri hızlı kopyalar", en = "Copies folders, fast" }
+ipconfig = { tr = "IP adresin ve ağ kartların", en = "Your IP address and network cards" }
+
+# Her makinede bulunmayanlar
+apk = { tr = "Alpine’da uygulama kurar, günceller", en = "Installs and updates apps on Alpine" }
+bcdedit = { tr = "Windows’un açılış menüsünü ayarlar", en = "Edits the Windows boot menu" }
+bootctl = { tr = "Açılış menüsüne bakar, günceller", en = "Checks and updates the boot menu" }
+checkupdates = { tr = "Arch’ta bekleyen güncellemeleri gösterir", en = "Shows waiting updates on Arch" }
+chkdsk = { tr = "Diskte hata arar, onarır", en = "Looks for disk errors, repairs them" }
+chroot = { tr = "Diskteki başka bir sistemin içine girer", en = "Enters another system on the disk" }
+comm = { tr = "İki listenin ortak satırlarını bulur", en = "Finds the lines two lists share" }
+defaults = { tr = "macOS’in gizli ayarlarını değiştirir", en = "Changes hidden macOS settings" }
+diskpart = { tr = "Diski böler, biçimlendirir", en = "Partitions and formats disks" }
+diskutil = { tr = "Mac’in disklerini yönetir", en = "Manages the disks of a Mac" }
+dism = { tr = "Windows’un kendisini onarır", en = "Repairs Windows itself" }
+doas = { tr = "Komutu yönetici olarak çalıştırır", en = "Runs a command as administrator" }
+dscl = { tr = "Mac’teki kullanıcıları yönetir", en = "Manages users on a Mac" }
+emerge = { tr = "Gentoo’da uygulama kurar, günceller", en = "Installs and updates apps on Gentoo" }
+eopkg = { tr = "Solus’ta uygulama kurar, günceller", en = "Installs and updates apps on Solus" }
+eslint = { tr = "JavaScript kodunda hata arar", en = "Looks for mistakes in JavaScript" }
+ffmpeg = { tr = "Video ve sesi çevirir, keser", en = "Converts and cuts video and sound" }
+flutter = { tr = "Flutter uygulaması hazırlar, çalıştırır", en = "Builds and runs Flutter apps" }
+freebsd-update = { tr = "FreeBSD’yi günceller", en = "Updates FreeBSD" }
+gcc = { tr = "C programı derler", en = "Compiles C programs" }
+gdb = { tr = "Programı adım adım inceler", en = "Steps through a program" }
+gem = { tr = "Ruby paketi kurar", en = "Installs Ruby packages" }
+get-command = { tr = "Aradığın komutu buldurur", en = "Finds the command you are after" }
+get-computerinfo = { tr = "Bilgisayarın özetini gösterir", en = "Shows a summary of the computer" }
+get-content = { tr = "Dosyanın içini gösterir", en = "Shows what is in a file" }
+get-disk = { tr = "Diskleri listeler", en = "Lists disks" }
+get-executionpolicy = { tr = "Betikler çalışabiliyor mu, gösterir", en = "Shows whether scripts may run" }
+get-help = { tr = "Komutun yardımını açar", en = "Opens the help of a command" }
+get-item = { tr = "Dosya ya da klasörün bilgisini gösterir", en = "Shows details of a file or folder" }
+get-itemproperty = { tr = "Dosya ya da kayıt değerini gösterir", en = "Shows a file property or registry value" }
+get-netipconfiguration = { tr = "IP adresini ve ağ ayarını gösterir", en = "Shows your IP address and network" }
+get-nettcpconnection = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+get-scheduledtask = { tr = "Zamanlanmış işleri listeler", en = "Lists scheduled jobs" }
+get-service = { tr = "Servisleri listeler", en = "Lists services" }
+get-volume = { tr = "Sürücüleri ve boş yeri listeler", en = "Lists drives and free space" }
+get-winevent = { tr = "Windows günlüklerini okutur", en = "Read the Windows logs" }
+getfacl = { tr = "Dosyaya kimin izni var, gösterir", en = "Shows who may use a file" }
+go = { tr = "Go programı derler, çalıştırır", en = "Builds and runs Go programs" }
+godot = { tr = "Godot oyununu açar, paketler", en = "Opens and exports Godot games" }
+gradle = { tr = "Java ve Android projesi derler", en = "Builds Java and Android projects" }
+guix = { tr = "Guix ile uygulama kurar, geri alır", en = "Installs apps with Guix, can undo" }
+helix = { tr = "Terminalde kod düzenleyici", en = "Code editor for the terminal" }
+icacls = { tr = "Windows dosya izinlerini değiştirir", en = "Changes file permissions on Windows" }
+iconv = { tr = "Bozuk çıkan harfleri düzeltir", en = "Fixes garbled letters in a text" }
+ifconfig = { tr = "IP adresini ve ağ kartını gösterir", en = "Shows your IP address and network card" }
+installpkg = { tr = "Slackware’de paket dosyası kurar", en = "Installs a package file on Slackware" }
+ionice = { tr = "Diski önce hangi program kullansın?", en = "Which program gets the disk first?" }
+iw = { tr = "Wi-Fi kartını yönetir", en = "Manages the Wi-Fi card" }
+java = { tr = "Java programı çalıştırır", en = "Runs Java programs" }
+javac = { tr = "Java kodunu derler", en = "Compiles Java code" }
+jexec = { tr = "FreeBSD jail içinde komut çalıştırır", en = "Runs a command inside a FreeBSD jail" }
+jls = { tr = "FreeBSD jail’lerini listeler", en = "Lists FreeBSD jails" }
+launchctl = { tr = "macOS servislerini yönetir", en = "Manages macOS services" }
+log = { tr = "Mac’in günlüklerini okutur", en = "Read the logs of a Mac" }
+losetup = { tr = "Disk kalıbını disk gibi bağlar", en = "Uses a disk image like a disk" }
+ltrace = { tr = "Programın kütüphane çağrılarını izler", en = "Follows the library calls of a program" }
+makepkg = { tr = "Arch paketini kaynağından hazırlar", en = "Builds an Arch package from its source" }
+mkswap = { tr = "Takas alanı hazırlar", en = "Prepares swap space" }
+modprobe = { tr = "Donanım sürücüsünü yükler, kaldırır", en = "Loads and unloads a driver" }
+mvn = { tr = "Java projesi derler", en = "Builds Java projects" }
+netsh = { tr = "Windows ağ ayarını değiştirir", en = "Changes Windows network settings" }
+netstat = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+netstat-bsd = { tr = "Açık bağlantıları ve portları listeler", en = "Lists open connections and ports" }
+networksetup = { tr = "Mac’in ağ ayarını değiştirir", en = "Changes the network settings of a Mac" }
+newsyslog = { tr = "BSD günlüklerinin büyümesini önler", en = "Keeps BSD logs from growing too large" }
+ng = { tr = "Angular projesi açar, derler", en = "Creates and builds Angular projects" }
+nix = { tr = "Nix ile uygulama kurar, geri alır", en = "Installs apps with Nix, can undo" }
+nix-channel = { tr = "Nix’in paket kaynaklarını ayarlar", en = "Sets where Nix gets its packages" }
+nix-collect-garbage = { tr = "Nix’in kullanmadığı paketleri siler", en = "Deletes packages Nix no longer uses" }
+nix-env = { tr = "Nix’in eski kurma komutu", en = "The old install command of Nix" }
+nix-shell = { tr = "Programı kurmadan denettirir", en = "Try a program without installing it" }
+nix-store = { tr = "Nix’in paket deposuna bakar", en = "Looks into the Nix package store" }
+nixos-rebuild = { tr = "NixOS ayarını uygular", en = "Applies your NixOS settings" }
+nvim = { tr = "Gelişmiş metin düzenleyici", en = "Advanced text editor" }
+opkg = { tr = "OpenWrt modeminde uygulama kurar", en = "Installs apps on an OpenWrt router" }
+paccache = { tr = "Arch’ın eski paket dosyalarını siler", en = "Deletes old package files on Arch" }
+pacman = { tr = "Arch’ta uygulama kurar, günceller", en = "Installs and updates apps on Arch" }
+pactree = { tr = "Paket neye ihtiyaç duyuyor, gösterir", en = "Shows what a package needs" }
+parallel = { tr = "Aynı anda birçok iş yapar", en = "Does many jobs at the same time" }
+paru = { tr = "AUR’dan uygulama kurar", en = "Installs apps from the AUR" }
+paste = { tr = "Dosyaları yan yana birleştirir", en = "Joins files side by side" }
+patch = { tr = "Yama dosyasını koda uygular", en = "Applies a patch file to code" }
+perf = { tr = "Program nerede yavaş, ölçer", en = "Measures where a program is slow" }
+pfctl = { tr = "BSD güvenlik duvarını yönetir", en = "Manages the BSD firewall" }
+php = { tr = "PHP dosyası çalıştırır", en = "Runs PHP files" }
+pipx = { tr = "Python uygulamalarını ayrı ayrı kurar", en = "Installs Python apps side by side" }
+pkg = { tr = "FreeBSD’de uygulama kurar, günceller", en = "Installs and updates apps on FreeBSD" }
+pkg_add = { tr = "OpenBSD’de uygulama kurar", en = "Installs apps on OpenBSD" }
+pkgin = { tr = "NetBSD’de uygulama kurar, günceller", en = "Installs and updates apps on NetBSD" }
+pkgsrc = { tr = "NetBSD’de kaynaktan uygulama kurar", en = "Installs apps from source on NetBSD" }
+plutil = { tr = "Mac ayar dosyasını denetler, çevirir", en = "Checks and converts Mac settings files" }
+pmset = { tr = "Mac’in uyku ve pil ayarını değiştirir", en = "Changes sleep and battery of a Mac" }
+pnpm = { tr = "Node paketlerini az yer tutarak kurar", en = "Installs Node packages, saves space" }
+poetry = { tr = "Python projesinin paketlerini yönetir", en = "Manages packages of a Python project" }
+port = { tr = "macOS’te MacPorts ile uygulama kurar", en = "Installs apps on macOS with MacPorts" }
+ports = { tr = "FreeBSD’de kaynaktan uygulama kurar", en = "Installs apps from source on FreeBSD" }
+profiles = { tr = "Mac’teki yönetim profillerini gösterir", en = "Shows the management profiles of a Mac" }
+psql = { tr = "PostgreSQL’e bağlanır", en = "Connects to PostgreSQL" }
+rc-service = { tr = "Servisi açar, kapatır (OpenRC)", en = "Starts and stops a service (OpenRC)" }
+rc-status = { tr = "Servisler çalışıyor mu? (OpenRC)", en = "Are the services running? (OpenRC)" }
+rcctl = { tr = "OpenBSD servislerini yönetir", en = "Manages OpenBSD services" }
+reflector = { tr = "Arch’a en hızlı sunucuyu seçer", en = "Picks the fastest server for Arch" }
+removepkg = { tr = "Slackware’de paketi kaldırır", en = "Removes a package on Slackware" }
+resize2fs = { tr = "ext4 bölümünü büyütür, küçültür", en = "Grows or shrinks an ext4 partition" }
+restart-service = { tr = "Servisi yeniden başlatır", en = "Restarts a service" }
+route = { tr = "Trafik hangi yoldan gidiyor, gösterir", en = "Shows which way traffic goes" }
+rpm-ostree = { tr = "Silverblue gibi Fedora’ları günceller", en = "Updates Fedora Silverblue and the like" }
+ruby = { tr = "Ruby dosyası çalıştırır", en = "Runs Ruby files" }
+rustc = { tr = "Rust kodunu derler", en = "Compiles Rust code" }
+rustup = { tr = "Rust dilini kurar, günceller", en = "Installs and updates Rust" }
+sc = { tr = "Windows servislerini yönetir", en = "Manages Windows services" }
+schtasks = { tr = "Windows’ta iş zamanlar", en = "Schedules jobs on Windows" }
+scutil = { tr = "Mac’in DNS ve vekil ayarını gösterir", en = "Shows DNS and proxy settings of a Mac" }
+security = { tr = "Mac’in anahtarlığına bakar", en = "Looks into the keychain of a Mac" }
+service = { tr = "FreeBSD servislerini yönetir", en = "Manages FreeBSD services" }
+set-service = { tr = "Servis açılışta başlasın mı, ayarlar", en = "Sets whether a service starts by itself" }
+setfacl = { tr = "Tek bir kişiye dosya izni verir", en = "Gives one person access to a file" }
+sfc = { tr = "Bozuk Windows dosyalarını onarır", en = "Repairs damaged Windows files" }
+shellcheck = { tr = "Kabuk betiğindeki hatayı bulur", en = "Finds mistakes in shell scripts" }
+slackpkg = { tr = "Slackware’de uygulama kurar, günceller", en = "Installs and updates apps on Slackware" }
+socat = { tr = "İki bağlantıyı birbirine bağlar", en = "Joins two connections together" }
+softwareupdate = { tr = "macOS’i günceller", en = "Updates macOS" }
+split = { tr = "Büyük dosyayı parçalara böler", en = "Splits a large file into pieces" }
+sqlite3 = { tr = "SQLite dosyasını açar", en = "Opens an SQLite file" }
+start-service = { tr = "Servisi başlatır", en = "Starts a service" }
+stop-service = { tr = "Servisi durdurur", en = "Stops a service" }
+strace = { tr = "Program sistemden ne istiyor, izler", en = "Follows what a program asks the system" }
+strings = { tr = "Programın içindeki yazıları gösterir", en = "Shows the text inside a program" }
+sv = { tr = "Void servislerini yönetir", en = "Manages Void services" }
+swift = { tr = "Swift programı derler, çalıştırır", en = "Builds and runs Swift programs" }
+sysctl = { tr = "Çekirdek ayarını gösterir, değiştirir", en = "Shows and changes kernel settings" }
+sysrc = { tr = "FreeBSD’nin açılış ayarını değiştirir", en = "Changes FreeBSD start-up settings" }
+system-profiler = { tr = "Mac’in donanımını gösterir", en = "Shows the hardware of a Mac" }
+systemd-analyze = { tr = "Açılış neden uzun sürüyor, gösterir", en = "Shows why starting up takes long" }
+systemd-run = { tr = "Komutu servis gibi çalıştırır", en = "Runs a command as a service" }
+takeown = { tr = "Dosyanın sahipliğini alır", en = "Takes ownership of a file" }
+taskset = { tr = "Programı seçilen çekirdekte çalıştırır", en = "Runs a program on chosen CPU cores" }
+tsc = { tr = "TypeScript’i JavaScript’e çevirir", en = "Turns TypeScript into JavaScript" }
+update-alternatives = { tr = "Varsayılan programı seçtirir", en = "Choose which program is the default" }
+upgradepkg = { tr = "Slackware’de paketi yeniler", en = "Upgrades a package on Slackware" }
+uv = { tr = "Python paketlerini çok hızlı kurar", en = "Installs Python packages very fast" }
+visudo = { tr = "sudo ayarını güvenle düzenletir", en = "Edit the sudo settings safely" }
+vite = { tr = "Web projesini açar, derler", en = "Runs and builds web projects" }
+wevtutil = { tr = "Windows günlüklerini okur, temizler", en = "Reads and clears Windows logs" }
+wipefs = { tr = "Diskin biçim bilgisini siler", en = "Clears the format of a disk" }
+xbps-install = { tr = "Void’da uygulama kurar, günceller", en = "Installs and updates apps on Void" }
+xbps-query = { tr = "Void’da paket arar, bilgisini gösterir", en = "Searches packages on Void" }
+xbps-remove = { tr = "Void’da uygulama kaldırır", en = "Removes apps on Void" }
+xcode-select = { tr = "Hangi Xcode kullanılsın, seçtirir", en = "Choose which Xcode to use" }
+xcrun = { tr = "Xcode’un araçlarını çalıştırır", en = "Runs the tools of Xcode" }
+yarn = { tr = "Node paketlerini kurar", en = "Installs Node packages" }
+yay = { tr = "AUR’dan uygulama kurar", en = "Installs apps from the AUR" }
+zfs = { tr = "ZFS bölümlerini ve anlık yedekleri yönetir", en = "Manages ZFS datasets and snapshots" }
+zpool = { tr = "ZFS disk havuzunu yönetir", en = "Manages a ZFS pool of disks" }
+zypper = { tr = "openSUSE’de uygulama kurar, günceller", en = "Installs and updates apps on openSUSE" }
+
+# İşlerin sade adı.
+[jobs]
+backup-directory = { tr = "Klasörü yedekle", en = "Back up a folder" }
+inspect-disk-usage = { tr = "Hangi klasör yer kaplıyor?", en = "Which folder takes up space?" }
+check-disk-space = { tr = "Diskte yer kaldı mı?", en = "Is there space left on the disk?" }
+extract-archive = { tr = "Arşiv aç", en = "Open an archive" }
+compress-archive = { tr = "Arşiv yap", en = "Make an archive" }
+check-dns = { tr = "Site adı çözülüyor mu?", en = "Does the site name resolve?" }
+check-internet-connectivity = { tr = "İnternet var mı?", en = "Is there internet?" }
+check-memory = { tr = "Bellek yetiyor mu?", en = "Is there enough memory?" }
+check-open-ports = { tr = "Hangi portlar açık?", en = "Which ports are open?" }
+clone-git-repo = { tr = "GitHub’dan proje indir", en = "Download a project from GitHub" }
+inspect-network-interfaces = { tr = "Ağ kartlarını gör", en = "See the network cards" }
+inspect-routing-table = { tr = "Trafik hangi yoldan çıkıyor?", en = "Which way does traffic go out?" }
+inspect-system-logs = { tr = "Sistem günlüğünü oku", en = "Read the system log" }
+install-package = { tr = "Program kur", en = "Install a program" }
+list-hardware = { tr = "Makinede hangi donanım var?", en = "What hardware is in the machine?" }
+list-running-processes = { tr = "Hangi programlar çalışıyor?", en = "Which programs are running?" }
+list-running-services = { tr = "Hangi servisler çalışıyor?", en = "Which services are running?" }
+show-local-ip = { tr = "Ağdaki IP adresim", en = "My IP address on the network" }
+show-public-ip = { tr = "Dışarıdan görünen IP adresim", en = "My IP address seen from outside" }
+transfer-files-ssh = { tr = "Başka bilgisayara dosya gönder", en = "Send a file to another computer" }
+update-system = { tr = "Sistemi güncelle", en = "Update the system" }
+check-container-logs = { tr = "Konteynerin günlüğünü oku", en = "Read the log of a container" }
+inspect-container = { tr = "Hangi konteynerler çalışıyor?", en = "Which containers are running?" }
+check-firewall-status = { tr = "Güvenlik duvarı açık mı?", en = "Is the firewall on?" }
+connect-ssh = { tr = "Başka bilgisayara bağlan", en = "Connect to another computer" }
+
+# İşin adının söylediğini yapan örnek; bankadaki sıradan önce gelir.
+[job_examples]
+backup-directory = ["rsync -aHAX --info=progress2 /path/to/src/ /path/to/backup/"]
+inspect-disk-usage = ["du -sh /* 2>/dev/null | sort -h"]
+clone-git-repo = ["git clone https://github.com/Teknoloji-Filozoflari/Nova-Commands.git"]
+install-package = [
+  "sudo pacman -S package-name",
+  "sudo zypper install package-name",
+  "sudo apk add package-name",
+  "sudo xbps-install package-name",
+  "sudo emerge --ask package-name",
+]
+
+# Örneklerin sade adı; anahtar örneğin komutudur. Bankadaki adı zaten açık olan
+# örnek burada yer almaz.
+[examples]
+"grep -n TODO main.rs" = { tr = "Dosyada ara", en = "Search in a file" }
+'grep -rn "TODO" src/' = { tr = "Klasördeki bütün dosyalarda ara", en = "Search every file in a folder" }
+"find . -name '*.sh' -exec chmod +x {} +" = { tr = "Bulduklarına komut uygula", en = "Run a command on what it finds" }
+"tar -xzf project.tar.gz" = { tr = "Arşivi aç", en = "Open the archive" }
+"tar -czf backup.tar.gz notes/" = { tr = "Klasörden arşiv yap", en = "Make an archive of a folder" }
+"chmod u+x script.sh" = { tr = "Betiği çalıştırılabilir yap", en = "Make a script runnable" }
+"chmod 600 id_rsa" = { tr = "Yalnızca ben okuyayım", en = "Only I can read it" }
+"chmod 755 script.sh" = { tr = "Herkes çalıştırsın, ben değiştireyim", en = "Everyone runs it, only I change it" }
+"chmod go-w file.txt" = { tr = "Başkaları değiştiremesin", en = "Nobody else can change it" }
+"scp ./file.txt user@host:/tmp/" = { tr = "Dosyayı karşıya gönder", en = "Send a file over" }
+"scp -r ./dir user@host:~/dir" = { tr = "Klasörü karşıya gönder", en = "Send a folder over" }
+"ls /var/log" = { tr = "Başka bir klasöre bak", en = "Look into another folder" }
+"cd" = { tr = "Kendi klasörüne dön", en = "Go back to your own folder" }
+"cd .." = { tr = "Bir üst klasöre çık", en = "Go up one folder" }
+"cp -a project project-backup" = { tr = "Klasörü kopyala", en = "Copy a folder" }
+"rm -ri old-project/" = { tr = "Klasörü sil, her dosyada sor", en = "Delete a folder, ask each time" }
+"mkdir projects" = { tr = "Klasör oluştur", en = "Make a folder" }
+"mkdir -p ~/src/nova/notes" = { tr = "İç içe klasörler oluştur", en = "Make folders inside folders" }
+"less /var/log/syslog" = { tr = "Uzun bir günlüğü oku", en = "Read a long log" }
+"tail -f /var/log/nginx/access.log" = { tr = "Günlüğü canlı izle", en = "Follow a log live" }
+"sudo pacman -Syu" = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+"sudo -l" = { tr = "Neleri yapmaya iznim var?", en = "What am I allowed to do?" }
+"ssh -p 2222 user@host.example" = { tr = "Farklı porttan bağlan", en = "Connect on another port" }
+"ssh -o BatchMode=yes -o ConnectTimeout=5 user@host.example true" = { tr = "Parola sormadan dene", en = "Try without asking a password" }
+"systemctl status sshd" = { tr = "Servis çalışıyor mu?", en = "Is the service running?" }
+"systemctl --failed" = { tr = "Çöken servisleri gör", en = "See the services that failed" }
+"systemctl is-enabled sshd" = { tr = "Açılışta başlıyor mu?", en = "Does it start with the machine?" }
+"sudo systemctl restart nginx" = { tr = "Servisi yeniden başlat", en = "Restart a service" }
+"sudo systemctl edit nginx" = { tr = "Servisin ayarını değiştir", en = "Change the settings of a service" }
+"journalctl -u sshd -n 50 --no-pager" = { tr = "Bir servisin son kayıtları", en = "Last records of one service" }
+"journalctl -p err -b --no-pager" = { tr = "Açılıştan beri olan hatalar", en = "Errors since the machine started" }
+"journalctl -f" = { tr = "Günlüğü canlı izle", en = "Follow the log live" }
+"df -h" = { tr = "Disklerde ne kadar yer var?", en = "How much space is left?" }
+"du -sh ~/Downloads" = { tr = "Bir klasörün boyutu", en = "Size of one folder" }
+"free -h" = { tr = "Ne kadar bellek boş?", en = "How much memory is free?" }
+"ps aux" = { tr = "Çalışan her şeyi göster", en = "Show everything that runs" }
+"ps aux | grep nginx" = { tr = "Adına göre bul", en = "Find by name" }
+"top" = { tr = "Canlı izle", en = "Watch live" }
+"kill 1234" = { tr = "Programı kibarca kapat", en = "Close a program politely" }
+"kill -9 1234" = { tr = "Kapanmıyorsa zorla kapat", en = "Force it if it does not close" }
+"sudo apt update && sudo apt upgrade" = { tr = "Sistemi güncelle", en = "Update the system" }
+"sudo apt install curl" = { tr = "Program kur", en = "Install a program" }
+"sudo dnf install curl" = { tr = "Program kur", en = "Install a program" }
+"sudo dnf upgrade" = { tr = "Sistemi güncelle", en = "Update the system" }
+"ip -br addr" = { tr = "IP adresim ne?", en = "What is my IP address?" }
+"ip route" = { tr = "Hangi yoldan çıkıyorum?", en = "Which way does traffic leave?" }
+"ip link" = { tr = "Ağ kartlarımı göster", en = "Show my network cards" }
+"ss -tulpn" = { tr = "Açık portları gör", en = "See the open ports" }
+"ss -tn state established" = { tr = "Şu anki bağlantılar", en = "Connections right now" }
+"ping -c 4 1.1.1.1" = { tr = "Dört kez dene", en = "Try four times" }
+"ping -c 1 -W 2 example.com" = { tr = "İnternet var mı?", en = "Is there internet?" }
+"curl -fsSL https://example.com/" = { tr = "Sayfanın içeriğini getir", en = "Get the content of a page" }
+"curl -I https://example.com/" = { tr = "Site yanıt veriyor mu?", en = "Does the site answer?" }
+"sudo chown -R user:user /var/www/app" = { tr = "Klasörün sahibini değiştir", en = "Change the owner of a folder" }
+"sudo useradd -m -s /bin/bash alice" = { tr = "Klasörüyle birlikte kullanıcı aç", en = "Add a user with a home folder" }
+"sudo useradd -m -G wheel alice" = { tr = "Yönetici olabilen kullanıcı aç", en = "Add a user who can be administrator" }
+"sudo usermod -aG docker alice" = { tr = "Kullanıcıyı docker grubuna ekle", en = "Add a user to the docker group" }
+"sudo usermod -s /bin/zsh alice" = { tr = "Kullanıcının kabuğunu değiştir", en = "Change the shell of a user" }
+"sudo userdel -r alice" = { tr = "Hesabı klasörüyle birlikte sil", en = "Delete the account and its folder" }
+"passwd" = { tr = "Kendi parolanı değiştir", en = "Change your own password" }
+"passwd -S alice" = { tr = "Kullanıcının parolası var mı?", en = "Does the user have a password?" }
+"sudo passwd alice" = { tr = "Başkasının parolasını değiştir", en = "Change the password of someone else" }
+"sudo ufw status verbose" = { tr = "Açık mı, neye izin veriyor?", en = "Is it on, what does it allow?" }
+"sudo ufw app list" = { tr = "Hazır uygulama kuralları", en = "Ready rules for apps" }
+"firewall-cmd --state" = { tr = "Açık mı?", en = "Is it on?" }
+"sudo firewall-cmd --list-all" = { tr = "Neye izin veriyor?", en = "What does it allow?" }
+"sudo firewall-cmd --add-port=8080/tcp" = { tr = "Portu aç, yeniden başlayınca kapanır", en = "Open a port until the next restart" }
+'ssh-keygen -t ed25519 -C "me@example"' = { tr = "Anahtar oluştur", en = "Make a key" }
+"ssh-copy-id user@host" = { tr = "Anahtarını sunucuya ekle", en = "Put your key on the server" }
+"ssh-copy-id -i ~/.ssh/id_ed25519.pub user@host" = { tr = "Şu anahtarı sunucuya ekle", en = "Put this key on the server" }
+"hostnamectl" = { tr = "Makinenin adı ve sistemi", en = "Name and system of the machine" }
+"sudo hostnamectl set-hostname nova-box" = { tr = "Makinenin adını değiştir", en = "Change the name of the machine" }
+"timedatectl status" = { tr = "Saat doğru mu?", en = "Is the clock right?" }
+"sudo timedatectl set-ntp true" = { tr = "Saati internetten ayarla", en = "Set the clock from the internet" }
+"sudo visudo" = { tr = "sudo ayarını güvenle düzenle", en = "Edit the sudo settings safely" }
+"sudo visudo -c" = { tr = "sudo ayarında hata var mı?", en = "Is there a mistake in the sudo settings?" }
+"sudo sshd -t" = { tr = "SSH ayarında hata var mı?", en = "Is there a mistake in the SSH settings?" }
+"last -n 20" = { tr = "Son 20 giriş", en = "The last 20 logins" }
+"last alice" = { tr = "Bir kullanıcının girişleri", en = "Logins of one user" }
+"sudo nft list ruleset" = { tr = "Bütün kuralları göster", en = "Show every rule" }
+"crontab -l > cron-yedek.txt" = { tr = "Görevleri yedekle", en = "Back up the jobs" }
+"rsync -avn ./src/ ./dst/" = { tr = "Kopyalamadan dene", en = "Try without copying" }
+"rsync -av ./src/ ./dst/" = { tr = "Klasörü başka klasöre kopyala", en = "Copy a folder to another one" }
+"rsync -avz ./src/ user@host:/backup/src/" = { tr = "Başka bilgisayara kopyala", en = "Copy to another computer" }
+"zip -r project.zip project/" = { tr = "Klasörü zip yap", en = "Zip a folder" }
+"unzip project.zip" = { tr = "Zip’i aç", en = "Open the zip" }
+"gzip -k big.log" = { tr = "Dosyayı sıkıştır", en = "Compress a file" }
+"ln -s /usr/bin/python3 ~/bin/python" = { tr = "Kısayol oluştur", en = "Make a shortcut" }
+"vim file.txt" = { tr = "Dosya aç", en = "Open a file" }
+"awk '{print $1}' file.txt" = { tr = "İlk sütunu yaz", en = "Print the first column" }
+"awk -F, '{print $2}' data.csv" = { tr = "CSV’nin ikinci sütununu yaz", en = "Print the second column of a CSV" }
+"sed 's/foo/bar/' file.txt" = { tr = "Değiştirip ekrana yaz", en = "Replace and show the result" }
+"sed -i 's/foo/bar/g' file.txt" = { tr = "Dosyanın içinde değiştir", en = "Replace inside the file" }
+"history | tail -n 20" = { tr = "Son 20 komutum", en = "My last 20 commands" }
+"uname -a" = { tr = "Sistemin bütün bilgileri", en = "Everything about the system" }
+"lsblk -f" = { tr = "Diskler ve bölümleri", en = "Disks and their parts" }
+"lsblk -J -o NAME,SIZE,FSTYPE,MOUNTPOINTS" = { tr = "Betikler için JSON yaz", en = "Print JSON for scripts" }
+"sudo mount -o loop,ro image.iso /mnt/iso" = { tr = "ISO dosyasının içini aç", en = "Open the inside of an ISO file" }
+"git status" = { tr = "Neler değişti?", en = "What changed?" }
+"git log --oneline -n 10" = { tr = "Son 10 kayıt", en = "The last 10 commits" }
+"git diff" = { tr = "Değişen satırları gör", en = "See the changed lines" }
+"git branch -vv" = { tr = "Dalları gör", en = "See the branches" }
+"touch README.md" = { tr = "Boş dosya oluştur", en = "Make an empty file" }
+"pgrep -a nginx" = { tr = "Programın numarasını bul", en = "Find the number of a program" }
+"uptime" = { tr = "Ne zamandır açık?", en = "How long has it been on?" }
+"date -Iseconds" = { tr = "Tarih ve saat", en = "Date and time" }
+"watch -n 2 df -h" = { tr = "Disk doluluğunu izle", en = "Watch the disk fill up" }
+"watch -n 1 'ss -tulpn | head'" = { tr = "Açık portları izle", en = "Watch the open ports" }
+"gpg --list-keys" = { tr = "Anahtarlarımı göster", en = "Show my keys" }
+"who" = { tr = "Kimler bağlı?", en = "Who is logged in?" }
+"who -b" = { tr = "Makine ne zaman açıldı?", en = "When did the machine start?" }
+"dpkg -l 'curl*'" = { tr = "Kurulu paketlerde ara", en = "Search the installed packages" }
+"dpkg -S /usr/bin/curl" = { tr = "Bu dosya hangi paketin?", en = "Which package owns this file?" }
+"sudo dpkg -i package.deb" = { tr = "İndirdiğin .deb dosyasını kur", en = "Install a .deb you downloaded" }
+"rpm -qf /usr/bin/ls" = { tr = "Bu dosya hangi paketin?", en = "Which package owns this file?" }
+"sudo rpm -i package.rpm" = { tr = "İndirdiğin .rpm dosyasını kur", en = "Install an .rpm you downloaded" }
+"lscpu" = { tr = "İşlemcim ne?", en = "Which processor do I have?" }
+"docker ps" = { tr = "Çalışan konteynerler", en = "Containers that are running" }
+"docker logs -f mycontainer" = { tr = "Konteynerin günlüğünü izle", en = "Follow the log of a container" }
+"docker run --rm -it alpine:latest sh" = { tr = "Denemelik konteyner aç", en = "Open a container just to try" }
+"podman ps" = { tr = "Çalışan konteynerler", en = "Containers that are running" }
+"make" = { tr = "Projeyi derle", en = "Build the project" }
+"python3 -m http.server 8000" = { tr = "Bulunduğun klasörü webde paylaş", en = "Share this folder on the web" }
+"sudo lsof -iTCP:22 -sTCP:LISTEN" = { tr = "22 portunu kim dinliyor?", en = "Who listens on port 22?" }
+"lsof +D /mnt/usb" = { tr = "Bu klasörü kim kullanıyor?", en = "Who is using this folder?" }
+"tmux new -s ops" = { tr = "Adıyla oturum aç", en = "Open a session with a name" }
+"tmux ls" = { tr = "Açık oturumları göster", en = "Show the open sessions" }
+"tmux attach -t ops" = { tr = "Oturuma geri dön", en = "Go back to the session" }
+"su -" = { tr = "Yöneticiye geç", en = "Switch to the administrator" }
+"su - alice" = { tr = "Başka kullanıcıya geç", en = "Switch to another user" }
+"systemd-analyze" = { tr = "Açılış ne kadar sürdü?", en = "How long did the start take?" }
+"systemd-analyze blame" = { tr = "Açılışı ne yavaşlatıyor?", en = "What slows the start down?" }
+"resolvectl flush-caches" = { tr = "Adres önbelleğini temizle", en = "Clear the address cache" }
+"getent passwd alice" = { tr = "Böyle bir kullanıcı var mı?", en = "Is there such a user?" }
+
+# Örneklerin sade açıklaması. Bankadaki teknikse ya da başka bir örneğe aitse
+# buradan okunur.
+[explanations]
+'find ~ -name "*.pdf"' = { tr = "Kendi klasöründe ve altındakilerde PDF arar.", en = "Looks for PDF files in your folder and below it." }
+"find . -type d -empty" = { tr = "İçi boş klasörleri listeler.", en = "Lists the folders with nothing inside." }
+"find . -name '*.sh' -exec chmod +x {} +" = { tr = "Bulduğu bütün .sh dosyalarını çalıştırılabilir yapar.", en = "Makes every .sh file it finds runnable." }
+"grep -n TODO main.rs" = { tr = "main.rs içinde TODO geçen satırları numarasıyla gösterir.", en = "Shows the lines of main.rs with TODO and their numbers." }
+'grep -rn "TODO" src/' = { tr = "src klasöründeki ve altındaki her dosyada arar.", en = "Searches every file in src and below it." }
+"tar -xzf project.tar.gz" = { tr = "Arşivin içindekileri bulunduğun klasöre çıkarır.", en = "Puts what is in the archive into the current folder." }
+"tar -czf backup.tar.gz notes/" = { tr = "notes klasörünü tek dosyada sıkıştırır.", en = "Packs the notes folder into one compressed file." }
+"chmod u+x script.sh" = { tr = "Dosyanın sahibi betiği ./script.sh diye çalıştırabilir.", en = "The owner can run the script as ./script.sh." }
+"chmod 600 id_rsa" = { tr = "Yalnızca dosyanın sahibi okur ve değiştirir. SSH anahtarları böyle olmalı.", en = "Only the owner reads and changes it. SSH keys must be like this." }
+"chmod 755 script.sh" = { tr = "Dosyayı sahibi değiştirir, herkes okur ve çalıştırır.", en = "The owner changes the file, everyone reads and runs it." }
+"chmod go-w file.txt" = { tr = "Dosyayı sahibinden başkası değiştiremez.", en = "Nobody but the owner can change the file." }
+"scp ./file.txt user@host:/tmp/" = { tr = "Dosyayı öbür bilgisayarın /tmp klasörüne kopyalar.", en = "Copies the file into /tmp on the other computer." }
+"scp -r ./dir user@host:~/dir" = { tr = "Klasörü içindekilerle birlikte öbür bilgisayara kopyalar.", en = "Copies the folder with everything in it to the other computer." }
+"ls -lah" = { tr = "Gizli dosyalarla birlikte boyutları, sahipleri ve tarihleri gösterir.", en = "Shows sizes, owners and dates, with the hidden files too." }
+"ls /var/log" = { tr = "Gitmeden /var/log klasöründe ne var, bakar.", en = "Looks at what is in /var/log without going there." }
+"cd" = { tr = "Nerede olursan ol, kendi klasörüne döner.", en = "Takes you back to your own folder from anywhere." }
+"cp -a project project-backup" = { tr = "Klasörü izinleri ve tarihleriyle birlikte kopyalar.", en = "Copies the folder with its permissions and dates." }
+"rm -ri old-project/" = { tr = "Klasörü siler, her dosyada sorar. Silinen geri gelmez.", en = "Deletes the folder and asks at every file. Deleted files do not come back." }
+"mkdir -p ~/src/nova/notes" = { tr = "Yoldaki eksik klasörleri de oluşturur.", en = "Also makes the missing folders on the way." }
+"cat /etc/os-release" = { tr = "Dosyanın içini ekrana yazar. Bu dosyada sistemin adı ve sürümü durur.", en = "Prints the file. This one holds the name and version of the system." }
+"less /var/log/syslog" = { tr = "Dosyayı sayfa sayfa gösterir. Çıkmak için q’ya bas.", en = "Shows the file page by page. Press q to leave." }
+"head -n 20 app.log" = { tr = "Dosyanın ilk 20 satırını yazar.", en = "Prints the first 20 lines of the file." }
+"tail -f /var/log/nginx/access.log" = { tr = "Dosyaya yeni satır geldikçe gösterir. Çıkmak için Ctrl+C.", en = "Shows new lines as they come. Press Ctrl+C to leave." }
+"sudo pacman -Syu" = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Bu örnek sistemi günceller.", en = "A command with sudo in front runs with administrator rights. This one updates the system." }
+"sudo -l" = { tr = "sudo ile hangi komutları çalıştırabildiğini gösterir.", en = "Shows which commands you can run with sudo." }
+"ssh user@host.example" = { tr = "Öbür bilgisayarda oturum açar. Çıkmak için exit yaz.", en = "Opens a session on the other computer. Type exit to leave." }
+"ssh -p 2222 user@host.example" = { tr = "Sunucu SSH’yi 22 yerine başka portta dinliyorsa.", en = "For a server that listens for SSH on a port other than 22." }
+"ssh -o BatchMode=yes -o ConnectTimeout=5 user@host.example true" = { tr = "Anahtarla bağlanabiliyor musun? Parola sormaz, 5 saniyede vazgeçer.", en = "Can you connect with your key? It asks no password and gives up after 5 seconds." }
+"systemctl status sshd" = { tr = "Servisin çalışıp çalışmadığını ve son kayıtlarını gösterir. Servisin adını yaz.", en = "Shows whether the service runs, and its last records. Write the name of the service." }
+"systemctl --failed" = { tr = "Başlayamamış ya da çökmüş servisleri listeler.", en = "Lists the services that crashed or could not start." }
+"systemctl is-enabled sshd" = { tr = "enabled yazarsa makine açılınca kendiliğinden başlar.", en = "If it says enabled, the service starts with the machine." }
+"sudo systemctl restart nginx" = { tr = "Servisi kapatıp açar. Ayarını değiştirdikten sonra gerekir.", en = "Stops and starts the service. You need it after changing its settings." }
+"journalctl -u sshd -n 50 --no-pager" = { tr = "SSH servisinin son 50 kaydı: kim bağlandı, kim denedi?", en = "The last 50 records of the SSH service: who connected, who tried?" }
+"journalctl -p err -b --no-pager" = { tr = "Makine açıldığından beri yazılan hataları gösterir.", en = "Shows the errors written since the machine started." }
+"journalctl -f" = { tr = "Yeni kayıtları geldikçe gösterir. Çıkmak için Ctrl+C.", en = "Shows new records as they come. Press Ctrl+C to leave." }
+"df -h" = { tr = "Her diskin ne kadarı dolu, ne kadarı boş, gösterir.", en = "Shows how full each disk is and what is left." }
+"du -sh ~/Downloads" = { tr = "Downloads klasörünün toplam boyutunu yazar.", en = "Prints the total size of the Downloads folder." }
+"free -h" = { tr = "available sütunu programlara kalan bellektir.", en = "The available column is the memory left for programs." }
+"ps aux" = { tr = "Çalışan her programı, numarasını ve ne kadar yer tuttuğunu gösterir.", en = "Shows every running program, its number and how much it uses." }
+"ps aux | grep nginx" = { tr = "Adında nginx geçen programları gösterir. Aramanın kendisi de listede çıkar.", en = "Shows the programs with nginx in the name. The search itself is in the list too." }
+"top" = { tr = "İşlemciyi ve belleği en çok kullananlar canlı görünür. Çıkmak için q’ya bas.", en = "Shows live what uses the processor and memory most. Press q to leave." }
+"kill 1234" = { tr = "1234 numaralı programdan kapanmasını ister. Numarayı ps ile bulursun.", en = "Asks program number 1234 to close. You find the number with ps." }
+"kill -9 1234" = { tr = "Programı o anda keser. Kaydedilmemiş işi kaybolur.", en = "Cuts the program off at once. Its unsaved work is lost." }
+"sudo apt update && sudo apt upgrade" = { tr = "Önce paket listesini yeniler, sonra yenisi çıkanları kurar.", en = "Refreshes the package list, then installs what is newer." }
+"sudo apt install curl" = { tr = "curl yerine istediğin programın adını yaz.", en = "Write the name of the program you want in place of curl." }
+"sudo dnf install curl" = { tr = "curl yerine istediğin programın adını yaz.", en = "Write the name of the program you want in place of curl." }
+"sudo dnf upgrade" = { tr = "Yenisi çıkmış bütün paketleri kurar.", en = "Installs every package that has a newer version." }
+"ip -br addr" = { tr = "Her ağ kartının adresini tek satırda yazar.", en = "Prints the address of each network card on one line." }
+"ip route" = { tr = "default satırındaki adres modemin ya da sunucu sağlayıcının ağ geçididir.", en = "The address on the default line is your router or gateway." }
+"ip link" = { tr = "Ağ kartlarının adını ve açık olup olmadığını gösterir.", en = "Shows the names of the network cards and whether they are up." }
+"ss -tulpn" = { tr = "Dışarıdan bağlantı bekleyen programları ve portlarını gösterir.", en = "Shows the programs that wait for connections, and their ports." }
+"ping -c 4 1.1.1.1" = { tr = "Yanıt gelirse internet bağlantın çalışıyor.", en = "If an answer comes, your internet connection works." }
+"curl -fsSL https://example.com/" = { tr = "Adresteki metni ekrana yazar.", en = "Prints the text at the address." }
+"curl -I https://example.com/" = { tr = "İlk satırda 200 yazarsa site çalışıyor.", en = "If the first line says 200, the site works." }
+"wget https://example.com/file.tar.gz" = { tr = "Dosyayı bulunduğun klasöre indirir.", en = "Downloads the file into the current folder." }
+"sudo chown -R user:user /var/www/app" = { tr = "Klasörü ve içindeki her şeyi user kullanıcısına verir.", en = "Gives the folder and everything in it to the user named user." }
+"sudo useradd -m -s /bin/bash alice" = { tr = "alice kullanıcısını ve klasörünü açar. Ardından passwd ile parolasını koy.", en = "Adds the user alice with a home folder. Then set a password with passwd." }
+"sudo useradd -m -G wheel alice" = { tr = "wheel grubundakiler sudo kullanabilir. Ardından passwd ile parolasını koy.", en = "People in the wheel group can use sudo. Then set a password with passwd." }
+"sudo usermod -aG docker alice" = { tr = "Kullanıcı bir sonraki girişinde docker’ı sudo yazmadan kullanır.", en = "From the next login the user runs docker without sudo." }
+"sudo usermod -s /bin/zsh alice" = { tr = "Kullanıcı bir sonraki girişinde zsh ile karşılaşır.", en = "From the next login the user gets zsh." }
+"sudo userdel alice" = { tr = "Hesabı siler, kullanıcının klasörü kalır.", en = "Deletes the account and keeps the folder of the user." }
+"sudo userdel -r alice" = { tr = "Hesabı ve klasöründeki bütün dosyaları siler. Geri gelmez.", en = "Deletes the account and all files in its folder. They do not come back." }
+"passwd" = { tr = "Önce eski parolanı, sonra iki kez yenisini sorar. Yazarken görünmez.", en = "Asks the old password, then the new one twice. You do not see it while typing." }
+"passwd -S alice" = { tr = "P yazarsa parolası var, L yazarsa kilitli.", en = "P means there is a password, L means it is locked." }
+"sudo passwd alice" = { tr = "alice için yeni parola sorar.", en = "Asks a new password for alice." }
+"sudo ufw status verbose" = { tr = "Açıksa Status: active yazar, altında izin verdiklerin görünür.", en = "If it is on it says Status: active, with what you allowed below." }
+"sudo ufw app list" = { tr = "Kurulu programların getirdiği hazır kuralların adları.", en = "Names of the ready rules that installed programs bring." }
+"sudo firewall-cmd --list-all" = { tr = "services ve ports satırları dışarıya açık olanlardır.", en = "The services and ports lines are what is open to the outside." }
+"sudo firewall-cmd --add-port=8080/tcp" = { tr = "Denemek için iyidir. Kalıcı olması için --permanent eklersin.", en = "Good for a try. Add --permanent to keep it." }
+"rsync -avn ./src/ ./dst/" = { tr = "Neyi kopyalayacağını yazar, hiçbir şeye dokunmaz.", en = "Prints what it would copy and touches nothing." }
+"rsync -av ./src/ ./dst/" = { tr = "Yalnızca değişen dosyaları kopyalar.", en = "Copies only the files that changed." }
+"rsync -avz ./src/ user@host:/backup/src/" = { tr = "Değişen dosyaları SSH üzerinden öbür bilgisayara gönderir.", en = "Sends the changed files to the other computer over SSH." }
+"zip -r project.zip project/" = { tr = "project klasörünü project.zip dosyasına koyar.", en = "Puts the project folder into project.zip." }
+"unzip project.zip" = { tr = "İçindekileri bulunduğun klasöre çıkarır.", en = "Puts what is inside into the current folder." }
+"ln -s /usr/bin/python3 ~/bin/python" = { tr = "python yazınca python3 açılır. Asıl dosya yerinde kalır.", en = "Typing python opens python3. The real file stays where it is." }
+"hostnamectl" = { tr = "Makinenin adını, sistemini ve çekirdek sürümünü yazar.", en = "Prints the name of the machine, its system and kernel version." }
+"sudo hostnamectl set-hostname nova-box" = { tr = "Makinenin yeni adı nova-box olur, yeniden başlayınca da kalır.", en = "The machine is called nova-box from now on, also after a restart." }
+"timedatectl status" = { tr = "Saati, saat dilimini ve internetten ayarlanıp ayarlanmadığını gösterir.", en = "Shows the time, the time zone and whether the internet sets it." }
+"sudo timedatectl set-timezone Europe/Istanbul" = { tr = "Makinenin saatini Türkiye saatine getirir.", en = "Sets the machine to the time of Turkey." }
+"sudo timedatectl set-ntp true" = { tr = "Makine saatini kendiliğinden doğru tutar.", en = "The machine keeps its clock right by itself." }
+'ssh-keygen -t ed25519 -C "me@example"' = { tr = "Biri gizli, biri paylaşılan iki dosya oluşturur. Gizli olanı kimseye verme.", en = "Makes two files, one secret and one to share. Give the secret one to nobody." }
+"ssh-copy-id user@host" = { tr = "Parolanı son kez sorar. Sonrasında sunucuya anahtarınla girersin.", en = "Asks your password one last time. After that your key lets you in." }
+"ssh-copy-id -i ~/.ssh/id_ed25519.pub user@host" = { tr = "Birden çok anahtarın varsa hangisi olacağını seçersin.", en = "If you have more than one key, you choose which." }
+"sudo visudo -c" = { tr = "Hata yoksa parsed OK yazar, hiçbir şeyi değiştirmez.", en = "Says parsed OK if all is well and changes nothing." }
+"sudo visudo" = { tr = "Kaydederken hatayı yakalar, sudo’yu bozmanı önler.", en = "Catches mistakes when you save, so you cannot break sudo." }
+"sudo sshd -t" = { tr = "Hata yoksa hiçbir şey yazmaz. SSH’yi yeniden başlatmadan önce dene.", en = "Says nothing if all is well. Try it before you restart SSH." }
+"last -n 20" = { tr = "Kim, nereden, ne zaman girmiş?", en = "Who logged in, from where and when?" }
+"last alice" = { tr = "alice ne zaman, nereden girmiş?", en = "When and from where did alice log in?" }
+"sudo nft list ruleset" = { tr = "Güvenlik duvarındaki bütün kuralları yazar, hiçbir şeyi değiştirmez.", en = "Prints every rule of the firewall and changes nothing." }
+"lsblk -f" = { tr = "Diskleri, bölümlerini ve nereye bağlı olduklarını gösterir.", en = "Shows the disks, their parts and where they are mounted." }
+"mount" = { tr = "Bağlı her diski yazar. findmnt aynı bilgiyi daha okunur gösterir.", en = "Prints every mounted disk. findmnt shows the same in a clearer way." }
+"sudo mount -o loop,ro image.iso /mnt/iso" = { tr = "ISO’nun içindekiler /mnt/iso klasöründe görünür. Klasör önceden olmalı.", en = "What is in the ISO appears in /mnt/iso. The folder must exist first." }
+"who" = { tr = "Şu anda makineye girmiş kullanıcıları gösterir.", en = "Shows the users who are logged in now." }
+"uptime" = { tr = "Son sayılar makinenin son 1, 5 ve 15 dakikadaki yüküdür.", en = "The last numbers are the load of the last 1, 5 and 15 minutes." }
+"date -Iseconds" = { tr = "2026-01-31T09:30:00+03:00 biçiminde yazar.", en = "Prints it like 2026-01-31T09:30:00+03:00." }
+"watch -n 2 df -h" = { tr = "df -h komutunu iki saniyede bir yeniden çalıştırır. Çıkmak için Ctrl+C.", en = "Runs df -h again every two seconds. Press Ctrl+C to leave." }
+"watch -n 1 'ss -tulpn | head'" = { tr = "Açık portların listesini her saniye yeniler. Çıkmak için Ctrl+C.", en = "Refreshes the list of open ports every second. Press Ctrl+C to leave." }
+"which python3" = { tr = "Yazdığın komutun hangi dosyayı çalıştırdığını gösterir.", en = "Shows which file runs when you type the command." }
+"history | tail -n 20" = { tr = "Yazdığın son 20 komutu gösterir.", en = "Shows the last 20 commands you typed." }
+"uname -a" = { tr = "Çekirdek sürümünü ve işlemci türünü tek satırda yazar.", en = "Prints the kernel version and processor type on one line." }
+"tmux new -s ops" = { tr = "ops adında bir oturum açar. Bağlantı kopsa da içindekiler çalışır.", en = "Opens a session named ops. What runs in it goes on if the connection drops." }
+"tmux attach -t ops" = { tr = "Kaldığın yerden sürdürürsün.", en = "You go on where you left off." }
+"su -" = { tr = "Yöneticinin (root) parolasını sorar. Çıkmak için exit yaz.", en = "Asks the password of the administrator (root). Type exit to leave." }
+"su - alice" = { tr = "alice kullanıcısının parolasını sorar. Çıkmak için exit yaz.", en = "Asks the password of alice. Type exit to leave." }
+"sudo reboot" = { tr = "Makineyi hemen yeniden başlatır. SSH bağlantın kopar.", en = "Restarts the machine at once. Your SSH connection drops." }
+"sudo shutdown -h now" = { tr = "Makineyi hemen kapatır. Uzaktaki sunucuyu yeniden açman gerekir.", en = "Turns the machine off at once. You have to start a remote server again." }
+"du -sh /* 2>/dev/null | sort -h" = { tr = "Kök klasördeki her klasörün boyutunu yazar, en büyüğü en altta.", en = "Prints the size of every folder at the root, the largest last." }
+
+# Bankada yer alsa da bu sistemlerde işe yaramayan örnekler.
+
+[[without_examples]]
+systems = ["debian", "ubuntu", "fedora", "opensuse", "mac", "android"]
+examples = ["sudo pacman -Syu"]
+
+[[without_examples]]
+systems = ["debian", "ubuntu"]
+examples = ["sudo useradd -m -G wheel alice", "getent group wheel", "journalctl -u sshd -n 50 --no-pager"]
+
+[[without_examples]]
+systems = ["debian", "fedora", "arch", "opensuse"]
+examples = ["less /var/log/syslog"]
+
+# Bankada olmayan örnekler. `systems` yoksa komutun listelendiği her sistemde
+# görünür. `difficulty` sırayı belirler: kolay olan başta gelir.
+
+[[more]]
+of = "sudo"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "sudo apt update"
+difficulty = "beginner"
+title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
+
+[[more]]
+of = "sudo"
+systems = ["fedora"]
+[more.example]
+command = "sudo dnf upgrade"
+difficulty = "beginner"
+title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
+
+[[more]]
+of = "sudo"
+systems = ["opensuse"]
+[more.example]
+command = "sudo zypper refresh"
+difficulty = "beginner"
+title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
+
+[[more]]
+of = "sudo"
+systems = ["mac"]
+[more.example]
+command = "sudo softwareupdate --list"
+difficulty = "beginner"
+title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
+
+[[more]]
+of = "apt"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "apt search nginx"
+title = { tr = "Program ara", en = "Search for a program" }
+explanation = { tr = "Adında ya da açıklamasında nginx geçen paketleri listeler.", en = "Lists the packages with nginx in their name or description." }
+
+[[more]]
+of = "apt"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "apt list --upgradable"
+title = { tr = "Neler güncellenecek?", en = "What will be updated?" }
+explanation = { tr = "Yenisi çıkmış paketleri gösterir, bir şey kurmaz.", en = "Shows the packages with a newer version. Installs nothing." }
+
+[[more]]
+of = "apt"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "sudo apt remove nginx"
+title = { tr = "Programı kaldır", en = "Remove a program" }
+explanation = { tr = "Programı kaldırır, ayar dosyaları kalır. Onları da silmek için remove yerine purge yaz.", en = "Removes the program and keeps its settings. Write purge instead of remove to delete them too." }
+
+[[more]]
+of = "apt"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "sudo apt autoremove"
+title = { tr = "Artık gerekmeyenleri sil", en = "Remove what is no longer needed" }
+explanation = { tr = "Kaldırdığın programlarla gelmiş, artık kimsenin kullanmadığı paketleri siler. Önce listeyi gösterip sorar.", en = "Removes packages that came with programs you removed. Shows the list and asks first." }
+
+[[more]]
+of = "dnf"
+systems = ["fedora"]
+[more.example]
+command = "dnf search nginx"
+title = { tr = "Program ara", en = "Search for a program" }
+explanation = { tr = "Adında ya da açıklamasında nginx geçen paketleri listeler.", en = "Lists the packages with nginx in their name or description." }
+
+[[more]]
+of = "dnf"
+systems = ["fedora"]
+[more.example]
+command = "dnf check-upgrade"
+title = { tr = "Neler güncellenecek?", en = "What will be updated?" }
+explanation = { tr = "Yenisi çıkmış paketleri gösterir, bir şey kurmaz.", en = "Shows the packages with a newer version. Installs nothing." }
+
+[[more]]
+of = "dnf"
+systems = ["fedora"]
+[more.example]
+command = "sudo dnf remove nginx"
+title = { tr = "Programı kaldır", en = "Remove a program" }
+explanation = { tr = "Programı ve yalnızca onun için gelmiş paketleri kaldırır. Önce listeyi gösterip sorar.", en = "Removes the program and the packages that came only for it. Shows the list and asks first." }
+
+[[more]]
+of = "ufw"
+systems = ["debian", "ubuntu", "arch"]
+[more.example]
+command = "sudo ufw allow OpenSSH"
+title = { tr = "SSH’ye izin ver", en = "Allow SSH" }
+explanation = { tr = "Uzaktaki makinede duvarı açmadan önce bunu yap. Yoksa bağlantın kesilir.", en = "On a remote machine do this before you turn the firewall on. Otherwise you lose the connection." }
+
+[[more]]
+of = "ufw"
+systems = ["debian", "ubuntu", "arch"]
+[more.example]
+command = "sudo ufw enable"
+title = { tr = "Güvenlik duvarını aç", en = "Turn the firewall on" }
+explanation = { tr = "Duvarı açar, makine her başladığında da açık olur. İzin vermediğin bağlantılar içeri giremez.", en = "Turns the firewall on, also at every start. Connections you did not allow cannot come in." }
+
+[[more]]
+of = "ufw"
+systems = ["debian", "ubuntu", "arch"]
+[more.example]
+command = "sudo ufw allow 80,443/tcp"
+title = { tr = "Web sitesine izin ver", en = "Allow a web site" }
+explanation = { tr = "Web sitesinin kullandığı 80 ve 443 portlarını açar.", en = "Opens ports 80 and 443, which a web site uses." }
+
+[[more]]
+of = "ufw"
+systems = ["debian", "ubuntu", "arch"]
+[more.example]
+command = "sudo ufw delete allow 80,443/tcp"
+title = { tr = "Verdiğin izni kaldır", en = "Take a permission back" }
+explanation = { tr = "Daha önce eklediğin kuralı siler. Kuralın aynısını delete ile yazarsın.", en = "Deletes a rule you added. You write the same rule with delete." }
+
+[[more]]
+of = "firewall-cmd"
+[more.example]
+command = "sudo firewall-cmd --permanent --add-service=http"
+title = { tr = "Web sitesine kalıcı izin ver", en = "Allow a web site for good" }
+explanation = { tr = "Makine yeniden başlasa da kalır. İşlemesi için ardından --reload gerekir.", en = "Stays after a restart. It takes effect after --reload." }
+
+[[more]]
+of = "firewall-cmd"
+[more.example]
+command = "sudo firewall-cmd --reload"
+title = { tr = "Kalıcı kuralları işlet", en = "Apply the permanent rules" }
+explanation = { tr = "--permanent ile yazdığın kuralları şimdi geçerli yapar.", en = "Makes the rules you wrote with --permanent work now." }
+
+[[more]]
+of = "firewall-cmd"
+[more.example]
+command = "sudo firewall-cmd --permanent --remove-service=http"
+title = { tr = "Verdiğin kalıcı izni kaldır", en = "Take a permanent permission back" }
+explanation = { tr = "Kuralı siler. İşlemesi için ardından --reload gerekir.", en = "Deletes the rule. It takes effect after --reload." }
+
+[[more]]
+of = "useradd"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "sudo useradd -m -s /bin/bash -G sudo alice"
+title = { tr = "Yönetici olabilen kullanıcı aç", en = "Add a user who can be administrator" }
+explanation = { tr = "alice kullanıcısını açar, sudo grubuna ekler. Ardından passwd ile parolasını koy.", en = "Adds the user alice to the sudo group. Then set a password with passwd." }
+
+[[more]]
+of = "usermod"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "sudo usermod -aG sudo alice"
+difficulty = "beginner"
+title = { tr = "Kullanıcıyı yönetici yap", en = "Make a user administrator" }
+explanation = { tr = "Kullanıcıyı sudo grubuna ekler. Bir sonraki girişinde geçerli olur.", en = "Adds the user to the sudo group. It works from the next login." }
+
+[[more]]
+of = "usermod"
+systems = ["fedora", "arch", "opensuse"]
+[more.example]
+command = "sudo usermod -aG wheel alice"
+difficulty = "beginner"
+title = { tr = "Kullanıcıyı yönetici yap", en = "Make a user administrator" }
+explanation = { tr = "Kullanıcıyı wheel grubuna ekler. Bir sonraki girişinde geçerli olur.", en = "Adds the user to the wheel group. It works from the next login." }
+
+[[more]]
+of = "getent"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "getent group sudo"
+title = { tr = "Kimler yönetici olabilir?", en = "Who can be administrator?" }
+explanation = { tr = "sudo grubundaki kullanıcıları gösterir.", en = "Shows the users in the sudo group." }
+
+[[more]]
+of = "journalctl"
+systems = ["debian", "ubuntu"]
+[more.example]
+command = "journalctl -u ssh -n 50 --no-pager"
+difficulty = "beginner"
+title = { tr = "Bir servisin son kayıtları", en = "Last records of one service" }
+explanation = { tr = "SSH servisinin son 50 kaydı: kim bağlandı, kim denedi?", en = "The last 50 records of the SSH service: who connected, who tried?" }
+
+[[more]]
+of = "less"
+systems = ["debian"]
+[more.example]
+command = "less /var/log/dpkg.log"
+title = { tr = "Uzun bir günlüğü oku", en = "Read a long log" }
+explanation = { tr = "Hangi paket ne zaman kuruldu? Çıkmak için q’ya bas.", en = "Which package was installed when? Press q to leave." }
+
+[[more]]
+of = "systemctl"
+[more.example]
+command = "systemctl list-units --type=service --state=running"
+difficulty = "beginner"
+title = { tr = "Çalışan servisleri listele", en = "List the running services" }
+explanation = { tr = "Şu anda çalışan bütün servisleri gösterir.", en = "Shows every service that is running now." }
+
+# Komut türleri, sayfadaki sırayla. `first` en çok gerekenlerdir.
+
+[[groups]]
+id = "filesystem"
+title = { tr = "Dosya ve klasör", en = "Files and folders" }
+first = ["ls", "cp", "mv", "mkdir", "rm", "pwd", "touch"]
+
+[[groups]]
+id = "search"
+title = { tr = "Arama", en = "Search" }
+first = ["find", "grep", "locate", "which"]
+
+[[groups]]
+id = "text"
+title = { tr = "Metin", en = "Text" }
+first = ["cat", "less", "head", "tail", "sort"]
+
+[[groups]]
+id = "archives"
+title = { tr = "Arşiv ve sıkıştırma", en = "Archives and compression" }
+first = ["tar", "zip", "unzip", "gzip"]
+
+[[groups]]
+id = "disks"
+title = { tr = "Disk", en = "Disks" }
+first = ["df", "du", "lsblk", "mount"]
+
+[[groups]]
+id = "processes"
+title = { tr = "Çalışan programlar", en = "Running programs" }
+first = ["ps", "top", "kill", "pgrep"]
+
+[[groups]]
+id = "system"
+title = { tr = "Sistem ve servisler", en = "System and services" }
+first = ["systemctl", "reboot", "uptime", "date"]
+
+[[groups]]
+id = "monitoring"
+title = { tr = "İzleme ve günlük", en = "Watching and logs" }
+first = ["journalctl", "free", "watch"]
+
+[[groups]]
+id = "network"
+title = { tr = "Ağ", en = "Network" }
+first = ["ip", "ping", "ss", "curl"]
+
+[[groups]]
+id = "security"
+title = { tr = "SSH ve güvenlik", en = "SSH and security" }
+first = ["ssh", "scp", "ufw", "firewall-cmd", "gpg"]
+
+[[groups]]
+id = "users"
+title = { tr = "Kullanıcı ve izinler", en = "Users and permissions" }
+first = ["chmod", "passwd", "sudo", "useradd", "who"]
+
+[[groups]]
+id = "packages"
+title = { tr = "Paket kurma", en = "Installing packages" }
+first = ["apt", "dnf", "dpkg", "flatpak", "winget", "brew"]
+
+[[groups]]
+id = "shell"
+title = { tr = "Kabuk", en = "Shell" }
+first = ["cd", "echo", "history", "alias"]
+
+[[groups]]
+id = "hardware"
+title = { tr = "Donanım", en = "Hardware" }
+first = ["lscpu", "lsusb", "sensors"]
+
+[[groups]]
+id = "containers"
+title = { tr = "Konteyner", en = "Containers" }
+first = ["docker", "podman", "kubectl"]
+
+[[groups]]
+id = "databases"
+title = { tr = "Veritabanı", en = "Databases" }
+first = ["mysql", "redis-cli", "mongosh"]
+
+[[groups]]
+id = "backup"
+title = { tr = "Yedekleme", en = "Backups" }
+first = ["restic", "borg", "rclone"]
+
+[[groups]]
+id = "development"
+title = { tr = "Geliştirme", en = "Development" }
+first = ["git", "nano", "python3", "make"]
+
+[[groups]]
+id = "devops"
+title = { tr = "Otomasyon", en = "Automation" }
+first = ["ansible", "terraform", "gh"]
+
+[[groups]]
+id = "cloud"
+title = { tr = "Bulut", en = "Cloud" }
+first = ["aws", "az", "gcloud"]
+
+[[groups]]
+id = "virtualization"
+title = { tr = "Sanal makine", en = "Virtual machines" }
+first = ["virsh", "qemu-img"]
+
+# "Ne yapmak istiyorsun?" sayfasının bölümleri.
+
+[[job_groups]]
+title = { tr = "Dosya", en = "Files" }
+categories = ["search", "archives", "backup"]
+
+[[job_groups]]
+title = { tr = "Disk ve bellek", en = "Disk and memory" }
+categories = ["disks", "monitoring", "processes"]
+
+[[job_groups]]
+title = { tr = "Ağ ve uzak bağlantı", en = "Network and remote access" }
+categories = ["network", "security"]
+
+[[job_groups]]
+title = { tr = "Sistem ve programlar", en = "System and programs" }
+categories = ["system", "packages", "hardware"]
+
+[[job_groups]]
+title = { tr = "Proje ve konteyner", en = "Projects and containers" }
+categories = ["development", "containers"]
+
+# Komut sayfasının başında duran sık işler.
+
+[[common_unix]]
+title = { tr = "Dosya bul", en = "Find a file" }
+command = "find"
+
+[[common_unix]]
+title = { tr = "Dosyanın içinde ara", en = "Search inside files" }
+command = "grep"
+
+[[common_unix]]
+title = { tr = "Arşiv aç, arşiv yap", en = "Open or make an archive" }
+command = "tar"
+
+[[common_unix]]
+title = { tr = "Dosya iznini değiştir", en = "Change file permissions" }
+command = "chmod"
+
+[[common_unix]]
+title = { tr = "Başka bilgisayara dosya gönder", en = "Send a file to another computer" }
+command = "scp"
+
+[[common_windows]]
+title = { tr = "Klasörde ne var?", en = "What is in this folder?" }
+command = "get-childitem"
+
+[[common_windows]]
+title = { tr = "Ne çalışıyor?", en = "What is running?" }
+command = "get-process"
+
+[[common_windows]]
+title = { tr = "Klasör kopyala", en = "Copy a folder" }
+command = "robocopy"
+
+[[common_windows]]
+title = { tr = "Program kur", en = "Install a program" }
+command = "winget"
+
+[[common_windows]]
+title = { tr = "IP adresim ne?", en = "What is my IP address?" }
+command = "ipconfig"
+
+# Yalnızca bazı dağıtımlarda bulunan komutlar. Burada adı geçmeyen komut,
+# bankada platformu yazan her sistemde listelenir. Nova'nın tanımadığı bir
+# dağıtımda hepsi görünür.
+
+[[only]]
+systems = ["debian", "ubuntu"]
+commands = ["apt", "apt-get", "apt-cache", "apt-mark", "dpkg", "dpkg-reconfigure", "add-apt-repository", "snap", "ufw", "update-alternatives"]
+
+[[only]]
+systems = ["fedora"]
+commands = ["dnf", "rpm", "rpm-ostree", "firewall-cmd"]
+
+[[only]]
+systems = ["arch"]
+commands = ["pacman", "paccache", "pactree", "checkupdates", "yay", "paru", "makepkg", "reflector", "ufw", "firewall-cmd"]
+
+[[only]]
+systems = ["opensuse"]
+commands = ["zypper", "rpm", "firewall-cmd", "update-alternatives"]
+
+[[only]]
+systems = []
+commands = ["apk", "emerge", "eopkg", "installpkg", "removepkg", "upgradepkg", "slackpkg", "nixos-rebuild", "opkg", "xbps-install", "xbps-query", "xbps-remove", "rc-service", "rc-status", "sv"]
+
+# Yönetici izni olmayan Android'de (Termux) işe yaramayanlar. Bankada
+# yönetici istediği yazan komutlar zaten gelmez.
+
+[[without]]
+systems = ["android"]
+commands = ["blkid", "crictl", "dmesg", "docker", "docker-compose", "findmnt", "flatpak", "iw", "journalctl", "kind", "last", "localectl", "loginctl", "lshw", "lsblk", "lsmod", "lspci", "lsusb", "minikube", "nerdctl", "nmcli", "podman", "resolvectl", "sensors", "su", "sudo", "sysctl", "systemd-analyze", "systemd-run", "unshare", "vagrant"]
+
+# Konular: bankadaki metnin adı ve tek satırlık karşılığı, bölümlerine göre.
+
+[[topic_groups]]
+title = { tr = "Temeller", en = "Basics" }
+topics = ["terminal-basics", "linux-directory-structure", "finding-files", "text-processing", "shell-pipes-redirection", "permissions", "processes", "path", "archives-compression"]
+
+[[topic_groups]]
+title = { tr = "Sistem", en = "System" }
+topics = ["package-managers", "package-managers-comparison", "systemd", "storage", "hardware-inspection", "monitoring-and-logs", "debugging", "backup"]
+
+[[topic_groups]]
+title = { tr = "Ağ ve sunucu", en = "Network and server" }
+topics = ["networking-basics", "firewalls", "server-security-checklist", "reverse-proxy", "databases", "containers-basics", "kubernetes", "virtualization", "cloud", "infrastructure-as-code"]
+
+[[topic_groups]]
+title = { tr = "Geliştirme", en = "Development" }
+topics = ["development-basics", "json-data", "software", "nix-guix"]
+
+[topics.terminal-basics]
+name = { tr = "Terminal temelleri", en = "Terminal basics" }
+note = { tr = "Komut, seçenek, hata ve yardım", en = "Commands, options, errors and help" }
+
+[topics.linux-directory-structure]
+name = { tr = "Linux klasörleri", en = "Linux folders" }
+note = { tr = "/etc, /var ve /home ne tutar?", en = "What do /etc, /var and /home hold?" }
+
+[topics.finding-files]
+name = { tr = "Dosya arama", en = "Finding files" }
+note = { tr = "Adına, boyutuna, tarihine göre bul", en = "By name, size or date" }
+
+[topics.text-processing]
+name = { tr = "Metin işleme", en = "Working with text" }
+note = { tr = "Satırları süz, say, değiştir", en = "Filter, count and change lines" }
+
+[topics.shell-pipes-redirection]
+name = { tr = "Borular ve yönlendirme", en = "Pipes and redirection" }
+note = { tr = "Bir komutun sonucunu öbürüne ver", en = "Hand the result of one command to another" }
+
+[topics.permissions]
+name = { tr = "İzinler ve sudo", en = "Permissions and sudo" }
+note = { tr = "Kim okur, kim yazar, kim çalıştırır?", en = "Who reads, who writes, who runs?" }
+
+[topics.processes]
+name = { tr = "Çalışan programlar", en = "Running programs" }
+note = { tr = "Gör, yavaşlat, durdur", en = "See them, slow them down, stop them" }
+
+[topics.path]
+name = { tr = "Kabuk komutu nerede arar?", en = "Where the shell looks for commands" }
+note = { tr = "PATH ve “command not found” hatası", en = "PATH and the “command not found” error" }
+
+[topics.archives-compression]
+name = { tr = "Arşiv ve sıkıştırma", en = "Archives and compression" }
+note = { tr = "tar, zip ve gzip", en = "tar, zip and gzip" }
+
+[topics.package-managers]
+name = { tr = "Program kurma", en = "Installing programs" }
+note = { tr = "Hangi sistemde hangi paket yöneticisi?", en = "Which package manager on which system?" }
+
+[topics.package-managers-comparison]
+name = { tr = "Paket komutları yan yana", en = "Package commands side by side" }
+note = { tr = "Aynı iş apt, dnf ve pacman ile", en = "The same job with apt, dnf and pacman" }
+
+[topics.systemd]
+name = { tr = "Servisler (systemd)", en = "Services (systemd)" }
+note = { tr = "Başlat, durdur, açılışta çalıştır", en = "Start, stop, run at startup" }
+
+[topics.storage]
+name = { tr = "Diskler", en = "Disks" }
+note = { tr = "Bölümler, bağlama ve boş yer", en = "Partitions, mounting and free space" }
+
+[topics.hardware-inspection]
+name = { tr = "Donanım", en = "Hardware" }
+note = { tr = "Makinenin içinde ne var?", en = "What is inside the machine?" }
+
+[topics.monitoring-and-logs]
+name = { tr = "İzleme ve günlükler", en = "Monitoring and logs" }
+note = { tr = "Ne oldu, ne zaman oldu?", en = "What happened, and when?" }
+
+[topics.debugging]
+name = { tr = "Sorunun nedenini bulma", en = "Finding the cause of a problem" }
+note = { tr = "Program neden çalışmıyor?", en = "Why does a program not work?" }
+
+[topics.backup]
+name = { tr = "Yedekleme", en = "Backups" }
+note = { tr = "restic, Borg ve rclone", en = "restic, Borg and rclone" }
+
+[topics.networking-basics]
+name = { tr = "Ağ temelleri", en = "Network basics" }
+note = { tr = "Adres, DNS ve bağlantı denemesi", en = "Addresses, DNS and testing a connection" }
+
+[topics.firewalls]
+name = { tr = "Güvenlik duvarı", en = "Firewalls" }
+note = { tr = "Hangi sistemde hangi araç?", en = "Which tool on which system?" }
+
+[topics.server-security-checklist]
+name = { tr = "Sunucu güvenlik kontrolü", en = "Server security check" }
+note = { tr = "On adımda nereye bakılır?", en = "Where to look, in ten steps" }
+
+[topics.reverse-proxy]
+name = { tr = "Web sunucusu", en = "Web servers" }
+note = { tr = "nginx ve Caddy ne yapar?", en = "What do nginx and Caddy do?" }
+
+[topics.databases]
+name = { tr = "Veritabanları", en = "Databases" }
+note = { tr = "mysql, psql ve redis-cli", en = "mysql, psql and redis-cli" }
+
+[topics.containers-basics]
+name = { tr = "Konteynerler", en = "Containers" }
+note = { tr = "docker ve podman ile ilk adımlar", en = "First steps with docker and podman" }
+
+[topics.kubernetes]
+name = { tr = "Kubernetes", en = "Kubernetes" }
+note = { tr = "Birçok konteyneri birlikte yönet", en = "Run many containers together" }
+
+[topics.virtualization]
+name = { tr = "Sanal makineler", en = "Virtual machines" }
+note = { tr = "KVM, virsh ve disk dosyaları", en = "KVM, virsh and disk files" }
+
+[topics.cloud]
+name = { tr = "Bulut komutları", en = "Cloud commands" }
+note = { tr = "aws, az ve gcloud", en = "aws, az and gcloud" }
+
+[topics.infrastructure-as-code]
+name = { tr = "Kurulumu dosyaya yazmak", en = "Writing your setup as files" }
+note = { tr = "Terraform ve Ansible", en = "Terraform and Ansible" }
+
+[topics.development-basics]
+name = { tr = "Geliştirmeye başlangıç", en = "Starting with development" }
+note = { tr = "git, derleyiciler ve diller", en = "git, compilers and languages" }
+
+[topics.json-data]
+name = { tr = "JSON ile çalışma", en = "Working with JSON" }
+note = { tr = "jq ile istediğin alanı al", en = "Pick the field you want with jq" }
+
+[topics.software]
+name = { tr = "Geliştirici araçları", en = "Developer tools" }
+note = { tr = "Diller, editörler, veri ve oyun", en = "Languages, editors, data and games" }
+
+[topics.nix-guix]
+name = { tr = "Nix ve Guix", en = "Nix and Guix" }
+note = { tr = "Kurulumu tarif eden paket yöneticileri", en = "Package managers that describe a setup" }
+
+# Hazır listeler: bankadaki profillerin adı ve tek satırlık karşılığı.
+
+[lists.debian-server]
+name = { tr = "Debian ve Ubuntu sunucu", en = "Debian and Ubuntu server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.fedora-server]
+name = { tr = "Fedora sunucu", en = "Fedora server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.arch-server]
+name = { tr = "Arch sunucu", en = "Arch server" }
+note = { tr = "Güncelleme, servis, güvenlik duvarı", en = "Updates, services, firewall" }
+
+[lists.linux-server]
+name = { tr = "Linux sunucu", en = "Linux server" }
+note = { tr = "Her dağıtımda işe yarayanlar", en = "What works on every distribution" }
+any = true
+
+[lists.homelab]
+name = { tr = "Ev sunucusu", en = "Home server" }
+note = { tr = "Docker, web, yedek ve SSH", en = "Docker, web, backups and SSH" }
+
+[lists.docker-host]
+name = { tr = "Docker sunucusu", en = "Docker server" }
+note = { tr = "Konteyner, disk ve servis", en = "Containers, disks and services" }
+
+[lists.web-server]
+name = { tr = "Web sunucusu", en = "Web server" }
+note = { tr = "nginx, Caddy ve sertifika", en = "nginx, Caddy and certificates" }
+
+[lists.database-server]
+name = { tr = "Veritabanı sunucusu", en = "Database server" }
+note = { tr = "mysql, psql ve redis-cli", en = "mysql, psql and redis-cli" }
+
+[lists.nas-server]
+name = { tr = "Depolama sunucusu", en = "Storage server" }
+note = { tr = "Disk, paylaşım ve yedek", en = "Disks, sharing and backups" }
+
+[lists.kubernetes]
+name = { tr = "Kubernetes", en = "Kubernetes" }
+note = { tr = "kubectl, helm ve yardımcıları", en = "kubectl, helm and helpers" }
+
+[lists.virtualization-host]
+name = { tr = "Sanal makine sunucusu", en = "Virtual machine server" }
+note = { tr = "virsh ve qemu-img", en = "virsh and qemu-img" }
+
+[lists.windows-server]
+name = { tr = "Windows yönetimi", en = "Managing Windows" }
+note = { tr = "Servis, ağ, disk ve güncelleme", en = "Services, network, disks and updates" }

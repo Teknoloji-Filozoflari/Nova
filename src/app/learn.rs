@@ -9,6 +9,7 @@ use super::modal::{Modal, PracticeSession};
 use super::App;
 use crate::commands::{self, practice, CommandEntry};
 use crate::error::NovaError;
+use crate::i18n::Msg;
 
 /// Basit takvim tarihi (UTC) — dosya başlığı için; ek bağımlılık yok.
 fn today_utc() -> String {
@@ -74,24 +75,33 @@ impl App {
             return;
         }
         let id = cmd.id.clone();
+        if let Some(session) = self.new_practice(&id) {
+            self.modal = Modal::Practice(Box::new(session));
+        }
+    }
+
+    /// Komutun alıştırmalarına yeni bir deneme klasöründe başlar. Alıştırması
+    /// olmayan komutta `None`.
+    pub(super) fn new_practice(&mut self, id: &str) -> Option<PracticeSession> {
+        let mut commands = self.commands_bank.commands.iter();
+        if !commands.any(|c| c.id == id && !c.practice.is_empty()) {
+            return None;
+        }
         match practice::create_sandbox() {
-            Ok(sandbox) => {
-                self.modal = Modal::Practice(Box::new(PracticeSession {
-                    command_id: id,
-                    index: 0,
-                    sandbox,
-                    show_hint: false,
-                    show_solution: false,
-                    result: None,
-                    passed: Vec::new(),
-                }));
-            }
+            Ok(sandbox) => Some(PracticeSession {
+                command_id: id.into(),
+                index: 0,
+                sandbox,
+                show_hint: false,
+                show_solution: false,
+                result: None,
+                passed: Vec::new(),
+            }),
             Err(e) => {
-                self.status_message = if en {
-                    format!("Could not create the practice folder: {e}")
-                } else {
-                    format!("Deneme klasörü oluşturulamadı: {e}")
-                };
+                let why = e.to_string();
+                let text = self.say_with(Msg::CmdPracticeFailed, &[("why", &why)]);
+                self.status_message = format!("{} {text}", self.say(Msg::ErrorPrefix));
+                None
             }
         }
     }
@@ -104,7 +114,7 @@ impl App {
             .find(|c| c.id == session.command_id)
     }
 
-    fn practice_check(&self, session: &mut PracticeSession) {
+    pub(super) fn practice_check(&self, session: &mut PracticeSession) {
         let Some(ex) = self
             .practice_command(session)
             .and_then(|c| c.practice.get(session.index))
@@ -179,38 +189,21 @@ impl App {
         &mut self,
         terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ) -> Result<(), NovaError> {
-        let Some(mut session) = self.pending_practice_shell.take() else {
+        let Some(session) = self.pending_practice_shell.take() else {
             return Ok(());
         };
-        let en = self.english_ui();
-        let lang = self.ui_lang().id().to_string();
+        let lang = self.ui_lang().id();
         let task = self
             .practice_command(&session)
             .and_then(|c| c.practice.get(session.index))
-            .map(|ex| ex.task.pick(&lang).to_string())
+            .map(|ex| ex.task.pick(lang).to_string())
             .unwrap_or_default();
-
-        crate::terminal_guard::suspend_tui()?;
-        println!();
-        if en {
-            println!(
-                "Nova practice — a throwaway folder: {}",
-                session.sandbox.display()
-            );
-            println!("Task: {task}");
-            println!("Type your command. When done, type `exit` (or Ctrl+D) to go back and check.");
-        } else {
-            println!(
-                "Nova pratik — geçici deneme klasörü: {}",
-                session.sandbox.display()
-            );
-            println!("Görev: {task}");
-            println!(
-                "Komutunu yaz. Bitince `exit` yaz (ya da Ctrl+D); Nova'ya dönüp kontrol edilir."
-            );
-        }
-        println!();
-        let _ = std::io::Write::flush(&mut std::io::stdout());
+        let folder = session.sandbox.display().to_string();
+        let intro = [
+            self.say_with(Msg::ShellPlace, &[("path", &folder)]),
+            self.say_with(Msg::ShellTask, &[("task", &task)]),
+            self.say(Msg::ShellHow).into(),
+        ];
 
         let shell = if which::which("bash").is_ok() {
             "bash"
@@ -223,24 +216,19 @@ impl App {
         } else {
             cmd.arg("-i");
         }
-        let status = cmd
-            .current_dir(&session.sandbox)
+        cmd.current_dir(&session.sandbox)
             .env("PS1", "(nova-pratik) \\W $ ")
-            .env("NOVA_PRACTICE", "1")
-            .status();
-
-        crate::terminal_guard::resume_tui()?;
-        terminal.clear()?;
-
-        if let Err(e) = status {
-            self.status_message = if en {
-                format!("Could not start a shell: {e}")
-            } else {
-                format!("Kabuk başlatılamadı: {e}")
-            };
+            .env("NOVA_PRACTICE", "1");
+        let opened = self.off_screen(terminal, |_| {
+            println!("\n{}\n", intro.join("\n"));
+            crate::process::run_in_foreground(&mut cmd)
+        })?;
+        if let Err(error) = opened {
+            let why = error.to_string();
+            let text = self.say_with(Msg::ShellFailed, &[("why", &why)]);
+            self.status_message = format!("{} {text}", self.say(Msg::ErrorPrefix));
         }
-        self.practice_check(&mut session);
-        self.modal = Modal::Practice(Box::new(session));
+        self.back_from_practice(session);
         Ok(())
     }
 
@@ -274,25 +262,61 @@ impl App {
         };
         let id = cmd.id.clone();
         let name = cmd.name.clone();
-        let list = &mut self.state.file.cheat_sheet;
-        let added = if let Some(pos) = list.iter().position(|x| *x == id) {
-            list.remove(pos);
-            false
-        } else {
-            list.push(id);
-            true
+        let added = match self.toggle_cheat_sheet(&id) {
+            Ok(added) => added,
+            Err(msg) => {
+                self.status_message = format!("Hata: {msg}");
+                return;
+            }
         };
-        let n = list.len();
-        if let Err(msg) = self.persist_state() {
-            self.status_message = format!("Hata: {msg}");
-            return;
-        }
+        let n = self.state.file.cheat_sheet.len();
         self.status_message = match (added, en) {
             (true, false) => format!("▪ '{name}' kopya kâğıdına eklendi ({n}) · w ile dışa aktar"),
             (false, false) => format!("'{name}' kopya kâğıdından çıkarıldı ({n})"),
             (true, true) => format!("▪ '{name}' added to the cheat sheet ({n}) · w to export"),
             (false, true) => format!("'{name}' removed from the cheat sheet ({n})"),
         };
+    }
+
+    /// Komutu kopya kâğıdına ekler ya da çıkarır; eklendiyse `true`.
+    fn toggle_cheat_sheet(&mut self, id: &str) -> Result<bool, String> {
+        let list = &mut self.state.file.cheat_sheet;
+        let at = list.iter().position(|x| x == id);
+        match at {
+            Some(at) => {
+                list.remove(at);
+            }
+            None => list.push(id.into()),
+        }
+        self.persist_state()?;
+        Ok(at.is_none())
+    }
+
+    /// Sayfa görünümünde kopya kâğıdı satırı.
+    pub(super) fn toggle_sheet_row(&mut self, id: &str) {
+        let name = self.commands_bank.commands.iter().find(|c| c.id == id);
+        let name = name.map_or_else(|| id.to_string(), |c| c.name.clone());
+        match self.toggle_cheat_sheet(id) {
+            Ok(true) => self.notice(self.say_with(Msg::CmdSheetAdded, &[("name", &name)])),
+            Ok(false) => self.notice(self.say_with(Msg::CmdSheetRemoved, &[("name", &name)])),
+            Err(_) => self.report_unsaved(),
+        }
+    }
+
+    /// Sayfa görünümünde "kaydet" satırı.
+    pub(super) fn save_sheet(&mut self, pdf: bool) {
+        let (path, result) = self.save_cheat_sheet(pdf);
+        let home = self.home_dir.display().to_string();
+        let path = path.display().to_string().replacen(&home, "~", 1);
+        let text = match result {
+            Ok(()) => self.say_with(Msg::CmdSheetSaved, &[("path", &path)]),
+            Err(error) => {
+                let why = error.to_string();
+                let text = self.say_with(Msg::CmdSheetFailed, &[("path", &path), ("why", &why)]);
+                format!("{} {text}", self.say(Msg::ErrorPrefix))
+            }
+        };
+        self.notice(text);
     }
 
     /// Dışa aktarma klasörü: ~/Belgeler, ~/Documents ya da ev dizini.
@@ -309,32 +333,17 @@ impl App {
     /// Kopya kâğıdını yazar; dönen metin modalda gösterilir.
     pub(super) fn export_cheat_sheet(&self, pdf: bool) -> String {
         let en = self.english_ui();
-        let cmds = self.cheat_sheet_commands();
-        if cmds.is_empty() {
+        if self.cheat_sheet_commands().is_empty() {
             return if en {
                 "The cheat sheet is empty: press Space on a command first.".into()
             } else {
                 "Kopya kâğıdı boş: önce bir komutta Space'e bas.".into()
             };
         }
-        let lang = self.ui_lang().id().to_string();
-        let date = today_utc();
-        let stem = if en {
-            "nova-cheat-sheet"
-        } else {
-            "nova-kopya-kagidi"
-        };
-        let path = self
-            .cheat_sheet_dir()
-            .join(format!("{stem}.{}", if pdf { "pdf" } else { "md" }));
-        let bytes = if pdf {
-            commands::cheatsheet::render_pdf(&cmds, &lang, &date)
-        } else {
-            commands::cheatsheet::render_markdown(&cmds, &lang, &date).into_bytes()
-        };
+        let (path, result) = self.save_cheat_sheet(pdf);
         let home = self.home_dir.display().to_string();
         let shown = path.display().to_string().replacen(&home, "~", 1);
-        match std::fs::write(&path, bytes) {
+        match result {
             Ok(()) => {
                 if en {
                     format!("✓ Saved: {shown}")
@@ -350,6 +359,27 @@ impl App {
                 }
             }
         }
+    }
+
+    /// Kopya kâğıdını dosyaya yazar; dosyanın yeri ve sonucu.
+    fn save_cheat_sheet(&self, pdf: bool) -> (std::path::PathBuf, std::io::Result<()>) {
+        let commands = self.cheat_sheet_commands();
+        let language = self.ui_lang().id();
+        let date = today_utc();
+        let stem = if self.english_ui() {
+            "nova-cheat-sheet"
+        } else {
+            "nova-kopya-kagidi"
+        };
+        let extension = if pdf { "pdf" } else { "md" };
+        let path = self.cheat_sheet_dir().join(format!("{stem}.{extension}"));
+        let bytes = if pdf {
+            commands::cheatsheet::render_pdf(&commands, language, &date)
+        } else {
+            commands::cheatsheet::render_markdown(&commands, language, &date).into_bytes()
+        };
+        let result = std::fs::write(&path, bytes);
+        (path, result)
     }
 
     /// Kopya kâğıdı modalı tuşları.

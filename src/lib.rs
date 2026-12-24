@@ -7,23 +7,30 @@
 //! - `error`: hata türleri ve raporlama
 //! - `config`: TOML tabanlı kullanıcı yapılandırması
 //! - `catalog`: Araç kataloğu (UI'dan ayrı)
+//! - `content`: Mağaza ve komutlar için sade metinler
 //! - `search`: Arama metni sadeleştirme ve alaka sıralaması
 //! - `launcher`: Seçilen uygulamayı terminalde başlatma
+//! - `command_line`: Yazılan komutu programına ve argümanlarına ayırma
 //! - `detection`: Kurulu komutları tespit etme
+//! - `machine`: Nova'nın açık olduğu makine (sistem, sunucu mu, ölçümler)
 //! - `terminal_guard`: Çıkışta ve panikte terminalin geri yüklenmesi
 
 pub mod app;
 pub mod browser;
 pub mod catalog;
 pub mod cli;
+pub mod clipboard;
+pub mod command_line;
 pub mod commands;
 pub mod config;
+pub mod content;
 pub mod detection;
 pub mod error;
 pub mod event;
 pub mod file_picker;
 pub mod i18n;
 pub mod launcher;
+pub mod machine;
 pub mod media_launcher;
 pub mod process;
 pub mod progress;

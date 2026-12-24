@@ -155,7 +155,7 @@ impl App {
                     let form = (**form).clone();
                     // Kayıt sonucu dönüş değerinden okunur; modal alınmışken
                     // `self.modal`e bakılmaz.
-                    let persisted = self.save_new_tool(&form, &valid);
+                    let persisted = self.save_new_tool(&valid);
                     let review = modal::Modal::ToolReview {
                         form: Box::new(form),
                         valid: Box::new(valid),

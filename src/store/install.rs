@@ -1003,8 +1003,7 @@ pub fn run_package_manager_argv_with_progress(
                     .stdout(Stdio::inherit())
                     .stderr(Stdio::inherit());
             }
-            let status = cmd
-                .status()
+            let status = crate::process::run_in_foreground(&mut cmd)
                 .map_err(|e| InstallError::Internal(format!("'{rendered}' başlatılamadı: {e}")))?;
             if !status.success() {
                 return Err(InstallError::Internal(format!(

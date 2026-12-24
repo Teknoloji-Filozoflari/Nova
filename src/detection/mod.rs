@@ -7,7 +7,7 @@
 //! "kurulu değil" bilgisi vermemek için gereklidir.
 
 use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Bir komutun kurulu olma durumu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -89,7 +89,9 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
     match which::which(trimmed) {
         Ok(path) => {
             // npm yer tutucusu / yanlış mimari: “kurulu” sayma; gerçek ikili ara.
-            if crate::store::path::is_broken_cli_placeholder(&path) {
+            if crate::store::path::is_broken_cli_placeholder(&path)
+                || is_another_program(trimmed, &path)
+            {
                 if let Some(good) = resolve_runnable_fallback(trimmed) {
                     return (InstalledStatus::Installed, Some(good));
                 }
@@ -101,14 +103,39 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
             // PATH'te yoksa: (1) Nova mağaza bin, (2) yaygın kullanıcı bin
             // dizinleri (pipx/cargo/npm -g sıkça buraya yazar ama PATH'e
             // eklenmemiş olabilir).
-            if let Some(path) = resolve_runnable_fallback(trimmed) {
-                return (InstalledStatus::Installed, Some(path));
+            let found = resolve_runnable_fallback(trimmed)
+                .or_else(|| resolve_renamed(trimmed, find_exactly));
+            match found {
+                Some(path) => (InstalledStatus::Installed, Some(path)),
+                None => (InstalledStatus::Missing, None),
             }
-            (InstalledStatus::Missing, None)
         }
         // Yetki hatası gibi diğer tüm durumlar "kontrol edilemedi" sayılır.
         Err(_) => (InstalledStatus::Unknown, None),
     }
+}
+
+/// PATH'teki ve bilinen klasörlerdeki programlar, ada göre.
+pub fn programs() -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let known = crate::config::home_dir().map(|home| known_folders(&home));
+    programs_in(std::env::split_paths(&path).chain(known.into_iter().flatten()))
+}
+
+/// Klasörlerdeki programlar; aynı addan ilk klasördeki kalır.
+fn programs_in(folders: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    let mut found = std::collections::BTreeMap::new();
+    for folder in folders {
+        for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let (name, path) = (file.file_name(), file.path());
+            if !found.contains_key(&name)
+                && std::fs::metadata(&path).is_ok_and(|meta| is_executable(&meta))
+            {
+                found.insert(name, path);
+            }
+        }
+    }
+    found.into_values().collect()
 }
 
 /// Mağaza / kullanıcı bin’lerinde kırık yer tutucu olmayan ilk eşleşme.
@@ -118,7 +145,7 @@ fn resolve_runnable_fallback(cmd: &str) -> Option<PathBuf> {
             return Some(path);
         }
     }
-    resolve_in_user_bins(cmd)
+    resolve_in_known_folders(cmd)
 }
 
 /// Mağazadan kurulan bir uygulamanın çalıştırılabilir dosyasını bulur.
@@ -140,22 +167,95 @@ fn resolve_in_store(cmd: &str) -> Option<PathBuf> {
     None
 }
 
-/// pipx / cargo / kullanıcı npm öneklerinin sık yazdığı dizinlere bakar.
+/// Programların kurulduğu ama PATH'te olmayabilen klasörler.
 ///
-/// Bu dizinler bazen oturum PATH'ine eklenmez; kurulum sonrası "kurulu
-/// değil" göstermemek için doğrudan kontrol edilir.
-fn resolve_in_user_bins(cmd: &str) -> Option<PathBuf> {
-    let home = crate::config::home_dir()?;
+/// pipx, cargo, npm ve go kullanıcının klasörüne yazar; oturum bunları
+/// tanımayabilir. Debian'da sıradan kullanıcının PATH'inde `sbin` yoktur:
+/// `iotop` ya da `lynis` kurulu olduğu hâlde bulunamaz.
+fn known_folders(home: &Path) -> Vec<PathBuf> {
     // ~/.local/bin gerçek native shim’i npm-global yer tutucusundan önce gelir.
-    let candidates = [
-        home.join(".local").join("bin").join(cmd),
-        home.join(".cargo").join("bin").join(cmd),
-        home.join("bin").join(cmd),
-        home.join(".npm-global").join("bin").join(cmd),
-    ];
-    for candidate in candidates {
+    let mut folders: Vec<PathBuf> = [
+        ".local/bin",
+        ".cargo/bin",
+        "bin",
+        ".npm-global/bin",
+        "go/bin",
+    ]
+    .iter()
+    .map(|folder| home.join(folder))
+    .collect();
+    if cfg!(unix) {
+        folders.extend(
+            [
+                "/usr/local/sbin",
+                "/usr/sbin",
+                "/sbin",
+                "/usr/local/games",
+                "/usr/games",
+            ]
+            .map(PathBuf::from),
+        );
+    }
+    folders
+}
+
+/// Bu yoldaki program, aynı adı taşıyan başka bir program mı?
+///
+/// Debian ve Fedora'da `sg` komutu parola paketinin `newgrp` programına
+/// bağlıdır; ast-grep kurulu görünmesin.
+fn is_another_program(cmd: &str, path: &Path) -> bool {
+    cmd == "sg"
+        && path
+            .canonicalize()
+            .is_ok_and(|real| real.file_name() == Some("newgrp".as_ref()))
+}
+
+/// Debian ve Ubuntu'nun başka adla ya da PATH dışına kurduğu programlar.
+/// Kendi adları başka bir paketindir ya da eklenti olarak çalışırlar.
+const RENAMED: [(&str, &str); 9] = [
+    ("bat", "batcat"),
+    ("fd", "fdfind"),
+    ("fuck", "thefuck"),
+    ("todo", "todoman"),
+    ("tetris", "tetris-bsd"),
+    ("pipes.sh", "pipes"),
+    // ImageMagick 6'da `magick` yoktur.
+    ("magick", "convert-im6.q16"),
+    ("git-absorb", "/usr/lib/git-core/git-absorb"),
+    (
+        "docker-compose",
+        "/usr/libexec/docker/cli-plugins/docker-compose",
+    ),
+];
+
+/// Programı dağıtımın verdiği adla arar.
+fn resolve_renamed(cmd: &str, find: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
+    let (_, other) = RENAMED.iter().find(|(name, _)| *name == cmd)?;
+    find(other)
+}
+
+/// Yol ya da PATH'teki ad.
+fn find_exactly(name: &str) -> Option<PathBuf> {
+    which::which(name)
+        .ok()
+        .or_else(|| resolve_in_known_folders(name))
+}
+
+/// PATH'te bulunmayan programı bilinen klasörlerde arar.
+fn resolve_in_known_folders(cmd: &str) -> Option<PathBuf> {
+    let home = crate::config::home_dir()?;
+    resolve_in(known_folders(&home), cmd)
+}
+
+/// Klasörlerin ilkinde bulunan, çalışabilir program.
+fn resolve_in(folders: Vec<PathBuf>, cmd: &str) -> Option<PathBuf> {
+    for folder in folders {
+        let candidate = folder.join(cmd);
         if let Ok(meta) = std::fs::metadata(&candidate) {
-            if is_executable(&meta) && !crate::store::path::is_broken_cli_placeholder(&candidate) {
+            if is_executable(&meta)
+                && !crate::store::path::is_broken_cli_placeholder(&candidate)
+                && !is_another_program(cmd, &candidate)
+            {
                 return Some(candidate);
             }
         }
@@ -241,6 +341,30 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn programs_are_listed_once_and_by_name() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("nova-programlar-{}", std::process::id()));
+        let folders = [root.join("ilk"), root.join("yok"), root.join("son")];
+        for (folder, name, mode) in [
+            (0, "ssh", 0o755),
+            (2, "ssh", 0o755),
+            (2, "htop", 0o755),
+            (2, "notlar.txt", 0o644),
+        ] {
+            std::fs::create_dir_all(&folders[folder]).unwrap();
+            let file = folders[folder].join(name);
+            std::fs::write(&file, "").unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        std::fs::create_dir_all(folders[0].join("klasor")).unwrap();
+        let found = programs_in(folders.clone());
+        std::fs::remove_dir_all(&root).unwrap();
+        // PATH'te önce gelen klasördeki çalışır.
+        assert_eq!(found, [folders[2].join("htop"), folders[0].join("ssh")]);
+    }
+
     #[test]
     fn store_installed_binary_is_detected() {
         // Mağazadan kurulan uygulamalar PATH'te olmasa da "kurulu" görünmeli.
@@ -280,6 +404,62 @@ mod tests {
         assert_eq!(status, InstalledStatus::Installed);
         assert_eq!(path.as_deref(), Some(exe.as_path()));
         let _ = std::fs::remove_file(&exe);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn go_and_admin_folders_are_searched_too() {
+        // go'nun yazdığı klasör PATH'te olmayabilir; Debian'da sıradan
+        // kullanıcının PATH'inde sbin klasörleri yoktur.
+        let folders = known_folders(Path::new("/home/ayse"));
+        let place = |dir: &str| folders.iter().position(|d| d == Path::new(dir));
+        assert!(place("/home/ayse/go/bin").is_some());
+        for dir in ["/usr/local/sbin", "/usr/sbin", "/sbin", "/usr/games"] {
+            assert!(place(dir) > place("/home/ayse/go/bin"), "{dir}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn another_program_with_the_same_name_is_not_the_app() {
+        // Debian ve Fedora'da `sg`, ast-grep değil parola paketinin `newgrp`
+        // bağlantısıdır.
+        let dir = std::env::temp_dir().join(format!("nova-sg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["newgrp", "ast-grep"] {
+            std::fs::write(dir.join(name), "x").unwrap();
+        }
+        let link = dir.join("sg");
+        std::os::unix::fs::symlink(dir.join("newgrp"), &link).unwrap();
+        for file in ["newgrp", "ast-grep"] {
+            use std::os::unix::fs::PermissionsExt;
+            let runnable = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(dir.join(file), runnable).unwrap();
+        }
+        assert!(is_another_program("sg", &link));
+        // Fedora'da `/usr/sbin`, `/usr/bin`in kendisidir: PATH'te elenen
+        // program bilinen klasörlerde yeniden bulunmaz.
+        assert_eq!(resolve_in(vec![dir.clone()], "sg"), None);
+        std::fs::remove_file(&link).unwrap();
+        std::os::unix::fs::symlink(dir.join("ast-grep"), &link).unwrap();
+        assert!(!is_another_program("sg", &link));
+        assert_eq!(resolve_in(vec![dir.clone()], "sg"), Some(link));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_program_the_distribution_renamed_is_found() {
+        let only = |file: &'static str| move |name: &str| (name == file).then(|| name.into());
+        assert_eq!(
+            resolve_renamed("bat", only("batcat")),
+            Some(PathBuf::from("batcat"))
+        );
+        assert_eq!(
+            resolve_renamed("fd", only("fdfind")),
+            Some(PathBuf::from("fdfind"))
+        );
+        assert_eq!(resolve_renamed("bat", only("fdfind")), None);
+        assert_eq!(resolve_renamed("htop", only("htop")), None);
     }
 
     #[test]

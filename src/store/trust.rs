@@ -200,7 +200,7 @@ impl StoreEntry {
     ///
     /// - A: `apt` / `dnf` / `pacman`
     /// - B: `download_archive` **ve** katalogda `signature`
-    /// - C: `pipx` / `npm` / `cargo` / `uv` / `brew`
+    /// - C: `pipx` / `npm` / `cargo` / `uv` / `brew` / `go`
     /// - D: `manual`
     ///
     /// İmzasız `download_archive` B değildir (yalnızca hash bütünlüğü);
@@ -218,6 +218,7 @@ impl StoreEntry {
             | InstallMethod::Npm
             | InstallMethod::Cargo
             | InstallMethod::Uv
+            | InstallMethod::Go
             | InstallMethod::Brew => TrustClass::C,
             InstallMethod::Manual | InstallMethod::DownloadArchive => TrustClass::D,
         }

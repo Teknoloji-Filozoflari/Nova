@@ -11,7 +11,7 @@
 //! yayın doğrulanırsa ya da reddedilirse denenmez; yayına ulaşılamadığında da
 //! diskte doğrulanmış imzalı bir kopya varsa denenmez.
 
-use crate::store::channel::signed_first;
+use crate::store::channel::{refusal, signed_first, SignedRefreshError};
 use crate::store::remote::{
     fetch_https_text, load_last_trusted, try_refresh_from_remote, CatalogRefresh,
     TrustedCatalogPaths,
@@ -170,12 +170,10 @@ pub fn parse_repo_catalog_json(bytes: &[u8]) -> Result<Store, String> {
     }
     let mut entries = Vec::with_capacity(file.apps.len());
     for app in file.apps {
-        match repo_app_to_entry(app) {
-            Ok(e) => entries.push(e),
-            Err(e) => {
-                // Tek bozuk kayıt tüm senkronu düşürmesin; atla.
-                eprintln!("nova: repo katalog kaydı atlandı: {e}");
-            }
+        // Tek bozuk kayıt tüm senkronu düşürmesin. Açık ekranın üstüne
+        // yazmamak için bir şey de basılmaz.
+        if let Ok(entry) = repo_app_to_entry(app) {
+            entries.push(entry);
         }
     }
     Store::from_entries(entries).map(|s| s.with_profiles(file.profiles))
@@ -229,13 +227,40 @@ pub fn refresh_signed_then_repo(current: &Store) -> (Store, String) {
     refresh_signed_then_repo_at(current, TrustedCatalogPaths::default_paths().as_ref())
 }
 
+/// [`refresh_signed_then_repo`] ile aynı kural; yenilenemezse nedenini döner.
+pub fn renewed(current: &Store) -> Result<Store, SignedRefreshError> {
+    let paths = TrustedCatalogPaths::default_paths();
+    let signed = try_refresh_from_remote(paths.as_ref());
+    renewed_from(signed, current, paths.as_ref())
+}
+
+fn renewed_from(
+    signed: Result<(Store, CatalogRefresh), SignedRefreshError>,
+    current: &Store,
+    paths: Option<&TrustedCatalogPaths>,
+) -> Result<Store, SignedRefreshError> {
+    let kind = refusal(&signed);
+    let (store, note) = choose(signed, current, paths);
+    store.ok_or_else(|| kind(note))
+}
+
 /// [`refresh_signed_then_repo`] gövdesi: güvenilen kopya `paths` altında aranır.
 fn refresh_signed_then_repo_at(
     current: &Store,
     paths: Option<&TrustedCatalogPaths>,
 ) -> (Store, String) {
-    let (store, note) = signed_first(
-        try_refresh_from_remote(paths).map(|(store, refresh)| {
+    let (store, note) = choose(try_refresh_from_remote(paths), current, paths);
+    (store.unwrap_or_else(|| current.clone()), note)
+}
+
+/// İmzalı yayının sonucuna göre uygulanacak kataloğu seçer.
+fn choose(
+    signed: Result<(Store, CatalogRefresh), SignedRefreshError>,
+    current: &Store,
+    paths: Option<&TrustedCatalogPaths>,
+) -> (Option<Store>, String) {
+    signed_first(
+        signed.map(|(store, refresh)| {
             let note = match refresh {
                 CatalogRefresh::Updated { entries } => {
                     format!("Releases imzalı katalog uygulandı ({entries} kayıt).")
@@ -254,8 +279,7 @@ fn refresh_signed_then_repo_at(
                 (None, format!("Repo (imzasız main): {reason}"))
             }
         },
-    );
-    (store.unwrap_or_else(|| current.clone()), note)
+    )
 }
 
 #[cfg(test)]
@@ -293,6 +317,28 @@ mod tests {
             note.contains("repo katalog atlandı"),
             "main denenmeliydi: {note}"
         );
+    }
+
+    #[test]
+    fn a_failed_renewal_says_why_and_changes_nothing() {
+        use crate::store::remote::test_fixtures::temp_path;
+        let _g = crate::test_env::lock();
+        let paths = TrustedCatalogPaths::under(&temp_path("nova-store-renewed"));
+        let current = crate::store::loader::load_builtin_store().expect("gömülü katalog");
+        let missing = try_refresh_from_remote(Some(&paths));
+        let Err(SignedRefreshError::Unreachable(why)) =
+            renewed_from(missing, &current, Some(&paths))
+        else {
+            panic!("ağ yokken yenilenmemeli");
+        };
+        assert!(why.contains("repo katalog atlandı"), "{why}");
+        // İmzası tutmayan yayın, ulaşılamayan yayın sayılmaz.
+        let refused = Err(SignedRefreshError::Rejected("imza geçersiz".into()));
+        let Err(SignedRefreshError::Rejected(why)) = renewed_from(refused, &current, Some(&paths))
+        else {
+            panic!("reddedilen liste kullanılmamalı");
+        };
+        assert!(why.contains("imza geçersiz"), "{why}");
     }
 
     #[test]

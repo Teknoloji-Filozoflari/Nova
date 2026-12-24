@@ -47,10 +47,21 @@ cargo test --locked
 - Katalog (`assets/catalog/*.toml`) ve araç modelleri UI'dan bağımsız kalır;
   `catalog` modülü `ratatui`/`crossterm` tanımaz.
 - Program ve argümanlar `std::process::Command` ile **ayrı ayrı** geçirilir;
-  kullanıcı girdisinden kabuk komutu birleştirilmez, `sudo` kullanılmaz.
+  kullanıcı girdisinden kabuk komutu birleştirilmez. `sudo` yalnızca komutun
+  tamamı gösterilip onay alındıktan sonra, sistemin paket yöneticisi için
+  çalışır.
 - Testler gerçek terminal sekmesi açmaz, gerçek Konsole başlatmaz, kullanıcının
   gerçek yapılandırma ve durum dosyalarına yazmaz. Davranış testleri `handle_key`
   ve enjekte edilen adapterler üzerinden yapılır.
+- Ekranda görünen her yazı ilk kez terminal açan birine anlaşılır olmalı:
+  kısa, düz ve o satırda ne olacağını söyleyen. Arayüz yazıları yedi dilde
+  eklenir (`assets/i18n/*.toml`).
+- Mağaza ya da komut listesine yeni kayıt geldiğinde (senkron)
+  `assets/content/store.toml` ya da `commands.toml` içine Türkçe ve İngilizce
+  tek satırlık metni eklenir: en çok 46 harf, büyük harfle başlar, sonunda
+  nokta olmaz, kesme işareti kıvrıktır (’). `assets/catalog/` içindeki bir metin
+  değişirse İngilizcesi `assets/content/tools.toml` içinde güncellenir. Eksik
+  metni testler söyler.
 - Yeni bağımlılık eklerken gerekçeyi, lisans etkisini ve MSRV etkisini yazın.
 - Davranış değişikliği varsa `README.md`; tasarım kararı varsa
   `ARCHITECTURE.md` aynı değişiklikte güncellenir.

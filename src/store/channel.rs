@@ -34,6 +34,17 @@ impl fmt::Display for SignedRefreshError {
     }
 }
 
+/// Yenileme olmazsa özetinin taşınacağı hata türü.
+///
+/// Yedek de ancak yayına ulaşılamadığında denenir; bu yüzden tür, imzalı
+/// yayının sonucundan bellidir.
+pub fn refusal<T>(signed: &Result<T, SignedRefreshError>) -> fn(String) -> SignedRefreshError {
+    match signed {
+        Err(SignedRefreshError::Rejected(_)) => SignedRefreshError::Rejected,
+        _ => SignedRefreshError::Unreachable,
+    }
+}
+
 /// İmzalı sonucu tercih eder; imzasız `main`'i yalnızca güvenli olduğunda dener.
 ///
 /// - `signed`: imzalı yenilemenin sonucu ve insan özeti.
@@ -79,6 +90,21 @@ pub fn signed_first<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_release_is_told_apart_from_a_missing_one() {
+        let refused: Result<(), _> = Err(SignedRefreshError::Rejected("imza".into()));
+        let missing: Result<(), _> = Err(SignedRefreshError::Unreachable("404".into()));
+        let note = || "özet".to_string();
+        assert_eq!(
+            refusal(&refused)(note()),
+            SignedRefreshError::Rejected(note())
+        );
+        assert_eq!(
+            refusal(&missing)(note()),
+            SignedRefreshError::Unreachable(note())
+        );
+    }
 
     fn unsigned_must_not_run() -> (Option<&'static str>, String) {
         panic!("imzasız main denenmemeliydi")

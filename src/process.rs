@@ -8,6 +8,8 @@
 //! çalıştırır; kabuk (`cmd /C`) ile metin birleştirme yapılmaz.
 
 use std::path::PathBuf;
+use std::process::{Command, ExitStatus};
+use std::sync::{Arc, Once};
 
 /// Program adını çalıştırılabilir yola çözer.
 ///
@@ -31,9 +33,51 @@ pub fn spawn_error_message(program: &str, err: &std::io::Error) -> String {
     }
 }
 
+/// Programı ön planda çalıştırır ve bitmesini bekler.
+///
+/// Terminal Ctrl+C'yi ön plandaki bütün programlara gönderir; burada yalnızca
+/// çalışan program durur, Nova kapanmaz.
+pub fn run_in_foreground(command: &mut Command) -> std::io::Result<ExitStatus> {
+    static CATCHING: Once = Once::new();
+    CATCHING.call_once(catch_interrupts);
+    command.status()
+}
+
+/// Kesme sinyallerini bundan sonra yakalar ve bir şey yapmaz.
+///
+/// Program biterken geç kalan ikinci Ctrl+C de Nova'yı kapatmasın diye eski
+/// hâline dönülmez; Nova'nın kendi ekranında Ctrl+C sinyal değil, tuştur.
+/// Sinyal yok sayılmaz: yok sayma ayarı başlatılan programa da geçerdi ve
+/// program Ctrl+C ile durmazdı.
+fn catch_interrupts() {
+    use signal_hook::consts;
+
+    #[cfg(unix)]
+    let signals = [consts::SIGINT, consts::SIGQUIT];
+    #[cfg(not(unix))]
+    let signals = [consts::SIGINT];
+    for signal in signals {
+        // Kurulamazsa Ctrl+C eskisi gibi Nova'yı da kapatır.
+        let _ = signal_hook::flag::register(signal, Arc::default());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn an_interrupt_stops_the_program_not_nova() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let script = "kill -INT $PPID; kill -INT $$; exit 0";
+        let status = run_in_foreground(Command::new("sh").args(["-c", script])).unwrap();
+        assert_eq!(status.signal(), Some(2), "program durmalı");
+        // Program durduktan sonra bir kez daha basılan Ctrl+C.
+        let late = Command::new("sh").args(["-c", "kill -INT $PPID"]).status();
+        assert!(late.unwrap().success());
+    }
 
     #[test]
     fn paths_are_kept_as_is() {

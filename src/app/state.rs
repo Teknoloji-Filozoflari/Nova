@@ -12,7 +12,7 @@ use crate::commands::{
 use crate::config::state::{
     AttemptStatus, ChecklistTarget, Prefs, RecentEntry, StateFile, RECENT_LIMIT_DEFAULT,
 };
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Uygulamanın kalıcı durumu (bellek içi model).
 #[derive(Debug, Clone, Default)]
@@ -24,12 +24,12 @@ pub struct AppState {
     pub file: StateFile,
     /// O an seçili proje dizini (başlatmalara uygulanır).
     pub active_project: Option<PathBuf>,
-    /// Geri yüklenemeyen özel araçlar için uyarılar.
+    /// Kaydı okunamadığı için listeye giremeyen özel araçların adları.
     ///
-    /// Bozuk bir özel araç kaydı (ör. geçersiz kategori) diğer araçların ve
-    /// dosyanın tamamının kaybına yol açmamalı: yalnızca bu araç atlanır ve
-    /// kullanıcıya tek tek söylenir.
-    pub restore_warnings: Vec<String>,
+    /// Bozuk bir kayıt (ör. geçersiz kategori) diğer araçların ve dosyanın
+    /// tamamının kaybına yol açmamalı: yalnızca bu araç atlanır ve
+    /// kullanıcıya söylenir.
+    pub lost_tools: Vec<String>,
 }
 
 impl AppState {
@@ -249,9 +249,13 @@ pub fn normalize_project_path(raw: &str) -> Result<PathBuf, String> {
     } else {
         home.join(expanded)
     };
-    // `..` gibi bileşenleri kabaca temizle (dosya sistemi erişimi olmadan).
+    Ok(without_dots(&absolute))
+}
+
+/// Yolun `.` ve `..` parçalarını dosya sistemine bakmadan atar.
+pub fn without_dots(path: &Path) -> PathBuf {
     let mut clean = PathBuf::new();
-    for comp in absolute.components() {
+    for comp in path.components() {
         use std::path::Component;
         match comp {
             Component::ParentDir => {
@@ -261,7 +265,7 @@ pub fn normalize_project_path(raw: &str) -> Result<PathBuf, String> {
             other => clean.push(other.as_os_str()),
         }
     }
-    Ok(clean)
+    clean
 }
 
 /// Zaman damgalarını göreli biçime çevirir: "az önce", "12 dk önce"…

@@ -4,6 +4,16 @@ use super::*;
 use crate::detection::InstalledStatus;
 
 mod modal_mouse;
+mod page_apps;
+mod page_commands;
+mod page_forms;
+mod page_languages;
+mod page_nova;
+mod page_random;
+mod page_search;
+mod page_store;
+mod page_work;
+mod pages;
 mod palette;
 mod search_ranking;
 mod update_all;
@@ -38,8 +48,8 @@ impl crate::update::UpdateProvider for FakeNovaUpdateProvider {
     }
 }
 
-fn fake_nova_provider_no_release() -> Box<dyn crate::update::UpdateProvider + Send + Sync> {
-    Box::new(FakeNovaUpdateProvider {
+fn fake_nova_provider_no_release() -> Arc<dyn crate::update::UpdateProvider + Send + Sync> {
+    Arc::new(FakeNovaUpdateProvider {
         current: crate::update::Version::parse("0.1.0").unwrap(),
         latest: Ok(None),
     })
@@ -1344,7 +1354,7 @@ fn nova_update_check_reports_available_and_up_to_date() {
     };
 
     let mut app = sample_app();
-    app.update_provider = Box::new(FakeNovaUpdateProvider {
+    app.update_provider = Arc::new(FakeNovaUpdateProvider {
         current: crate::update::Version::parse("0.1.0").unwrap(),
         latest: Ok(Some(release.clone())),
     });
@@ -1362,7 +1372,7 @@ fn nova_update_check_reports_available_and_up_to_date() {
         app.status_message
     );
 
-    app.update_provider = Box::new(FakeNovaUpdateProvider {
+    app.update_provider = Arc::new(FakeNovaUpdateProvider {
         current: crate::update::Version::parse("0.2.0").unwrap(),
         latest: Ok(Some(release)),
     });
@@ -1384,7 +1394,7 @@ fn nova_update_check_reports_available_and_up_to_date() {
 #[test]
 fn nova_update_check_reports_error_on_provider_failure() {
     let mut app = sample_app();
-    app.update_provider = Box::new(FakeNovaUpdateProvider {
+    app.update_provider = Arc::new(FakeNovaUpdateProvider {
         current: crate::update::Version::parse("0.1.0").unwrap(),
         latest: Err("ağ yok".into()),
     });
