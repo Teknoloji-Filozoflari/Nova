@@ -197,6 +197,8 @@ fn run_cli(command: Result<nova::cli::CliCommand, String>) -> ! {
 
 /// Ana giriş noktası.
 fn main() -> Result<(), NovaError> {
+    // Başka iş parçacığı yokken: ortam değişkeni ancak şimdi değiştirilir.
+    nova::process::find_system_programs();
     let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let mut args = all.clone().into_iter();
     if args.next().as_deref()

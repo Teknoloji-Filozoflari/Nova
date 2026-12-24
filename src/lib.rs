@@ -35,6 +35,7 @@ pub mod media_launcher;
 pub mod process;
 pub mod progress;
 pub mod search;
+pub mod settings;
 pub mod store;
 pub mod terminal_guard;
 #[cfg(test)]

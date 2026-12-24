@@ -24,6 +24,31 @@ pub fn resolve_program(name: &str) -> PathBuf {
     which::which(name).unwrap_or_else(|_| PathBuf::from(name))
 }
 
+/// Yönetici programlarının klasörleri.
+const SYSTEM_FOLDERS: &[&str] = &["/usr/local/sbin", "/usr/sbin", "/sbin"];
+
+/// Yönetici programlarını da bulunur yapar.
+///
+/// Debian'da `sshd`, `ufw` ve `useradd` sıradan kullanıcının PATH'inde
+/// değildir; `su` ile root olunca da PATH eskisi gibi kalır.
+pub fn find_system_programs() {
+    if cfg!(unix) {
+        let path = std::env::var("PATH").unwrap_or_default();
+        let exists = |folder: &str| std::path::Path::new(folder).is_dir();
+        std::env::set_var("PATH", with_system_folders(&path, exists));
+    }
+}
+
+fn with_system_folders(path: &str, exists: impl Fn(&str) -> bool) -> String {
+    let mut folders: Vec<&str> = path.split(':').filter(|dir| !dir.is_empty()).collect();
+    for folder in SYSTEM_FOLDERS {
+        if !folders.contains(folder) && exists(folder) {
+            folders.push(folder);
+        }
+    }
+    folders.join(":")
+}
+
 /// `spawn` hatasını kullanıcıya sade bir cümleye çevirir.
 pub fn spawn_error_message(program: &str, err: &std::io::Error) -> String {
     if err.kind() == std::io::ErrorKind::NotFound {
@@ -77,6 +102,20 @@ mod tests {
         // Program durduktan sonra bir kez daha basılan Ctrl+C.
         let late = Command::new("sh").args(["-c", "kill -INT $PPID"]).status();
         assert!(late.unwrap().success());
+    }
+
+    #[test]
+    fn system_folders_are_added_once_and_last() {
+        let all = |_: &str| true;
+        let path = with_system_folders("/usr/local/bin:/usr/bin", all);
+        assert_eq!(
+            path,
+            "/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin"
+        );
+        assert_eq!(with_system_folders(&path, all), path);
+        let here = with_system_folders("/usr/sbin:/usr/bin", |dir| dir != "/sbin");
+        assert_eq!(here, "/usr/sbin:/usr/bin:/usr/local/sbin");
+        assert_eq!(with_system_folders("", |dir| dir == "/sbin"), "/sbin");
     }
 
     #[test]

@@ -1,0 +1,1507 @@
+//! Makineye bakış: hangi ayar ne durumda?
+//!
+//! Burada hiçbir şey değişmez ve parola sorulmaz. Okunamayan her şey
+//! "bilinmiyor" kalır; ekran bilmediğini söylemez, uydurmaz.
+
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use std::net::IpAddr;
+
+use super::Eyes;
+use crate::machine::Family;
+
+/// Bu kadar gün yenilenmemiş paket listesine göre "güncel" denmez.
+const LISTS_KEPT: u64 = 7 * DAY;
+/// Günlüklerden silinmeyen süre.
+const LOGS_KEPT: u64 = 14 * DAY;
+pub const DAY: u64 = 24 * 60 * 60;
+
+/// Makinede görülenler.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Seen {
+    /// Yavaş okunanlar da geldi mi?
+    pub whole: bool,
+    pub root: bool,
+    /// Nova'yı çalıştıran hesap.
+    pub me: String,
+    /// Kişinin kendi hesabı. Nova root olarak açıldıysa onu açan kişi; yalnızca
+    /// root varsa yoktur.
+    pub user: Option<String>,
+    pub people: Vec<Person>,
+    /// root kadar yetkili öbür hesaplar.
+    pub rulers: Vec<String>,
+    /// root hesabına tanımlı SSH anahtarları.
+    pub root_keys: usize,
+    /// `sudo` bu oturumda çalışır görünüyor mu?
+    pub can_sudo: bool,
+    /// Yetki verilmiş ama bir sonraki girişte başlayacak.
+    pub sudo_after_login: bool,
+    pub updates: Option<Updates>,
+    /// Paket listesi eski; güncelleme görünmemesi "güncel" demek değildir.
+    pub old_lists: bool,
+    pub reboot: bool,
+    pub ssh: Ssh,
+    pub wall: Option<Wall>,
+    /// Dışarıdan bağlantı bekleyen kapılar.
+    pub doors: Vec<Door>,
+    pub auto_update: Option<bool>,
+    pub fail2ban: Option<Daemon>,
+    pub zone: Option<String>,
+    pub name: Option<String>,
+    pub clock: Option<Clock>,
+    /// Hata veren servisler.
+    pub failed: Option<Vec<String>>,
+    /// Kök diskin doluluğu, yüzde.
+    pub disk: Option<u8>,
+    /// Artık kullanılmayan paketler.
+    pub unused: Option<Vec<String>>,
+    pub cache: Option<u64>,
+    pub old_logs: Option<u64>,
+    pub trim: Option<Trim>,
+    pub monitor: Option<&'static str>,
+    pub flathub: bool,
+    pub docker: bool,
+    pub web: Vec<&'static str>,
+    pub dns: Option<Vec<String>>,
+    /// Adları systemd-resolved mi çözüyor?
+    pub resolved: bool,
+    /// Dışarıdan bağlanılan adres; bilinmiyorsa yoktur.
+    pub address: Option<String>,
+}
+
+/// Makinede açılmış bir hesap.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Person {
+    pub name: String,
+    pub home: String,
+    pub admin: bool,
+    /// Tanımlı SSH anahtarı sayısı; okunamadıysa yoktur.
+    pub keys: Option<usize>,
+    /// Parolası yok ve parolasız `sudo` izni de yok. Yalnızca root görebilir.
+    pub no_password: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Updates {
+    pub all: usize,
+    pub security: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Ssh {
+    pub installed: bool,
+    pub active: bool,
+    /// SSH'ın dinlediği kapılar.
+    pub ports: Vec<u16>,
+    /// Parolayla girilebiliyor mu? Sunucunun kendisine sorulur.
+    pub password: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wall {
+    Off,
+    Ufw,
+    Firewalld,
+    /// Elle yazılmış kurallar.
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Door {
+    pub port: u16,
+    pub udp: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Daemon {
+    Missing,
+    Stopped,
+    Running,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Clock {
+    /// Kendiliğinden ayarlanıyor.
+    Synced,
+    ByHand,
+    /// Ayarlayacak program yok.
+    NoProgram,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trim {
+    On,
+    Off,
+    /// Disk bunu bilmiyor.
+    Unneeded,
+}
+
+/// Durumu tek seferde sorulan birimler.
+const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service \
+    firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
+    fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
+    systemd-resolved.service";
+const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
+
+/// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
+/// denemez: sunucu reddederken kabul ettiklerini sayar.
+const ASK_SSH: &[&str] = &[
+    "ssh",
+    "-o",
+    "PreferredAuthentications=none",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "StrictHostKeyChecking=no",
+    "-o",
+    "UserKnownHostsFile=/dev/null",
+    "-o",
+    "GlobalKnownHostsFile=/dev/null",
+    "-o",
+    "LogLevel=ERROR",
+    "-o",
+    "ConnectTimeout=3",
+    "-p",
+];
+/// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
+const ASKED_DOORS: usize = 5;
+
+impl Seen {
+    /// Çabuk okunanlar.
+    pub fn glance(eyes: &dyn Eyes, family: Family) -> Self {
+        let mut seen = Self {
+            root: eyes.uid() == 0,
+            ..Self::default()
+        };
+        seen.see_people(eyes, family);
+        let units = Units::ask(eyes);
+        seen.doors = doors(&eyes.text(&["ss", "-tulnH"]).unwrap_or_default());
+        seen.ssh = Ssh {
+            installed: eyes.has("sshd"),
+            active: ["ssh.service", "ssh.socket", "sshd.service", "sshd.socket"]
+                .iter()
+                .any(|unit| units.is_active(unit)),
+            ports: ssh_ports(eyes, &units, seen.root),
+            password: None,
+        };
+        seen.wall = wall(eyes, &units);
+        seen.reboot = eyes.changed("/run/reboot-required").is_some() || has_newer_kernel(eyes);
+        seen.auto_update = auto_update(eyes, &units, family);
+        seen.fail2ban = units.known.then(|| {
+            if !eyes.has("fail2ban-client") {
+                Daemon::Missing
+            } else if units.is_active("fail2ban.service") {
+                Daemon::Running
+            } else {
+                Daemon::Stopped
+            }
+        });
+        seen.see_time(eyes);
+        seen.name = eyes
+            .read("/proc/sys/kernel/hostname")
+            .map(|name| name.trim().to_string())
+            .filter(|name| !["", "(none)"].contains(&name.as_str()))
+            .filter(|name| !name.starts_with("localhost"));
+        seen.failed = eyes
+            .text(&["systemctl", "--failed", "--plain", "--no-legend"])
+            .map(|text| failed(&text));
+        seen.disk = eyes
+            .text(&["df", "--output=pcent", "/"])
+            .and_then(|text| text.lines().last()?.trim().strip_suffix('%')?.parse().ok());
+        seen.trim = units.known.then(|| {
+            if units.is_enabled("fstrim.timer") && can_trim(eyes) {
+                Trim::On
+            } else if can_trim(eyes) {
+                Trim::Off
+            } else {
+                Trim::Unneeded
+            }
+        });
+        let (cache, package) = match family {
+            Family::Dnf => ("/var/cache/libdnf5", ".rpm"),
+            _ => ("/var/cache/apt/archives", ".deb"),
+        };
+        seen.cache = Some(eyes.weigh(cache, &|name, _| name.ends_with(package)));
+        let kept_from = eyes.now().saturating_sub(LOGS_KEPT);
+        // Açık günlüğün adında `@` yoktur; journalctl onu silmez.
+        let is_old = |name: &str, at| name.contains('@') && at < kept_from;
+        seen.old_logs = Some(eyes.weigh("/var/log/journal", &is_old));
+        seen.monitor = [
+            ("btop", "btop"),
+            ("htop", "htop"),
+            ("glances", "Glances"),
+            ("btm", "bottom"),
+        ]
+        .into_iter()
+        .find_map(|(program, name)| eyes.has(program).then_some(name));
+        seen.flathub = eyes
+            .read("/var/lib/flatpak/repo/config")
+            .is_some_and(|text| text.contains("[remote \"flathub\"]"));
+        seen.docker = eyes.has("docker");
+        seen.web = [
+            ("nginx", "nginx"),
+            ("apache2", "Apache"),
+            ("httpd", "Apache"),
+            ("caddy", "Caddy"),
+        ]
+        .into_iter()
+        .filter_map(|(program, name)| eyes.has(program).then_some(name))
+        .collect();
+        seen.see_names(eyes, &units);
+        seen.address = address(eyes);
+        seen
+    }
+
+    /// Yavaş okunanlar: paket yöneticisi ve SSH.
+    pub fn finish(&mut self, eyes: &dyn Eyes, family: Family) {
+        match family {
+            Family::Apt => {
+                self.updates = eyes
+                    .text(&["apt-get", "-s", "--with-new-pkgs", "upgrade"])
+                    .map(|text| updates_from_apt(&text));
+                self.old_lists = apt_lists_are_old(eyes);
+                self.unused = eyes
+                    .text(&["apt-get", "-s", "autoremove"])
+                    .map(|text| second_words(&text, "Remv "));
+            }
+            Family::Dnf => {
+                // 100: güncelleme var, 0: yok, 1: liste hiç alınmamış.
+                match eyes.run(&["dnf", "-q", "-C", "check-upgrade"]) {
+                    Some((100, text)) => self.updates = Some(updates_from_dnf(&text)),
+                    Some((0, _)) => self.updates = Some(Updates::default()),
+                    _ => self.old_lists = true,
+                }
+                self.unused = eyes
+                    .text(&["dnf", "-q", "-C", "repoquery", "--unneeded"])
+                    .map(|text| lines(&text));
+            }
+            Family::Other => {}
+        }
+        if self.ssh.active && eyes.has("ssh") {
+            self.ask_ssh(eyes);
+        }
+        self.whole = true;
+    }
+
+    fn see_people(&mut self, eyes: &dyn Eyes, family: Family) {
+        let accounts = eyes.read("/etc/passwd").unwrap_or_default();
+        let accounts: Vec<Account> = accounts.lines().filter_map(Account::parse).collect();
+        let uid = eyes.uid();
+        self.me = accounts
+            .iter()
+            .find(|account| account.uid == uid)
+            .map(|account| account.name.to_string())
+            .unwrap_or_default();
+        let rulers = accounts
+            .iter()
+            .filter(|account| account.uid == 0 && account.name != "root");
+        self.rulers = rulers.map(|account| account.name.to_string()).collect();
+        let groups = eyes.read("/etc/group").unwrap_or_default();
+        let admins = groups.lines().find_map(|line| Group::parse(line, family));
+        let shadow = eyes.read("/etc/shadow").unwrap_or_default();
+        let rules: Vec<String> = eyes
+            .names("/etc/sudoers.d")
+            .iter()
+            .filter_map(|name| eyes.read(&format!("/etc/sudoers.d/{name}")))
+            .collect();
+        let keys = |account: &Account| {
+            let own = self.root || account.uid == uid;
+            own.then(|| keys_in(eyes, account.home))
+        };
+        let person = |account: &Account| Person {
+            name: account.name.to_string(),
+            home: account.home.to_string(),
+            admin: admins
+                .as_ref()
+                .is_some_and(|group| group.holds(account.name, account.gid)),
+            keys: keys(account),
+            no_password: has_no_password(&shadow, account.name)
+                && !rules
+                    .iter()
+                    .any(|text| frees_from_password(text, account.name)),
+        };
+        self.people = accounts
+            .iter()
+            .filter(|account| account.is_person())
+            .map(person)
+            .collect();
+        self.root_keys = if self.root { keys_in(eyes, "/root") } else { 0 };
+        self.user = if self.root {
+            self.behind_root(eyes, &accounts)
+        } else {
+            Some(self.me.clone()).filter(|name| !name.is_empty())
+        };
+
+        let status = eyes.read("/proc/self/status").unwrap_or_default();
+        let joined = admins.as_ref().is_some_and(|group| {
+            let ids = status.lines().find_map(|line| line.strip_prefix("Groups:"));
+            ids.is_some_and(|ids| ids.split_whitespace().any(|id| id == group.id))
+        });
+        let listed = self.person().is_some_and(|person| person.admin);
+        let sudo = eyes.has("sudo");
+        self.can_sudo = self.root || (sudo && joined);
+        self.sudo_after_login = !self.root && sudo && listed && !joined;
+    }
+
+    /// root olarak açılan Nova'yı kim açtı?
+    fn behind_root(&self, eyes: &dyn Eyes, accounts: &[Account]) -> Option<String> {
+        let known = |name: &str| self.people.iter().any(|person| person.name == name);
+        if let Some(name) = eyes.env("SUDO_USER").filter(|name| known(name)) {
+            return Some(name);
+        }
+        // Oturumu açan hesap `su` ile değişmez.
+        let session = eyes.read("/proc/self/loginuid").unwrap_or_default();
+        let session = session.trim().parse::<u32>().ok();
+        let opened = accounts
+            .iter()
+            .find(|account| Some(account.uid) == session)
+            .map(|account| account.name)
+            .filter(|name| known(name));
+        let first = || {
+            let admin = self.people.iter().find(|person| person.admin);
+            Some(admin.or(self.people.first())?.name.as_str())
+        };
+        opened.or_else(first).map(str::to_string)
+    }
+
+    /// Kişinin kendi hesabı.
+    pub fn person(&self) -> Option<&Person> {
+        let name = self.user.as_ref()?;
+        self.people.iter().find(|person| person.name == *name)
+    }
+
+    pub fn has_person(&self, name: &str) -> bool {
+        self.people.iter().any(|person| person.name == name)
+    }
+
+    fn see_time(&mut self, eyes: &dyn Eyes) {
+        let asked = [
+            "timedatectl",
+            "show",
+            "-p",
+            "Timezone",
+            "-p",
+            "CanNTP",
+            "-p",
+            "NTP",
+        ];
+        let Some(text) = eyes.text(&asked) else {
+            return;
+        };
+        let field = |key: &str| {
+            let value = text.lines().find_map(|line| line.strip_prefix(key));
+            value.map(str::trim).filter(|value| !value.is_empty())
+        };
+        self.zone = field("Timezone=").map(|zone| {
+            let world = [
+                "Etc/UTC",
+                "UTC",
+                "Etc/GMT",
+                "GMT",
+                "Universal",
+                "Etc/Universal",
+            ];
+            if world.contains(&zone) { "UTC" } else { zone }.to_string()
+        });
+        self.clock = field("NTP=").map(|on| match (on, field("CanNTP=")) {
+            ("yes", _) => Clock::Synced,
+            (_, Some("yes")) => Clock::ByHand,
+            _ => Clock::NoProgram,
+        });
+    }
+
+    fn see_names(&mut self, eyes: &dyn Eyes, units: &Units) {
+        let servers = |path: &str| {
+            let text = eyes.read(path)?;
+            let found = text
+                .lines()
+                .filter_map(|line| line.trim().strip_prefix("nameserver"))
+                .map(|server| server.trim().to_string());
+            Some(found.collect::<Vec<_>>())
+        };
+        let shown = servers("/etc/resolv.conf");
+        // 127.0.0.53 systemd-resolved'ın kendisidir; asıl sunucular ondadır.
+        let inside = shown.as_ref().is_some_and(|list| list == &["127.0.0.53"]);
+        self.resolved = inside || units.is_active("systemd-resolved.service");
+        self.dns = if inside {
+            servers("/run/systemd/resolve/resolv.conf").or(shown)
+        } else {
+            shown
+        };
+    }
+
+    /// Kapıları ve parolayla girişi sunucunun kendisinden öğrenir.
+    fn ask_ssh(&mut self, eyes: &dyn Eyes) {
+        let name = self.user.as_deref().unwrap_or("root").to_string();
+        let heard = |port: u16| self.doors.iter().any(|door| door.port == port && !door.udp);
+        // Okunamayan ayar 22 diye varsayılmıştı ama 22'yi dinleyen yok.
+        if self.ssh.ports == [22] && !heard(22) && !self.doors.is_empty() {
+            let asked = self.doors.iter().filter(|door| !door.udp);
+            let found: Vec<(u16, bool)> = asked
+                .take(ASKED_DOORS)
+                .filter_map(|door| Some((door.port, takes_password(eyes, door.port, &name)?)))
+                .collect();
+            if !found.is_empty() {
+                self.ssh.password = Some(found.iter().any(|(_, password)| *password));
+                self.ssh.ports = found.into_iter().map(|(port, _)| port).collect();
+                return;
+            }
+        }
+        let first = self.ssh.ports.iter().find(|port| heard(**port));
+        let port = first.or(self.ssh.ports.first()).copied().unwrap_or(22);
+        self.ssh.password = takes_password(eyes, port, &name);
+    }
+}
+
+/// `/etc/passwd`'nin bir satırı.
+struct Account<'a> {
+    name: &'a str,
+    uid: u32,
+    gid: &'a str,
+    home: &'a str,
+    shell: &'a str,
+}
+
+impl<'a> Account<'a> {
+    fn parse(line: &'a str) -> Option<Self> {
+        let fields: Vec<&str> = line.split(':').collect();
+        let [name, _, uid, gid, _, home, shell] = fields[..] else {
+            return None;
+        };
+        Some(Self {
+            name,
+            uid: uid.parse().ok()?,
+            gid,
+            home,
+            shell,
+        })
+    }
+
+    /// Bir kişinin hesabı mı, yoksa bir programın mı?
+    fn is_person(&self) -> bool {
+        let closed = ["nologin", "false", "sync"];
+        (1000..60_000).contains(&self.uid)
+            && !closed.iter().any(|shell| self.shell.ends_with(shell))
+    }
+}
+
+/// Yöneticilerin grubu.
+struct Group<'a> {
+    id: &'a str,
+    members: Vec<&'a str>,
+}
+
+impl<'a> Group<'a> {
+    fn parse(line: &'a str, family: Family) -> Option<Self> {
+        let fields: Vec<&str> = line.split(':').collect();
+        let [name, _, id, members] = fields[..] else {
+            return None;
+        };
+        (name == family.admins()).then(|| Self {
+            id,
+            members: members.split(',').collect(),
+        })
+    }
+
+    fn holds(&self, name: &str, gid: &str) -> bool {
+        self.id == gid || self.members.contains(&name)
+    }
+}
+
+/// `systemctl show` yanıtı; birimin adıyla.
+struct Units {
+    known: bool,
+    facts: BTreeMap<String, Unit>,
+}
+
+#[derive(Default)]
+struct Unit {
+    active: bool,
+    enabled: bool,
+    listens: Vec<u16>,
+}
+
+impl Units {
+    fn ask(eyes: &dyn Eyes) -> Self {
+        let mut asked = vec!["systemctl", "show", UNIT_FACTS];
+        asked.extend(UNITS.split_whitespace());
+        let Some(text) = eyes.text(&asked) else {
+            return Self {
+                known: false,
+                facts: BTreeMap::new(),
+            };
+        };
+        let mut facts = BTreeMap::new();
+        for block in text.split("\n\n") {
+            let mut unit = Unit::default();
+            let mut name = "";
+            for line in block.lines() {
+                match line.split_once('=') {
+                    Some(("Id", id)) => name = id,
+                    Some(("ActiveState", state)) => unit.active = state == "active",
+                    Some(("UnitFileState", state)) => unit.enabled = state.starts_with("enabled"),
+                    Some(("Listen", place)) => unit.listens.extend(port_of(place)),
+                    _ => {}
+                }
+            }
+            facts.insert(name.to_string(), unit);
+        }
+        Self { known: true, facts }
+    }
+
+    fn is_active(&self, name: &str) -> bool {
+        self.facts.get(name).is_some_and(|unit| unit.active)
+    }
+
+    fn is_enabled(&self, name: &str) -> bool {
+        self.facts.get(name).is_some_and(|unit| unit.enabled)
+    }
+
+    /// Açık soketlerin dinlediği kapılar.
+    fn ssh_sockets(&self) -> impl Iterator<Item = u16> + '_ {
+        ["ssh.socket", "sshd.socket"]
+            .into_iter()
+            .filter_map(|name| self.facts.get(name))
+            .filter(|unit| unit.active)
+            .flat_map(|unit| unit.listens.iter().copied())
+    }
+}
+
+/// Sıfırla biten komutun yazdıkları.
+trait Text {
+    fn text(&self, argv: &[&str]) -> Option<String>;
+}
+
+impl Text for dyn Eyes + '_ {
+    fn text(&self, argv: &[&str]) -> Option<String> {
+        self.run(argv)
+            .and_then(|(code, text)| (code == 0).then_some(text))
+    }
+}
+
+fn lines(text: &str) -> Vec<String> {
+    let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    lines.map(str::to_string).collect()
+}
+
+/// `Remv paket [1.2]` satırlarındaki paket adları.
+fn second_words(text: &str, start: &str) -> Vec<String> {
+    let rest = text.lines().filter_map(|line| line.strip_prefix(start));
+    rest.filter_map(|rest| rest.split_whitespace().next())
+        .map(str::to_string)
+        .collect()
+}
+
+/// Hata veren birimlerin adları; servis olanlarda `.service` yazılmaz.
+fn failed(text: &str) -> Vec<String> {
+    let names = text
+        .lines()
+        .filter_map(|line| line.split_whitespace().next());
+    names
+        .map(|name| name.strip_suffix(".service").unwrap_or(name).to_string())
+        .collect()
+}
+
+fn updates_from_apt(text: &str) -> Updates {
+    let mut updates = Updates::default();
+    for line in text.lines().filter(|line| line.starts_with("Inst ")) {
+        updates.all += 1;
+        updates.security += usize::from(line.contains("-security"));
+    }
+    updates
+}
+
+/// `paket.mimari  sürüm  depo` satırları.
+fn updates_from_dnf(text: &str) -> Updates {
+    let is_package = |line: &&str| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        words.len() == 3 && words[0].contains('.')
+    };
+    Updates {
+        all: text.lines().filter(is_package).count(),
+        security: 0,
+    }
+}
+
+fn apt_lists_are_old(eyes: &dyn Eyes) -> bool {
+    let lists = "/var/lib/apt/lists";
+    if !eyes
+        .names(lists)
+        .iter()
+        .any(|name| name.contains("Release"))
+    {
+        return true;
+    }
+    ["/var/lib/apt/periodic/update-success-stamp", lists]
+        .into_iter()
+        .filter_map(|path| eyes.changed(path))
+        .max()
+        .is_none_or(|at| at + LISTS_KEPT < eyes.now())
+}
+
+/// `/boot`'ta çalışandan yeni bir çekirdek var mı?
+fn has_newer_kernel(eyes: &dyn Eyes) -> bool {
+    let Some(running) = eyes.read("/proc/sys/kernel/osrelease") else {
+        return false;
+    };
+    let running = release_numbers(running.trim());
+    eyes.names("/boot")
+        .iter()
+        .filter_map(|name| name.strip_prefix("vmlinuz-"))
+        .any(|release| release_numbers(release).cmp(&running) == Ordering::Greater)
+}
+
+/// "6.17.7-300.fc43.x86_64" → [6, 17, 7, 300]: ilk harfe kadarki sayılar.
+fn release_numbers(release: &str) -> Vec<u64> {
+    let end = release.find(|c: char| c.is_ascii_alphabetic());
+    release[..end.unwrap_or(release.len())]
+        .split(|c: char| !c.is_ascii_digit())
+        .filter_map(|number| number.parse().ok())
+        .collect()
+}
+
+fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
+    match family {
+        Family::Apt => {
+            let asked = ["apt-config", "dump", "APT::Periodic::Unattended-Upgrade"];
+            let text = eyes.text(&asked)?;
+            let every = text.split('"').nth(1).unwrap_or("0");
+            Some(every != "0" && eyes.has("unattended-upgrade"))
+        }
+        Family::Dnf => units.known.then(|| {
+            // Zamanlayıcı tek başına yalnızca indirir.
+            let installs = eyes
+                .read("/etc/dnf/automatic.conf")
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| line.split_once('='))
+                .any(|(key, value)| key.trim() == "apply_updates" && value.trim() == "yes");
+            let timer =
+                units.is_enabled("dnf5-automatic.timer") || units.is_enabled("dnf-automatic.timer");
+            units.is_enabled("dnf-automatic-install.timer") || (timer && installs)
+        }),
+        Family::Other => None,
+    }
+}
+
+fn wall(eyes: &dyn Eyes, units: &Units) -> Option<Wall> {
+    let ufw = eyes.read("/etc/ufw/ufw.conf");
+    let on = |text: &String| text.lines().any(|line| line.trim() == "ENABLED=yes");
+    if ufw.as_ref().is_some_and(on) {
+        return Some(Wall::Ufw);
+    }
+    if units.is_active("firewalld.service") {
+        return Some(Wall::Firewalld);
+    }
+    // Debian'ın hazır nftables dosyası her şeye izin verir.
+    let own_rules = units.is_active("nftables.service")
+        && eyes
+            .read("/etc/nftables.conf")
+            .is_some_and(|text| text.contains("drop") || text.contains("reject"));
+    if own_rules || units.is_active("netfilter-persistent.service") {
+        return Some(Wall::Other);
+    }
+    units.known.then_some(Wall::Off)
+}
+
+/// `ss -tulnH` satırlarından dışarıya açık kapılar.
+fn doors(text: &str) -> Vec<Door> {
+    let door = |line: &str| {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let udp = *words.first()? == "udp";
+        let place = *words.get(4)?;
+        let port = port_of(place)?;
+        let inside = place.starts_with("127.") || place.starts_with("[::1]");
+        (!inside && !(udp && is_everyday_udp(port))).then_some(Door { port, udp })
+    };
+    let mut doors: Vec<Door> = text.lines().filter_map(door).collect();
+    doors.sort_unstable();
+    doors.dedup();
+    doors
+}
+
+/// Bir servisin değil, ağın kendisinin ya da o an iş yapan bir programın
+/// kapısı. Güvenlik duvarları bunları zaten bozmaz.
+fn is_everyday_udp(port: u16) -> bool {
+    const DHCP: [u16; 2] = [68, 546];
+    const MDNS: u16 = 5353;
+    const WIREGUARD: u16 = 51_820;
+    DHCP.contains(&port) || port == MDNS || (port >= 32_768 && port != WIREGUARD)
+}
+
+/// "0.0.0.0:22 (Stream)", "[::]:22", "*:22" → 22.
+fn port_of(place: &str) -> Option<u16> {
+    place.split(' ').next()?.rsplit(':').next()?.parse().ok()
+}
+
+/// SSH'ın ayarlarda yazan, soketinin dinlediği ve şu an kullanılan kapıları.
+fn ssh_ports(eyes: &dyn Eyes, units: &Units, root: bool) -> Vec<u16> {
+    let ports_in = |text: &str| -> Vec<u16> {
+        text.lines()
+            .filter_map(|line| line.trim().split_once(char::is_whitespace))
+            .filter(|(key, _)| key.eq_ignore_ascii_case("port"))
+            .filter_map(|(_, port)| port.trim().parse().ok())
+            .collect()
+    };
+    let mut ports: Vec<u16> = units.ssh_sockets().collect();
+    let asked = if root {
+        eyes.text(&["sshd", "-T"])
+    } else {
+        None
+    };
+    if let Some(text) = asked {
+        ports.extend(ports_in(&text));
+    } else {
+        let folder = "/etc/ssh/sshd_config.d";
+        let files = eyes.names(folder).into_iter();
+        let files = files.filter(|name| name.ends_with(".conf"));
+        let mut paths: Vec<String> = files.map(|name| format!("{folder}/{name}")).collect();
+        paths.push("/etc/ssh/sshd_config".into());
+        for path in paths {
+            ports.extend(ports_in(&eyes.read(&path).unwrap_or_default()));
+        }
+    }
+    ports.extend(connection(eyes).map(|connection| connection.port));
+    if ports.is_empty() {
+        ports.push(22);
+    }
+    ports.sort_unstable();
+    ports.dedup();
+    ports
+}
+
+/// Nova'nın içinde çalıştığı SSH bağlantısı.
+struct Connection {
+    client: IpAddr,
+    server: IpAddr,
+    port: u16,
+}
+
+fn connection(eyes: &dyn Eyes) -> Option<Connection> {
+    let text = eyes.env("SSH_CONNECTION")?;
+    let fields: Vec<&str> = text.split_whitespace().collect();
+    let [client, _, server, port] = fields[..] else {
+        return None;
+    };
+    let address = |text: &str| text.split('%').next()?.parse().ok();
+    Some(Connection {
+        client: address(client)?,
+        server: address(server)?,
+        port: port.parse().ok()?,
+    })
+}
+
+/// Sunucu parola kabul ediyor mu? SSH değilse ya da yanıt okunamadıysa yoktur.
+fn takes_password(eyes: &dyn Eyes, port: u16, name: &str) -> Option<bool> {
+    let port = port.to_string();
+    let place = format!("{name}@127.0.0.1");
+    let mut asked = ASK_SSH.to_vec();
+    asked.extend([port.as_str(), place.as_str(), "true"]);
+    let (_, text) = eyes.run(&asked)?;
+    let ways = text
+        .split("Permission denied (")
+        .nth(1)?
+        .split(')')
+        .next()?;
+    let mut ways = ways.split(',');
+    Some(ways.any(|way| ["password", "keyboard-interactive"].contains(&way)))
+}
+
+/// Disklerden biri boş alan bildirimini biliyor mu?
+fn can_trim(eyes: &dyn Eyes) -> bool {
+    let disks = eyes.names("/sys/block").into_iter();
+    let mut real =
+        disks.filter(|name| !["loop", "ram", "zram"].iter().any(|s| name.starts_with(s)));
+    real.any(|name| {
+        let limit = eyes.read(&format!("/sys/block/{name}/queue/discard_max_bytes"));
+        limit.is_some_and(|text| text.trim().parse::<u64>().is_ok_and(|bytes| bytes > 0))
+    })
+}
+
+fn keys_in(eyes: &dyn Eyes, home: &str) -> usize {
+    let text = eyes.read(&format!("{home}/.ssh/authorized_keys"));
+    text.map_or(0, |text| count_keys(&text))
+}
+
+/// `authorized_keys` içindeki anahtarlar.
+pub fn count_keys(text: &str) -> usize {
+    let is_key = |line: &&str| {
+        let line = line.trim();
+        let kinds = ["ssh-", "ecdsa-sha2-", "sk-ssh-", "sk-ecdsa-"];
+        let mut words = line.split_whitespace();
+        !line.starts_with('#')
+            // Bulut kalıbı root'a "ubuntu ile gir" diyen bir satır koyar.
+            && !line.contains("Please login as the user")
+            && words.any(|word| kinds.iter().any(|kind| word.starts_with(kind)))
+    };
+    text.lines().filter(is_key).count()
+}
+
+/// `/etc/shadow`'da parola yok ya da kilitli.
+fn has_no_password(shadow: &str, name: &str) -> bool {
+    let mut lines = shadow.lines().map(|line| line.split(':'));
+    let secret = lines.find_map(|mut fields| {
+        (fields.next() == Some(name)).then(|| fields.next().unwrap_or_default().to_string())
+    });
+    secret.is_some_and(|secret| secret.is_empty() || secret.starts_with(['!', '*']))
+}
+
+/// Kural bu hesaba parolasız `sudo` veriyor mu?
+fn frees_from_password(rules: &str, name: &str) -> bool {
+    rules
+        .lines()
+        .any(|line| line.split_whitespace().next() == Some(name) && line.contains("NOPASSWD"))
+}
+
+/// Makineye dışarıdan bağlanılan adres.
+fn address(eyes: &dyn Eyes) -> Option<String> {
+    if let Some(connection) = connection(eyes) {
+        // Bulutta makine yalnızca iç adresini bilir; o adresle bağlanılmaz.
+        let hidden = is_private(&connection.server) && !is_private(&connection.client);
+        return (!hidden).then(|| connection.server.to_string());
+    }
+    let text = eyes.text(&["ip", "-br", "address"])?;
+    let virtual_cards = ["lo", "docker", "br-", "veth", "virbr", "podman", "cni"];
+    let cards = text.lines().filter_map(|line| {
+        let mut words = line.split_whitespace();
+        let name = words.next()?;
+        let up = words.next()? != "DOWN";
+        let real = !virtual_cards.iter().any(|start| name.starts_with(start));
+        (up && real).then(|| words.collect::<Vec<_>>())
+    });
+    let mut found = cards
+        .flatten()
+        .filter_map(|place| place.split('/').next()?.parse::<IpAddr>().ok())
+        .filter(|address| !is_local(address));
+    let first = found.next()?;
+    let best = if first.is_ipv4() {
+        first
+    } else {
+        found.find(IpAddr::is_ipv4).unwrap_or(first)
+    };
+    Some(best.to_string())
+}
+
+/// Yalnızca o ağın içinde geçerli adres.
+fn is_private(address: &IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => v4.is_private() || v4.is_loopback() || v4.is_link_local(),
+        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local(),
+    }
+}
+
+/// Yalnızca o kablonun ucunda geçerli adres.
+fn is_local(address: &IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_link_local(),
+        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unicast_link_local(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: u64 = 1_800_000_000;
+
+    /// Yazılı yanıtlarla bir makine.
+    #[derive(Default)]
+    struct Fake {
+        answers: Vec<(&'static str, i32, &'static str)>,
+        files: Vec<(&'static str, &'static str)>,
+        folders: Vec<(&'static str, &'static [&'static str])>,
+        changed: Vec<(&'static str, u64)>,
+        sizes: Vec<(&'static str, &'static str, u64, u64)>,
+        programs: &'static [&'static str],
+        env: Vec<(&'static str, &'static str)>,
+        uid: u32,
+    }
+
+    impl Eyes for Fake {
+        fn run(&self, argv: &[&str]) -> Option<(i32, String)> {
+            let asked = argv.join(" ");
+            let found = self.answers.iter().find(|(command, ..)| asked == *command);
+            found.map(|(_, code, text)| (*code, text.to_string()))
+        }
+        fn read(&self, path: &str) -> Option<String> {
+            let found = self.files.iter().find(|(name, _)| *name == path);
+            found.map(|(_, text)| text.to_string())
+        }
+        fn names(&self, dir: &str) -> Vec<String> {
+            let found = self.folders.iter().find(|(name, _)| *name == dir);
+            found.map_or_else(Vec::new, |(_, names)| {
+                names.iter().map(|name| name.to_string()).collect()
+            })
+        }
+        fn changed(&self, path: &str) -> Option<u64> {
+            let own = self.changed.iter().find(|(name, _)| *name == path);
+            let file = || self.files.iter().any(|(name, _)| *name == path);
+            own.map(|(_, at)| *at).or_else(|| file().then_some(NOW))
+        }
+        fn weigh(&self, dir: &str, counts: &dyn Fn(&str, u64) -> bool) -> u64 {
+            let inside = self.sizes.iter().filter(|(folder, ..)| *folder == dir);
+            inside
+                .filter(|(_, name, _, at)| counts(name, *at))
+                .map(|(_, _, size, _)| size)
+                .sum()
+        }
+        fn has(&self, program: &str) -> bool {
+            self.programs.contains(&program)
+        }
+        fn env(&self, name: &str) -> Option<String> {
+            let found = self.env.iter().find(|(key, _)| *key == name);
+            found.map(|(_, value)| value.to_string())
+        }
+        fn uid(&self) -> u32 {
+            self.uid
+        }
+        fn now(&self) -> u64 {
+            NOW
+        }
+    }
+
+    fn look(eyes: &Fake, family: Family) -> Seen {
+        let mut seen = Seen::glance(eyes, family);
+        seen.finish(eyes, family);
+        seen
+    }
+
+    const PASSWD: &str = "root:x:0:0:root:/root:/bin/bash\n\
+        daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n\
+        nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n\
+        sync:x:4:65534:sync:/bin:/bin/sync\n\
+        ayse:x:1000:1000:Ayşe,,,:/home/ayse:/bin/bash\n\
+        yedekci:x:1002:1002::/srv/yedekci:/usr/sbin/nologin\n\
+        mehmet:x:1001:1001::/home/mehmet:/bin/bash\n";
+    const UBUNTU_UNITS: &str = "Id=ssh.service\nActiveState=inactive\nUnitFileState=disabled\n\n\
+        Listen=0.0.0.0:22 (Stream)\nListen=[::]:22 (Stream)\nId=ssh.socket\nActiveState=active\nUnitFileState=enabled\n\n\
+        Id=sshd.service\nActiveState=inactive\nUnitFileState=\n\n\
+        Id=fail2ban.service\nActiveState=active\nUnitFileState=enabled\n\n\
+        Id=fstrim.timer\nActiveState=inactive\nUnitFileState=enabled\n";
+    const UPGRADE: &str = "Reading package lists...\nThe following packages will be upgraded:\n  login openssl\n\
+        Inst login [1:4.13+dfsg1-4ubuntu3.2] (1:4.13+dfsg1-4ubuntu3.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])\n\
+        Conf login (1:4.13+dfsg1-4ubuntu3.3 Ubuntu:24.04/noble-updates [amd64])\n\
+        Inst tzdata [2025a] (2025b Ubuntu:24.04/noble-updates [all])\n\
+        Inst libssl3t64 [3.5.1-1] (3.5.1-1+deb13u1 Debian-Security:13/stable-security [amd64])\n";
+    const APT_UPGRADE: &str = "apt-get -s --with-new-pkgs upgrade";
+    const LISTS: &[&str] = &["archive.ubuntu.com_ubuntu_dists_noble_InRelease", "lock"];
+
+    fn probe(port: u16) -> &'static str {
+        match port {
+            22 => "ssh -o PreferredAuthentications=none -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GlobalKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=3 -p 22 ayse@127.0.0.1 true",
+            2222 => "ssh -o PreferredAuthentications=none -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GlobalKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=3 -p 2222 ayse@127.0.0.1 true",
+            _ => unreachable!(),
+        }
+    }
+
+    fn units() -> String {
+        format!("systemctl show --property=Id,ActiveState,UnitFileState,Listen {UNITS}")
+    }
+
+    /// Yeni kurulmuş, SSH'ı soketle açılan bir Ubuntu.
+    fn ubuntu() -> Fake {
+        Fake {
+            answers: vec![
+                (units().leak(), 0, UBUNTU_UNITS),
+                ("systemctl --failed --plain --no-legend", 0, ""),
+                ("ss -tulnH", 0, "tcp LISTEN 0      4096   0.0.0.0:22 0.0.0.0:*\nudp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*\n"),
+                ("timedatectl show -p Timezone -p CanNTP -p NTP", 0, "Timezone=Etc/UTC\nCanNTP=yes\nNTP=yes\n"),
+                ("df --output=pcent /", 0, "Use%\n 64%\n"),
+                ("ip -br address", 0, "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neth0@if30        UP             172.17.0.2/16 fe80::42/64 \n"),
+                ("apt-config dump APT::Periodic::Unattended-Upgrade", 0, "APT::Periodic::Unattended-Upgrade \"1\";\n"),
+                (APT_UPGRADE, 0, UPGRADE),
+                ("apt-get -s autoremove", 0, "Remv libfoo1 [1.2-3]\nRemv libbar2 [0.9]\n"),
+                (probe(22), 255, "ayse@127.0.0.1: Permission denied (publickey,password).\n"),
+            ],
+            files: vec![
+                ("/etc/passwd", PASSWD),
+                ("/etc/group", "root:x:0:\nsudo:x:27:ubuntu,ayse\nayse:x:1000:\n"),
+                ("/proc/self/status", "Name:\tnova\nGroups:\t27 1000 \n"),
+                ("/etc/ufw/ufw.conf", "# ayar\nENABLED=no\nLOGLEVEL=low\n"),
+                ("/etc/ssh/sshd_config", "Include /etc/ssh/sshd_config.d/*.conf\n#Port 22\nKbdInteractiveAuthentication no\n"),
+                ("/proc/sys/kernel/hostname", "evsunucu\n"),
+                ("/etc/resolv.conf", "nameserver 127.0.0.53\noptions edns0\n"),
+                ("/run/systemd/resolve/resolv.conf", "# yazı\nnameserver 192.168.1.1\nnameserver 1.1.1.1\n"),
+            ],
+            folders: vec![("/var/lib/apt/lists", LISTS)],
+            changed: vec![("/var/lib/apt/lists", NOW - DAY)],
+            sizes: vec![
+                ("/var/cache/apt/archives", "btop_1.3.deb", 600, NOW),
+                ("/var/cache/apt/archives", "lock", 5, NOW),
+                ("/var/log/journal", "system@0001.journal", 4000, NOW - 20 * DAY),
+                ("/var/log/journal", "system@0002.journal", 300, NOW - 2 * DAY),
+                ("/var/log/journal", "user-1000.journal", 80, NOW - 30 * DAY),
+            ],
+            programs: &["sudo", "sshd", "ssh", "ufw", "unattended-upgrade", "fail2ban-client", "htop"],
+            env: vec![],
+            uid: 1000,
+        }
+    }
+
+    #[test]
+    fn a_fresh_ubuntu_server_is_read() {
+        let seen = look(&ubuntu(), Family::Apt);
+        assert!(seen.whole && !seen.root && seen.can_sudo);
+        assert_eq!(
+            (seen.me.as_str(), seen.user.as_deref()),
+            ("ayse", Some("ayse"))
+        );
+        let names: Vec<&str> = seen.people.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["ayse", "mehmet"], "sistem hesapları sayılmaz");
+        assert!(seen.people[0].admin && !seen.people[1].admin);
+        assert_eq!(seen.people[0].keys, Some(0), "dosya yoksa anahtar da yok");
+        assert_eq!(seen.people[1].keys, None, "başkasının klasörü okunmaz");
+        assert_eq!(
+            seen.updates,
+            Some(Updates {
+                all: 3,
+                security: 2
+            })
+        );
+        assert!(!seen.old_lists && !seen.reboot);
+        assert!(seen.ssh.installed && seen.ssh.active);
+        assert_eq!(seen.ssh.ports, [22]);
+        assert_eq!(seen.ssh.password, Some(true));
+        assert_eq!(seen.wall, Some(Wall::Off));
+        assert_eq!(
+            seen.doors,
+            [Door {
+                port: 22,
+                udp: false
+            }],
+            "içeriyi dinleyen sayılmaz"
+        );
+        assert_eq!(seen.auto_update, Some(true));
+        assert_eq!(seen.fail2ban, Some(Daemon::Running));
+        assert_eq!(seen.zone.as_deref(), Some("UTC"));
+        assert_eq!(seen.name.as_deref(), Some("evsunucu"));
+        assert_eq!(seen.clock, Some(Clock::Synced));
+        assert_eq!(seen.failed, Some(vec![]));
+        assert_eq!(seen.disk, Some(64));
+        assert_eq!(seen.unused, Some(vec!["libfoo1".into(), "libbar2".into()]));
+        assert_eq!(seen.cache, Some(600));
+        assert_eq!(seen.old_logs, Some(4000), "açık günlük ve yeniler sayılmaz");
+        assert_eq!(seen.trim, Some(Trim::Unneeded));
+        assert_eq!(seen.monitor, Some("htop"));
+        assert_eq!(seen.dns, Some(vec!["192.168.1.1".into(), "1.1.1.1".into()]));
+        assert!(seen.resolved);
+        assert_eq!(seen.address.as_deref(), Some("172.17.0.2"));
+        assert!(!seen.docker && !seen.flathub && seen.web.is_empty());
+    }
+
+    #[test]
+    fn the_slow_facts_come_later() {
+        let eyes = ubuntu();
+        let seen = Seen::glance(&eyes, Family::Apt);
+        assert!(!seen.whole);
+        assert_eq!(seen.wall, Some(Wall::Off));
+        assert_eq!(
+            (seen.updates, seen.ssh.password, seen.unused),
+            (None, None, None)
+        );
+    }
+
+    /// Barındırıcının makinesi: yalnızca root ve anahtarı.
+    #[test]
+    fn a_rented_server_has_only_root() {
+        let mut eyes = ubuntu();
+        eyes.uid = 0;
+        eyes.files.retain(|(path, _)| *path != "/etc/passwd");
+        eyes.files
+            .push(("/etc/passwd", "root:x:0:0:root:/root:/bin/bash\n"));
+        eyes.files.push((
+            "/root/.ssh/authorized_keys",
+            "# barındırıcı\nssh-ed25519 AAAAC3Nza ben@ev\n\n",
+        ));
+        let seen = look(&eyes, Family::Apt);
+        assert!(seen.root && seen.can_sudo);
+        assert_eq!((seen.me.as_str(), &seen.user), ("root", &None));
+        assert!(seen.people.is_empty());
+        assert_eq!(seen.root_keys, 1);
+    }
+
+    /// Nova root olarak açıldığında onu kimin açtığı bulunur.
+    #[test]
+    fn the_person_behind_root_is_found() {
+        let mut eyes = ubuntu();
+        eyes.uid = 0;
+        assert_eq!(
+            look(&eyes, Family::Apt).user.as_deref(),
+            Some("ayse"),
+            "ilk yönetici"
+        );
+        eyes.files.push(("/proc/self/loginuid", "1001"));
+        assert_eq!(
+            look(&eyes, Family::Apt).user.as_deref(),
+            Some("mehmet"),
+            "girişi yapan"
+        );
+        eyes.env.push(("SUDO_USER", "ayse"));
+        assert_eq!(
+            look(&eyes, Family::Apt).user.as_deref(),
+            Some("ayse"),
+            "sudo ile açan"
+        );
+        eyes.env = vec![("SUDO_USER", "yok")];
+        assert_eq!(look(&eyes, Family::Apt).user.as_deref(), Some("mehmet"));
+    }
+
+    #[test]
+    fn root_sees_who_has_no_password() {
+        let mut eyes = ubuntu();
+        eyes.uid = 0;
+        eyes.files.push((
+            "/etc/shadow",
+            "root:*:1::::::\nayse:!:20000:0:99999:7:::\nmehmet:$y$j9T$abc:20000::::::\n",
+        ));
+        let seen = look(&eyes, Family::Apt);
+        assert!(seen.people[0].no_password && !seen.people[1].no_password);
+        // Bulut kalıbında parola yoktur ama sudo parola da istemez.
+        eyes.folders
+            .push(("/etc/sudoers.d", &["90-cloud-init-users"]));
+        eyes.files.push((
+            "/etc/sudoers.d/90-cloud-init-users",
+            "# kural\nayse ALL=(ALL) NOPASSWD:ALL\n",
+        ));
+        assert!(!look(&eyes, Family::Apt).people[0].no_password);
+    }
+
+    #[test]
+    fn another_account_with_root_power_is_seen() {
+        let mut eyes = ubuntu();
+        eyes.files[0].1 = "root:x:0:0:root:/root:/bin/bash\ntoor:x:0:0::/root:/bin/sh\n";
+        assert_eq!(look(&eyes, Family::Apt).rulers, ["toor"]);
+    }
+
+    /// Yetki `/etc/group`'ta var, oturumda yok: yeniden girince başlar.
+    #[test]
+    fn a_new_right_starts_at_the_next_login() {
+        let mut eyes = ubuntu();
+        eyes.files[2].1 = "Groups:\t1000 \n";
+        let seen = look(&eyes, Family::Apt);
+        assert!(!seen.can_sudo && seen.sudo_after_login);
+        eyes.files[1].1 = "sudo:x:27:\n";
+        let seen = look(&eyes, Family::Apt);
+        assert!(!seen.can_sudo && !seen.sudo_after_login && !seen.people[0].admin);
+        eyes.files[2].1 = "Groups:\t27 1000 \n";
+        eyes.programs = &["sshd"];
+        assert!(!look(&eyes, Family::Apt).can_sudo, "sudo kurulu değil");
+    }
+
+    #[test]
+    fn a_fedora_server_is_read() {
+        let eyes = Fake {
+            answers: vec![
+                (units().leak(), 0, "Id=sshd.service\nActiveState=active\nUnitFileState=enabled\n\nId=firewalld.service\nActiveState=active\nUnitFileState=enabled\n\nId=dnf5-automatic.timer\nActiveState=active\nUnitFileState=enabled\n"),
+                ("dnf -q -C check-upgrade", 100, "kernel.x86_64    6.17.8-300.fc43   updates\nopenssl.x86_64   1:3.5.4-1.fc43   updates\n"),
+                ("dnf -q -C repoquery --unneeded", 0, "libfoo-0:1.2-3.fc43.x86_64\n"),
+                ("ssh -o PreferredAuthentications=none -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o GlobalKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=3 -p 22 ayse@127.0.0.1 true", 255, "ayse@127.0.0.1: Permission denied (publickey,gssapi-keyex,gssapi-with-mic).\n"),
+            ],
+            files: vec![
+                ("/etc/passwd", PASSWD),
+                ("/etc/group", "wheel:x:10:ayse\nsudo:x:27:mehmet\n"),
+                ("/proc/self/status", "Groups:\t10 1000 \n"),
+                ("/etc/dnf/automatic.conf", "[commands]\nupgrade_type = security\napply_updates = yes\n"),
+                ("/proc/sys/kernel/osrelease", "6.17.7-300.fc43.x86_64\n"),
+            ],
+            folders: vec![("/boot", &["vmlinuz-6.17.7-300.fc43.x86_64", "vmlinuz-6.17.10-300.fc43.x86_64", "vmlinuz-0-rescue-1f2e", "grub2"])],
+            programs: &["sudo", "sshd", "ssh", "dnf", "dnf5", "firewall-cmd"],
+            uid: 1000,
+            ..Fake::default()
+        };
+        let seen = look(&eyes, Family::Dnf);
+        assert!(
+            seen.people[0].admin && !seen.people[1].admin,
+            "wheel sayılır, sudo değil"
+        );
+        assert_eq!(
+            seen.updates,
+            Some(Updates {
+                all: 2,
+                security: 0
+            })
+        );
+        assert_eq!(seen.unused, Some(vec!["libfoo-0:1.2-3.fc43.x86_64".into()]));
+        assert_eq!(seen.wall, Some(Wall::Firewalld));
+        assert_eq!(seen.auto_update, Some(true));
+        assert_eq!(seen.fail2ban, Some(Daemon::Missing));
+        assert_eq!(seen.ssh.password, Some(false));
+        assert!(seen.reboot, "6.17.10, 6.17.7'den yenidir");
+    }
+
+    #[test]
+    fn automatic_updates_must_also_install() {
+        let mut eyes = ubuntu();
+        eyes.programs = &["sudo"];
+        assert_eq!(
+            look(&eyes, Family::Apt).auto_update,
+            Some(false),
+            "program silinmiş"
+        );
+        let units = units().leak();
+        let on = "Id=dnf5-automatic.timer\nActiveState=active\nUnitFileState=enabled\n";
+        let mut fedora = Fake {
+            answers: vec![(units, 0, on)],
+            programs: &["dnf5"],
+            ..Fake::default()
+        };
+        assert_eq!(
+            look(&fedora, Family::Dnf).auto_update,
+            Some(false),
+            "yalnızca indirir"
+        );
+        fedora
+            .files
+            .push(("/etc/dnf/automatic.conf", "apply_updates=yes\n"));
+        assert_eq!(look(&fedora, Family::Dnf).auto_update, Some(true));
+        fedora.answers[0].2 = "Id=dnf-automatic-install.timer\nUnitFileState=enabled\n";
+        fedora.files.clear();
+        assert_eq!(look(&fedora, Family::Dnf).auto_update, Some(true), "dnf 4");
+    }
+
+    #[test]
+    fn an_old_list_is_not_up_to_date() {
+        let mut eyes = ubuntu();
+        eyes.changed = vec![("/var/lib/apt/lists", NOW - 8 * DAY)];
+        assert!(look(&eyes, Family::Apt).old_lists);
+        eyes.changed
+            .push(("/var/lib/apt/periodic/update-success-stamp", NOW - DAY));
+        assert!(!look(&eyes, Family::Apt).old_lists);
+        eyes.folders.clear();
+        assert!(look(&eyes, Family::Apt).old_lists, "liste hiç alınmamış");
+        let empty = Fake {
+            answers: vec![(
+                "dnf -q -C check-upgrade",
+                1,
+                "Cache-only enabled but no cache for repository \"updates\"\n",
+            )],
+            ..Fake::default()
+        };
+        let seen = look(&empty, Family::Dnf);
+        assert_eq!(seen.updates, None);
+        assert!(seen.old_lists);
+    }
+
+    #[test]
+    fn a_new_kernel_waits_for_a_restart() {
+        let running = |release: &'static str, boot: &'static [&'static str]| {
+            let eyes = Fake {
+                files: vec![("/proc/sys/kernel/osrelease", release)],
+                folders: vec![("/boot", boot)],
+                ..Fake::default()
+            };
+            look(&eyes, Family::Apt).reboot
+        };
+        let two = &[
+            "vmlinuz-6.12.48+deb13-amd64",
+            "vmlinuz-6.12.57+deb13-amd64",
+            "initrd.img-6.12.57+deb13-amd64",
+        ];
+        assert!(running("6.12.48+deb13-amd64\n", two));
+        assert!(!running("6.12.57+deb13-amd64\n", two));
+        // Aynı sürümün başka türü yeni sayılmaz.
+        let kinds = &[
+            "vmlinuz-6.12.57+deb13-amd64",
+            "vmlinuz-6.12.57+deb13-cloud-amd64",
+        ];
+        assert!(!running("6.12.57+deb13-amd64\n", kinds));
+        assert!(!running("6.18.44-microvm\n", &[]), "kapta çekirdek yoktur");
+        let mut eyes = Fake::default();
+        eyes.files.push(("/run/reboot-required", ""));
+        assert!(look(&eyes, Family::Apt).reboot);
+    }
+
+    #[test]
+    fn every_ssh_port_is_known() {
+        let mut eyes = ubuntu();
+        eyes.folders
+            .push(("/etc/ssh/sshd_config.d", &["10-kapi.conf", "notlar.txt"]));
+        eyes.files
+            .push(("/etc/ssh/sshd_config.d/10-kapi.conf", "port 2222\n"));
+        eyes.files
+            .push(("/etc/ssh/sshd_config.d/notlar.txt", "Port 9999\n"));
+        assert_eq!(look(&eyes, Family::Apt).ssh.ports, [22, 2222]);
+        eyes.env
+            .push(("SSH_CONNECTION", "203.0.113.7 51000 198.51.100.4 2200"));
+        assert_eq!(look(&eyes, Family::Apt).ssh.ports, [22, 2200, 2222]);
+    }
+
+    /// Ayar dosyası okunamıyorsa dinleyen kapıların kendisine sorulur.
+    #[test]
+    fn a_hidden_ssh_port_is_found_by_asking() {
+        let eyes = Fake {
+            answers: vec![
+                (
+                    units().leak(),
+                    0,
+                    "Id=sshd.service\nActiveState=active\nUnitFileState=enabled\n",
+                ),
+                (
+                    "ss -tulnH",
+                    0,
+                    "tcp LISTEN 0 128 0.0.0.0:80 0.0.0.0:*\ntcp LISTEN 0 128 *:2222 *:*\n",
+                ),
+                (
+                    probe(2222),
+                    255,
+                    "ayse@127.0.0.1: Permission denied (publickey).\n",
+                ),
+            ],
+            files: vec![("/etc/passwd", PASSWD)],
+            programs: &["sshd", "ssh"],
+            uid: 1000,
+            ..Fake::default()
+        };
+        let seen = look(&eyes, Family::Dnf);
+        assert_eq!(seen.ssh.ports, [2222]);
+        assert_eq!(seen.ssh.password, Some(false));
+    }
+
+    #[test]
+    fn an_unreadable_answer_is_not_a_guess() {
+        let mut eyes = ubuntu();
+        eyes.answers.retain(|(command, ..)| *command != probe(22));
+        eyes.answers.push((
+            probe(22),
+            255,
+            "kex_exchange_identification: read: Connection reset by peer\n",
+        ));
+        assert_eq!(look(&eyes, Family::Apt).ssh.password, None);
+        eyes.answers.last_mut().unwrap().2 =
+            "ayse@127.0.0.1: Permission denied (publickey,keyboard-interactive).\n";
+        assert_eq!(look(&eyes, Family::Apt).ssh.password, Some(true));
+    }
+
+    #[test]
+    fn walls_are_told_apart() {
+        let mut eyes = ubuntu();
+        eyes.files[3].1 = "ENABLED=yes\n";
+        assert_eq!(look(&eyes, Family::Apt).wall, Some(Wall::Ufw));
+        eyes.files[3].1 = "ENABLED=no\n";
+        eyes.answers[0].2 = "Id=nftables.service\nActiveState=active\nUnitFileState=enabled\n";
+        assert_eq!(
+            look(&eyes, Family::Apt).wall,
+            Some(Wall::Off),
+            "Debian'ın boş kural dosyası"
+        );
+        eyes.files.push((
+            "/etc/nftables.conf",
+            "chain input { type filter hook input priority 0; policy drop; }",
+        ));
+        assert_eq!(look(&eyes, Family::Apt).wall, Some(Wall::Other));
+        eyes.answers[0].2 = "Id=netfilter-persistent.service\nActiveState=active\n";
+        assert_eq!(look(&eyes, Family::Apt).wall, Some(Wall::Other));
+    }
+
+    #[test]
+    fn doors_open_to_the_outside_are_listed() {
+        let mut eyes = ubuntu();
+        eyes.answers[2].2 =
+            "tcp LISTEN 0 511 0.0.0.0:80 0.0.0.0:*\ntcp LISTEN 0 511 [::]:80 [::]:*\n\
+            tcp LISTEN 0 244 127.0.0.1:5432 0.0.0.0:*\ntcp LISTEN 0 4096 [::1]:631 [::]:*\n\
+            tcp LISTEN 0 4096 *:22 *:*\nudp UNCONN 0 0 0.0.0.0:51820 0.0.0.0:*\n\
+            udp UNCONN 0 0 0.0.0.0:68 0.0.0.0:*\nudp UNCONN 0 0 [fe80::1]%eth0:546 [::]:*\n";
+        let doors = look(&eyes, Family::Apt).doors;
+        let door = |port, udp| Door { port, udp };
+        assert_eq!(doors, [door(22, false), door(80, false), door(51820, true)]);
+    }
+
+    #[test]
+    fn the_address_is_the_one_you_connect_to() {
+        let at = |connection: &'static str| {
+            let mut eyes = ubuntu();
+            eyes.env.push(("SSH_CONNECTION", connection));
+            look(&eyes, Family::Apt).address
+        };
+        assert_eq!(
+            at("203.0.113.7 51000 198.51.100.4 22").as_deref(),
+            Some("198.51.100.4")
+        );
+        assert_eq!(
+            at("192.168.1.5 51000 192.168.1.20 22").as_deref(),
+            Some("192.168.1.20")
+        );
+        assert_eq!(
+            at("203.0.113.7 51000 10.0.0.4 22"),
+            None,
+            "bulut iç adresini gösterir"
+        );
+        assert_eq!(at("bozuk").as_deref(), Some("172.17.0.2"));
+        let mut eyes = ubuntu();
+        eyes.answers[5].2 = "lo UNKNOWN 127.0.0.1/8\ndocker0 DOWN 172.17.0.1/16\nbr-1a2b UP 172.18.0.1/16\nenp1s0 UP 192.168.1.20/24\n";
+        assert_eq!(
+            look(&eyes, Family::Apt).address.as_deref(),
+            Some("192.168.1.20")
+        );
+    }
+
+    #[test]
+    fn small_facts_are_read() {
+        let mut eyes = ubuntu();
+        eyes.answers[1].2 = "nginx.service loaded failed failed A high performance web server\nfoo.mount loaded failed failed Foo\n";
+        eyes.answers[3].2 = "Timezone=Europe/Istanbul\nCanNTP=no\nNTP=no\n";
+        eyes.files[5].1 = "localhost\n";
+        eyes.folders
+            .push(("/sys/block", &["loop0", "sda", "zram0"]));
+        eyes.files
+            .push(("/sys/block/sda/queue/discard_max_bytes", "2147450880\n"));
+        eyes.files
+            .push(("/sys/block/zram0/queue/discard_max_bytes", "4096\n"));
+        eyes.files.push((
+            "/var/lib/flatpak/repo/config",
+            "[core]\n[remote \"flathub\"]\nurl=x\n",
+        ));
+        eyes.programs = &["docker", "nginx", "caddy", "btop", "htop"];
+        let seen = look(&eyes, Family::Apt);
+        assert_eq!(seen.failed, Some(vec!["nginx".into(), "foo.mount".into()]));
+        assert_eq!(seen.zone.as_deref(), Some("Europe/Istanbul"));
+        assert_eq!(seen.clock, Some(Clock::NoProgram));
+        assert_eq!(seen.name, None, "localhost bir ad değildir");
+        assert_eq!(seen.trim, Some(Trim::On));
+        assert!(seen.flathub && seen.docker);
+        assert_eq!(seen.web, ["nginx", "Caddy"]);
+        assert_eq!(seen.monitor, Some("btop"));
+        eyes.answers[0].2 = "Id=fstrim.timer\nActiveState=inactive\nUnitFileState=disabled\n";
+        eyes.answers[3].2 = "Timezone=\nCanNTP=yes\nNTP=no\n";
+        let seen = look(&eyes, Family::Apt);
+        assert_eq!(seen.trim, Some(Trim::Off));
+        assert_eq!((seen.zone, seen.clock), (None, Some(Clock::ByHand)));
+    }
+
+    #[test]
+    fn only_real_keys_are_counted() {
+        let text = "# yorum\nssh-ed25519 AAAA ben@ev\n\n\
+            from=\"10.0.0.1\" ssh-rsa AAAAB3 is\nsk-ssh-ed25519@openssh.com AAAA x\n\
+            ecdsa-sha2-nistp256 AAAA y\nboş satır değil ama anahtar da değil\n\
+            no-pty,command=\"echo 'Please login as the user \\\"ubuntu\\\"'\" ssh-rsa AAAA bulut\n";
+        assert_eq!(
+            count_keys(text),
+            4,
+            "barındırıcının uyarı satırı anahtar değildir"
+        );
+        assert_eq!(count_keys(""), 0);
+    }
+
+    /// Hiçbir şey yanıt vermezse ekran bir şey uydurmaz.
+    #[test]
+    fn a_silent_machine_stays_unknown() {
+        for family in Family::ALL {
+            let seen = look(&Fake::default(), family);
+            assert!(seen.whole);
+            assert_eq!(
+                (seen.updates, seen.wall, seen.auto_update),
+                (None, None, None)
+            );
+            assert_eq!((&seen.zone, &seen.name, seen.clock), (&None, &None, None));
+            assert_eq!(
+                (&seen.failed, seen.disk, &seen.unused),
+                (&None, None, &None)
+            );
+            assert_eq!(
+                (seen.ssh.password, seen.trim, &seen.dns),
+                (None, None, &None)
+            );
+            assert_eq!((&seen.address, seen.user), (&None, None));
+        }
+    }
+}

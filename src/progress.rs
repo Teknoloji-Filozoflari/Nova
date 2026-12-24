@@ -233,6 +233,45 @@ pub fn run_until(
     }
 }
 
+/// Kısa bir komutun çıkış kodu ve yazdıklarının tamamı. Program yoksa ya da
+/// `limit` içinde bitmezse yoktur.
+pub fn capture(
+    program: &str,
+    args: &[&str],
+    envs: &[(&str, &str)],
+    limit: Duration,
+) -> Option<(i32, String)> {
+    let mut output = Output::new().ok()?;
+    let mut command = Command::new(crate::process::resolve_program(program));
+    command
+        .args(args)
+        .envs(envs.iter().copied())
+        .stdin(Stdio::null())
+        .stdout(output.writer().ok()?)
+        .stderr(output.writer().ok()?);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = command.spawn().ok()?;
+    let started = Instant::now();
+    // Çoğu birkaç milisaniyede biter; bekleme giderek uzar.
+    let mut pause = Duration::from_millis(2);
+    let status = loop {
+        if let Some(status) = child.try_wait().ok()? {
+            break status;
+        }
+        if started.elapsed() >= limit {
+            end(&mut child, true);
+            let _ = child.wait();
+            return None;
+        }
+        thread::sleep(pause);
+        pause = (pause * 2).min(LOOK_EVERY);
+    };
+    output.read.read_to_end(&mut output.rest).ok()?;
+    let text = String::from_utf8_lossy(&output.rest).into_owned();
+    Some((status.code()?, text))
+}
+
 #[cfg(unix)]
 fn end(child: &mut Child, by_force: bool) {
     use rustix::process::{kill_process_group, Pid, Signal};
@@ -456,6 +495,29 @@ mod tests {
         });
         assert_eq!(seen, ["bir"]);
         assert!(!ended.unwrap().success());
+        assert!(started.elapsed().as_secs() < 10);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_short_command_is_captured_whole() {
+        let ask = |script| capture("sh", &["-c", script], &[("AD", "nova")], LIMIT);
+        const LIMIT: Duration = Duration::from_secs(20);
+        let (code, text) = ask("echo $AD; echo; echo hata >&2; exit 3").unwrap();
+        assert_eq!(
+            (code, text.as_str()),
+            (3, "nova\n\nhata\n"),
+            "boş satır kalır"
+        );
+        assert_eq!(capture("nova-boyle-program-yok", &[], &[], LIMIT), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_hanging_command_is_given_up() {
+        let started = std::time::Instant::now();
+        let hung = capture("sleep", &["30"], &[], Duration::from_millis(60));
+        assert_eq!(hung, None);
         assert!(started.elapsed().as_secs() < 10);
     }
 
