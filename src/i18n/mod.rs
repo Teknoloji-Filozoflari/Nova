@@ -894,6 +894,20 @@ messages! {
     AppAdded => "app_added",
     AppAddedMissing => "app_added_missing",
     PageKeyLook => "page_key_look",
+    SearchApps => "search_apps",
+    SearchCommands => "search_commands",
+    SearchOther => "search_other",
+    SearchMore => "search_more",
+    PageKeyShow => "page_key_show",
+    CmdOfOther => "cmd_of_other",
+    FindTheme => "find_theme",
+    FindLanguage => "find_language",
+    FindSystem => "find_system",
+    FindNova => "find_nova",
+    FindLists => "find_lists",
+    FindTerminal => "find_terminal",
+    FindSettings => "find_settings",
+    FindHelp => "find_help",
 }
 
 #[cfg(test)]

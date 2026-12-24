@@ -4,6 +4,8 @@
 //! katalog, mağaza ya da arayüz türlerini bilmez, bu yüzden hepsi buna
 //! bağlanabilir.
 
+pub mod words;
+
 /// Arama karşılaştırması için metni sadeleştirir.
 ///
 /// Rust'ın `to_lowercase` fonksiyonu Türkçe metinlerde iki tuzak yaratır:

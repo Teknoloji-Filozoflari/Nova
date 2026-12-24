@@ -344,7 +344,7 @@ impl App {
         (system.is_linux() && system != System::Android) || self.installable(entry)
     }
 
-    fn listed_apps(&self) -> impl Iterator<Item = &StoreEntry> {
+    pub(super) fn listed_apps(&self) -> impl Iterator<Item = &StoreEntry> {
         let entries = self.store.entries().iter();
         entries.filter(|entry| self.is_listed(entry))
     }

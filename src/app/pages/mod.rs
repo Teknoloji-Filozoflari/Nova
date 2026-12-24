@@ -19,6 +19,7 @@ mod updates;
 mod work;
 
 pub use nav::{Nav, PageId};
+pub use search::Finder;
 pub use store::Ways;
 pub use topic::Parts;
 pub use updates::AppUpdate;
@@ -166,6 +167,8 @@ pub enum Action {
     AddTool,
     /// Kullanıcının eklediği aracı listeden çıkar.
     Forget(String),
+    /// Bu türden bütün arama sonuçlarını göster.
+    ShowGroup(Kind),
 }
 
 /// Nova'nın bir ayarı ve yeni değeri.
@@ -573,6 +576,14 @@ impl App {
     /// yeri.
     fn path_above(&self) -> String {
         self.path_of(self.nav.list())
+    }
+
+    /// Bulunulan sayfanın yeri.
+    fn path_here(&self) -> String {
+        match self.path_of(self.nav.current()) {
+            path if path.is_empty() => self.path_above(),
+            path => path,
+        }
     }
 
     /// Geniş pencerede seçili satırın yanında görünen metin: satır başka bir

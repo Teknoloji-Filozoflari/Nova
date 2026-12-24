@@ -179,7 +179,7 @@ impl App {
         page
     }
 
-    fn topic(&self, id: &str) -> Option<&ConceptEntry> {
+    pub(super) fn topic(&self, id: &str) -> Option<&ConceptEntry> {
         self.commands_bank.concepts.iter().find(|c| c.id == id)
     }
 

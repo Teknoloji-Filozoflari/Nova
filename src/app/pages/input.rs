@@ -221,6 +221,7 @@ impl App {
             Action::OldView => self.show_old_view(),
             Action::AddTool => self.add_own_tool(),
             Action::Forget(id) => self.forget_tool(&id),
+            Action::ShowGroup(kind) => self.nav.show_group(Some(kind)),
         }
     }
 
@@ -323,7 +324,8 @@ impl Action {
             | Self::RenewLists
             | Self::LookForNova
             | Self::OtherSettings
-            | Self::AddTool => false,
+            | Self::AddTool
+            | Self::ShowGroup(_) => false,
         }
     }
 }

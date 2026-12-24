@@ -2,6 +2,7 @@
 //! sayfası. Yalnızca bakılan sistemde işe yarayan komutlar listelenir.
 
 use super::apps::sentence;
+use super::search::home_of;
 use super::store::capitalized;
 use super::topic::{blocks_of, parts_of, plain, rich};
 use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
@@ -37,7 +38,7 @@ impl App {
         self.commands_bank.commands.iter().find(|c| c.id == id)
     }
 
-    fn fits(&self, command: &CommandEntry) -> bool {
+    pub(super) fn fits(&self, command: &CommandEntry) -> bool {
         content::commands().fits(command, self.system())
     }
 
@@ -390,6 +391,12 @@ impl App {
         ways
     }
 
+    /// Komut bu işi bakılan sistemde yapanlardan mı?
+    pub(super) fn does_job(&self, command: &CommandEntry, task: &TaskEntry) -> bool {
+        let mut ways = self.job_ways(task).into_iter();
+        ways.any(|way| way.commands.contains(&command.id)) && self.fits(command)
+    }
+
     fn job_name<'a>(&self, task: &'a TaskEntry) -> &'a str {
         let name = content::commands().job(&task.id).unwrap_or(&task.name);
         name.pick(self.ui_lang().id())
@@ -554,7 +561,14 @@ impl App {
         if matches!(command.risk, RiskLevel::Dangerous | RiskLevel::Destructive) {
             page.text.push(self.effect_fact(command));
         }
-        if self.can_be_missing(command) && !self.is_here(command) {
+        if let Some(owner) = self.owner_of(command) {
+            let text = self.say_with(Msg::CmdOfOther, &[("system", owner)]);
+            page.text.push(Block::Para(text, Tone::Warn));
+            if let Some(system) = home_of(command) {
+                let title = self.say_with(Msg::SystemLook, &[("system", system.name())]);
+                page.row(Row::new(title, Action::View(system)).note(self.say(Msg::SystemOthers)));
+            }
+        } else if self.can_be_missing(command) && !self.is_here(command) {
             match self.missing_row(command) {
                 Some(row) => page.row(row),
                 None => {

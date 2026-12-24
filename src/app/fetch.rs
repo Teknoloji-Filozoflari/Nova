@@ -151,6 +151,7 @@ impl App {
     pub(crate) fn use_store(&mut self, store: Store) {
         self.store = store;
         self.forget_ways();
+        self.forget_found();
         self.refresh_store_status();
     }
 
@@ -160,6 +161,7 @@ impl App {
         self.commands_search_index = fetched.search_index;
         self.commands_category_index = 0;
         self.commands_entry_index = 0;
+        self.forget_found();
         self.refresh_local_commands_stub();
     }
 }

@@ -260,6 +260,8 @@ pub struct App {
     pub install_host: crate::store::way::InstallHost,
     /// Kurulum yolları; her karede yeniden hesaplanmaz.
     ways: pages::Ways,
+    /// Sayfa görünümünün araması.
+    finder: pages::Finder,
     /// Süren ya da son biten iş.
     pub work: Option<work::Work>,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
@@ -567,6 +569,7 @@ impl App {
             nav: pages::Nav::default(),
             install_host: crate::store::way::InstallHost::elsewhere(machine.system),
             ways: pages::Ways::default(),
+            finder: pages::Finder::default(),
             work: None,
             also_removed: Vec::new(),
             updates: None,

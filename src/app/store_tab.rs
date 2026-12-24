@@ -837,6 +837,7 @@ impl App {
                 if let Some(store) = outcome.signed_catalog {
                     self.store = store;
                     self.forget_ways();
+                    self.forget_found();
                     self.refresh_store_status();
                     self.sync_installed_store_apps_to_catalog();
                     // Seçim indekslerini güvenli aralığa çek.

@@ -83,8 +83,50 @@ pub enum PageId {
 }
 
 impl PageId {
+    /// Sayfanın bölümü; oradan yapılan aramada bu türün sonuçları başa gelir.
+    pub(super) fn section(&self) -> Option<Kind> {
+        match self {
+            Self::Home | Self::Help => None,
+            Self::Apps
+            | Self::Updates
+            | Self::App(_)
+            | Self::Work
+            | Self::Confirm { .. }
+            | Self::Forget(_)
+            | Self::Store
+            | Self::StoreKind(_)
+            | Self::StoreSuggested
+            | Self::StoreTop
+            | Self::StoreSets
+            | Self::StoreSet(_)
+            | Self::Similar(_) => Some(Kind::App),
+            Self::Commands
+            | Self::Practice
+            | Self::Jobs
+            | Self::Job(_)
+            | Self::AllCommands
+            | Self::CommandKind(_)
+            | Self::CommandLists
+            | Self::CommandList(_)
+            | Self::Command(_)
+            | Self::CommandDetail(_)
+            | Self::CheatSheet => Some(Kind::Command),
+            Self::Lessons
+            | Self::Lesson(_)
+            | Self::Topics
+            | Self::Topic(_)
+            | Self::TopicExamples(_) => Some(Kind::Topic),
+            Self::Settings
+            | Self::System
+            | Self::NovaTheme
+            | Self::NovaLanguage
+            | Self::NovaTerminal
+            | Self::NovaUpdate => Some(Kind::Nova),
+        }
+    }
+
     /// Liste değil, tek bir şeyin sayfası mı?
-    fn is_about_one(&self) -> bool {
+    pub(super) fn is_about_one(&self) -> bool {
         matches!(
             self,
             Self::App(_)
@@ -105,11 +147,23 @@ struct Cursor {
     action: Option<Action>,
 }
 
+/// Sonuçtan bir sayfa açılınca yarım kalan arama.
+#[derive(Debug)]
+struct Search {
+    /// Yapıldığı sayfanın yığındaki yeri.
+    depth: usize,
+    query: String,
+    group: Option<Kind>,
+    place: Cursor,
+}
+
 /// Sayfalar arasındaki yer.
 #[derive(Debug, Default)]
 pub struct Nav {
     /// Ana ekranın üstüne açılan sayfalar; boşsa ana ekrandayız.
     stack: Vec<PageId>,
+    /// Bu sayfaların açıldığı aramalar; geri dönünce sonuçlar yerindedir.
+    searches: Vec<Search>,
     cursors: HashMap<PageId, Cursor>,
     results: Cursor,
     /// Aranan yazı.
@@ -150,11 +204,12 @@ impl Nav {
             .unwrap_or(&HOME)
     }
 
-    /// Uygulamanın, onayın ve işin sayfalarını kapatır.
+    /// Uygulamanın, onayın ve işin sayfalarını kapatır; bir aramadan
+    /// açıldılarsa sonuçlara döner.
     pub fn back_to_list(&mut self) {
         self.leave();
-        while self.stack.last().is_some_and(PageId::is_about_one) {
-            self.stack.pop();
+        while !self.searching() && self.stack.last().is_some_and(PageId::is_about_one) {
+            self.back();
         }
     }
 
@@ -163,6 +218,14 @@ impl Nav {
     }
 
     pub fn open(&mut self, page: PageId) {
+        if self.searching() {
+            self.searches.push(Search {
+                depth: self.stack.len(),
+                query: self.query.clone(),
+                group: self.group,
+                place: self.results.clone(),
+            });
+        }
         self.leave();
         self.cursors.remove(&page);
         self.stack.push(page);
@@ -178,15 +241,24 @@ impl Nav {
         }
     }
 
-    /// Bir önceki sayfaya döner; ana ekrandaysa `false`.
+    /// Bir önceki sayfaya, sonuçtan açıldıysa sonuçlara döner; ana
+    /// ekrandaysa `false`.
     pub fn back(&mut self) -> bool {
         self.leave();
-        self.stack.pop().is_some()
+        let went = self.stack.pop().is_some();
+        let depth = self.stack.len();
+        if let Some(search) = self.searches.pop_if(|search| went && search.depth == depth) {
+            self.query = search.query;
+            self.group = search.group;
+            self.results = search.place;
+        }
+        went
     }
 
     pub fn home(&mut self) {
         self.leave();
         self.stack.clear();
+        self.searches.clear();
     }
 
     /// Aranan yazıyı değiştirir; seçim ilk sonuca döner.
@@ -359,6 +431,48 @@ mod tests {
         assert_eq!(nav.cursor(&rows), 1);
         nav.query = "   ".into();
         assert!(!nav.searching(), "yalnızca boşluk arama sayılmaz");
+    }
+
+    #[test]
+    fn going_back_from_a_result_returns_to_the_results() {
+        let list = three();
+        let rows = refs(&list);
+        let mut nav = Nav::default();
+        nav.open(PageId::Store);
+        nav.search("disk".into());
+        nav.show_group(Some(Kind::App));
+        nav.select(2, &rows);
+        nav.open(PageId::App("duf".into()));
+        assert!(!nav.searching());
+        nav.open(PageId::Work);
+        assert!(nav.back());
+        assert_eq!(nav.current(), &PageId::App("duf".into()));
+        assert!(!nav.searching());
+
+        assert!(nav.back());
+        assert_eq!(nav.current(), &PageId::Store);
+        assert_eq!((nav.query.as_str(), nav.group), ("disk", Some(Kind::App)));
+        assert_eq!(nav.cursor(&rows), 2);
+        nav.search(String::new());
+        assert!(nav.back());
+        assert!(!nav.searching(), "bir kez geri gelir");
+    }
+
+    #[test]
+    fn the_list_of_a_finished_job_can_be_the_results() {
+        let mut nav = Nav::default();
+        nav.search("htop".into());
+        nav.open(PageId::App("htop".into()));
+        nav.open(PageId::Work);
+        nav.back_to_list();
+        assert_eq!(nav.current(), &PageId::Home);
+        assert_eq!(nav.query, "htop");
+        // Ana ekrana dönmek aramayı da bitirir.
+        nav.open(PageId::App("htop".into()));
+        nav.home();
+        nav.open(PageId::Store);
+        nav.back();
+        assert_eq!(nav.query, "");
     }
 
     #[test]

@@ -70,7 +70,7 @@ fn listed(app: &mut App) -> Vec<String> {
 }
 
 /// Bloklardaki yazı, satır satır.
-fn text_of(blocks: &[Block]) -> String {
+pub(super) fn text_of(blocks: &[Block]) -> String {
     let parts = |parts: &Vec<(String, Tone)>| -> String {
         parts.iter().map(|(text, _)| text.as_str()).collect()
     };
@@ -742,7 +742,7 @@ fn another_system_is_one_row_away() {
         !titles.iter().any(|t| t == "Derslere baştan başla"),
         "dersi yok"
     );
-    let page = command_page(&mut app, "ssh");
+    let page = command_page(&mut app, "get-process");
     let first = page.rows()[0].clone();
     assert!(matches!(first.action, Action::Copy(_)));
 }

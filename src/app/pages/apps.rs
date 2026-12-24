@@ -24,7 +24,7 @@ pub(crate) struct MyApp<'a> {
 
 impl<'a> MyApp<'a> {
     /// Sayfasının kimliği: Mağaza kimliği, Mağazada yoksa araç kimliği.
-    fn id(&self) -> &'a str {
+    pub(super) fn id(&self) -> &'a str {
         match (self.store, self.tool) {
             (Some(store), _) => &store.id,
             (None, Some(tool)) => &tool.id,
@@ -38,7 +38,7 @@ impl<'a> MyApp<'a> {
     }
 
     /// Kullanıcının kendi eklediği aracın adı korunur.
-    fn name(&self) -> &'a str {
+    pub(super) fn name(&self) -> &'a str {
         match (self.store, self.tool) {
             (_, Some(tool)) if tool.origin == EntryOrigin::User => &tool.name,
             (Some(store), _) => &store.name,
@@ -142,7 +142,7 @@ impl App {
         page
     }
 
-    fn my_app_row(&self, app: &MyApp) -> Row {
+    pub(super) fn my_app_row(&self, app: &MyApp) -> Row {
         let mut detail = vec![Block::Command(app.executable().into())];
         let others: Vec<&str> = app
             .ways()
