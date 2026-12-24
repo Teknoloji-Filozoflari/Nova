@@ -8,6 +8,7 @@
 
 pub mod commands;
 pub mod lessons;
+pub mod settings;
 pub mod store;
 pub mod tools;
 
@@ -19,6 +20,7 @@ const STORE: &str = include_str!("../../assets/content/store.toml");
 const COMMANDS: &str = include_str!("../../assets/content/commands.toml");
 const LESSONS: &str = include_str!("../../assets/content/lessons.toml");
 const TOOLS: &str = include_str!("../../assets/content/tools.toml");
+const SETTINGS: &str = include_str!("../../assets/content/settings.toml");
 
 /// Mağaza metinleri.
 pub fn store() -> &'static store::StoreText {
@@ -42,6 +44,12 @@ pub fn lessons() -> &'static lessons::Lessons {
 pub fn tools() -> &'static tools::ToolText {
     static TEXT: OnceLock<tools::ToolText> = OnceLock::new();
     TEXT.get_or_init(|| parse(TOOLS))
+}
+
+/// Sunucu kurulumu, makine ayarları, onarım ve güvenlik kontrolü.
+pub fn settings() -> &'static settings::Settings {
+    static TEXT: OnceLock<settings::Settings> = OnceLock::new();
+    TEXT.get_or_init(|| parse(SETTINGS))
 }
 
 /// Gömülü dosya testlerle doğrulanır; yine de okunamazsa Nova açılır,

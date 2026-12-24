@@ -1,0 +1,536 @@
+//! Sunucu kurulumu, makine ayarları, onarım ve güvenlik kontrolü: metinleri ve
+//! komutları.
+//!
+//! Komutlar burada yazı olarak durur. Makineye göre hangi adımların
+//! çalışacağını `crate::settings` belirler.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Deserializer};
+
+use super::Text;
+use crate::machine::Family;
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Settings {
+    /// Yeni sunucuda sırayla yapılacaklar.
+    pub setup: Vec<String>,
+    /// Masaüstünde sırayla yapılacaklar.
+    pub desktop: Vec<String>,
+    /// Sorundan başlayan işler.
+    pub repairs: Vec<String>,
+    /// Güvenlik kontrolünün maddeleri.
+    pub checks: Vec<String>,
+    pub folders: Vec<Folder>,
+    words: BTreeMap<String, Word>,
+    questions: BTreeMap<Ask, Question>,
+    tasks: Vec<Task>,
+}
+
+/// Aynı konudaki ayarlar.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Folder {
+    pub id: String,
+    pub title: Text,
+    pub note: Text,
+    pub tasks: Vec<String>,
+}
+
+/// Bilmeyen için: işte geçen bir sözcüğün tek satırlık anlamı.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Word {
+    pub name: Text,
+    pub means: Text,
+}
+
+/// İşin başlamadan önce sorduğu şey.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Ask {
+    /// Açılacak hesabın adı.
+    User,
+    /// Var olan hesaplardan biri.
+    Person,
+    Zone,
+    Name,
+    Port,
+    Service,
+    /// Yedeğin yazılacağı klasör.
+    Place,
+    /// Yapıştırılan açık SSH anahtarı.
+    Key,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Question {
+    pub title: Text,
+    pub text: Text,
+    /// Yanıt olmadığında neyin yanlış olduğu.
+    pub wrong: Text,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Risk {
+    Low,
+    Medium,
+}
+
+/// Bir ayar, onarım ya da kontrol.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Task {
+    pub id: String,
+    pub title: Text,
+    pub why: Text,
+    /// Aramada işi bulduran öbür sözcükler.
+    pub words: String,
+    #[serde(default)]
+    pub minutes: u8,
+    /// Yoksa iş yalnızca bakar.
+    pub risk: Option<Risk>,
+    pub guard: Option<Text>,
+    /// Geri alma komutu yoksa ya da yetmiyorsa ne yapılacağı.
+    pub undo_text: Option<Text>,
+    /// Önce bitmesi gerekenler, sırayla.
+    #[serde(default)]
+    pub need: Vec<String>,
+    pub need_why: Option<Text>,
+    /// Sözlükten gösterilecek sözcük.
+    pub word: Option<String>,
+    /// Seni dışarıda bırakabilir: bitince girebildiğin sorulur.
+    #[serde(default)]
+    pub lock: bool,
+    pub ask: Option<Ask>,
+    /// Kendi sayfası olan parçalar; işin kendi komutu yoktur.
+    #[serde(default)]
+    pub parts: Vec<String>,
+    /// Çıkan yazı nasıl okunur?
+    pub read: Option<Text>,
+    /// Komutların hepsi olduysa varılan sonuç.
+    pub fine: Option<Text>,
+    /// Buradan gidilecek düzeltmeler.
+    #[serde(default)]
+    pub fix: Vec<String>,
+    /// Bitmiş işi yinelemek anlamlıysa satırının adı.
+    pub again: Option<Text>,
+    /// Durumların metinleri. Anahtarı `settings::state` verir.
+    #[serde(default)]
+    pub states: BTreeMap<String, Text>,
+    apt: Option<Way>,
+    dnf: Option<Way>,
+    /// Debian ve Fedora ailesinde aynıysa.
+    both: Option<Way>,
+    /// Her Linux'ta aynıysa.
+    any: Option<Way>,
+    /// Kullanıcının kendi bilgisayarında çalışacaklar; Nova yalnızca gösterir.
+    pub own: Option<Own>,
+}
+
+/// İşin bir ailedeki adımları.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Way {
+    #[serde(deserialize_with = "lines")]
+    pub run: Vec<Line>,
+    #[serde(default, deserialize_with = "lines")]
+    pub undo: Vec<Line>,
+}
+
+/// Tek adım: bir komut ya da yazılacak bir dosya.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Line {
+    pub run: Option<String>,
+    /// Yazılacak dosya; içeriği `lines`.
+    pub file: Option<String>,
+    pub lines: Vec<String>,
+    /// Dosyanın bütünü değil, bu sözcükle başlayan satırı değişir.
+    pub swap: Option<String>,
+    /// Hepsi varsa çalışır: program adı, `/yol`, `user:ad` ya da `@işaret`.
+    pub when: Vec<String>,
+    /// Biri varsa çalışmaz.
+    pub unless: Vec<String>,
+    /// Terminalde soru sorar ya da ekranı kaplar.
+    pub view: bool,
+    /// Sıfırdan başka sorun sayılmayan çıkış kodları.
+    pub fine: Vec<i32>,
+    /// Çıktının yalnızca bunlarla başlayan satırları gösterilir.
+    pub keep: Vec<String>,
+    /// Komut olmadıysa bunun anlamı.
+    pub fail: Option<Text>,
+    /// Komut bir şey yazmadıysa bunun anlamı.
+    pub empty: Option<Text>,
+}
+
+/// Kullanıcının kendi bilgisayarında çalışacak komutlar.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Own {
+    /// Linux ve macOS.
+    pub unix: Vec<String>,
+    /// PowerShell; `unix` ile aynıysa boştur.
+    #[serde(default)]
+    pub windows: Vec<String>,
+}
+
+/// Düz yazı da olur, tablo da: `"sudo apt update"` ya da `{ run = "…" }`.
+fn lines<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Line>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Written {
+        Run(String),
+        Line(Box<Line>),
+    }
+    let written = Vec::<Written>::deserialize(from)?;
+    let lines = written.into_iter().map(|written| match written {
+        Written::Run(run) => Line {
+            run: Some(run),
+            ..Line::default()
+        },
+        Written::Line(line) => *line,
+    });
+    Ok(lines.collect())
+}
+
+impl Settings {
+    pub fn tasks(&self) -> &[Task] {
+        &self.tasks
+    }
+
+    pub fn task(&self, id: &str) -> Option<&Task> {
+        self.tasks.iter().find(|task| task.id == id)
+    }
+
+    pub fn word(&self, id: &str) -> Option<&Word> {
+        self.words.get(id)
+    }
+
+    pub fn question(&self, ask: Ask) -> Option<&Question> {
+        self.questions.get(&ask)
+    }
+}
+
+impl Task {
+    /// Hiçbir şeyi değiştirmeyen iş.
+    pub fn looks_only(&self) -> bool {
+        self.risk.is_none()
+    }
+
+    /// İşin bu ailedeki adımları; o ailede yapılamıyorsa yoktur.
+    pub fn way(&self, family: Family) -> Option<&Way> {
+        let own = match family {
+            Family::Apt => self.apt.as_ref().or(self.both.as_ref()),
+            Family::Dnf => self.dnf.as_ref().or(self.both.as_ref()),
+            Family::Other => None,
+        };
+        own.or(self.any.as_ref())
+    }
+
+    /// Durumun metni.
+    pub fn state(&self, key: &str) -> Option<&Text> {
+        self.states.get(key)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+    use crate::command_line::split;
+    use crate::content::settings;
+
+    /// Adımlarda ve metinlerde doldurulan yerler.
+    const PLACES: &[&str] = &[
+        "user", "me", "group", "port", "ssh_port", "service", "zone", "name", "place", "address",
+        "ssh", "n", "s", "size", "app", "names",
+    ];
+
+    fn both_ways(task: &Task) -> Vec<&Way> {
+        [&task.apt, &task.dnf, &task.both, &task.any]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+
+    fn all_lines(task: &Task) -> Vec<&Line> {
+        let ways = both_ways(task).into_iter();
+        ways.flat_map(|way| way.run.iter().chain(&way.undo))
+            .collect()
+    }
+
+    fn texts(task: &Task) -> Vec<(String, &Text)> {
+        let id = &task.id;
+        let mut texts = vec![
+            (format!("{id} başlık"), &task.title),
+            (format!("{id} neden"), &task.why),
+        ];
+        let more = [
+            ("dikkat", &task.guard),
+            ("geri alma", &task.undo_text),
+            ("önce neden", &task.need_why),
+            ("okuma", &task.read),
+            ("sonuç", &task.fine),
+            ("yineleme", &task.again),
+        ];
+        for (what, text) in more {
+            texts.extend(text.iter().map(|text| (format!("{id} {what}"), text)));
+        }
+        for (key, text) in &task.states {
+            texts.push((format!("{id} durum {key}"), text));
+        }
+        for line in all_lines(task) {
+            for text in line.fail.iter().chain(&line.empty) {
+                texts.push((format!("{id} adım"), text));
+            }
+        }
+        texts
+    }
+
+    /// Süslü ayraç içindeki adlar: "{user}" → "user". `{{.Names}}` sayılmaz.
+    fn places(text: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        for part in text.split('{').skip(1) {
+            if let Some((name, _)) = part.split_once('}') {
+                let plain = |letter: char| letter.is_ascii_lowercase() || letter == '_';
+                if !name.is_empty() && name.chars().all(plain) {
+                    found.push(name.to_string());
+                }
+            }
+        }
+        found
+    }
+
+    #[test]
+    fn every_list_is_there() {
+        let settings = settings();
+        assert_eq!(settings.setup.len(), 10);
+        assert_eq!(settings.checks.len(), 10);
+        assert_eq!(settings.repairs.len(), 6);
+        assert_eq!(settings.folders.len(), 6);
+        assert!(settings.desktop.len() >= 4);
+        let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(ids.len(), settings.tasks().len(), "aynı kimlik iki kez");
+    }
+
+    #[test]
+    fn every_name_leads_to_something() {
+        let settings = settings();
+        let lists = [
+            ("setup", &settings.setup),
+            ("desktop", &settings.desktop),
+            ("repairs", &settings.repairs),
+            ("checks", &settings.checks),
+        ];
+        let folders = settings.folders.iter().map(|f| (f.id.as_str(), &f.tasks));
+        let inside = settings
+            .tasks()
+            .iter()
+            .flat_map(|t| [&t.need, &t.parts, &t.fix].map(|list| (t.id.as_str(), list)));
+        for (from, list) in lists.into_iter().chain(folders).chain(inside) {
+            for id in list {
+                assert!(settings.task(id).is_some(), "{from}: {id} yok");
+            }
+        }
+        for task in settings.tasks() {
+            if let Some(word) = &task.word {
+                assert!(settings.word(word).is_some(), "{}: {word} yok", task.id);
+            }
+            if let Some(ask) = task.ask {
+                assert!(settings.question(ask).is_some(), "{}: {ask:?}", task.id);
+            }
+            let listed = settings
+                .folders
+                .iter()
+                .flat_map(|folder| &folder.tasks)
+                .chain(lists.iter().flat_map(|(_, list)| *list))
+                .chain(settings.tasks().iter().flat_map(|task| &task.parts));
+            assert!(
+                listed.into_iter().any(|id| *id == task.id),
+                "{}: hiçbir listede yok",
+                task.id
+            );
+        }
+    }
+
+    #[test]
+    fn texts_are_short_and_in_two_languages() {
+        let settings = settings();
+        let short = |what: &str, text: &Text, most: usize| {
+            for lang in ["tr", "en"] {
+                let own = if lang == "tr" { &text.tr } else { &text.en };
+                let words = own.as_deref().unwrap_or_default();
+                assert!(!words.trim().is_empty(), "{what}: {lang} yok");
+                let count = words.chars().count();
+                assert!(count <= most, "{what}: {lang} {count} harf: {words}");
+                assert!(!words.contains('\''), "{what}: düz kesme işareti: {words}");
+                for place in places(words) {
+                    assert!(PLACES.contains(&place.as_str()), "{what}: {place}");
+                }
+            }
+        };
+        let ends = |what: &str, text: &Text, closed: bool| {
+            for words in [&text.tr, &text.en].into_iter().flatten() {
+                let end = words.ends_with(['.', '?', '!']);
+                assert_eq!(end, closed, "{what}: {words}");
+            }
+        };
+        for task in settings.tasks() {
+            for (what, text) in texts(task) {
+                short(&what, text, 170);
+            }
+            short(&task.id, &task.title, 34);
+            for (key, text) in &task.states {
+                short(&format!("{} {key}", task.id), text, 38);
+                ends(&format!("{} {key}", task.id), text, false);
+            }
+            ends(&task.id, &task.why, true);
+            for text in [&task.guard, &task.undo_text, &task.read, &task.fine]
+                .into_iter()
+                .flatten()
+            {
+                ends(&task.id, text, true);
+            }
+            for text in [&task.need_why, &task.again].into_iter().flatten() {
+                ends(&task.id, text, false);
+            }
+        }
+        for folder in &settings.folders {
+            short(&folder.id, &folder.title, 34);
+            short(&folder.id, &folder.note, 46);
+        }
+        for word in settings.words.values() {
+            short("sözlük", &word.name, 12);
+            short("sözlük", &word.means, 60);
+        }
+        for question in settings.questions.values() {
+            short("soru", &question.title, 46);
+            short("soru", &question.text, 170);
+            short("soru", &question.wrong, 140);
+        }
+    }
+
+    #[test]
+    fn commands_are_plain_programs() {
+        for task in settings().tasks() {
+            for line in all_lines(task) {
+                assert_ne!(
+                    line.run.is_some(),
+                    line.file.is_some(),
+                    "{}: adım ya komuttur ya dosya",
+                    task.id
+                );
+                assert_eq!(line.file.is_some(), !line.lines.is_empty(), "{}", task.id);
+                let Some(run) = &line.run else { continue };
+                let words = split(run).unwrap_or_else(|sign| panic!("{run}: {sign}"));
+                let program = match words[0].as_str() {
+                    "sudo" => &words[1],
+                    first => first,
+                };
+                assert!(
+                    !["sh", "bash", "su", "env", "curl", "wget"].contains(&program),
+                    "{}: {run}",
+                    task.id
+                );
+                for place in places(run) {
+                    assert!(PLACES.contains(&place.as_str()), "{run}: {place}");
+                }
+                // Soru sorabilen paket komutları arka planda takılmamalı.
+                let asks = ["install", "upgrade", "autoremove", "remove", "distro-sync"];
+                if ["apt", "dnf"].contains(&program)
+                    && words.iter().any(|w| asks.contains(&w.as_str()))
+                {
+                    let sure = words.iter().any(|word| word == "-y");
+                    assert!(sure || line.view, "{}: {run} -y ister", task.id);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_change_says_how_to_take_it_back() {
+        for task in settings().tasks() {
+            if task.looks_only() {
+                let undo = both_ways(task).iter().any(|way| !way.undo.is_empty());
+                assert!(!undo && task.undo_text.is_none(), "{}", task.id);
+                assert!(!task.lock, "{}", task.id);
+                assert!(task.read.is_some(), "{}: çıktısı nasıl okunur?", task.id);
+                continue;
+            }
+            assert!(task.minutes > 0, "{}: süresi yok", task.id);
+            for way in both_ways(task) {
+                assert!(
+                    !way.undo.is_empty() || task.undo_text.is_some(),
+                    "{}: nasıl geri alınır?",
+                    task.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn only_ssh_and_the_firewall_can_lock_you_out() {
+        let locks: Vec<&str> = settings()
+            .tasks()
+            .iter()
+            .filter(|task| task.lock)
+            .map(|task| task.id.as_str())
+            .collect();
+        assert_eq!(locks, ["ssh-password", "firewall"]);
+        for id in locks {
+            let task = settings().task(id).unwrap();
+            assert!(task.guard.is_some(), "{id}");
+            for way in both_ways(task) {
+                assert!(!way.undo.is_empty(), "{id}: geri alınamıyor");
+            }
+        }
+    }
+
+    #[test]
+    fn the_setup_works_on_debian_and_fedora_and_not_elsewhere() {
+        let settings = settings();
+        for id in settings.setup.iter().chain(&settings.desktop) {
+            let task = settings.task(id).unwrap();
+            for family in [Family::Apt, Family::Dnf] {
+                assert!(
+                    task.way(family).is_some() || task.own.is_some() || !task.parts.is_empty(),
+                    "{id}: {family:?} ailesinde yapılamıyor"
+                );
+            }
+        }
+        for id in ["update", "user", "ssh-password", "firewall"] {
+            assert!(
+                settings.task(id).unwrap().way(Family::Other).is_none(),
+                "{id}"
+            );
+        }
+        for id in ["disk", "failed-services", "zone"] {
+            assert!(
+                settings.task(id).unwrap().way(Family::Other).is_some(),
+                "{id}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_line_can_be_plain_text_or_a_table() {
+        #[derive(Deserialize)]
+        struct Sample {
+            way: Way,
+        }
+        let sample: Sample =
+            toml::from_str("[way]\nrun = [\"sudo apt update\", { run = \"passwd\", view = true }]")
+                .unwrap();
+        assert_eq!(sample.way.run[0].run.as_deref(), Some("sudo apt update"));
+        assert!(!sample.way.run[0].view);
+        assert!(sample.way.run[1].view);
+        assert!(sample.way.undo.is_empty());
+        let wrong = "[way]\nrun = [{ rum = \"passwd\" }]";
+        assert!(toml::from_str::<Sample>(wrong).is_err());
+    }
+}

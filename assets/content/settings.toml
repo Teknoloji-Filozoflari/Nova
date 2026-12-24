@@ -1,0 +1,1108 @@
+# Sunucu kurulumu, makine ayarları, onarım ve güvenlik kontrolü.
+#
+# Hangi işlerin bir araya geldiği winutil ve linutil incelenerek seçildi
+# (ikisi de Chris Titus Tech, MIT); metinler ve komutlar Nova'nındır.
+#
+# Bir iş (`[[tasks]]`):
+#   why       neden gerekli, bir iki kısa cümle
+#   risk      yoksa iş yalnızca bakar
+#   need      önce bitmesi gereken işler
+#   states    durumların metinleri; anahtarı `src/settings/state.rs` seçer
+#   apt, dnf  Debian/Ubuntu ve Fedora ailesinin adımları
+#   both, any iki ailede de ya da her Linux'ta aynı olan adımlar
+#
+# Bir adım düz yazı ya da tablodur. `when` ve `unless` bir program adı, `/yol`,
+# `user:ad` ya da `@işaret` alır. Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
+
+setup = [
+  "update", "user", "ssh-key", "ssh-password", "firewall",
+  "auto-update", "fail2ban", "clock", "backup", "monitor",
+]
+desktop = ["update", "firewall", "auto-update", "flathub", "backup", "trim"]
+repairs = [
+  "no-internet", "ssh-fails", "service-fails", "disk", "broken-packages",
+  "wrong-time",
+]
+checks = [
+  "check-accounts", "check-updates", "check-ssh", "check-firewall",
+  "check-admins", "check-docker", "check-web", "check-dns", "check-backup",
+  "check-logs",
+]
+
+[[folders]]
+id = "updates"
+title = { tr = "Güncelleme ve temizlik", en = "Updates and clean-up" }
+note = { tr = "Güncel kal, gereksiz dosyaları sil.", en = "Stay up to date, clear out the clutter." }
+tasks = ["update", "auto-update", "unused-packages", "package-cache", "old-logs"]
+
+[[folders]]
+id = "people"
+title = { tr = "Kullanıcılar ve SSH", en = "Users and SSH" }
+note = { tr = "Kim girer, nasıl girer?", en = "Who gets in, and how?" }
+tasks = [
+  "user", "admin", "password", "ssh-server", "ssh-key", "ssh-password",
+  "logged-in",
+]
+
+[[folders]]
+id = "network"
+title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
+note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
+tasks = ["firewall", "open-port", "ports", "address", "fail2ban"]
+
+[[folders]]
+id = "services"
+title = { tr = "Servisler ve günlükler", en = "Services and logs" }
+note = { tr = "Arka planda çalışanlar ve kayıtları.", en = "What runs in the background, and its logs." }
+tasks = [
+  "services", "failed-services", "restart-service", "start-service",
+  "live-log", "monitor",
+]
+
+[[folders]]
+id = "disk"
+title = { tr = "Disk ve yedek", en = "Disk and backup" }
+note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
+tasks = ["disk", "big-files", "trim", "backup"]
+
+[[folders]]
+id = "machine"
+title = { tr = "Saat, ad ve sistem", en = "Clock, name and system" }
+note = { tr = "Saat dilimi, makinenin adı, yeniden başlatma.", en = "Time zone, machine name, restarting." }
+tasks = ["zone", "name", "wrong-time", "flathub", "reboot"]
+
+# ---------- sözlük ----------
+
+[words.ssh]
+name = { tr = "SSH", en = "SSH" }
+means = { tr = "sunucuna uzaktan, terminalden bağlanma yolu", en = "how you reach your server’s terminal from afar" }
+
+[words.port]
+name = { tr = "port", en = "port" }
+means = { tr = "programların dışarıyla konuştuğu numaralı kapı", en = "the numbered door a program talks through" }
+
+[words.root]
+name = { tr = "root", en = "root" }
+means = { tr = "her şeyi yapabilen yönetici hesabı", en = "the admin account that can do anything" }
+
+[words.key]
+name = { tr = "anahtar", en = "key" }
+means = { tr = "parola yerine geçen dosya, kimseye verilmez", en = "a file used instead of a password; never share it" }
+
+[words.service]
+name = { tr = "servis", en = "service" }
+means = { tr = "arka planda sürekli çalışan program", en = "a program that keeps running in the background" }
+
+[words.log]
+name = { tr = "günlük", en = "log" }
+means = { tr = "programların olanı biteni yazdığı kayıt", en = "where programs write down what happens" }
+
+[words.kernel]
+name = { tr = "çekirdek", en = "kernel" }
+means = { tr = "sistemin donanımla konuşan en alt parçası", en = "the core of the system that talks to the hardware" }
+
+# ---------- sorular ----------
+
+[questions.user]
+title = { tr = "Kullanıcı adın ne olsun?", en = "What should the user name be?" }
+text = { tr = "Küçük harfle başlasın. Harf, rakam ve tire kullanabilirsin. Örnek: ayse", en = "Start with a small letter. Letters, digits and dashes are fine. Example: ayse" }
+wrong = { tr = "Bu ad olmaz: küçük harfle başlamalı, boşluk ve Türkçe harf içermemeli, daha önce alınmamış olmalı.", en = "That name won’t work: start with a small letter, no spaces or accents, and pick one that isn’t taken." }
+
+[questions.person]
+title = { tr = "Kime yetki verilsin?", en = "Who should get the rights?" }
+text = { tr = "Listeden bir hesap seç.", en = "Pick an account from the list." }
+wrong = { tr = "Bu adla bir hesap yok.", en = "There is no account with that name." }
+
+[questions.zone]
+title = { tr = "Hangi şehrin saati?", en = "Which city’s time?" }
+text = { tr = "Şehrini yaz, sonra listeden seç. Örnek: istanbul", en = "Type your city, then pick it from the list. Example: istanbul" }
+wrong = { tr = "Böyle bir yer yok. En yakın büyük şehri dene.", en = "No such place. Try the nearest big city." }
+
+[questions.name]
+title = { tr = "Makinenin adı ne olsun?", en = "What should this machine be called?" }
+text = { tr = "Kısa bir ad yeter. Harf, rakam ve tire kullanabilirsin. Örnek: evsunucu", en = "A short name will do. Letters, digits and dashes are fine. Example: homeserver" }
+wrong = { tr = "Bu ad olmaz: yalnızca harf, rakam ve tire. Tireyle başlayıp bitemez.", en = "That name won’t work: only letters, digits and dashes, and no dash at either end." }
+
+[questions.port]
+title = { tr = "Hangi kapı açılsın?", en = "Which port should be opened?" }
+text = { tr = "Programın dinlediği numarayı yaz. Web sitesi için 80 ve 443.", en = "Type the number the program listens on. A website uses 80 and 443." }
+wrong = { tr = "1 ile 65535 arasında bir sayı yaz.", en = "Type a number between 1 and 65535." }
+
+[questions.service]
+title = { tr = "Hangi servis?", en = "Which service?" }
+text = { tr = "Adını yazmaya başla, sonra listeden seç. Hata verenler en üsttedir.", en = "Start typing its name, then pick it from the list. Failed ones come first." }
+wrong = { tr = "Bu adla bir servis yok.", en = "There is no service with that name." }
+
+[questions.place]
+title = { tr = "Yedek nereye yazılsın?", en = "Where should the backup go?" }
+text = { tr = "Başka bir diskin klasörünü yaz. Disk bozulursa aynı diskteki yedek de gider. Örnek: /mnt/yedek", en = "Type a folder on another disk. If a disk dies, a backup on the same disk dies too. Example: /mnt/backup" }
+wrong = { tr = "Klasörün tam yolunu yaz; / ile başlar.", en = "Type the folder’s full path; it starts with /." }
+
+[questions.key]
+title = { tr = "Açık anahtarını yapıştır", en = "Paste your public key" }
+text = { tr = "Kendi bilgisayarında adı .pub ile biten dosyanın içindeki tek satır. ssh-ed25519 ya da ssh-rsa ile başlar.", en = "It’s the single line inside the file ending in .pub on your own computer. It starts with ssh-ed25519 or ssh-rsa." }
+wrong = { tr = "Bu bir açık anahtar değil. Adı .pub ile biten dosyanın içindeki satırı eksiksiz yapıştır.", en = "That’s not a public key. Paste the whole line from the file ending in .pub." }
+
+# ---------- on adım ----------
+
+[[tasks]]
+id = "update"
+title = { tr = "Sistemi güncelle", en = "Update the system" }
+why = { tr = "Yeni kurulan sistemde bile bilinen açıklar olabilir. İlk iş onları kapat.", en = "Even a fresh install can have known holes. Close them first." }
+words = "update upgrade yükselt paket güncelleme güvenlik security package apt dnf yama patch"
+minutes = 5
+risk = "low"
+undo_text = { tr = "Gerek yok. Çekirdek güncellendiyse makineyi bir kez yeniden başlat.", en = "No need. If the kernel was updated, restart the machine once." }
+word = "kernel"
+fix = ["reboot"]
+again = { tr = "Yeniden denetle ve güncelle", en = "Check and update again" }
+
+[tasks.states]
+good = { tr = "Güncel", en = "Up to date" }
+waiting = { tr = "{n} güncelleme bekliyor", en = "Updates waiting: {n}" }
+security = { tr = "{n} güncelleme, {s} tanesi güvenlik", en = "Updates: {n}, security: {s}" }
+old = { tr = "Liste eski, henüz bilinmiyor", en = "Package list is old, not known yet" }
+
+[tasks.apt]
+run = [
+  "sudo apt update",
+  "sudo apt upgrade -y -o Dpkg::Options::=--force-confold",
+]
+
+[tasks.dnf]
+run = ["sudo dnf upgrade --refresh -y"]
+
+[[tasks]]
+id = "user"
+title = { tr = "Kendi kullanıcını aç", en = "Create your own user" }
+why = { tr = "root ile çalışırken tek bir yazım hatası bütün sistemi bozabilir. Günlük işi kendi hesabınla yap.", en = "As root, a single typo can break the whole system. Do everyday work with your own account." }
+words = "kullanıcı ekle hesap user add account adduser useradd root sudo yetki"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Hesabı silmek istersen: sudo userdel ve hesabın adı.", en = "To remove the account: sudo userdel and the account’s name." }
+word = "root"
+ask = "user"
+again = { tr = "Başka bir kullanıcı ekle", en = "Add another user" }
+
+[tasks.states]
+good = { tr = "{user} hesabı var, yetkili", en = "{user} exists and is an admin" }
+root-only = { tr = "Yalnızca root var", en = "There is only root" }
+not-admin = { tr = "{user} yönetici değil", en = "{user} is not an admin" }
+no-password = { tr = "{user} hesabının parolası yok", en = "{user} has no password" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y sudo", unless = ["sudo"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = true },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y sudo", unless = ["sudo"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = true },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
+
+[[tasks]]
+id = "ssh-key"
+title = { tr = "SSH anahtarını ekle", en = "Add your SSH key" }
+why = { tr = "Parola tahmin edilebilir, anahtar edilemez. Anahtar kendi bilgisayarında kalır, sunucuya yalnızca eşi gider.", en = "A password can be guessed, a key can’t. The key stays on your computer; only its public half goes to the server." }
+words = "ssh key anahtar ssh-keygen ssh-copy-id giriş bağlan uzaktan public açık login"
+minutes = 3
+risk = "low"
+guard = { tr = "Zaten anahtarın varsa ilk komutu atla, üstüne yazma.", en = "If you already have a key, skip the first command; don’t overwrite it." }
+undo_text = { tr = "Sunucuda ~/.ssh/authorized_keys dosyasından o satırı sil.", en = "On the server, delete that line from ~/.ssh/authorized_keys." }
+need = ["user", "ssh-server"]
+need_why = { tr = "anahtar bir hesaba eklenir", en = "a key belongs to an account" }
+word = "key"
+ask = "key"
+
+[tasks.states]
+good = { tr = "{n} anahtar tanımlı", en = "Keys added: {n}" }
+none = { tr = "Anahtar yok", en = "No key yet" }
+root-only = { tr = "Anahtar yalnızca root hesabında", en = "Only root has a key" }
+
+[tasks.own]
+unix = ["ssh-keygen -t ed25519", "ssh-copy-id {ssh}{user}@{address}"]
+windows = [
+  "ssh-keygen -t ed25519",
+  '''type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh {ssh}{user}@{address} "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"''',
+]
+
+[[tasks]]
+id = "ssh-password"
+title = { tr = "Parolayla girişi kapat", en = "Turn off password login" }
+why = { tr = "İnternete açık sunuculara sürekli parola denenir. Anahtarın çalışıyorsa parolaya gerek yok.", en = "Servers on the internet get password guesses all day. If your key works, you don’t need the password." }
+words = "ssh parola şifre password sshd güvenlik root giriş kapat sertleştir harden login"
+minutes = 2
+risk = "medium"
+guard = { tr = "Bu pencereyi kapatma. Önce ikinci bir pencereden girmeyi dene.", en = "Keep this window open. First try to log in from a second one." }
+need = ["ssh-key"]
+need_why = { tr = "yoksa sunucuna bir daha giremezsin", en = "or you can’t get back into your server" }
+word = "ssh"
+lock = true
+
+[tasks.states]
+good = { tr = "Yalnızca anahtarla giriliyor", en = "Only keys can log in" }
+open = { tr = "Parolayla girilebiliyor", en = "Passwords are accepted" }
+no-ssh = { tr = "SSH kapalı, uzaktan giriş yok", en = "SSH is off, no remote login" }
+
+[tasks.apt]
+run = [
+  { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
+  { run = "sudo install -d -m 755 /run/sshd", unless = ["/run/sshd"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart ssh",
+]
+undo = [
+  "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
+  "sudo systemctl try-reload-or-restart ssh",
+]
+
+[tasks.dnf]
+run = [
+  { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+
+[[tasks]]
+id = "firewall"
+title = { tr = "Güvenlik duvarını aç", en = "Turn on the firewall" }
+why = { tr = "Sunucuna yalnızca izin verdiğin kapılardan girilsin.", en = "Let people in only through the ports you allow." }
+words = "güvenlik duvarı firewall ufw firewalld firewall-cmd port kapı koru nftables"
+minutes = 1
+risk = "medium"
+guard = { tr = "Dışarıda kalmaman için önce SSH kapına ({ssh_port}) izin verilir.", en = "Your SSH port ({ssh_port}) is allowed first, so you don’t lock yourself out." }
+word = "port"
+lock = true
+fix = ["open-port"]
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+off = { tr = "Kapalı", en = "Off" }
+other = { tr = "Başka bir güvenlik duvarı açık", en = "Another firewall is on" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y ufw", unless = ["ufw"] },
+  "sudo ufw allow {ssh_port}/tcp",
+  "sudo ufw --force enable",
+]
+undo = ["sudo ufw disable"]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y firewalld", unless = ["firewall-cmd"] },
+  "sudo firewall-offline-cmd --add-port={ssh_port}/tcp",
+  "sudo systemctl enable --now firewalld",
+]
+undo = ["sudo systemctl disable --now firewalld"]
+
+[[tasks]]
+id = "auto-update"
+title = { tr = "Otomatik güncellemeyi aç", en = "Turn on automatic updates" }
+why = { tr = "Güvenlik güncellemeleri sen bakmadığında da kurulsun.", en = "Security updates get installed even when you’re not looking." }
+words = "otomatik güncelleme unattended-upgrades dnf-automatic dnf5-automatic kendiliğinden automatic update"
+minutes = 2
+risk = "low"
+
+[tasks.states]
+good = { tr = "Açık, her gün denetleniyor", en = "On, checked every day" }
+off = { tr = "Kapalı", en = "Off" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y unattended-upgrades", unless = ["unattended-upgrade"] },
+  { file = "/etc/apt/apt.conf.d/20auto-upgrades", lines = ['APT::Periodic::Update-Package-Lists "1";', 'APT::Periodic::Unattended-Upgrade "1";'] },
+]
+undo = [
+  { file = "/etc/apt/apt.conf.d/20auto-upgrades", lines = ['APT::Periodic::Update-Package-Lists "0";', 'APT::Periodic::Unattended-Upgrade "0";'] },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y dnf5-plugin-automatic", when = ["dnf5"], unless = ["/usr/lib/systemd/system/dnf5-automatic.timer"] },
+  { file = "/etc/dnf/automatic.conf", lines = ["[commands]", "upgrade_type = security", "apply_updates = yes"], when = ["dnf5"] },
+  { run = "sudo systemctl enable --now dnf5-automatic.timer", when = ["dnf5"] },
+  { run = "sudo dnf install -y dnf-automatic", unless = ["dnf5", "/usr/lib/systemd/system/dnf-automatic-install.timer"] },
+  { run = "sudo systemctl enable --now dnf-automatic-install.timer", unless = ["dnf5"] },
+]
+undo = [
+  { run = "sudo systemctl disable --now dnf5-automatic.timer", when = ["dnf5"] },
+  { run = "sudo systemctl disable --now dnf-automatic-install.timer", unless = ["dnf5"] },
+]
+
+[[tasks]]
+id = "fail2ban"
+title = { tr = "Deneme saldırılarını engelle", en = "Block break-in attempts" }
+why = { tr = "Arka arkaya yanlış giriş yapan adresler bir süre engellenir. Parolayla girişi kapattıysan isteğe bağlı.", en = "Addresses that keep failing to log in are blocked for a while. Optional once password login is off." }
+words = "fail2ban saldırı engelle ban brute force kaba kuvvet güvenlik attack block"
+minutes = 3
+risk = "low"
+
+[tasks.states]
+good = { tr = "fail2ban çalışıyor", en = "fail2ban is running" }
+stopped = { tr = "Kurulu ama çalışmıyor", en = "Installed but not running" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+# Ayar dosyası paketten önce yazılır: yeni başlamış fail2ban'i yeniden
+# başlatmak 90 saniye takılıyor.
+[tasks.apt]
+run = [
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  { run = "sudo apt install -y fail2ban", unless = ["fail2ban-client"] },
+  { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
+  "sudo systemctl enable --now fail2ban",
+]
+undo = ["sudo systemctl disable --now fail2ban"]
+
+[tasks.dnf]
+run = [
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  { run = "sudo dnf install -y fail2ban", unless = ["fail2ban-client"] },
+  { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
+  "sudo systemctl enable --now fail2ban",
+]
+undo = ["sudo systemctl disable --now fail2ban"]
+
+[[tasks]]
+id = "clock"
+title = { tr = "Saat dilimi ve makine adı", en = "Time zone and machine name" }
+why = { tr = "Günlüklerdeki saat doğru olursa bir sorunun ne zaman başladığını görürsün.", en = "With the right time in the logs you can see when a problem started." }
+words = "saat timezone hostname isim ad timedatectl hostnamectl zaman bölge"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Aynı yerden eskisini seçersin.", en = "Pick the old one again in the same place." }
+parts = ["zone", "name"]
+
+[tasks.states]
+good = { tr = "{zone}, {name}", en = "{zone}, {name}" }
+open = { tr = "{zone}, {name}", en = "{zone}, {name}" }
+
+[[tasks]]
+id = "backup"
+title = { tr = "Yedek al, geri yüklemeyi dene", en = "Back up and test a restore" }
+why = { tr = "Disk bir gün bozulur. Yedek başka bir diskte ya da başka bir makinede dursun.", en = "Disks fail one day. Keep the backup on another disk or another machine." }
+words = "yedek backup restic geri yükle restore kopya"
+minutes = 10
+risk = "low"
+guard = { tr = "restic bir yedek parolası ister. Unutursan yedek açılmaz; bir yere yaz.", en = "restic asks for a backup password. Without it the backup can’t be opened, so write it down." }
+undo_text = { tr = "Yedek almak hiçbir dosyanı değiştirmez.", en = "Backing up doesn’t change any of your files." }
+ask = "place"
+again = { tr = "Yeni yedek al", en = "Back up again" }
+
+[tasks.states]
+today = { tr = "Son yedek bugün", en = "Last backup: today" }
+good = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y restic", unless = ["restic"] },
+  { run = "sudo restic --repo {place} init", unless = ["{place}/config", "@backed-up"], view = true, fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y restic", unless = ["restic"] },
+  { run = "sudo restic --repo {place} init", unless = ["{place}/config", "@backed-up"], view = true, fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
+]
+
+[[tasks]]
+id = "monitor"
+title = { tr = "Sunucunu izle", en = "Keep an eye on the server" }
+why = { tr = "Bellek mi doldu, işlemci mi yoruldu? btop hepsini tek ekranda gösterir.", en = "Out of memory? Processor busy? btop shows it all on one screen." }
+words = "izle monitör btop htop bellek işlemci durum monitor memory cpu"
+minutes = 3
+risk = "low"
+
+[tasks.states]
+good = { tr = "{app} kurulu", en = "{app} is installed" }
+none = { tr = "İzleme aracı yok", en = "No monitoring tool" }
+
+[tasks.apt]
+run = ["sudo apt install -y btop"]
+undo = ["sudo apt remove -y btop"]
+
+[tasks.dnf]
+run = ["sudo dnf install -y btop"]
+undo = ["sudo dnf remove -y btop"]
+
+# ---------- öbür ayarlar ----------
+
+[[tasks]]
+id = "unused-packages"
+title = { tr = "Kullanılmayan paketleri sil", en = "Remove unused packages" }
+why = { tr = "Başka paketlerle gelip artık kimsenin kullanmadığı paketleri kaldırır, yer açar.", en = "Removes packages that came along with others and nobody needs any more. Frees up space." }
+words = "temizle autoremove yer aç disk paket kaldır clean space orphan"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Silinen paket gerekirse yeniden kurabilirsin.", en = "If you need one again, just install it." }
+
+[tasks.states]
+good = { tr = "Temiz", en = "Clean" }
+some = { tr = "{n} paket kullanılmıyor", en = "Unused packages: {n}" }
+
+[tasks.apt]
+run = ["sudo apt autoremove --purge -y"]
+
+[tasks.dnf]
+run = ["sudo dnf autoremove -y"]
+
+[[tasks]]
+id = "package-cache"
+title = { tr = "Paket önbelleğini boşalt", en = "Empty the package cache" }
+why = { tr = "İndirilmiş kurulum dosyalarını siler. Kurulu programlara dokunmaz.", en = "Deletes downloaded installer files. Installed programs are not touched." }
+words = "temizle cache önbellek yer aç disk clean space"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Gerekirse yeniden indirilir.", en = "They are downloaded again when needed." }
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.apt]
+run = ["sudo apt clean"]
+
+[tasks.dnf]
+run = ["sudo dnf clean packages"]
+
+[[tasks]]
+id = "old-logs"
+title = { tr = "Eski günlükleri sil", en = "Delete old logs" }
+why = { tr = "İki haftadan eski sistem günlüklerini siler.", en = "Deletes system logs older than two weeks." }
+words = "log journal günlük temizle yer aç disk vacuum journalctl clean space"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Silinen günlük geri gelmez.", en = "Deleted logs don’t come back." }
+word = "log"
+
+[tasks.states]
+good = { tr = "Yalnızca son iki hafta duruyor", en = "Only the last two weeks are kept" }
+some = { tr = "{size} eski günlük", en = "Old logs: {size}" }
+
+[tasks.any]
+run = ["sudo journalctl --vacuum-time=14d"]
+
+[[tasks]]
+id = "admin"
+title = { tr = "Yönetici yetkisi ver", en = "Give admin rights" }
+why = { tr = "Seçtiğin kişi sudo ile yönetici işi yapabilsin.", en = "Lets someone do admin work with sudo." }
+words = "sudo wheel grup kullanıcı yetki admin rights group"
+minutes = 1
+risk = "medium"
+ask = "person"
+
+[tasks.states]
+good = { tr = "Yetkili: {names}", en = "Admins: {names}" }
+none = { tr = "Yetkili kimse yok", en = "Nobody is an admin" }
+
+[tasks.both]
+run = ["sudo usermod -aG {group} {user}"]
+undo = ["sudo gpasswd -d {user} {group}"]
+
+[[tasks]]
+id = "password"
+title = { tr = "Parolanı değiştir", en = "Change your password" }
+why = { tr = "Önce eski parolanı, sonra iki kez yenisini sorar. Yazarken ekranda bir şey görünmez, bu normaldir.", en = "It asks for the old one, then the new one twice. Nothing shows while you type; that’s normal." }
+words = "şifre parola password passwd değiştir change"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Aynı yerden eskisini geri yazabilirsin.", en = "You can set the old one again in the same way." }
+
+[tasks.any]
+run = [{ run = "passwd {me}", view = true }]
+
+[[tasks]]
+id = "ssh-server"
+title = { tr = "SSH ile girişi aç", en = "Turn on SSH access" }
+why = { tr = "SSH, bu makineye başka bir bilgisayarın terminalinden girmeni sağlar. Başında oturman gerekmez.", en = "SSH lets you use this machine from another computer’s terminal. You don’t have to sit in front of it." }
+words = "ssh openssh sshd uzaktan bağlan giriş remote login server sunucu kur"
+minutes = 2
+risk = "medium"
+undo_text = { tr = "Servisini durdurursan SSH kapanır, uzaktan giremezsin.", en = "Stopping its service turns SSH off; you can’t log in from afar any more." }
+word = "ssh"
+
+[tasks.states]
+good = { tr = "Açık, kapı {ssh_port}", en = "On, port {ssh_port}" }
+stopped = { tr = "Kurulu ama kapalı", en = "Installed but off" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y openssh-server", unless = ["sshd"] },
+  "sudo systemctl enable --now ssh",
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y openssh-server", unless = ["sshd"] },
+  "sudo systemctl enable --now sshd",
+]
+
+[[tasks]]
+id = "open-port"
+title = { tr = "Port aç", en = "Open a port" }
+why = { tr = "Bir programa dışarıdan ulaşılsın. Web sitesi için 80 ve 443 gerekir.", en = "Lets others reach a program from outside. A website needs 80 and 443." }
+words = "port kapı aç izin ver firewall güvenlik duvarı ufw web 80 443 open allow"
+minutes = 1
+risk = "medium"
+guard = { tr = "Açık kapıdan herkes girebilir. Yalnızca ihtiyacın olanı aç.", en = "Anyone can use an open port. Open only what you need." }
+need = ["firewall"]
+need_why = { tr = "duvar kapalıyken bütün kapılar açıktır", en = "with the firewall off, every port is open" }
+word = "port"
+ask = "port"
+
+[tasks.apt]
+run = ["sudo ufw allow {port}/tcp"]
+undo = ["sudo ufw delete allow {port}/tcp"]
+
+[tasks.dnf]
+run = [
+  "sudo firewall-cmd --permanent --add-port={port}/tcp",
+  "sudo firewall-cmd --reload",
+]
+undo = [
+  "sudo firewall-cmd --permanent --remove-port={port}/tcp",
+  "sudo firewall-cmd --reload",
+]
+
+[[tasks]]
+id = "restart-service"
+title = { tr = "Servisi yeniden başlat", en = "Restart a service" }
+why = { tr = "Ayar değiştirdikten sonra ya da servis takılınca kullanılır.", en = "Use it after changing settings, or when a service hangs." }
+words = "servis restart systemctl hizmet nginx yeniden başlat service takıldı"
+minutes = 1
+risk = "medium"
+undo_text = { tr = "Gerek yok. Servis açılmazsa günlüğüne bak.", en = "No need. If the service doesn’t come up, look at its log." }
+word = "service"
+ask = "service"
+fix = ["service-fails"]
+
+[tasks.any]
+run = ["sudo systemctl restart {service}", "systemctl is-active {service}"]
+
+[[tasks]]
+id = "start-service"
+title = { tr = "Servis açılışta başlasın", en = "Start a service at boot" }
+why = { tr = "Makine yeniden başlayınca servis de kendiliğinden kalkar.", en = "When the machine restarts, the service comes up by itself." }
+words = "servis enable otomatik başlat boot systemctl service açılış"
+minutes = 1
+risk = "low"
+word = "service"
+ask = "service"
+
+[tasks.any]
+run = ["sudo systemctl enable {service}"]
+undo = ["sudo systemctl disable {service}"]
+
+[[tasks]]
+id = "trim"
+title = { tr = "SSD bakımını aç", en = "Turn on SSD care" }
+why = { tr = "Haftada bir SSD’ye boş alanları bildirir, disk hızını korur.", en = "Tells the SSD about free space once a week, which keeps it fast." }
+words = "ssd trim fstrim disk performans hız speed"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Açık, haftada bir", en = "On, once a week" }
+off = { tr = "Kapalı", en = "Off" }
+not-needed = { tr = "Bu diskte gerekmiyor", en = "Not needed on this disk" }
+
+[tasks.any]
+run = ["sudo systemctl enable --now fstrim.timer"]
+undo = ["sudo systemctl disable --now fstrim.timer"]
+
+[[tasks]]
+id = "zone"
+title = { tr = "Saat dilimini seç", en = "Choose the time zone" }
+why = { tr = "Günlükler ve zamanlanmış işler bu saate göre yazılır.", en = "Logs and scheduled jobs use this time." }
+words = "saat timezone zaman bölge timedatectl dilim time"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Aynı yerden eskisini seçersin.", en = "Pick the old one again in the same place." }
+ask = "zone"
+again = { tr = "Başka bir şehir seç", en = "Choose another city" }
+
+[tasks.states]
+good = { tr = "{zone}", en = "{zone}" }
+utc = { tr = "{zone}, dünya saati", en = "{zone}, universal time" }
+
+[tasks.any]
+run = ["sudo timedatectl set-timezone {zone}"]
+
+[[tasks]]
+id = "name"
+title = { tr = "Makine adını ver", en = "Name the machine" }
+why = { tr = "Birden çok sunucun olunca hangisinde olduğunu adından anlarsın.", en = "With more than one server, the name tells you which one you’re on." }
+words = "hostname isim ad hostnamectl makine sunucu adı name"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Aynı yerden eski adını yazarsın.", en = "Type the old name again in the same place." }
+ask = "name"
+again = { tr = "Adını değiştir", en = "Change the name" }
+
+[tasks.states]
+good = { tr = "{name}", en = "{name}" }
+none = { tr = "Adı yok", en = "No name" }
+
+[tasks.apt]
+run = [
+  "sudo hostnamectl set-hostname {name}",
+  { file = "/etc/hosts", swap = "127.0.1.1", lines = ["127.0.1.1 {name}"] },
+]
+
+[tasks.any]
+run = ["sudo hostnamectl set-hostname {name}"]
+
+[[tasks]]
+id = "flathub"
+title = { tr = "Flathub mağazasını ekle", en = "Add the Flathub store" }
+why = { tr = "Dağıtımında olmayan masaüstü uygulamalarını da kurabilirsin.", en = "Lets you install desktop apps your distribution doesn’t have." }
+words = "flatpak flathub uygulama mağaza kur app store install"
+minutes = 2
+risk = "low"
+
+[tasks.states]
+good = { tr = "Ekli", en = "Added" }
+off = { tr = "Ekli değil", en = "Not added" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y flatpak", unless = ["flatpak"] },
+  "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+]
+undo = ["sudo flatpak remote-delete flathub"]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y flatpak", unless = ["flatpak"] },
+  "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+]
+undo = ["sudo flatpak remote-delete flathub"]
+
+[[tasks]]
+id = "reboot"
+title = { tr = "Makineyi yeniden başlat", en = "Restart the machine" }
+why = { tr = "Çekirdek güncellemesi ancak yeniden başlatınca işler.", en = "A kernel update only takes effect after a restart." }
+words = "reboot restart yeniden başlat kapat aç makine çekirdek kernel"
+minutes = 3
+risk = "medium"
+guard = { tr = "Bağlantın kopar. Bir iki dakika sonra yeniden bağlan.", en = "Your connection will drop. Connect again in a minute or two." }
+undo_text = { tr = "Gerek yok.", en = "No need." }
+word = "kernel"
+again = { tr = "Yine de yeniden başlat", en = "Restart anyway" }
+
+[tasks.states]
+good = { tr = "Gerek yok", en = "Not needed" }
+needed = { tr = "Bir güncelleme bunu bekliyor", en = "An update is waiting for this" }
+
+[tasks.any]
+run = ["sudo systemctl reboot"]
+
+# ---------- yalnızca bakanlar ----------
+
+[[tasks]]
+id = "ports"
+title = { tr = "Açık portları gör", en = "See open ports" }
+why = { tr = "Bağlantı bekleyen programları ve kapılarını listeler.", en = "Lists the programs waiting for connections, and their ports." }
+words = "port kapı dinleyen ss netstat hangi port kim kullanıyor listening open"
+read = { tr = "0.0.0.0, * ya da [::] ile başlayan satırlar dışarıya açıktır. Tanımadığın bir program varsa araştır.", en = "Lines starting with 0.0.0.0, * or [::] can be reached from outside. Look into any program you don’t know." }
+word = "port"
+
+[tasks.any]
+run = ["sudo ss -tulpn"]
+
+[[tasks]]
+id = "address"
+title = { tr = "IP adresini gör", en = "See the IP address" }
+why = { tr = "Makinenin ağ adreslerini kısa biçimde gösterir.", en = "Shows the machine’s network addresses in short." }
+words = "ip adres ağ network address"
+read = { tr = "lo iç adrestir. UP yazan satırdaki adresle bağlanırsın.", en = "lo is the inner address. Connect with the one on the line that says UP." }
+
+[tasks.any]
+run = ["ip -br address"]
+
+[[tasks]]
+id = "logged-in"
+title = { tr = "Kim bağlı?", en = "Who is logged in?" }
+why = { tr = "Şu anda oturum açmış kişileri gösterir.", en = "Shows who has a session open right now." }
+words = "who w oturum kullanıcı bağlı giriş session login"
+read = { tr = "Tanımadığın bir ad ya da adres varsa parolaları ve anahtarları değiştir.", en = "If you see a name or address you don’t know, change the passwords and keys." }
+
+[tasks.any]
+run = [{ run = "who", empty = { tr = "Şu anda açık bir oturum görünmüyor.", en = "No open session to show right now." } }]
+
+[[tasks]]
+id = "services"
+title = { tr = "Çalışan servisler", en = "Running services" }
+why = { tr = "Arka planda çalışan servisleri listeler.", en = "Lists the services running in the background." }
+words = "servis hizmet service systemctl çalışan liste running list"
+read = { tr = "Soldaki ad, servisi durdurup başlatırken yazacağın addır.", en = "The name on the left is what you type to stop or start it." }
+word = "service"
+
+[tasks.any]
+run = ["systemctl list-units --type=service --state=running"]
+
+[[tasks]]
+id = "failed-services"
+title = { tr = "Hata veren servisler", en = "Failed services" }
+why = { tr = "Başlayamamış ya da çökmüş servisleri gösterir.", en = "Shows services that crashed or never started." }
+words = "servis hata failed çöktü düştü systemctl crash error"
+read = { tr = "Liste boşsa sorun yok. Bir ad görürsen günlüğüne bak.", en = "An empty list means all is well. If you see a name, look at its log." }
+word = "service"
+fix = ["service-fails", "restart-service"]
+
+[tasks.states]
+good = { tr = "Hata veren yok", en = "None failed" }
+some = { tr = "{n} serviste hata var", en = "Failed services: {n}" }
+
+[tasks.any]
+run = ["systemctl --failed"]
+
+[[tasks]]
+id = "live-log"
+title = { tr = "Günlükleri canlı izle", en = "Watch the logs live" }
+why = { tr = "Olan biteni anında gösterir. Çıkmak için Ctrl+C.", en = "Shows what happens as it happens. Press Ctrl+C to leave." }
+words = "log journal journalctl günlük canlı takip follow live"
+read = { tr = "Önce bunu aç, sonra sorunu tekrarla. Nedeni çoğu zaman o anda yazılır.", en = "Open this first, then repeat the problem. The reason usually shows up right then." }
+word = "log"
+
+[tasks.any]
+run = [{ run = "sudo journalctl -f", view = true }]
+
+[[tasks]]
+id = "disk"
+title = { tr = "Disk ne kadar dolu?", en = "How full is the disk?" }
+why = { tr = "Disklerin doluluğunu okunur boyutlarla gösterir.", en = "Shows how full the disks are, in readable sizes." }
+words = "disk dolu doldu yer alan df kapasite full space"
+read = { tr = "Kullanım %90’ı geçtiyse yer açma zamanı gelmiştir.", en = "Above 90% it’s time to make room." }
+fix = ["big-files", "unused-packages", "package-cache", "old-logs"]
+
+[tasks.states]
+good = { tr = "%{n} dolu", en = "{n}% full" }
+full = { tr = "%{n} dolu, yer aç", en = "{n}% full, make room" }
+
+[tasks.any]
+run = ["df -h -x tmpfs -x devtmpfs"]
+
+[[tasks]]
+id = "big-files"
+title = { tr = "En çok ne yer kaplıyor?", en = "What takes up the most space?" }
+why = { tr = "Klasörleri boyutuna göre sıralar, içine girip bakabilirsin.", en = "Sorts folders by size; you can walk into them." }
+words = "disk dolu doldu yer büyük dosya klasör ncdu du large files space"
+guard = { tr = "ncdu kurulu değilse önce onu kurar.", en = "Installs ncdu first if it’s missing." }
+read = { tr = "Ok tuşlarıyla gez, q ile çık. Emin olmadığın dosyayı silme.", en = "Move with the arrow keys, leave with q. Don’t delete a file you’re not sure about." }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y ncdu", unless = ["ncdu"] },
+  { run = "sudo ncdu -x /", view = true },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y ncdu", unless = ["ncdu"] },
+  { run = "sudo ncdu -x /", view = true },
+]
+
+# ---------- bir şey bozuldu ----------
+
+[[tasks]]
+id = "no-internet"
+title = { tr = "İnternet yok", en = "No internet" }
+why = { tr = "Sırayla bakar: ağ kartı açık mı, dışarı çıkılıyor mu, adlar çözülüyor mu?", en = "Checks in order: is the network up, can it reach outside, do names resolve?" }
+words = "internet bağlantı ağ dns ping çalışmıyor yok connection network down"
+read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
+fine = { tr = "İnternet çalışıyor. Tek bir site açılmıyorsa sorun o sitede olabilir.", en = "The internet works. If only one site fails, the problem may be on its side." }
+
+[tasks.any]
+run = [
+  "ip -br address",
+  { run = "ip route get 1.1.1.1", fail = { tr = "Ağa bağlı değilsin. Kabloya, Wi-Fi’ye ya da modeme bak.", en = "You’re not connected to a network. Check the cable, the Wi-Fi or the router." } },
+  { run = "ping -c 3 -W 2 1.1.1.1", when = ["ping"], fail = { tr = "Ağa bağlısın ama dışarı çıkılamıyor. Modeme ya da sağlayıcına bak.", en = "You’re on a network but can’t reach outside. Check the router or your provider." } },
+  { run = "getent hosts debian.org", fail = { tr = "Adlar çözülmüyor: sorun DNS’te. /etc/resolv.conf dosyasındaki sunucuya bak.", en = "Names don’t resolve: the problem is DNS. Check the server in /etc/resolv.conf." } },
+]
+
+[[tasks]]
+id = "ssh-fails"
+title = { tr = "SSH ile giremiyorum", en = "I can’t log in with SSH" }
+why = { tr = "Bağlantının nerede takıldığını adım adım yazdırır.", en = "Prints step by step where the connection gets stuck." }
+words = "ssh giremiyorum bağlanmıyor permission denied refused timeout login can’t"
+read = { tr = "refused: SSH kapalı ya da port farklı. timed out: güvenlik duvarı ya da adres. denied: anahtar ya da kullanıcı adı.", en = "refused: SSH is off or on another port. timed out: firewall or wrong address. denied: key or user name." }
+word = "ssh"
+fix = ["ssh-server", "ssh-key"]
+
+[tasks.own]
+unix = ["ssh -v {ssh}{user}@{address}"]
+
+[[tasks]]
+id = "service-fails"
+title = { tr = "Servis açılmıyor", en = "A service won’t start" }
+why = { tr = "Servisin durumunu ve son 50 günlük satırını gösterir.", en = "Shows the service’s state and the last 50 lines of its log." }
+words = "servis açılmıyor çalışmıyor başlamıyor hata nginx failed service start error"
+read = { tr = "En alttaki satırlardan başla. Hata çoğu zaman dosya adı ve satır numarası verir.", en = "Start from the lines at the bottom. The error often names a file and a line number." }
+word = "service"
+ask = "service"
+fix = ["restart-service"]
+
+[tasks.any]
+run = [
+  { run = "systemctl status {service} -n 0", fine = [3] },
+  "sudo journalctl -u {service} -n 50",
+]
+
+[[tasks]]
+id = "broken-packages"
+title = { tr = "Paket kurulumu yarım kaldı", en = "An install stopped halfway" }
+why = { tr = "Yarıda kesilen kurulumu tamamlar, eksik bağımlılıkları düzeltir.", en = "Finishes an interrupted install and fixes missing dependencies." }
+words = "apt dpkg dnf kilit bozuk paket yarım broken lock takıldı package"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Gerek yok.", en = "No need." }
+
+[tasks.apt]
+run = ["sudo dpkg --configure -a", "sudo apt --fix-broken install -y"]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf check", fine = [1] },
+  "sudo dnf distro-sync -y",
+]
+
+[[tasks]]
+id = "wrong-time"
+title = { tr = "Saat yanlış", en = "The clock is wrong" }
+why = { tr = "Saati internetten kendiliğinden ayarlatır. Saat yanlışsa güvenli siteler ve güncellemeler de hata verir.", en = "Sets the clock from the internet. With a wrong clock, secure sites and updates fail too." }
+words = "saat tarih zaman ntp yanlış geri ileri time clock date sync"
+minutes = 1
+risk = "low"
+fix = ["zone"]
+
+[tasks.states]
+good = { tr = "Kendiliğinden ayarlanıyor", en = "Set automatically" }
+off = { tr = "Elle ayarlı", en = "Set by hand" }
+none = { tr = "Ayarlayan program yok", en = "Nothing keeps it right" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y systemd-timesyncd", when = ["@no-ntp"] },
+  "sudo timedatectl set-ntp true",
+]
+undo = ["sudo timedatectl set-ntp false"]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y chrony", when = ["@no-ntp"] },
+  "sudo timedatectl set-ntp true",
+]
+undo = ["sudo timedatectl set-ntp false"]
+
+[tasks.any]
+run = ["sudo timedatectl set-ntp true"]
+undo = ["sudo timedatectl set-ntp false"]
+
+# ---------- güvenlik kontrolü ----------
+
+[[tasks]]
+id = "check-accounts"
+title = { tr = "Hesaplar ve oturumlar", en = "Accounts and sessions" }
+why = { tr = "Tanımadığın bir hesap ya da oturum, birinin içeri girdiğini gösterebilir.", en = "An account or session you don’t know can mean someone got in." }
+words = "hesap kullanıcı oturum user account session güvenlik kontrol security check"
+read = { tr = "Her satır bir hesap. Tanımadığın bir ad varsa kim olduğunu öğren. UID’si 0 olan yalnızca root olmalı.", en = "Each line is an account. Find out who any unknown name is. Only root should have UID 0." }
+fix = ["user"]
+
+[tasks.states]
+good = { tr = "Hesaplar: {names}", en = "Accounts: {names}" }
+root-only = { tr = "Yalnızca root var", en = "There is only root" }
+rulers = { tr = "root yetkili başka hesap: {names}", en = "Also as powerful as root: {names}" }
+
+[tasks.any]
+run = [
+  { run = "lslogins -u", when = ["lslogins"] },
+  { run = "who", empty = { tr = "Şu anda açık bir oturum görünmüyor.", en = "No open session to show right now." } },
+]
+
+[[tasks]]
+id = "check-updates"
+title = { tr = "Güncellemeler", en = "Updates" }
+why = { tr = "Eski kalan program, herkesin bildiği bir açık demektir.", en = "An outdated program is a hole everybody knows about." }
+words = "güncelleme yama update patch güvenlik kontrol security check"
+read = { tr = "Listedeki her satır bekleyen bir güncelleme. Adında security geçenler acildir.", en = "Each line is an update waiting. The ones that say security are urgent." }
+fix = ["update", "auto-update", "reboot"]
+
+[tasks.states]
+good = { tr = "Güncel, kendiliğinden güncelleniyor", en = "Up to date, updates itself" }
+manual = { tr = "Güncel, otomatik güncelleme kapalı", en = "Up to date, automatic updates off" }
+waiting = { tr = "{n} güncelleme bekliyor", en = "Updates waiting: {n}" }
+security = { tr = "{n} güncelleme, {s} tanesi güvenlik", en = "Updates: {n}, security: {s}" }
+old = { tr = "Liste eski, henüz bilinmiyor", en = "Package list is old, not known yet" }
+
+[tasks.apt]
+run = [{ run = "apt -qq list --upgradable", empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
+
+[tasks.dnf]
+run = [{ run = "dnf -q check-upgrade", fine = [100], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
+
+[[tasks]]
+id = "check-ssh"
+title = { tr = "SSH girişi", en = "SSH access" }
+why = { tr = "SSH sunucunun ön kapısıdır. En çok orası denenir.", en = "SSH is your server’s front door. It gets tried the most." }
+words = "ssh sshd giriş parola root güvenlik kontrol security check login"
+read = { tr = "passwordauthentication ve permitrootlogin satırlarında no görmelisin.", en = "You want to see no on the passwordauthentication and permitrootlogin lines." }
+word = "ssh"
+fix = ["ssh-password", "ssh-key", "fail2ban"]
+
+[tasks.states]
+good = { tr = "Yalnızca anahtarla giriliyor", en = "Only keys can log in" }
+open = { tr = "Parolayla girilebiliyor", en = "Passwords are accepted" }
+no-ssh = { tr = "SSH kapalı, uzaktan giriş yok", en = "SSH is off, no remote login" }
+
+[tasks.apt]
+run = [{ run = "sudo sshd -T", when = ["sshd", "/run/sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
+
+[tasks.dnf]
+run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
+
+[[tasks]]
+id = "check-firewall"
+title = { tr = "Güvenlik duvarı ve portlar", en = "Firewall and ports" }
+why = { tr = "Her açık kapı, denenecek bir yer demektir. Gerekmeyeni kapat.", en = "Every open port is one more place to try. Close what you don’t need." }
+words = "güvenlik duvarı port firewall ufw firewalld kontrol security check"
+read = { tr = "Önce programlar, sonra duvarın izin verdikleri yazar. Tanımadığın bir program ya da kapı varsa araştır.", en = "Programs come first, then what the firewall allows. Look into any program or port you don’t know." }
+word = "port"
+fix = ["firewall", "open-port"]
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+off = { tr = "Kapalı", en = "Off" }
+other = { tr = "Başka bir güvenlik duvarı açık", en = "Another firewall is on" }
+
+[tasks.apt]
+run = ["sudo ss -tulpn", { run = "sudo ufw status", when = ["ufw"] }]
+
+[tasks.dnf]
+run = ["sudo ss -tulpn", { run = "sudo firewall-cmd --list-all", when = ["@firewalld"] }]
+
+[[tasks]]
+id = "check-admins"
+title = { tr = "Yönetici yetkileri", en = "Admin rights" }
+why = { tr = "Yönetici olan hesap her şeyi yapabilir. Sayıları az olsun.", en = "An admin account can do anything. Keep them few." }
+words = "sudo yetki yönetici wheel admin rights kontrol security check"
+read = { tr = "İlk satırın sonundaki adlar yöneticilerdir. NOPASSWD yazan kural parola sormaz.", en = "The names at the end of the first line are the admins. A NOPASSWD rule never asks for a password." }
+word = "root"
+fix = ["admin"]
+
+[tasks.states]
+good = { tr = "Yetkili: {names}", en = "Admins: {names}" }
+none = { tr = "Yetkili kimse yok", en = "Nobody is an admin" }
+
+[tasks.both]
+run = [
+  "getent group {group}",
+  { run = 'sudo grep -rhE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d', when = ["/etc/sudoers"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
+]
+
+[[tasks]]
+id = "check-docker"
+title = { tr = "Docker kapları", en = "Docker containers" }
+why = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlayabilir.", en = "Ports opened by Docker can bypass the firewall." }
+words = "docker container konteyner kap port kontrol security check"
+read = { tr = "0.0.0.0 ile başlayan kapı herkese açıktır. Yalnızca bu makineye açmak için 127.0.0.1:8080:80 yaz.", en = "A port starting with 0.0.0.0 is open to everyone. Write 127.0.0.1:8080:80 to keep it on this machine." }
+
+[tasks.states]
+none = { tr = "Docker kurulu değil", en = "Docker is not installed" }
+some = { tr = "Docker kurulu, kapılarına bak", en = "Docker is installed, check its ports" }
+
+[tasks.any]
+run = [{ run = 'sudo docker ps --format "{{.Names}}  {{.Ports}}"', when = ["docker"], empty = { tr = "Çalışan kap yok.", en = "No containers are running." } }]
+
+[[tasks]]
+id = "check-web"
+title = { tr = "Web sunucusu ve sertifika", en = "Web server and certificate" }
+why = { tr = "Süresi geçen sertifika siteni kapatır, bozuk ayar sunucuyu durdurur.", en = "An expired certificate closes your site; a broken config stops the server." }
+words = "web nginx apache caddy certbot tls https sertifika certificate kontrol security check"
+read = { tr = "syntax is ok iyi demektir. Sertifikada VALID yanındaki gün 30’un altındaysa yenilenmiyor olabilir.", en = "syntax is ok means good. If the days next to VALID are below 30, renewal may not be working." }
+
+[tasks.states]
+none = { tr = "Web sunucusu yok", en = "No web server" }
+some = { tr = "{names} kurulu, ayarına bak", en = "{names} installed, check its config" }
+
+[tasks.any]
+run = [
+  { run = "sudo nginx -t", when = ["nginx"] },
+  { run = "sudo apachectl configtest", when = ["apachectl"] },
+  { run = "sudo caddy validate --config /etc/caddy/Caddyfile", when = ["caddy", "/etc/caddy/Caddyfile"] },
+  { run = "sudo certbot certificates", when = ["certbot"] },
+]
+
+[[tasks]]
+id = "check-dns"
+title = { tr = "DNS ve VPN", en = "DNS and VPN" }
+why = { tr = "Yanlış bir DNS sunucusu seni sahte sitelere götürebilir.", en = "A wrong DNS server can send you to fake sites." }
+words = "dns vpn wireguard resolv ağ kontrol security check"
+read = { tr = "nameserver satırındaki adres DNS sunucundur. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The address on the nameserver line is your DNS server. If you don’t know it, check the network settings or your router." }
+fix = ["no-internet"]
+
+[tasks.states]
+good = { tr = "DNS: {names}", en = "DNS: {names}" }
+none = { tr = "DNS sunucusu yok", en = "No DNS server" }
+
+[tasks.any]
+run = [
+  { run = "cat /etc/resolv.conf", keep = ["nameserver "] },
+  { run = "getent hosts debian.org", fine = [2], empty = { tr = "debian.org çözülmedi: DNS çalışmıyor.", en = "debian.org didn’t resolve: DNS isn’t working." } },
+  { run = "sudo wg show", when = ["wg"], empty = { tr = "Açık bir WireGuard VPN’i yok.", en = "No WireGuard VPN is up." } },
+]
+
+[[tasks]]
+id = "check-backup"
+title = { tr = "Yedek ve geri yükleme", en = "Backup and restore" }
+why = { tr = "Denenmemiş yedek, yedek değildir.", en = "A backup you never tested is not a backup." }
+words = "yedek backup restic geri yükle restore kontrol security check"
+read = { tr = "Her satır bir yedek. En alttaki en yenisidir.", en = "Each line is a backup. The one at the bottom is the newest." }
+fix = ["backup"]
+
+[tasks.states]
+today = { tr = "Son yedek bugün", en = "Last backup: today" }
+good = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
+
+[tasks.both]
+run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = true }]
+
+[[tasks]]
+id = "check-logs"
+title = { tr = "Günlükler ve hatalar", en = "Logs and errors" }
+why = { tr = "Günlükler sorunu büyümeden haber verir.", en = "Logs tell you about trouble before it grows." }
+words = "log günlük hata error journal kontrol security check"
+read = { tr = "Bir iki hata olağandır. Aynı satır durmadan yineleniyorsa o programın adını araştır.", en = "One or two errors are normal. If the same line keeps coming back, look up that program." }
+word = "log"
+fix = ["failed-services", "old-logs"]
+
+[tasks.states]
+good = { tr = "Hata veren servis yok", en = "No failed services" }
+some = { tr = "{n} serviste hata var", en = "Failed services: {n}" }
+
+[tasks.any]
+run = [
+  "systemctl --failed",
+  { run = "sudo journalctl -p err -b -n 20", empty = { tr = "Bu açılışta hata yazılmamış.", en = "No errors since the last boot." } },
+]
