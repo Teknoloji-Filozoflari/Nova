@@ -73,6 +73,13 @@ fn everyday_words_find_the_command() {
         ("arşiv aç", "tar"),
         ("sunucuyu kapat", "shutdown"),
         ("kullanıcı ekle", "useradd"),
+        // Örneklerin adları da aranır.
+        ("makinenin adını değiştir", "hostnamectl"),
+        ("saat doğru mu", "timedatectl"),
+        ("kullanıcıyı yönetici yap", "usermod"),
+        ("web sitesine izin ver", "ufw"),
+        ("çöken servisler", "systemctl"),
+        ("açılışı ne yavaşlatıyor", "systemd-analyze"),
         ("izin değiştir", "chmod"),
         ("internet çalışıyor mu", "ping"),
         ("günlüklere bak", "journalctl"),

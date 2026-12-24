@@ -6,7 +6,7 @@ use super::search::home_of;
 use super::store::capitalized;
 use super::topic::{blocks_of, parts_of, plain, rich};
 use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
-use crate::commands::bank::{TaskExample, TaskImplementation};
+use crate::commands::bank::{LocalizedString, TaskExample, TaskImplementation};
 use crate::commands::{CommandEntry, CommandExample, ProfileEntry, RiskLevel, TaskEntry};
 use crate::content;
 use crate::i18n::Msg;
@@ -412,7 +412,7 @@ impl App {
                     continue;
                 };
                 let command = self.for_this_user(&example.command);
-                let explanation = example.explanation.pick(self.ui_lang().id());
+                let explanation = self.explanation(&example.command, &example.explanation);
                 page.row(
                     Row::new(
                         self.job_name(task),
@@ -420,7 +420,7 @@ impl App {
                     )
                     .note(&command)
                     .tone(Tone::Code)
-                    .blocks(vec![Block::Command(command), rich(explanation)]),
+                    .blocks(vec![Block::Command(command), explanation]),
                 );
             }
         }
@@ -437,9 +437,9 @@ impl App {
         page.heading(self.say(Msg::CmdJobCommands));
         for example in self.job_examples(task) {
             let command = self.for_this_user(&example.command);
-            let explanation = example.explanation.pick(self.ui_lang().id());
+            let explanation = self.explanation(&example.command, &example.explanation);
             let mut row = Row::new(&command, Action::Copy(vec![command.clone()]))
-                .blocks(vec![Block::Command(command), rich(explanation)])
+                .blocks(vec![Block::Command(command), explanation])
                 .verb(Msg::PageKeyCopy);
             row.title_tone = Tone::Code;
             page.row(row);
@@ -473,23 +473,46 @@ impl App {
 
     /// Satırın altında görünen: en kolay örnek ve anlamı.
     fn command_brief(&self, command: &CommandEntry) -> Vec<Block> {
-        match self.examples_here(&command.examples).first() {
+        match self.examples_of(command).first() {
             Some(example) => vec![
                 Block::Command(self.for_this_user(&example.command)),
-                rich(example.explanation.pick(self.ui_lang().id())),
+                self.explanation(&example.command, &example.explanation),
             ],
             None => Vec::new(),
         }
     }
 
     /// Bu sistemin örnekleri, kolaydan zora.
+    /// Komutun bu sistemdeki örnekleri, kolaydan zora: bankadakiler ve
+    /// Nova'nın kendi ekledikleri.
+    pub(super) fn examples_of<'a>(&self, command: &'a CommandEntry) -> Vec<&'a CommandExample> {
+        let mut examples = self.examples_here(&command.examples);
+        examples.extend(content::commands().more(&command.id, self.system()));
+        easiest_first(&mut examples);
+        examples
+    }
+
+    /// Örneğin adı.
+    fn example_name(&self, example: &CommandExample) -> String {
+        let name = content::commands().example(&example.command);
+        plain(name.unwrap_or(&example.title).pick(self.ui_lang().id()))
+    }
+
+    /// Örnek ne yapar; `known` bankadaki açıklamasıdır.
+    fn explanation(&self, command: &str, known: &LocalizedString) -> Block {
+        let text = content::commands().explanation(command).unwrap_or(known);
+        rich(text.pick(self.ui_lang().id()))
+    }
+
     pub(super) fn examples_here<'a>(
         &self,
         examples: &'a [CommandExample],
     ) -> Vec<&'a CommandExample> {
         let os = self.system().bank_os();
-        let own = |example: &&CommandExample| example.platforms.iter().any(|p| p == os);
-        let general = |example: &&CommandExample| example.platforms.is_empty();
+        let works =
+            |example: &&CommandExample| content::commands().works(&example.command, self.system());
+        let own = |e: &&CommandExample| e.platforms.iter().any(|p| p == os) && works(e);
+        let general = |e: &&CommandExample| e.platforms.is_empty() && works(e);
         let mut here: Vec<&CommandExample> = match self.system() {
             // Genel örnekler Unix kabuğu içindir.
             System::Windows => examples.iter().filter(own).collect(),
@@ -501,11 +524,7 @@ impl App {
         if here.is_empty() {
             here = examples.iter().collect();
         }
-        here.sort_by_key(|example| {
-            let level = example.difficulty.filter(|level| level.is_specified());
-            // Düzeyi yazılmamış örnek kolay sayılmaz, zor da sayılmaz.
-            level.map_or(1, |level| level.sort_key())
-        });
+        easiest_first(&mut here);
         here
     }
 
@@ -526,11 +545,10 @@ impl App {
 
     /// Enter ile kopyalanan örnek.
     pub(super) fn example_row(&self, example: &CommandExample) -> Row {
-        let language = self.ui_lang().id();
         let command = self.for_this_user(&example.command);
         let mut detail = vec![
             Block::Command(command.clone()),
-            rich(example.explanation.pick(language)),
+            self.explanation(&example.command, &example.explanation),
         ];
         let output = example.output.as_deref().unwrap_or_default().trim_end();
         if !output.is_empty() {
@@ -542,7 +560,7 @@ impl App {
             detail.extend(lines);
         }
         Row::new(
-            plain(example.title.pick(language)),
+            self.example_name(example),
             Action::Copy(vec![command.clone()]),
         )
         .note(command)
@@ -579,7 +597,7 @@ impl App {
         }
 
         page.heading(self.say(Msg::CmdExamples));
-        for example in self.examples_here(&command.examples) {
+        for example in self.examples_of(command) {
             page.row(self.example_row(example));
         }
 
@@ -634,11 +652,9 @@ impl App {
             Block::Gap,
             self.effect_fact(command),
         ];
-        let language = self.ui_lang().id();
-        for example in self.examples_here(&command.examples) {
-            let title = plain(example.title.pick(language));
+        for example in self.examples_of(command) {
             blocks.push(Block::Gap);
-            blocks.push(Block::Para(title, Tone::Dim));
+            blocks.push(Block::Para(self.example_name(example), Tone::Dim));
             blocks.push(Block::Command(self.for_this_user(&example.command)));
         }
         blocks
@@ -760,4 +776,12 @@ impl App {
         }
         blocks
     }
+}
+
+/// Düzeyi yazılmamış örnek kolay sayılmaz, zor da sayılmaz.
+fn easiest_first(examples: &mut [&CommandExample]) {
+    examples.sort_by_key(|example| {
+        let level = example.difficulty.filter(|level| level.is_specified());
+        level.map_or(1, |level| level.sort_key())
+    });
 }

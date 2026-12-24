@@ -269,6 +269,70 @@ fn the_easiest_example_comes_first() {
 }
 
 #[test]
+fn examples_are_named_in_plain_words() {
+    let mut app = page_app();
+    let name = |app: &mut App, id: &str, command: &str| {
+        let page = command_page(app, id);
+        let copies = |row: &&Row| row.action == Action::Copy(vec![command.into()]);
+        let row = page.rows().into_iter().find(copies).cloned();
+        row.unwrap_or_else(|| panic!("{id}: {command}")).title
+    };
+    // Bankada "Çıkar gzip", "Oktal" ve "Pod’lar" yazar.
+    for (id, command, title) in [
+        ("tar", "tar -xzf project.tar.gz", "Arşivi aç"),
+        ("chmod", "chmod 600 id_rsa", "Yalnızca ben okuyayım"),
+        (
+            "watch",
+            "watch -n 1 'ss -tulpn | head'",
+            "Açık portları izle",
+        ),
+    ] {
+        assert_eq!(name(&mut app, id, command), title);
+    }
+    open(&mut app, PageId::CommandKind("archives".into()));
+    let wide = screen(&app, 120, 32);
+    assert!(wide.contains("Arşivi aç"), "{wide}");
+    app.state.file.prefs.language = Some("en".into());
+    assert_eq!(
+        name(&mut app, "tar", "tar -xzf project.tar.gz"),
+        "Open the archive"
+    );
+}
+
+#[test]
+fn an_example_of_another_distribution_is_not_offered() {
+    let copied = |app: &mut App| -> Vec<String> {
+        let page = command_page(app, "sudo");
+        let copies = page.rows().into_iter().filter_map(|row| match &row.action {
+            Action::Copy(lines) => Some(lines[0].clone()),
+            _ => None,
+        });
+        copies.collect()
+    };
+    // Bankadaki örnek yalnızca `sudo pacman -Syu` ve `sudo -l`.
+    assert_eq!(copied(&mut page_app()), ["sudo apt update", "sudo -l"]);
+    let mut fedora = on(System::Fedora);
+    assert_eq!(copied(&mut fedora), ["sudo dnf upgrade", "sudo -l"]);
+    let mut arch = on(System::Arch);
+    assert_eq!(copied(&mut arch), ["sudo pacman -Syu", "sudo -l"]);
+}
+
+#[test]
+fn the_firewall_pages_open_and_close_a_port() {
+    let has = |app: &mut App, id: &str, command: &str| {
+        let page = command_page(app, id);
+        let found = page.rows().iter().any(|row| row.note == command);
+        assert!(found, "{id}: {command}");
+    };
+    let mut app = page_app();
+    has(&mut app, "ufw", "sudo ufw allow OpenSSH");
+    has(&mut app, "ufw", "sudo ufw enable");
+    let mut app = on(System::Fedora);
+    let open_web = "sudo firewall-cmd --permanent --add-service=http";
+    has(&mut app, "firewall-cmd", open_web);
+}
+
+#[test]
 fn a_dangerous_command_says_so() {
     let mut app = page_app();
     let warnings = |page: &Page| {
@@ -606,6 +670,9 @@ fn a_job_starts_with_what_its_name_says() {
     let command = |app: &App, name: &str| row_of(app, name).note;
     assert!(command(&app, "Hangi klasör yer kaplıyor?").starts_with("du -sh"));
     assert!(command(&app, "GitHub’dan proje indir").starts_with("git clone"));
+    // Bankada bu örnekte bir başkasının açıklaması durur.
+    let disk = text_of(&row_of(&app, "Hangi klasör yer kaplıyor?").detail);
+    assert!(disk.contains("en büyüğü en altta"), "{disk}");
     let mut arch = on(System::Arch);
     open(&mut arch, PageId::Jobs);
     assert_eq!(command(&arch, "Program kur"), "sudo pacman -S package-name");

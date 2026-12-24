@@ -4,7 +4,7 @@
 use super::apps::MyApp;
 use super::store::capitalized;
 use super::{Action, App, Block, Item, Kind, Mark, Page, PageId, Row, Tone};
-use crate::commands::{CommandEntry, LocalizedString, RiskLevel, TaskEntry};
+use crate::commands::{CommandEntry, CommandExample, LocalizedString, RiskLevel, TaskEntry};
 use crate::content;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
@@ -345,6 +345,11 @@ impl App {
         let common = content::commands().common(self.system()).iter();
         let common = common.filter(|common| common.command == command.id);
         phrases.extend(common.flat_map(|common| both(&common.title)));
+        let examples = self.examples_of(command);
+        let named = |e: &&CommandExample| content::commands().example(&e.command);
+        phrases.extend(examples.iter().filter_map(named).flat_map(both));
+        let more = content::commands().more(&command.id, self.system());
+        phrases.extend(more.flat_map(|example| both(&example.title)));
         let mut texts = Texts::new(names)
             .phrases(phrases)
             .brief(&self.command_note(command));

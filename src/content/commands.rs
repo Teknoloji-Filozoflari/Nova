@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 use super::Text;
+use crate::commands::bank::CommandExample;
 use crate::commands::CommandEntry;
 use crate::machine::System;
 
@@ -22,6 +23,14 @@ pub struct CommandText {
     job_groups: Vec<JobGroup>,
     #[serde(default)]
     job_examples: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    examples: BTreeMap<String, Text>,
+    #[serde(default)]
+    explanations: BTreeMap<String, Text>,
+    #[serde(default)]
+    without_examples: Vec<HiddenExamples>,
+    #[serde(default)]
+    more: Vec<More>,
     #[serde(default)]
     common_unix: Vec<Common>,
     #[serde(default)]
@@ -62,6 +71,27 @@ pub struct JobGroup {
 struct Rule {
     systems: Vec<String>,
     commands: Vec<String>,
+}
+
+/// Bazı sistemlerde işe yaramayan örnekler.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HiddenExamples {
+    systems: Vec<String>,
+    /// Örneklerin komutları.
+    examples: Vec<String>,
+}
+
+/// Bankada bulunmayan örnek.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct More {
+    /// Komutun kimliği.
+    of: String,
+    /// Boşsa komutun listelendiği her sistem.
+    #[serde(default)]
+    systems: Vec<String>,
+    example: CommandExample,
 }
 
 /// Konular sayfasının bir bölümü.
@@ -115,6 +145,39 @@ impl CommandText {
 
     pub fn job_groups(&self) -> &[JobGroup] {
         &self.job_groups
+    }
+
+    /// Örneğin sade adı; bankadaki zaten açıksa yoktur.
+    pub fn example(&self, command: &str) -> Option<&Text> {
+        self.examples.get(command)
+    }
+
+    /// Örneğin sade açıklaması; bankadaki yeterince açıksa yoktur.
+    pub fn explanation(&self, command: &str) -> Option<&Text> {
+        self.explanations.get(command)
+    }
+
+    /// Örnek bu sistemde işe yarar mı?
+    pub fn works(&self, example: &str, system: System) -> bool {
+        let mut hidden = self.without_examples.iter();
+        !hidden.any(|rule| {
+            rule.systems.iter().any(|id| id == system.id())
+                && rule.examples.iter().any(|command| command == example)
+        })
+    }
+
+    /// Bankada olmayan örnekler.
+    pub fn more<'a>(
+        &'a self,
+        id: &'a str,
+        system: System,
+    ) -> impl Iterator<Item = &'a CommandExample> {
+        let here = move |more: &&More| {
+            let mut systems = more.systems.iter();
+            more.systems.is_empty() || systems.any(|id| id == system.id())
+        };
+        let own = self.more.iter().filter(move |more| more.of == id);
+        own.filter(here).map(|more| &more.example)
     }
 
     /// Komut bu sistemin listelerinde yer alır mı?
@@ -247,6 +310,63 @@ mod tests {
             for command in examples {
                 let mut known = task.implementations.iter().flat_map(|way| &way.examples);
                 assert!(known.any(|e| &e.command == command), "{id}: {command}");
+            }
+        }
+    }
+
+    /// Bankadaki örnekler: komutların, işlerin ve konuların.
+    fn bank_examples() -> Vec<String> {
+        let bank = load_bank().unwrap();
+        let commands = bank.commands.iter().flat_map(|c| &c.examples);
+        let topics = bank.concepts.iter().flat_map(|c| &c.graded_examples);
+        let ways = bank.tasks.iter().flat_map(|task| &task.implementations);
+        let jobs = ways.flat_map(|way| &way.examples);
+        let known = commands.chain(topics).map(|e| e.command.clone());
+        known.chain(jobs.map(|e| e.command.clone())).collect()
+    }
+
+    #[test]
+    fn example_names_and_explanations_belong_to_the_bank() {
+        let known = bank_examples();
+        let ours = commands();
+        assert!(ours.examples.len() > 50);
+        for (command, text) in &ours.examples {
+            assert!(known.contains(command), "bankada yok: {command}");
+            assert_plain(command, text);
+        }
+        for (command, text) in &ours.explanations {
+            assert!(known.contains(command), "bankada yok: {command}");
+            assert!(text.tr.is_some() && text.en.is_some(), "{command}");
+        }
+        for rule in &ours.without_examples {
+            for command in &rule.examples {
+                assert!(known.contains(command), "bankada yok: {command}");
+            }
+            for id in &rule.systems {
+                assert!(System::parse(id).is_some(), "{id}");
+            }
+        }
+    }
+
+    #[test]
+    fn our_own_examples_are_complete() {
+        let bank = load_bank().unwrap();
+        for more in &commands().more {
+            let command = bank.commands.iter().find(|c| c.id == more.of);
+            let command = command.unwrap_or_else(|| panic!("bankada yok: {}", more.of));
+            let example = &more.example;
+            let mut known = command.examples.iter();
+            assert!(
+                known.all(|e| e.command != example.command),
+                "bankada var: {}",
+                example.command
+            );
+            assert_plain(&example.command, &example.title);
+            let text = &example.explanation;
+            assert!(text.tr.is_some() && text.en.is_some(), "{text:?}");
+            for id in &more.systems {
+                let system = System::parse(id).unwrap_or_else(|| panic!("{id}"));
+                assert!(commands().fits(command, system), "{} {id}", more.of);
             }
         }
     }
