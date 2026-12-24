@@ -591,7 +591,32 @@ impl App {
     ///
     /// Kayıt kalıcı olduysa `true`, aksi halde `false` döner (hata
     /// `status_message` içinde bildirilir).
-    pub fn save_new_tool(&mut self, form: &form::ToolForm, valid: &form::ValidTool) -> bool {
+    pub fn save_new_tool(&mut self, valid: &form::ValidTool) -> bool {
+        match self.store_new_tool(valid) {
+            Ok(id) => {
+                // Yeni araç, kategori seçimi farklı olsa da görünsün.
+                self.favorite_only = false;
+                self.search_query.clear();
+                let entries = self.catalog.entries().iter();
+                let status = entries.clone().find(|e| e.id == id).map(|e| e.status);
+                self.status_message = format!(
+                    "✓ '{}' kaydedildi (id: {id}). Kurulum durumu: {}. Programın elle \
+                     kurulması gerekebilir; Nova kurulum yapmaz.",
+                    valid.name,
+                    status.unwrap_or_default().label()
+                );
+                true
+            }
+            Err(why) => {
+                self.status_message = format!("Hata: araç kaydedilemedi: {why}");
+                false
+            }
+        }
+    }
+
+    /// Aracı kataloğa ve `state.toml`'a ekler; kimliğini döner. Yazılamazsa
+    /// katalogda da kalmaz.
+    pub(super) fn store_new_tool(&mut self, valid: &form::ValidTool) -> Result<String, String> {
         let existing: Vec<String> = self
             .catalog
             .entries()
@@ -600,42 +625,16 @@ impl App {
             .chain(self.hidden.iter().cloned())
             .chain(self.state.file.custom_tools.iter().map(|t| t.id.clone()))
             .collect();
-        let entry = form.to_entry(valid, &existing);
+        let entry = form::ToolForm::default().to_entry(valid, &existing);
         let id = entry.id.clone();
-        if let Err(e) = self.catalog.insert_entry(entry.clone()) {
-            self.status_message = format!("Hata: araç kaydedilemedi: {e}");
-            return false;
-        }
+        self.catalog.insert_entry(entry.clone())?;
         self.state.file.custom_tools.push(entry);
-        // Yeni araç, kategori seçimi farklı olsa da görünsün.
-        self.favorite_only = false;
-        self.search_query.clear();
-        self.status_message = match self.persist_state() {
-            Ok(()) => {
-                format!(
-                    "✓ '{}' kaydedildi (id: {}). Kurulum durumu: {}. Programın elle \
-                     kurulması gerekebilir; Nova kurulum yapmaz.",
-                    valid.name,
-                    id,
-                    self.catalog
-                        .entries()
-                        .iter()
-                        .find(|e| e.id == id)
-                        .map(|e| e.status.label())
-                        .unwrap_or("kontrol edilemedi")
-                )
-            }
-            Err(e) => format!("Hata: araç kaydedilemedi (state.toml yazılamadı: {e})"),
-        };
-        let saved = !self.status_message.starts_with("Hata");
-        if !saved {
-            // Kayıt kalıcı olmadı: bellekteki katalogdan da geri al.
+        if let Err(why) = self.persist_state() {
             self.catalog.remove_entry(&id);
-            if let Some(pos) = self.state.file.custom_tools.iter().position(|t| t.id == id) {
-                self.state.file.custom_tools.remove(pos);
-            }
+            self.state.file.custom_tools.pop();
+            return Err(why);
         }
-        saved
+        Ok(id)
     }
 
     /// Seçili araç için silme onayı ister.

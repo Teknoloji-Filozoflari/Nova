@@ -2,7 +2,7 @@
 
 use super::{Action, App, Block, Mark, Page, PageId, Role, Row, Setting, Tone, View};
 use crate::app::fetch::NovaCheck;
-use crate::app::modal::{ConfirmAction, Modal};
+use crate::config::state::Prefs;
 use crate::config::EntryOrigin;
 use crate::i18n::{Language, Msg};
 use crate::launcher::terminal::{find_adapter_by_name, inside_nova_desktop, TERMINALS};
@@ -58,6 +58,11 @@ impl App {
                 .detail(self.say(Msg::TerminalWhy)),
             );
         }
+        page.row(
+            Row::new(self.say(Msg::FolderTitle), Action::Open(PageId::NovaFolder))
+                .note(self.short_path(&self.start_folder()))
+                .detail(self.say(Msg::FolderWhy)),
+        );
         page.row(self.nova_update_row());
         let lists = match self.renewing_lists() {
             true => Msg::ListsRunning,
@@ -68,11 +73,6 @@ impl App {
                 .note(self.say(lists))
                 .detail(self.say(Msg::ListsWhy))
                 .verb(Msg::PageKeyUpdate),
-        );
-        page.row(
-            Row::new(self.say(Msg::OtherTitle), Action::OtherSettings)
-                .note(self.say(Msg::OtherNote))
-                .detail(self.say(Msg::OtherWhy)),
         );
         page.row(
             Row::new(self.say(Msg::OldViewTitle), Action::OldView)
@@ -220,7 +220,8 @@ impl App {
         let version = env!("CARGO_PKG_VERSION");
         let (note, tone) = match &self.fetch.nova {
             _ if self.looking_for_nova() => (self.say(Msg::NovaLooking).into(), Tone::Dim),
-            Some(NovaCheck::New(release)) => {
+            _ if self.installing_nova() => (self.say(Msg::NovaNowInstalling).into(), Tone::Warn),
+            Some(NovaCheck::New(release) | NovaCheck::NotInstalled(release, _)) => {
                 let version = release.version.to_string();
                 let note = self.say_with(Msg::NovaOut, &[("version", &version)]);
                 (note, Tone::Warn)
@@ -254,6 +255,27 @@ impl App {
             Some(NovaCheck::Failed(why)) => {
                 say(self.say(Msg::NovaFailed).into(), Tone::Warn);
                 say(why.clone(), Tone::Dim);
+            }
+            Some(NovaCheck::Installed(version)) => {
+                let values = [("version", version.as_str())];
+                say(self.say_with(Msg::NovaInstalled, &values), Tone::Good);
+                return page;
+            }
+            Some(NovaCheck::New(release)) if self.installing_nova() => {
+                let version = release.version.to_string();
+                let values = [("version", version.as_str())];
+                say(self.say_with(Msg::NovaFound, &values), Tone::Good);
+                say(self.say(Msg::NovaInstalling).into(), Tone::Text);
+                return page;
+            }
+            Some(NovaCheck::NotInstalled(_, why)) => {
+                say(self.say(Msg::NovaNotInstalled).into(), Tone::Warn);
+                say(why.clone(), Tone::Dim);
+                page.row(
+                    Row::new(self.say(Msg::WorkRetry), Action::UpdateNova)
+                        .note(self.say(Msg::NovaInstallNote))
+                        .verb(Msg::PageKeyInstall),
+                );
             }
             Some(NovaCheck::New(release)) => {
                 let version = release.version.to_string();
@@ -352,8 +374,7 @@ impl App {
                 (Msg::LanguageSet, language.native_name().to_string())
             }
             Setting::Terminal(program) => {
-                self.state.file.prefs.preferred_terminal = program;
-                if let Err(why) = self.persist_state() {
+                if let Err(why) = self.prefer(|prefs| prefs.preferred_terminal = program) {
                     return self.report(&why);
                 }
                 match self.chosen_terminal() {
@@ -361,11 +382,18 @@ impl App {
                     None => (Msg::TerminalSetHere, String::new()),
                 }
             }
+            Setting::Folder(folder) => {
+                let folder = folder.map(|folder| folder.display().to_string());
+                if let Err(why) = self.prefer(|prefs| prefs.default_working_dir = folder) {
+                    return self.report(&why);
+                }
+                self.answered(&PageId::NovaFolder);
+                (Msg::FolderSet, self.short_path(&self.start_folder()))
+            }
             Setting::Role(role) => {
                 // Nova'nın kendi bulduğu ayrıca saklanmaz.
                 let corrected = (role != self.machine.role).then(|| role.id().to_string());
-                self.state.file.prefs.machine_role = corrected;
-                if let Err(why) = self.persist_state() {
+                if let Err(why) = self.prefer(|prefs| prefs.machine_role = corrected) {
                     return self.report(&why);
                 }
                 (Msg::SystemRoleSaved, self.machine_name())
@@ -373,6 +401,17 @@ impl App {
         };
         let values = [("name", name.as_str()), ("machine", name.as_str())];
         self.notice(self.say_with(key, &values));
+    }
+
+    /// Tercihi değiştirip kaydeder; kaydedilemezse eskisi kalır.
+    fn prefer(&mut self, change: impl FnOnce(&mut Prefs)) -> Result<(), String> {
+        let old = self.state.file.prefs.clone();
+        change(&mut self.state.file.prefs);
+        let saved = self.persist_state();
+        if saved.is_err() {
+            self.state.file.prefs = old;
+        }
+        saved
     }
 
     /// Listeleri seçilen sisteme göre getirir; komutlar orada çalıştırılmaz.
@@ -389,11 +428,12 @@ impl App {
     }
 
     /// Bir iş sürerken başka bir iş ya da ekran değişimi başlamaz.
-    fn busy(&mut self) -> bool {
+    pub(in crate::app) fn busy(&mut self) -> bool {
         let busy = self.work_running()
             || self.waits_for_password()
             || self.install_job.is_some()
             || self.pending_tty_pm.is_some()
+            || self.installing_nova()
             || !self.store_queue.is_empty();
         if busy {
             self.notice(self.say(Msg::WorkBusy));
@@ -430,20 +470,9 @@ impl App {
 
     /// Bulunan yeni Nova'yı indirip kurar.
     pub(super) fn update_nova(&mut self) {
-        if self.busy() {
-            return;
+        if !self.busy() {
+            self.install_nova();
         }
-        if let Some(NovaCheck::New(release)) = &self.fetch.nova {
-            let action = ConfirmAction::InstallUpdate {
-                version: release.version.to_string(),
-                release: release.clone(),
-            };
-            self.confirm_action(action);
-        }
-    }
-
-    pub(super) fn add_own_tool(&mut self) {
-        self.modal = Modal::ToolForm(Box::default());
     }
 
     /// Yeni eklenen aracı söyler; programı yoksa listede görünmeyeceğini de.
@@ -461,7 +490,7 @@ impl App {
         }
     }
 
-    fn report(&mut self, why: &str) {
+    pub(super) fn report(&mut self, why: &str) {
         self.notice(format!("{} {why}", self.say(Msg::ErrorPrefix)));
     }
 }

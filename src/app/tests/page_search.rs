@@ -329,6 +329,7 @@ fn nova_itself_is_found_by_everyday_words() {
         ("nova güncelle", "Nova’yı güncelle"),
         ("masaüstü", "Masaüstü olarak kullan"),
         ("yardım", "Yardım"),
+        ("çalışma klasörü", "Uygulamaların açıldığı klasör"),
     ] {
         let found = search(&mut app, query);
         let nova = under(&found, "Nova");
@@ -339,6 +340,8 @@ fn nova_itself_is_found_by_everyday_words() {
     for (query, heading, wanted) in [
         ("güncellemeler", APPS, "Güncellemeler"),
         ("hazır setler", APPS, "Hazır setler"),
+        ("kendi aracım", APPS, "Kendi aracını ekle"),
+        ("program ekle", APPS, "Kendi aracını ekle"),
         ("kopya kağıdı", TOPICS, "Kopya kâğıdım"),
         ("ders", TOPICS, "Derslere baştan başla"),
     ] {

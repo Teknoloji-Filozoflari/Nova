@@ -17,6 +17,7 @@ use crate::store::install::InstallOutcome;
 use crate::store::sync::nova_managed_store_id;
 use crate::store::way::{removal_steps, upgrade_steps, InstallHost, InstallWay};
 use crate::store::{Store, StoreEntry};
+use crate::update::{GitHubRelease, UpdateOutcome};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::io::{BufRead, Stdout, Write};
 use std::path::PathBuf;
@@ -112,6 +113,10 @@ pub struct World {
     pub host: fn(System) -> InstallHost,
     /// Mağaza ve komut listelerinin yenisi.
     pub renew: fn(&Store, Option<&str>) -> Lists,
+    /// PATH'teki programlar, ada göre.
+    pub programs: fn() -> Vec<PathBuf>,
+    /// Nova'nın bu sürümünü indirir, doğrular ve kurar.
+    pub install_nova: fn(&GitHubRelease) -> Result<UpdateOutcome, String>,
 }
 
 impl World {
@@ -135,6 +140,8 @@ impl World {
             },
             host: |system| InstallHost::here(system, HostTools::detect()),
             renew: Lists::download,
+            programs: crate::detection::programs,
+            install_nova: crate::update::install_nova_release,
         }
     }
 }
@@ -401,6 +408,10 @@ impl App {
         if self.work_running() || self.waits_for_password() {
             let busy = self.work_title();
             self.notice(self.say_with(Msg::WorkWait, &[("work", &busy)]));
+            return;
+        }
+        if self.installing_nova() {
+            self.notice(self.say(Msg::WorkBusy));
             return;
         }
         let items: Vec<WorkItem> = ids

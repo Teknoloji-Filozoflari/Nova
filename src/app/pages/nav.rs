@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::time::Instant;
 
 use super::{Action, Kind, Row};
@@ -49,6 +50,8 @@ pub enum PageId {
     Lesson(String),
     /// Güvenli klasörde denenebilen komutlar.
     Practice,
+    /// Bu komutun açık alıştırması.
+    Exercise(String),
     /// Rehberin konuları.
     Topics,
     Topic(String),
@@ -76,10 +79,25 @@ pub enum PageId {
     NovaLanguage,
     /// Uygulamaların açılacağı terminal.
     NovaTerminal,
+    /// Uygulamaların açılacağı klasör.
+    NovaFolder,
     /// Nova'nın yeni sürümü.
     NovaUpdate,
     /// Kullanıcının eklediği araç listeden çıksın mı?
     Forget(String),
+    /// Listeye eklenecek komutun yazıldığı sayfa.
+    AddTool,
+    /// Eklenecek aracın bilgileri.
+    OwnTool,
+    OwnName,
+    OwnNote,
+    OwnFolder,
+    /// Uygulamanın açılacağı klasör yok; oluşturulsun mu?
+    NoFolder {
+        id: String,
+        way: Option<usize>,
+        folder: PathBuf,
+    },
 }
 
 impl PageId {
@@ -93,6 +111,12 @@ impl PageId {
             | Self::Work
             | Self::Confirm { .. }
             | Self::Forget(_)
+            | Self::AddTool
+            | Self::OwnTool
+            | Self::OwnName
+            | Self::OwnNote
+            | Self::OwnFolder
+            | Self::NoFolder { .. }
             | Self::Store
             | Self::StoreKind(_)
             | Self::StoreSuggested
@@ -102,6 +126,7 @@ impl PageId {
             | Self::Similar(_) => Some(Kind::App),
             Self::Commands
             | Self::Practice
+            | Self::Exercise(_)
             | Self::Jobs
             | Self::Job(_)
             | Self::AllCommands
@@ -121,8 +146,17 @@ impl PageId {
             | Self::NovaTheme
             | Self::NovaLanguage
             | Self::NovaTerminal
+            | Self::NovaFolder
             | Self::NovaUpdate => Some(Kind::Nova),
         }
+    }
+
+    /// Bir soru soran sayfa mı? Orada yazılan aranmaz, sorunun yanıtıdır.
+    pub fn asks(&self) -> bool {
+        matches!(
+            self,
+            Self::AddTool | Self::OwnName | Self::OwnNote | Self::OwnFolder | Self::NovaFolder
+        )
     }
 
     /// Liste değil, tek bir şeyin sayfası mı?
@@ -134,6 +168,7 @@ impl PageId {
                 | Self::CommandDetail(_)
                 | Self::Work
                 | Self::Confirm { .. }
+                | Self::NoFolder { .. }
                 | Self::Forget(_)
         )
     }
@@ -147,7 +182,7 @@ struct Cursor {
     action: Option<Action>,
 }
 
-/// Sonuçtan bir sayfa açılınca yarım kalan arama.
+/// Sonuçtan bir sayfa açılınca yarım kalan arama ya da yanıt.
 #[derive(Debug)]
 struct Search {
     /// Yapıldığı sayfanın yığındaki yeri.
@@ -166,7 +201,7 @@ pub struct Nav {
     searches: Vec<Search>,
     cursors: HashMap<PageId, Cursor>,
     results: Cursor,
-    /// Aranan yazı.
+    /// Aranan yazı ya da sayfanın sorusuna yazılan yanıt.
     pub query: String,
     /// Sonuçlar tek türe daraltıldıysa o tür.
     pub group: Option<Kind>,
@@ -178,6 +213,8 @@ pub struct Nav {
     pub viewing: Option<System>,
     /// Son Enter ya da tıklama.
     pub(super) pressed: Option<Instant>,
+    /// Yazıdan son harf silme.
+    pub(super) erased: Option<Instant>,
     /// Ekrandaki ileti ve göründüğü an.
     pub(super) shown: Option<(String, Instant)>,
 }
@@ -187,6 +224,11 @@ static HOME: PageId = PageId::Home;
 impl Nav {
     pub fn current(&self) -> &PageId {
         self.stack.last().unwrap_or(&HOME)
+    }
+
+    /// Bu sayfa açık mı, altta kalmış olsa da?
+    pub fn has(&self, page: &PageId) -> bool {
+        self.stack.contains(page)
     }
 
     /// Bu sayfanın açıldığı sayfa.
@@ -214,11 +256,11 @@ impl Nav {
     }
 
     pub fn searching(&self) -> bool {
-        !self.query.trim().is_empty()
+        !self.query.trim().is_empty() && !self.current().asks()
     }
 
     pub fn open(&mut self, page: PageId) {
-        if self.searching() {
+        if !self.query.trim().is_empty() {
             self.searches.push(Search {
                 depth: self.stack.len(),
                 query: self.query.clone(),
@@ -261,8 +303,11 @@ impl Nav {
         self.searches.clear();
     }
 
-    /// Aranan yazıyı değiştirir; seçim ilk sonuca döner.
+    /// Yazılanı değiştirir; seçim ilk satıra döner.
     pub fn search(&mut self, query: String) {
+        if self.current().asks() {
+            self.cursors.remove(&self.current().clone());
+        }
         self.query = query;
         self.show_group(None);
     }
@@ -277,7 +322,8 @@ impl Nav {
 
     /// Sayfadan ayrılırken arama ve kaydırma biter.
     fn leave(&mut self) {
-        self.search(String::new());
+        self.query.clear();
+        self.show_group(None);
     }
 
     /// Seçili satırın sırası.

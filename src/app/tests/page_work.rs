@@ -511,3 +511,26 @@ fn an_archive_app_needs_no_password() {
     finish(&mut app);
     assert_eq!(app.work.as_ref().unwrap().items[0].state, State::Done);
 }
+
+#[test]
+fn a_program_just_installed_is_known_at_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static LOOKED: AtomicUsize = AtomicUsize::new(0);
+    let log = Log::default();
+    let mut app = store_app(&log, "");
+    app.world.programs = || {
+        LOOKED.fetch_add(1, Ordering::Relaxed);
+        Vec::new()
+    };
+    app.run_action(Action::Open(PageId::AddTool));
+    app.nav.search("htop".into());
+    app.page();
+    app.page();
+    assert_eq!(LOOKED.load(Ordering::Relaxed), 1);
+    app.run_action(start(Goal::Install, &["htop"]));
+    finish(&mut app);
+    app.nav.back();
+    assert_eq!(app.nav.current(), &PageId::AddTool);
+    app.page();
+    assert_eq!(LOOKED.load(Ordering::Relaxed), 2);
+}

@@ -1,6 +1,6 @@
 //! Sayfa görünümünde tuş ve fare.
 
-use super::{Action, App, Mark, PageId, Row};
+use super::{Action, App, Deed, Folders, Mark, Own, PageId, Row};
 use crate::app::work::Goal;
 use crate::clipboard::Copied;
 use crate::i18n::{Language, Msg};
@@ -18,6 +18,9 @@ const PAGE_LINES: isize = 5;
 const SETTLE: Duration = Duration::from_millis(350);
 /// İletinin ekranda kaldığı süre. Hatalar bir tuşa basılana kadar durur.
 const NOTICE_FOR: Duration = Duration::from_secs(6);
+/// Yazı bitince geri tuşu bu kadar bekler: basılı tutarak silen kişi
+/// sayfadan çıkmaz.
+const ERASED: Duration = Duration::from_millis(500);
 
 impl App {
     /// Sayfa görünümünde bir tuş.
@@ -53,15 +56,9 @@ impl App {
             KeyCode::Left if self.nav.query.is_empty() => {
                 self.nav.back();
             }
-            KeyCode::Backspace => {
-                let mut query = self.nav.query.clone();
-                if query.pop().is_some() {
-                    self.nav.search(query);
-                } else {
-                    self.nav.back();
-                }
-            }
-            KeyCode::Char('?') if self.nav.query.is_empty() => {
+            KeyCode::Left => self.folder_up(),
+            KeyCode::Backspace => self.erase(),
+            KeyCode::Char('?') if self.nav.query.is_empty() && !self.nav.current().asks() => {
                 if self.nav.current() != &PageId::Help {
                     self.nav.open(PageId::Help);
                 }
@@ -72,6 +69,25 @@ impl App {
             }
             _ => {}
         }
+        self.leave_exercise();
+    }
+
+    /// Son harfi siler; yazı yoksa geri döner.
+    fn erase(&mut self) {
+        let now = (self.now)();
+        let mut query = self.nav.query.clone();
+        if query.pop().is_some() {
+            self.nav.search(query);
+        } else if self
+            .nav
+            .erased
+            .is_none_or(|at| now.saturating_duration_since(at) >= ERASED)
+        {
+            self.nav.erased = None;
+            self.nav.back();
+            return;
+        }
+        self.nav.erased = Some(now);
     }
 
     /// Sayfa görünümünde fare: tıklanan satır açılır, tekerlek gezdirir.
@@ -82,6 +98,7 @@ impl App {
             MouseEventKind::ScrollDown => self.wheel(1),
             _ => {}
         }
+        self.leave_exercise();
     }
 
     fn click_page(&mut self, x: u16, y: u16) {
@@ -176,11 +193,12 @@ impl App {
     }
 
     /// Esc her seferinde tek şeyi geri alır: tek türe daraltma, arama, sayfa,
-    /// başka sistem. Hiçbiri yoksa çıkışı sorar.
+    /// başka sistem. Hiçbiri yoksa çıkışı sorar. Soru soran sayfada yazılanla
+    /// birlikte sayfadan çıkar.
     fn page_esc(&mut self) {
         if self.nav.group.is_some() {
             self.nav.show_group(None);
-        } else if !self.nav.query.is_empty() {
+        } else if !self.nav.query.is_empty() && !self.nav.current().asks() {
             self.nav.search(String::new());
         } else if self.nav.back() {
         } else if self.is_foreign() {
@@ -209,7 +227,8 @@ impl App {
             Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Stop => self.stop_work(),
-            Action::Practice(id) => self.open_practice_for(&id),
+            Action::Practice(id) => self.start_exercise(&id),
+            Action::Exercise(deed) => self.do_exercise(deed),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
             Action::SaveSheet { pdf } => self.save_sheet(pdf),
             Action::Set(setting) => self.apply_setting(setting),
@@ -217,9 +236,10 @@ impl App {
             Action::RenewLists => self.renew_lists(),
             Action::LookForNova => self.look_for_nova(),
             Action::UpdateNova => self.update_nova(),
-            Action::OtherSettings => self.open_advanced_settings_modal(),
             Action::OldView => self.show_old_view(),
-            Action::AddTool => self.add_own_tool(),
+            Action::Own(own) => self.change_draft(own),
+            Action::Type(text) => self.nav.search(text),
+            Action::MakeFolder { id, way, folder } => self.make_folder(&id, way, &folder),
             Action::Forget(id) => self.forget_tool(&id),
             Action::ShowGroup(kind) => self.nav.show_group(Some(kind)),
         }
@@ -239,22 +259,34 @@ impl App {
         if page == PageId::NovaUpdate && self.fetch.nova.is_none() {
             self.look_for_nova();
         }
+        if page.asks() {
+            // Bu arada yeni bir program kurulmuş, klasör açılmış olabilir.
+            self.programs.take();
+            self.folders = Folders::default();
+        }
+        let answer = self.known_answer(&page);
         self.nav.open(page);
-        self.start_at_the_choice();
+        self.nav.search(answer);
+        // Seçenek sayfası geçerli olan seçenekte açılır.
+        if matches!(
+            self.nav.current(),
+            PageId::NovaTheme
+                | PageId::NovaLanguage
+                | PageId::NovaTerminal
+                | PageId::NovaFolder
+                | PageId::OwnFolder
+        ) {
+            self.select_row(|row| row.mark == Some(Mark::Done));
+        }
         self.look_at_work();
     }
 
-    /// Seçenek sayfası geçerli olan seçenekte açılır.
-    fn start_at_the_choice(&mut self) {
-        let page = self.nav.current();
-        if matches!(
-            page,
-            PageId::NovaTheme | PageId::NovaLanguage | PageId::NovaTerminal
-        ) {
-            let page = self.page();
-            let rows = page.rows();
-            let now = rows.iter().position(|row| row.mark == Some(Mark::Done));
-            self.nav.select(now.unwrap_or_default(), &rows);
+    /// Koşula uyan ilk satırı seçer.
+    pub(super) fn select_row(&mut self, wanted: impl Fn(&Row) -> bool) {
+        let page = self.page();
+        let rows = page.rows();
+        if let Some(at) = rows.iter().position(|row| wanted(row)) {
+            self.nav.select(at, &rows);
         }
     }
 
@@ -308,6 +340,9 @@ impl Action {
             | Self::Stop
             | Self::UpdateNova
             | Self::OldView
+            | Self::Exercise(Deed::Shell)
+            | Self::Own(Own::Add)
+            | Self::MakeFolder { .. }
             | Self::Forget(_) => true,
             Self::Open(_)
             | Self::Home
@@ -323,8 +358,9 @@ impl Action {
             | Self::View(_)
             | Self::RenewLists
             | Self::LookForNova
-            | Self::OtherSettings
-            | Self::AddTool
+            | Self::Exercise(_)
+            | Self::Own(_)
+            | Self::Type(_)
             | Self::ShowGroup(_) => false,
         }
     }

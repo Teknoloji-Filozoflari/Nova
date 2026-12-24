@@ -66,6 +66,8 @@ pub(super) fn page_app() -> App {
         ask: |_| None,
         host: new_machine,
         renew: |_, _| panic!("testte liste indirilmez"),
+        programs: Vec::new,
+        install_nova: |_| panic!("testte Nova kurulmaz"),
     };
     app.machine = Machine {
         system: System::Debian,
@@ -191,6 +193,7 @@ fn backspace_deletes_a_letter_and_then_goes_back() {
     press(&mut app, KeyCode::Backspace);
     assert_eq!(app.nav.query, "");
     assert_eq!(app.nav.current(), &PageId::Help);
+    wait(500);
     press(&mut app, KeyCode::Backspace);
     assert_eq!(app.nav.current(), &PageId::Home);
     press(&mut app, KeyCode::Backspace);

@@ -6,7 +6,7 @@ use crate::commands::FetchedCommandsBank;
 use crate::i18n::Msg;
 use crate::store::channel::SignedRefreshError;
 use crate::store::Store;
-use crate::update::GitHubRelease;
+use crate::update::{validate_restart_binary, GitHubRelease, UpdateOutcome};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::Arc;
 
@@ -34,15 +34,21 @@ pub enum NovaCheck {
     Newest,
     New(Box<GitHubRelease>),
     Failed(String),
+    /// Yenisi var ama kurulamadı; nedeni.
+    NotInstalled(Box<GitHubRelease>, String),
+    /// Bu sürüm kuruldu; Nova yeniden açılınca çalışır.
+    Installed(String),
 }
 
 type Latest = Result<Option<GitHubRelease>, String>;
+type Installed = Result<UpdateOutcome, String>;
 
 /// Süren indirmeler ve Nova denetiminin son sonucu.
 #[derive(Default)]
 pub struct Fetch {
     lists: Option<Receiver<Lists>>,
     latest: Option<Receiver<Latest>>,
+    installed: Option<Receiver<Installed>>,
     pub nova: Option<NovaCheck>,
 }
 
@@ -76,6 +82,11 @@ impl App {
         self.fetch.latest.is_some()
     }
 
+    /// Nova'nın yeni sürümü kuruluyor mu?
+    pub(crate) fn installing_nova(&self) -> bool {
+        self.fetch.installed.is_some()
+    }
+
     pub(crate) fn renew_lists(&mut self) {
         if self.renewing_lists() {
             return;
@@ -97,10 +108,53 @@ impl App {
         }
     }
 
+    /// Bulunan yeni Nova'yı arka planda kurar.
+    pub(crate) fn install_nova(&mut self) {
+        let release = match self.fetch.nova.take() {
+            Some(NovaCheck::New(release) | NovaCheck::NotInstalled(release, _)) => release,
+            other => {
+                self.fetch.nova = other;
+                return;
+            }
+        };
+        let install = self.world.install_nova;
+        let wanted = release.clone();
+        self.fetch.nova = Some(NovaCheck::New(release));
+        self.fetch.installed = Some(in_background(move || install(&wanted)));
+    }
+
+    /// Kurulan Nova'ya geçer: ana döngü biter, `main` yenisini çalıştırır.
+    fn take_nova(&mut self, installed: Option<Installed>) {
+        let silent = || Err(self.say(Msg::ListsUnreachable).into());
+        match installed.unwrap_or_else(silent) {
+            Ok(outcome) => {
+                crate::store::path::ensure_local_bin_on_process_path();
+                match validate_restart_binary(&outcome.binary_path) {
+                    Ok(binary) => {
+                        self.pending_self_restart = Some(binary);
+                        self.running = false;
+                    }
+                    Err(_) => {
+                        let version = outcome.version.to_string();
+                        self.fetch.nova = Some(NovaCheck::Installed(version));
+                    }
+                }
+            }
+            Err(why) => {
+                if let Some(NovaCheck::New(release)) = self.fetch.nova.take() {
+                    self.fetch.nova = Some(NovaCheck::NotInstalled(release, why));
+                }
+            }
+        }
+    }
+
     /// Arka planda inenleri yerine koyar.
     pub fn poll_fetch(&mut self) {
         if let Some(lists) = arrived(&mut self.fetch.lists) {
             self.take_lists(lists);
+        }
+        if let Some(installed) = arrived(&mut self.fetch.installed) {
+            self.take_nova(installed);
         }
         if let Some(latest) = arrived(&mut self.fetch.latest) {
             let current = self.update_provider.current_version();

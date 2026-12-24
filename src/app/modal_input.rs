@@ -155,13 +155,12 @@ impl App {
                     let form = (**form).clone();
                     // Kayıt sonucu dönüş değerinden okunur; modal alınmışken
                     // `self.modal`e bakılmaz.
-                    let persisted = self.save_new_tool(&form, &valid);
+                    let persisted = self.save_new_tool(&valid);
                     let review = modal::Modal::ToolReview {
                         form: Box::new(form),
                         valid: Box::new(valid),
                     };
                     if persisted {
-                        self.tell_tool_added();
                         take(modal::Modal::None);
                     } else {
                         // Kayıt kalıcı olmadı: inceleme ekranı açık kalır,
@@ -943,10 +942,6 @@ impl App {
                 match std::fs::create_dir_all(&path) {
                     Ok(()) => {
                         self.status_message = format!("✓ '{}' oluşturuldu.", path.display());
-                        if self.view == pages::View::Pages {
-                            self.open_app(&tool_id, None);
-                            return;
-                        }
                         // Aynı aracı yeniden dene (kullanıcının onayı bu
                         // adımı kapsar).
                         let tools = self.filtered_tools();

@@ -374,6 +374,8 @@ impl App {
             Action::Open(PageId::NovaTheme) => Msg::FindTheme,
             Action::Open(PageId::NovaLanguage) => Msg::FindLanguage,
             Action::Open(PageId::NovaTerminal) => Msg::FindTerminal,
+            Action::Open(PageId::NovaFolder) => Msg::FindFolder,
+            Action::Open(PageId::AddTool) => Msg::FindAdd,
             Action::Open(PageId::NovaUpdate) => Msg::FindNova,
             Action::Open(PageId::System) => Msg::FindSystem,
             Action::Open(PageId::Help) => Msg::FindHelp,
@@ -450,17 +452,13 @@ fn row_bias(action: &Action) -> f32 {
 /// uygulama ve komut satırları ile geçici satırların türü yoktur.
 fn kind_of(action: &Action) -> Option<Kind> {
     match action {
+        Action::Open(PageId::AddTool) => Some(Kind::App),
         Action::Open(page) if page.is_about_one() => None,
         Action::Open(page) => match page.section()? {
             Kind::Command => Some(Kind::Topic),
             kind => Some(kind),
         },
-        Action::View(_)
-        | Action::Set(_)
-        | Action::RenewLists
-        | Action::OtherSettings
-        | Action::OldView => Some(Kind::Nova),
-        Action::AddTool => Some(Kind::App),
+        Action::View(_) | Action::Set(_) | Action::RenewLists | Action::OldView => Some(Kind::Nova),
         _ => None,
     }
 }

@@ -4,7 +4,7 @@ use super::page_apps::{install, names, row_of};
 use super::pages::{page_app, press, selected, wait};
 use super::*;
 use crate::app::fetch::{Lists, NovaCheck};
-use crate::app::pages::{Action, Block, Mark, Page, PageId, Setting, View};
+use crate::app::pages::{Action, Block, Mark, Own, Page, PageId, Setting, View};
 use crate::app::work::Goal;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Machine, Role, System};
@@ -63,6 +63,18 @@ fn fetched(app: &mut App) {
     panic!("arka plan işi bitmedi");
 }
 
+/// Nova'nın kurulmasını bekler.
+fn installed(app: &mut App) {
+    for _ in 0..200 {
+        app.poll_fetch();
+        if !app.installing_nova() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("kurulum bitmedi");
+}
+
 #[test]
 fn nova_settings_show_what_is_chosen() {
     let mut app = page_app();
@@ -75,9 +87,9 @@ fn nova_settings_show_what_is_chosen() {
             "Sistem değiştir",
             "Nova’nın teması",
             "Nova’nın dili",
+            "Uygulamaların açıldığı klasör",
             "Nova’yı güncelle",
             "Listeleri yenile",
-            "Öbür ayarlar",
             "Eski görünüm",
         ]
     );
@@ -303,7 +315,7 @@ fn the_view_stays_while_something_is_being_installed() {
     // Nova'nın kendisi de o sırada yenilenmez.
     app.fetch.nova = Some(NovaCheck::New(Box::new(release("99.1.0", true))));
     app.run_action(Action::UpdateNova);
-    assert!(app.install_job.is_none());
+    assert!(!app.installing_nova());
     drop(sender);
     super::page_work::finish(&mut app);
 }
@@ -392,7 +404,7 @@ fn a_new_nova_is_offered_not_installed() {
     assert!(text_of(&page).contains("99.1.0"), "{}", text_of(&page));
     assert_eq!(page.rows()[0].title, "99.1.0 sürümünü kur");
     assert_eq!(page.rows()[0].action, Action::UpdateNova);
-    assert!(app.install_job.is_none());
+    assert!(!app.installing_nova());
     open(&mut app, PageId::Settings);
     assert_eq!(row_of(&app, "Nova’yı güncelle").note, "99.1.0 çıktı");
 
@@ -408,6 +420,78 @@ fn a_new_nova_is_offered_not_installed() {
         text_of(&page)
     );
     assert!(matches!(page.rows()[0].action, Action::Copy(_)));
+}
+
+/// Yeni sürümü kurar ve bitmesini bekler.
+fn install_nova(app: &mut App) {
+    newest(app, Ok(Some(release("99.1.0", true))));
+    app.run_action(Action::Open(PageId::NovaUpdate));
+    fetched(app);
+    choose(app, "99.1.0 sürümünü kur");
+}
+
+#[test]
+fn the_new_nova_is_installed_on_its_own_page() {
+    let mut app = page_app();
+    app.world.install_nova = |release| {
+        Ok(crate::update::UpdateOutcome {
+            version: release.version.clone(),
+            install_dir: "/tmp".into(),
+            binary_path: std::env::current_exe().unwrap(),
+            summary: "kuruldu".into(),
+        })
+    };
+    install_nova(&mut app);
+    assert!(!app.modal.is_open());
+    let page = app.page();
+    assert!(text_of(&page).contains("Kuruluyor"), "{}", text_of(&page));
+    assert!(page.rows().is_empty(), "kurarken basılacak bir şey yok");
+    // Nova birazdan yeniden açılacak: eski ekrana geçilmez, başka iş başlamaz.
+    app.run_action(Action::OldView);
+    assert_eq!(app.view, View::Pages);
+    app.run_action(Action::Start {
+        goal: Goal::Install,
+        ids: vec!["btop".into()],
+    });
+    assert!(app.work.is_none());
+    installed(&mut app);
+    assert!(!app.running, "yeni Nova açılmak üzere");
+    let restart = app.pending_self_restart.clone();
+    assert_eq!(restart, Some(std::env::current_exe().unwrap()));
+}
+
+#[test]
+fn a_nova_that_could_not_be_installed_says_why() {
+    let mut app = page_app();
+    app.world.install_nova = |_| Err("imza tutmuyor".into());
+    install_nova(&mut app);
+    installed(&mut app);
+    assert!(app.running);
+    let page = app.page();
+    let text = text_of(&page);
+    assert!(text.contains("Kurulamadı"), "{text}");
+    assert!(text.contains("imza tutmuyor"), "{text}");
+    assert_eq!(page.rows()[0].action, Action::UpdateNova, "yeniden denenir");
+}
+
+#[test]
+fn a_nova_that_cannot_restart_itself_asks_for_it() {
+    let mut app = page_app();
+    app.world.install_nova = |release| {
+        Ok(crate::update::UpdateOutcome {
+            version: release.version.clone(),
+            install_dir: "/tmp".into(),
+            binary_path: "/boyle/bir/dosya/yok".into(),
+            summary: "kuruldu".into(),
+        })
+    };
+    install_nova(&mut app);
+    installed(&mut app);
+    assert!(app.running);
+    let page = app.page();
+    let text = text_of(&page);
+    assert!(text.contains("kapatıp yeniden aç"), "{text}");
+    assert!(!page.rows().iter().any(|r| r.action == Action::UpdateNova));
 }
 
 #[test]
@@ -430,31 +514,18 @@ fn the_newest_nova_has_nothing_to_install() {
     }
 }
 
-/// Formu doldurup kaydeder.
-fn add_tool(app: &mut App, name: &str, program: &str) {
-    open(app, PageId::Apps);
-    choose(app, "Kendi aracını ekle");
-    let modal::Modal::ToolForm(form) = &mut app.modal else {
-        panic!("form açılmadı: {:?}", app.modal);
-    };
-    form.name = name.into();
-    form.description = "Denemelik".into();
-    form.executable = program.into();
-    press(app, KeyCode::Enter);
-    assert!(
-        matches!(app.modal, modal::Modal::ToolReview { .. }),
-        "{:?}",
-        app.modal
-    );
-    wait(500);
-    press(app, KeyCode::Enter);
-    assert!(matches!(app.modal, modal::Modal::None), "{:?}", app.modal);
+/// Yazdığı komutu verdiği adla listeye ekler.
+fn add_tool(app: &mut App, name: &str, command: &str) {
+    app.run_action(Action::Own(Own::Command(command.into())));
+    app.run_action(Action::Own(Own::Name(name.into())));
+    app.run_action(Action::Own(Own::Add));
 }
 
 #[test]
 fn an_own_tool_can_be_added_and_taken_out() {
     let mut app = page_app();
     install(&mut app, &["btop"]);
+    open(&mut app, PageId::Apps);
     add_tool(&mut app, "Benim aracım", "cargo");
     assert_eq!(app.status_message, "✓ Benim aracım eklendi.");
     let id = app.state.file.custom_tools.last().unwrap().id.clone();

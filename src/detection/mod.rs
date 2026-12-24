@@ -115,6 +115,29 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
     }
 }
 
+/// PATH'teki ve bilinen klasörlerdeki programlar, ada göre.
+pub fn programs() -> Vec<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let known = crate::config::home_dir().map(|home| known_folders(&home));
+    programs_in(std::env::split_paths(&path).chain(known.into_iter().flatten()))
+}
+
+/// Klasörlerdeki programlar; aynı addan ilk klasördeki kalır.
+fn programs_in(folders: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
+    let mut found = std::collections::BTreeMap::new();
+    for folder in folders {
+        for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let (name, path) = (file.file_name(), file.path());
+            if !found.contains_key(&name)
+                && std::fs::metadata(&path).is_ok_and(|meta| is_executable(&meta))
+            {
+                found.insert(name, path);
+            }
+        }
+    }
+    found.into_values().collect()
+}
+
 /// Mağaza / kullanıcı bin’lerinde kırık yer tutucu olmayan ilk eşleşme.
 fn resolve_runnable_fallback(cmd: &str) -> Option<PathBuf> {
     if let Some(path) = resolve_in_store(cmd) {
@@ -308,6 +331,30 @@ mod tests {
         if cfg!(unix) {
             assert_eq!(result, InstalledStatus::Missing);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn programs_are_listed_once_and_by_name() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("nova-programlar-{}", std::process::id()));
+        let folders = [root.join("ilk"), root.join("yok"), root.join("son")];
+        for (folder, name, mode) in [
+            (0, "ssh", 0o755),
+            (2, "ssh", 0o755),
+            (2, "htop", 0o755),
+            (2, "notlar.txt", 0o644),
+        ] {
+            std::fs::create_dir_all(&folders[folder]).unwrap();
+            let file = folders[folder].join(name);
+            std::fs::write(&file, "").unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(mode)).unwrap();
+        }
+        std::fs::create_dir_all(folders[0].join("klasor")).unwrap();
+        let found = programs_in(folders.clone());
+        std::fs::remove_dir_all(&root).unwrap();
+        // PATH'te önce gelen klasördeki çalışır.
+        assert_eq!(found, [folders[2].join("htop"), folders[0].join("ssh")]);
     }
 
     #[test]

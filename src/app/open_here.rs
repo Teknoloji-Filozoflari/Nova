@@ -3,9 +3,10 @@
 //! Sunucuda başka pencere yoktur. Nova ekranı bırakır, uygulama aynı
 //! terminalde çalışır, kapanınca Nova kaldığı sayfayla geri gelir.
 
-use super::pages::View;
+use super::pages::{PageId, View};
 use super::App;
 use crate::catalog::CatalogEntry;
+use crate::command_line;
 use crate::error::NovaError;
 use crate::i18n::Msg;
 use crate::launcher::{LaunchAction, Prepared};
@@ -60,6 +61,10 @@ impl App {
         let Some(mut entry) = self.openable(id) else {
             return;
         };
+        if let Some(folder) = self.missing_folder(&entry) {
+            let id = id.into();
+            return self.nav.open(PageId::NoFolder { id, way, folder });
+        }
         if let Some(way) = way.and_then(|i| entry.actions.get(i).cloned()) {
             entry = entry.with_action(&way);
         }
@@ -79,15 +84,10 @@ impl App {
     /// İsteği sıraya koyar; ana döngü ekranı bırakıp çalıştırır.
     pub(crate) fn open_here(&mut self, entry: &CatalogEntry, prepared: Prepared) {
         let shown = if prepared.action == LaunchAction::Program {
-            let args = prepared
-                .request
-                .args
-                .iter()
-                .map(|arg| arg.to_string_lossy());
-            std::iter::once(entry.executable.as_str().into())
-                .chain(args)
-                .collect::<Vec<_>>()
-                .join(" ")
+            let args = prepared.request.args.iter();
+            let args: Vec<_> = args.map(|arg| arg.to_string_lossy()).collect();
+            let args = args.iter().map(|arg| arg.as_ref());
+            command_line::join(std::iter::once(entry.executable.as_str()).chain(args))
         } else {
             String::new()
         };

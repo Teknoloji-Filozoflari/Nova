@@ -6,7 +6,7 @@
 //! her zaman görünen satırdır.
 
 use super::theme::PageColors;
-use crate::app::pages::{Block, Item, Mark, Page, Parts, Row, Tone};
+use crate::app::pages::{Action, Block, Item, Mark, Page, Parts, Row, Tone};
 use crate::app::App;
 use crate::i18n::Msg;
 use ratatui::buffer::Buffer;
@@ -316,7 +316,7 @@ fn host(app: &App) -> String {
     format!("nova@{}", app.system().id())
 }
 
-/// `nova@debian:mağaza/sistem ❯ aranan` ve sağda ölçümler. Arama varsa
+/// `nova@debian:mağaza/sistem ❯ aranan` ve sağda ölçümler. Yazı yazılıyorsa
 /// imlecin yerini döner.
 fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> {
     let y = screen.prompt?;
@@ -334,7 +334,8 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
         x = pen.put(x, y, &text, screen.right, Tone::Dim);
     }
     let query = &app.nav.query;
-    if !query.is_empty() {
+    let typing = !query.is_empty() || app.nav.current().asks();
+    if typing {
         x = pen.bold(x + 1, y, "❯", screen.right, Tone::Accent) + 1;
     }
 
@@ -353,7 +354,7 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
     } else {
         (readings(app), Tone::Dim)
     };
-    let least = if query.is_empty() { 1 } else { 12 };
+    let least = if typing { 12 } else { 1 };
     let room = usize::from(screen.right.saturating_sub(x));
     let side = sides.iter().find(|side| cells(side) + least <= room);
     let mut end = screen.right;
@@ -362,7 +363,7 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
         pen.put(end, y, side, screen.right, tone);
         end -= 1;
     }
-    if query.is_empty() {
+    if !typing {
         return None;
     }
     // Uzun yazının sonu görünür; imleç hep yerindedir.
@@ -699,13 +700,18 @@ fn draw_keys(pen: &mut Pen, app: &App, screen: &Screen) {
         return;
     }
     let row = screen.selected_row();
-    let searching = !app.nav.query.is_empty();
+    let asks = app.nav.current().asks();
+    let searching = !app.nav.query.is_empty() && !asks;
     let mut keys = Vec::new();
     if let Some(row) = row {
         keys.push(("↑↓", app.say(Msg::PageKeySelect)));
         keys.push(("enter", app.say(row.verb)));
-        if row.info.is_some() {
-            keys.push(("→", app.say(Msg::PageKeyInfo)));
+        if let Some(info) = &row.info {
+            let what = match info {
+                Action::Type(_) => Msg::PageKeyInto,
+                _ => Msg::PageKeyInfo,
+            };
+            keys.push(("→", app.say(what)));
         }
     }
     keys.push((
@@ -727,7 +733,7 @@ fn draw_keys(pen: &mut Pen, app: &App, screen: &Screen) {
         x = pen.bold(x, y, key, screen.right, Tone::Accent) + 1;
         x = pen.put(x, y, what, screen.right, Tone::Dim) + COLUMN_GAP;
     }
-    if searching {
+    if searching || asks {
         return;
     }
     let room = usize::from(screen.right.saturating_sub(x));

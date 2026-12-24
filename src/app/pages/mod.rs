@@ -7,18 +7,24 @@
 
 mod apps;
 mod commands;
+mod exercise;
+mod folder;
 mod home;
 mod input;
 mod learn;
 pub mod nav;
 mod nova;
+mod own_tool;
 mod search;
 mod store;
 mod topic;
 mod updates;
 mod work;
 
+pub use exercise::{Deed, Exercise};
+pub use folder::Folders;
 pub use nav::{Nav, PageId};
+pub use own_tool::{Draft, Own};
 pub use search::Finder;
 pub use store::Ways;
 pub use topic::Parts;
@@ -29,6 +35,7 @@ use super::App;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
 use crate::ui::UiTheme;
+use std::path::PathBuf;
 
 /// Hangi arayüz çiziliyor?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -142,8 +149,10 @@ pub enum Action {
     },
     /// Süren işi durdur.
     Stop,
-    /// Komutu güvenli klasörde dene.
+    /// Komutun alıştırmasını aç.
     Practice(String),
+    /// Açık alıştırmada bir şey yap.
+    Exercise(Deed),
     /// Komutu kopya kâğıdına ekle ya da çıkar.
     ToggleSheet(String),
     /// Kopya kâğıdını dosyaya yaz.
@@ -160,13 +169,20 @@ pub enum Action {
     LookForNova,
     /// Bulunan yeni Nova'yı kur.
     UpdateNova,
-    OtherSettings,
     /// Panelli eski ekrana geç.
     OldView,
-    /// Mağazada olmayan bir programı listeye ekle.
-    AddTool,
+    /// Mağazada olmayan bir programı listeye ekleme adımı.
+    Own(Own),
     /// Kullanıcının eklediği aracı listeden çıkar.
     Forget(String),
+    /// Yazı satırına bunu koy.
+    Type(String),
+    /// Uygulamanın açılacağı klasörü oluştur ve uygulamayı aç.
+    MakeFolder {
+        id: String,
+        way: Option<usize>,
+        folder: PathBuf,
+    },
     /// Bu türden bütün arama sonuçlarını göster.
     ShowGroup(Kind),
 }
@@ -178,6 +194,8 @@ pub enum Setting {
     Language(Language),
     /// Uygulamaların açılacağı terminal; `None` Nova'nın penceresi.
     Terminal(Option<String>),
+    /// Uygulamaların açılacağı klasör; `None` ev klasörü.
+    Folder(Option<PathBuf>),
     Role(Role),
 }
 
@@ -497,6 +515,7 @@ impl App {
             PageId::Lessons => self.lessons_page(),
             PageId::Lesson(topic) => self.lesson_page(topic),
             PageId::Practice => self.practice_page(),
+            PageId::Exercise(id) => self.exercise_page(id),
             PageId::Topics => self.topics_page(),
             PageId::Topic(id) => self.topic_page(id),
             PageId::TopicExamples(id) => self.topic_examples_page(id),
@@ -513,9 +532,16 @@ impl App {
             PageId::NovaTheme => self.theme_page(),
             PageId::NovaLanguage => self.language_page(),
             PageId::NovaTerminal => self.terminal_page(),
+            PageId::NovaFolder => self.nova_folder_page(),
             PageId::NovaUpdate => self.nova_update_page(),
             PageId::System => self.system_page(),
             PageId::Forget(id) => self.forget_page(id),
+            PageId::AddTool => self.add_tool_page(),
+            PageId::OwnTool => self.own_tool_page(),
+            PageId::OwnName => self.own_name_page(),
+            PageId::OwnNote => self.own_note_page(),
+            PageId::OwnFolder => self.own_folder_page(),
+            PageId::NoFolder { id, way, folder } => self.no_folder_page(id, *way, folder),
         }
     }
 
@@ -529,6 +555,13 @@ impl App {
             PageId::Updates => {
                 format!("{}/{}", self.say(Msg::AppsPath), self.say(Msg::UpdatesPath))
             }
+            PageId::AddTool
+            | PageId::OwnTool
+            | PageId::OwnName
+            | PageId::OwnNote
+            | PageId::OwnFolder => {
+                format!("{}/{}", self.say(Msg::AppsPath), self.say(Msg::AddPath))
+            }
             PageId::Store => self.say(Msg::StorePath).into(),
             PageId::StoreKind(kind) => {
                 let language = self.ui_lang();
@@ -541,7 +574,7 @@ impl App {
             PageId::Help => self.say(Msg::HelpPath).into(),
             PageId::Commands => self.say(Msg::CmdPath).into(),
             PageId::Lessons | PageId::Lesson(_) => command(self.say(Msg::CmdPathLessons)),
-            PageId::Practice => command(self.say(Msg::CmdPathPractice)),
+            PageId::Practice | PageId::Exercise(_) => command(self.say(Msg::CmdPathPractice)),
             PageId::Topics | PageId::Topic(_) | PageId::TopicExamples(_) => {
                 command(self.say(Msg::CmdPathTopics))
             }
@@ -562,12 +595,14 @@ impl App {
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),
+            PageId::NovaFolder => setting(Msg::FolderPath),
             PageId::NovaUpdate => setting(Msg::NovaPath),
             PageId::System => self.say(Msg::SystemPath).into(),
             PageId::Home
             | PageId::App(_)
             | PageId::Work
             | PageId::Confirm { .. }
+            | PageId::NoFolder { .. }
             | PageId::Forget(_) => String::new(),
         }
     }

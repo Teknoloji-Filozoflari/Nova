@@ -1,9 +1,8 @@
 //! Komut sayfaları: dersler, konular, işler, türler, listeler, kopya kâğıdı.
 
 use super::page_apps::{install, names, row_of};
-use super::pages::{copied, press, wait};
+use super::pages::{copied, press};
 use super::*;
-use crate::app::modal::Modal;
 use crate::app::pages::{Action, Block, Mark, Page, PageId, Row, Tone};
 use crate::i18n::Msg;
 use crate::machine::System;
@@ -547,37 +546,11 @@ fn a_topic_leads_to_its_examples_and_commands() {
 }
 
 #[test]
-fn practice_opens_for_the_chosen_command() {
+fn every_command_with_an_exercise_is_listed() {
     let mut app = page_app();
     open(&mut app, PageId::Practice);
     assert_eq!(app.page().path, "komut/dene");
-    let rows = rows(&app);
-    assert_eq!(rows.len(), 25);
-    let grep = rows.iter().find(|row| row.title == "grep").unwrap();
-    app.run_action(grep.action.clone());
-    let Modal::Practice(session) = &app.modal else {
-        panic!("alıştırma penceresi bekleniyordu");
-    };
-    assert_eq!(session.command_id, "grep");
-    assert!(session.sandbox.join("notlar.txt").is_file());
-    let folder = session.sandbox.clone();
-    press(&mut app, KeyCode::Esc);
-    assert!(!folder.exists(), "deneme klasörü silinir");
-    assert_eq!(app.nav.current(), &PageId::Practice);
-}
-
-#[test]
-fn a_held_enter_does_not_open_the_practice_shell() {
-    let mut app = page_app();
-    open(&mut app, PageId::Practice);
-    press(&mut app, KeyCode::Enter);
-    assert!(matches!(app.modal, Modal::Practice(_)));
-    press(&mut app, KeyCode::Enter);
-    assert!(app.pending_practice_shell.is_none(), "basılı tutulan Enter");
-    wait(500);
-    press(&mut app, KeyCode::Enter);
-    assert!(app.pending_practice_shell.is_some());
-    press(&mut app, KeyCode::Esc);
+    assert_eq!(rows(&app).len(), 25);
 }
 
 #[test]

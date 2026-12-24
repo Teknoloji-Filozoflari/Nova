@@ -430,6 +430,14 @@ pub struct App {
     pub pending_tty_pm: Option<PendingTtyPm>,
     /// Pratik modunda Enter: TUI askıdayken deneme klasöründe açılacak kabuk.
     pub pending_practice_shell: Option<modal::PracticeSession>,
+    /// Sayfa görünümünde açık alıştırma.
+    pub practice: Option<pages::Exercise>,
+    /// Listeye eklenmekte olan araç.
+    pub draft: Option<pages::Draft>,
+    /// Klasör seçerken son bakılan klasörün içindekiler.
+    pub folders: pages::Folders,
+    /// PATH'teki programlar; araç eklerken bir kez okunur.
+    pub programs: std::cell::OnceCell<Vec<PathBuf>>,
     /// Arka planda süren canlı sürüm denetimi (varsa).
     pub store_check_job: Option<StoreCheckJob>,
     /// Canlı denetimle çözülen sürümler (uygulama kimliği → sürüm).
@@ -649,6 +657,10 @@ impl App {
             install_job: None,
             pending_tty_pm: None,
             pending_practice_shell: None,
+            practice: None,
+            draft: None,
+            folders: pages::Folders::default(),
+            programs: std::cell::OnceCell::new(),
             store_check_job: None,
             store_updates: BTreeMap::new(),
             store_pm_updates: BTreeMap::new(),
@@ -716,6 +728,11 @@ impl App {
             self.run_pending_here(terminal)?;
         }
 
+        // Alıştırma yarımken çıkılırsa deneme klasörü kalmasın.
+        self.practice = None;
+        if let modal::Modal::Practice(session) = &self.modal {
+            crate::commands::practice::remove_sandbox(&session.sandbox);
+        }
         Ok(())
     }
 
@@ -748,6 +765,7 @@ impl App {
 
     /// Katalogdaki tüm araçların kurulum durumunu yeniden belirler.
     pub fn refresh_detection(&mut self) {
+        self.programs.take();
         for entry in self.catalog.entries_mut().iter_mut() {
             entry.refresh_status();
         }

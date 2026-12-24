@@ -960,6 +960,13 @@ fn write_extracted_binary(reader: &mut impl std::io::Read, dest: &Path) -> Resul
         let mut out =
             std::fs::File::create(&tmp).map_err(|e| format!("geçici ikili yazılamadı: {e}"))?;
         std::io::copy(reader, &mut out).map_err(|e| format!("ikili çıkarılamadı: {e}"))?;
+        // Yerine konduğu an çalışabilsin; iki adım arasında Nova kapanabilir.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            out.set_permissions(std::fs::Permissions::from_mode(0o755))
+                .map_err(|e| format!("çalıştırma izni verilemedi: {e}"))?;
+        }
     }
     std::fs::rename(&tmp, dest).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
@@ -1300,6 +1307,17 @@ mod tests {
         );
         assert!(out.summary.contains("SHA-256"), "{}", out.summary);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_new_binary_can_run_as_soon_as_it_is_in_place() {
+        use std::os::unix::fs::PermissionsExt;
+        let dest = std::env::temp_dir().join(format!("nova-yerine-{}", std::process::id()));
+        write_extracted_binary(&mut &b"#!/bin/sh"[..], &dest).unwrap();
+        let mode = std::fs::metadata(&dest).unwrap().permissions().mode();
+        std::fs::remove_file(&dest).unwrap();
+        assert_eq!(mode & 0o777, 0o755);
     }
 
     #[test]

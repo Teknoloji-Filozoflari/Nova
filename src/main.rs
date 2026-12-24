@@ -94,19 +94,6 @@ fn run() -> Result<(), NovaError> {
             }
         }
     }
-    // Tercihleri (varsayılan çalışma dizini) yükleme öncesi doğrula: sessizce
-    // ev dizinine düşmek yerine açık bir uyarı gösterilir.
-    if let Some(dir) = app_state.file.prefs.default_working_dir.clone() {
-        let path = std::path::PathBuf::from(&dir);
-        if !path.is_dir() {
-            app_state.file.prefs.default_working_dir = None;
-            prefs_warning = Some(format!(
-                "Ayarlardaki varsayılan çalışma dizini '{}' bulunamadı; bu sefer ev dizini kullanılacak.",
-                path.display()
-            ));
-        }
-    }
-
     // Terminali hazırla (ekranı koruyan bir guard ile).
     let mut guard = TerminalGuard::new(CrosstermState);
     terminal_guard::install_panic_hook(guard.progress());
@@ -130,7 +117,9 @@ fn run() -> Result<(), NovaError> {
         app.show_pages();
     }
     app.set_config_tool_ids(config_tool_ids);
-    let messages: Vec<String> = [state_warning, prefs_warning]
+    // Sessizce ev klasörüne düşmek yerine söylenir.
+    let folder_warning = app.forget_missing_folder();
+    let messages: Vec<String> = [state_warning, prefs_warning, folder_warning]
         .into_iter()
         .flatten()
         .chain(app.state.restore_warnings.iter().cloned())

@@ -4,6 +4,7 @@ use super::store::site_of;
 use super::{Action, App, Block, Item, Page, PageId, Row, Tone};
 use crate::app::work::Goal;
 use crate::catalog::CatalogEntry;
+use crate::command_line;
 use crate::config::{EntryOrigin, LaunchKind, ToolAction};
 use crate::detection::InstalledStatus;
 use crate::i18n::Msg;
@@ -53,6 +54,17 @@ impl<'a> MyApp<'a> {
             (None, Some(store)) => &store.executable,
             (None, None) => "",
         }
+    }
+
+    /// Hep aynı argümanlarla açılan programı onlarsız başlatmanın anlamı yoktur.
+    pub(super) fn args(&self) -> &'a [String] {
+        self.tool.map_or(&[], |tool| &tool.args)
+    }
+
+    /// Bu argümanlarla çalışan komut.
+    fn command_with(&self, args: &[String]) -> String {
+        let args = args.iter().map(String::as_str);
+        command_line::join(std::iter::once(self.executable()).chain(args))
     }
 
     /// Düz açılır mı? `gh` gibi araçların her açılışı bir seçenek ister.
@@ -136,14 +148,14 @@ impl App {
                 .detail(self.say(Msg::HomeStoreDetail)),
         );
         page.row(
-            Row::new(self.say(Msg::AppsAddOwn), Action::AddTool)
+            Row::new(self.say(Msg::AppsAddOwn), Action::Open(PageId::AddTool))
                 .note(self.say(Msg::AppsAddOwnNote)),
         );
         page
     }
 
     pub(super) fn my_app_row(&self, app: &MyApp) -> Row {
-        let mut detail = vec![Block::Command(app.executable().into())];
+        let mut detail = vec![Block::Command(app.command_with(app.args()))];
         let others: Vec<&str> = app
             .ways()
             .iter()
@@ -217,7 +229,7 @@ impl App {
             Block::Para(sentence(&self.app_note(app)), Tone::Text),
             Block::Gap,
             self.installed_fact(),
-            self.fact(Msg::FactCommand, app.executable(), Tone::Code),
+            self.fact(Msg::FactCommand, &app.command_with(app.args()), Tone::Code),
         ];
         page.text.extend(
             app.site()
@@ -306,8 +318,7 @@ impl App {
                 if way.args.is_empty() {
                     row.note(self.say(here))
                 } else {
-                    row.note(format!("{} {}", app.executable(), way.args.join(" ")))
-                        .tone(Tone::Code)
+                    row.note(app.command_with(&way.args)).tone(Tone::Code)
                 }
             })
             .collect()
