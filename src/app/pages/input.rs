@@ -1,6 +1,7 @@
 //! Sayfa görünümünde tuş ve fare.
 
 use super::{Action, App, PageId, Row};
+use crate::app::work::Goal;
 use crate::clipboard::Copied;
 use crate::i18n::{Language, Msg};
 use crate::ui::pages::{hit, Hit, NARROW_BELOW};
@@ -29,7 +30,7 @@ impl App {
             self.esc_quit_armed = false;
         }
         match key.code {
-            KeyCode::Char('c') if shortcut && control => self.running = false,
+            KeyCode::Char('c') if shortcut && control => self.quit_pages(),
             KeyCode::Char('u') if shortcut && control => self.nav.search(String::new()),
             KeyCode::Char('w') if shortcut && control => {
                 let kept = without_last_word(&self.nav.query);
@@ -186,7 +187,7 @@ impl App {
             self.nav.viewing = None;
             self.notice(self.say(Msg::PageBackHere));
         } else if self.esc_quit_armed {
-            self.running = false;
+            self.quit_pages();
         } else {
             self.esc_quit_armed = true;
             self.notice(self.say(Msg::PageQuitHint));
@@ -196,13 +197,31 @@ impl App {
     /// Satırın eylemini yapar.
     pub fn run_action(&mut self, action: Action) {
         match action {
-            Action::Open(page) => self.nav.open(page),
+            Action::Open(page) => self.open_page(page),
             Action::Home => self.nav.home(),
+            Action::Back => {
+                self.nav.back();
+            }
+            Action::List => self.nav.back_to_list(),
             Action::Copy(lines) => self.copy_lines(&lines),
             Action::Launch { id, way } => self.open_app(&id, way),
             Action::Pin(id) => self.toggle_pin(&id),
             Action::Updates => self.open_update_center(),
+            Action::Start { goal, ids } => self.start_work(goal, &ids),
+            Action::Stop => self.stop_work(),
         }
+    }
+
+    /// Sayfayı açar; açılırken bir kez bakılacak şeylere bakar.
+    fn open_page(&mut self, page: PageId) {
+        if let PageId::Confirm { goal, ids } = &page {
+            self.also_removed.clear();
+            if *goal == Goal::Remove {
+                self.look_for_dependents(ids);
+            }
+        }
+        self.nav.open(page);
+        self.look_at_work();
     }
 
     fn copy_lines(&mut self, lines: &[String]) {
@@ -250,8 +269,14 @@ impl Action {
     /// Program çalıştıran ya da bir şeyi değiştiren eylem mi?
     fn starts_work(&self) -> bool {
         match self {
-            Self::Launch { .. } => true,
-            Self::Open(_) | Self::Home | Self::Copy(_) | Self::Pin(_) | Self::Updates => false,
+            Self::Launch { .. } | Self::Start { .. } | Self::Stop => true,
+            Self::Open(_)
+            | Self::Home
+            | Self::Back
+            | Self::List
+            | Self::Copy(_)
+            | Self::Pin(_)
+            | Self::Updates => false,
         }
     }
 }

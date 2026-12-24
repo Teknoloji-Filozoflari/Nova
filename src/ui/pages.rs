@@ -832,9 +832,10 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                 text.lines()
                     .map(|line| Line::styled(cut(line, width), colors.of(*tone))),
             ),
-            Block::Command(text) | Block::Done(text) => {
+            Block::Command(text) | Block::Done(text) | Block::Failed(text) => {
                 let (sign, tone) = match block {
                     Block::Done(_) => ("✓ ", Tone::Good),
+                    Block::Failed(_) => ("! ", Tone::Warn),
                     _ => ("$ ", Tone::Accent),
                 };
                 for (i, line) in wrap(text, width.saturating_sub(2)).into_iter().enumerate() {

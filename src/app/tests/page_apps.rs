@@ -2,7 +2,7 @@
 
 use super::pages::{page_app, press, selected, wait};
 use super::*;
-use crate::app::pages::{Action, PageId, Tone};
+use crate::app::pages::{Action, PageId, Row, Tone};
 use crate::config::LaunchKind;
 use crossterm::event::KeyCode;
 use std::cell::Cell;
@@ -12,7 +12,7 @@ fn any_program() -> PathBuf {
     std::env::current_exe().unwrap()
 }
 
-fn install(app: &mut App, ids: &[&str]) {
+pub(super) fn install(app: &mut App, ids: &[&str]) {
     for entry in app.catalog.entries_mut() {
         let found = ids.contains(&entry.id.as_str());
         entry.status = if found {
@@ -36,18 +36,20 @@ fn apps_with(ids: &[&str]) -> App {
     app
 }
 
-fn names(app: &App) -> Vec<String> {
+pub(super) fn names(app: &App) -> Vec<String> {
     let page = app.page();
     page.rows().iter().map(|row| row.title.clone()).collect()
 }
 
-fn action_of(app: &App, name: &str) -> Action {
+pub(super) fn row_of(app: &App, name: &str) -> Row {
     let page = app.page();
     let rows = page.rows();
     let row = rows.iter().find(|row| row.title == name);
-    row.unwrap_or_else(|| panic!("{name} yok: {:?}", names(app)))
-        .action
-        .clone()
+    Row::clone(row.unwrap_or_else(|| panic!("{name} yok: {:?}", names(app))))
+}
+
+fn action_of(app: &App, name: &str) -> Action {
+    row_of(app, name).action
 }
 
 fn launch(id: &str) -> Action {

@@ -831,6 +831,7 @@ impl App {
                 let pm_count = outcome.pm_updates.len();
                 if let Some(store) = outcome.signed_catalog {
                     self.store = store;
+                    self.forget_ways();
                     self.refresh_store_status();
                     self.sync_installed_store_apps_to_catalog();
                     // Seçim indekslerini güvenli aralığa çek.

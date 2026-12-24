@@ -2,9 +2,13 @@
 
 use super::*;
 use crate::app::pages::{Action, Kind, PageId, View};
+use crate::app::work::World;
 use crate::clipboard::Copied;
 use crate::i18n::Msg;
 use crate::machine::{Machine, Role, System};
+use crate::store::host::HostTools;
+use crate::store::way::InstallHost;
+use crate::store::CpuArch;
 use crate::ui::pages::{hit, Hit};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use ratatui::layout::Rect;
@@ -30,9 +34,33 @@ fn remember(text: &str) -> Copied {
     Copied::Sure
 }
 
-/// Debian sunucuda sayfa görünümü; pano ve saat test içinde kalır.
+/// apt ve sudo'dan başka aracı olmayan yeni makine.
+fn new_machine(system: System) -> InstallHost {
+    InstallHost {
+        system,
+        tools: HostTools {
+            apt: true,
+            ..HostTools::default()
+        },
+        arch: Some(CpuArch::X86_64),
+        root: false,
+        sudo: true,
+        old_lists: false,
+        npm_prefix: None,
+    }
+}
+
+/// Debian sunucuda sayfa görünümü; pano, saat ve çalışacak komutlar test
+/// içinde kalır.
 pub(super) fn page_app() -> App {
     let mut app = sample_app();
+    app.world = World {
+        run: Arc::new(|step, _, _| panic!("testte gerçek komut çalışmaz: {step:?}")),
+        unlocked: || true,
+        find: |_| None,
+        ask: |_| None,
+        host: new_machine,
+    };
     app.machine = Machine {
         system: System::Debian,
         name: "Debian 13".into(),

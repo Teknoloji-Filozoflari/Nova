@@ -10,9 +10,13 @@ mod home;
 mod input;
 pub mod nav;
 mod search;
+mod store;
+mod work;
 
 pub use nav::{Nav, PageId};
+pub use store::Ways;
 
+use super::work::Goal;
 use super::App;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
@@ -76,6 +80,8 @@ pub enum Block {
     Command(String),
     /// Tamamlanmış komut.
     Done(String),
+    /// Olmayan komut.
+    Failed(String),
     /// İki sütunlu liste satırı.
     Pair {
         mark: Option<Mark>,
@@ -95,6 +101,10 @@ pub enum Action {
     Open(PageId),
     /// Ana ekrana dön.
     Home,
+    /// Bir önceki sayfaya dön.
+    Back,
+    /// Uygulamanın açıldığı listeye dön.
+    List,
     /// Satırları panoya kopyala.
     Copy(Vec<String>),
     /// Uygulamayı aç; `way`, birden çok açılışı olan aracın kaçıncısı.
@@ -106,6 +116,13 @@ pub enum Action {
     Pin(String),
     /// Yenisi çıkan uygulamaların listesi.
     Updates,
+    /// Kur, güncelle ya da kaldır.
+    Start {
+        goal: Goal,
+        ids: Vec<String>,
+    },
+    /// Süren işi durdur.
+    Stop,
 }
 
 /// Seçilebilen satır.
@@ -330,6 +347,7 @@ impl App {
     /// Sayfa görünümüne geçer.
     pub fn show_pages(&mut self) {
         self.view = View::Pages;
+        self.install_host = (self.world.host)(self.machine.system);
     }
 
     /// Listelerin göre seçildiği sistem.
@@ -384,6 +402,8 @@ impl App {
             PageId::Help => self.help_page(),
             PageId::Apps => self.apps_page(),
             PageId::App(id) => self.app_page(id),
+            PageId::Work => self.work_page(),
+            PageId::Confirm { goal, ids } => self.confirm_page(*goal, ids),
             PageId::Settings
             | PageId::Store
             | PageId::Commands
@@ -401,12 +421,10 @@ impl App {
         }
     }
 
-    /// Tek bir uygulamanın ya da komutun sayfasında, açıldığı listenin yeri.
+    /// Tek bir uygulamanın, komutun ya da işin sayfasında, açıldığı listenin
+    /// yeri.
     fn path_above(&self) -> String {
-        match self.nav.previous() {
-            Some(page) => self.path_of(page),
-            None => String::new(),
-        }
+        self.path_of(self.nav.list())
     }
 
     /// Geniş pencerede seçili satırın yanında görünen metin: satır başka bir

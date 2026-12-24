@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use super::{Action, Kind, Row};
+use crate::app::work::Goal;
 use crate::machine::System;
 
 /// Bir sayfanın kimliği. İçeriği [`crate::app::App::page`] kurar.
@@ -16,6 +17,13 @@ pub enum PageId {
     Apps,
     /// Tek uygulama: Mağaza kimliği, Mağazada yoksa araç kimliği.
     App(String),
+    /// Süren ya da son biten iş.
+    Work,
+    /// Uygulamalarda yapılacak işin onayı.
+    Confirm {
+        goal: Goal,
+        ids: Vec<String>,
+    },
     /// Ayarlar.
     Settings,
     /// Mağaza.
@@ -26,6 +34,16 @@ pub enum PageId {
     Command(String),
     /// Makineyi düzelt ya da başka sistemin listelerine bak.
     System,
+}
+
+impl PageId {
+    /// Liste değil, tek bir şeyin sayfası mı?
+    fn is_about_one(&self) -> bool {
+        matches!(
+            self,
+            Self::App(_) | Self::Command(_) | Self::Work | Self::Confirm { .. }
+        )
+    }
 }
 
 /// Bir sayfada kalınan yer. Eylem de saklanır: liste yeniden sıralanırsa
@@ -72,6 +90,23 @@ impl Nav {
         Some(below.checked_sub(1).map_or(&HOME, |i| &self.stack[i]))
     }
 
+    /// Tek uygulamanın ya da işin sayfasından önceki liste.
+    pub fn list(&self) -> &PageId {
+        let below = self.stack.iter().rev().skip(1);
+        below
+            .into_iter()
+            .find(|page| !page.is_about_one())
+            .unwrap_or(&HOME)
+    }
+
+    /// Uygulamanın, onayın ve işin sayfalarını kapatır.
+    pub fn back_to_list(&mut self) {
+        self.leave();
+        while self.stack.last().is_some_and(PageId::is_about_one) {
+            self.stack.pop();
+        }
+    }
+
     pub fn searching(&self) -> bool {
         !self.query.trim().is_empty()
     }
@@ -80,6 +115,16 @@ impl Nav {
         self.leave();
         self.cursors.remove(&page);
         self.stack.push(page);
+    }
+
+    /// Satırları kendiliğinden değişen sayfada seçim ilk satıra döner. O anda
+    /// basılan Enter eski satır içindi; yenisini çalıştırmaz.
+    pub fn restart(&mut self, page: &PageId, now: Instant) {
+        self.cursors.remove(page);
+        if self.current() == page {
+            self.scroll = 0;
+            self.pressed = Some(now);
+        }
     }
 
     /// Bir önceki sayfaya döner; ana ekrandaysa `false`.

@@ -359,6 +359,7 @@ impl App {
         self.status_message = "Mağaza kataloğu yenileniyor (imzalı Releases)…".into();
         let (store, note) = crate::store::repo_sync::refresh_signed_then_repo(&self.store);
         self.store = store;
+        self.forget_ways();
         self.refresh_store_status();
         self.status_message = note;
     }

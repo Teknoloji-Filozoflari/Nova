@@ -18,6 +18,7 @@
 //! | `hub` | Favoriler / geçmiş (`R`) ve güncelleme merkezi (`v`) |
 //! | `learn` | Komut Rehberi pratik modu ve kopya kâğıdı |
 //! | `pages` | Sayfa görünümü: ana ekran, uygulamalar, Mağaza, komutlar, arama |
+//! | `work` | Sayfa görünümünde kurma, güncelleme ve kaldırma |
 //!
 //! Alt modüllerdeki `pub(super)` metotlar yalnız `app` içinden çağrılır.
 
@@ -62,6 +63,7 @@ pub mod state;
 mod store_jobs;
 mod store_tab;
 mod tools_tab;
+pub mod work;
 
 /// Başlatma eyleminin imzası. Testler gerçek terminal açmadan bastırabilir.
 pub type LaunchFn = fn(
@@ -249,6 +251,17 @@ pub struct App {
     pub meter: crate::machine::Meter,
     /// Bu pencerede açılmayı bekleyen uygulama.
     pub(crate) pending_here: Option<open_here::HereRun>,
+    /// Bu makineye uygulama nasıl kurulur? Sayfa görünümü açılınca ve her
+    /// işin sonunda yeniden bakılır.
+    pub install_host: crate::store::way::InstallHost,
+    /// Kurulum yolları; her karede yeniden hesaplanmaz.
+    ways: pages::Ways,
+    /// Süren ya da son biten iş.
+    pub work: Option<work::Work>,
+    /// Kaldırma sorusunda: birlikte gidecek paketler.
+    also_removed: Vec<String>,
+    /// İşin Nova'nın dışına dokunduğu yerler.
+    pub world: work::World,
     /// Saat; testte ileri alınır.
     pub now: fn() -> std::time::Instant,
     /// Panoya kopyalayan işlev; testte sahtesi verilir.
@@ -539,11 +552,17 @@ impl App {
                 )
             }
         };
+        let machine = crate::machine::Machine::detect();
         let mut app = Self {
             running: true,
             view: pages::View::default(),
             nav: pages::Nav::default(),
-            machine: crate::machine::Machine::detect(),
+            install_host: crate::store::way::InstallHost::elsewhere(machine.system),
+            ways: pages::Ways::default(),
+            work: None,
+            also_removed: Vec::new(),
+            world: work::World::real(),
+            machine,
             meter: crate::machine::Meter::default(),
             pending_here: None,
             now: std::time::Instant::now,
@@ -669,6 +688,8 @@ impl App {
                 self.page_tick();
             }
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
+            self.poll_work();
+            self.run_pending_password(terminal)?;
             self.poll_install();
             self.advance_store_install_queue();
             self.poll_store_check();

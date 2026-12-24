@@ -6,6 +6,9 @@ use crate::i18n::Msg;
 impl App {
     pub(super) fn home_page(&self) -> Page {
         let mut page = Page::new("", self.say(Msg::HomeTitle));
+        if let Some(row) = self.work_row() {
+            page.row(row);
+        }
         page.row(
             Row::new(self.say(Msg::HomeSettings), Action::Open(PageId::Settings))
                 .note(self.say(Msg::HomeSettingsNote))

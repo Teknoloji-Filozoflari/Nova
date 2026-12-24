@@ -106,18 +106,7 @@ impl App {
         let Some(run) = self.pending_here.take() else {
             return Ok(());
         };
-        crate::terminal_guard::suspend_tui()?;
-        let ended = self.run_here(&run);
-        crate::terminal_guard::resume_tui()?;
-        terminal.clear()?;
-        // Uygulama açıkken basılan tuşlar Nova'ya sayılmaz; pencere o sırada
-        // yeniden boyutlanmış olabilir.
-        while crossterm::event::poll(Duration::ZERO)? {
-            crossterm::event::read()?;
-        }
-        if let Ok((width, height)) = crossterm::terminal::size() {
-            self.apply_resize(width, height);
-        }
+        let ended = self.off_screen(terminal, |app| app.run_here(&run))?;
         if let Err(error) = ended {
             run.prepared.discard();
             let program = run.prepared.request.program.display().to_string();
@@ -126,6 +115,27 @@ impl App {
             self.notice(format!("{} {text}", self.say(Msg::ErrorPrefix)));
         }
         Ok(())
+    }
+
+    /// Nova'nın ekranını bırakır, verilen işi yapar ve ekrana geri döner.
+    pub(crate) fn off_screen<T>(
+        &mut self,
+        terminal: &mut Terminal<CrosstermBackend<Stdout>>,
+        work: impl FnOnce(&mut Self) -> std::io::Result<T>,
+    ) -> Result<std::io::Result<T>, NovaError> {
+        crate::terminal_guard::suspend_tui()?;
+        let result = work(self);
+        crate::terminal_guard::resume_tui()?;
+        terminal.clear()?;
+        // Bu sırada basılan tuşlar Nova'ya sayılmaz; pencere yeniden
+        // boyutlanmış olabilir.
+        while crossterm::event::poll(Duration::ZERO)? {
+            crossterm::event::read()?;
+        }
+        if let Ok((width, height)) = crossterm::terminal::size() {
+            self.apply_resize(width, height);
+        }
+        Ok(result)
     }
 
     fn run_here(&self, run: &HereRun) -> std::io::Result<()> {

@@ -1,6 +1,8 @@
 //! Uygulamalarım ve kurulu bir uygulamanın sayfası.
 
+use super::store::site_of;
 use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use crate::app::work::Goal;
 use crate::catalog::CatalogEntry;
 use crate::config::{EntryOrigin, LaunchKind, ToolAction};
 use crate::detection::InstalledStatus;
@@ -45,7 +47,7 @@ impl<'a> MyApp<'a> {
         }
     }
 
-    fn executable(&self) -> &'a str {
+    pub(super) fn executable(&self) -> &'a str {
         match (self.tool, self.store) {
             (Some(tool), _) => &tool.executable,
             (None, Some(store)) => &store.executable,
@@ -81,12 +83,11 @@ impl<'a> MyApp<'a> {
     }
 
     fn site(&self) -> Option<&'a str> {
-        let tool = self.tool;
-        let site = self
-            .store
-            .map(|store| store.source.as_str())
-            .or_else(|| tool?.project_url.as_deref())
-            .or_else(|| tool?.repo_url.as_deref())?;
+        if let Some(store) = self.store {
+            return Some(site_of(store));
+        }
+        let tool = self.tool?;
+        let site = tool.project_url.as_deref().or(tool.repo_url.as_deref())?;
         Some(site.trim_start_matches("https://").trim_end_matches('/'))
     }
 }
@@ -196,14 +197,23 @@ impl App {
     }
 
     pub(super) fn app_page(&self, id: &str) -> Page {
-        let Some(app) = self.my_app(id) else {
-            return Page::default();
+        let installed = match self.is_foreign() {
+            true => None,
+            false => self.my_app(id),
         };
+        match (installed, self.store.get_by_id(id)) {
+            (Some(app), _) => self.my_app_page(&app),
+            (None, Some(entry)) => self.store_app_page(entry),
+            (None, None) => Page::default(),
+        }
+    }
+
+    fn my_app_page(&self, app: &MyApp) -> Page {
         let mut page = Page::new(self.path_above(), "");
         page.reading = true;
         page.text = vec![
             Block::Title(app.name().into()),
-            Block::Para(sentence(&self.app_note(&app)), Tone::Text),
+            Block::Para(sentence(&self.app_note(app)), Tone::Text),
             Block::Gap,
             Block::Fact {
                 label: self.say(Msg::FactNow).into(),
@@ -224,12 +234,14 @@ impl App {
             page.text.extend(fixed_text(text));
         }
 
-        for row in self.open_rows(&app) {
+        for row in self.open_rows(app) {
             page.row(row);
         }
-        if let Some(command) = guide {
-            let guide = Action::Open(PageId::Command(command.into()));
-            page.row(Row::new(self.say(Msg::AppGuide), guide).note(self.say(Msg::AppGuideNote)));
+        if let Some(row) = self.guide_row(app.executable()) {
+            page.row(row);
+        }
+        if let Some(store) = app.store {
+            self.add_care(&mut page, store);
         }
         let pin = match self.is_pinned(app.tool_id()) {
             true => Msg::AppUnpin,
@@ -241,8 +253,34 @@ impl App {
         page
     }
 
+    /// Güncelleme ve kaldırma satırları. Program Nova'nın ya da bir paket
+    /// yöneticisinin kurduğu yerde değilse ona dokunulmaz, yeri yazılır.
+    fn add_care(&self, page: &mut Page, store: &StoreEntry) {
+        let mut known = false;
+        for (goal, title, note) in [
+            (Goal::Update, Msg::AppUpdate, Msg::AppUpdateNote),
+            (Goal::Remove, Msg::AppUninstall, Msg::AppUninstallNote),
+        ] {
+            if !self.work_steps(goal, store).is_empty() {
+                known = true;
+                let ask = Action::Open(PageId::Confirm {
+                    goal,
+                    ids: vec![store.id.clone()],
+                });
+                page.row(Row::new(self.say(title), ask).note(self.say(note)));
+            }
+        }
+        if let Some(path) = (self.world.find)(&store.executable).filter(|_| !known) {
+            let path = path.display().to_string();
+            page.text.push(self.fact(Msg::FactPlace, &path, Tone::Dim));
+            page.text.push(Block::Gap);
+            page.text
+                .push(Block::Para(self.say(Msg::AppByHand).into(), Tone::Dim));
+        }
+    }
+
     /// "Aç" satırı ya da aracın kendi seçenekleri.
-    fn open_rows(&self, app: &MyApp) -> Vec<Row> {
+    pub(super) fn open_rows(&self, app: &MyApp) -> Vec<Row> {
         let here = match self.opens_here() {
             true => Msg::AppOpenHere,
             false => Msg::AppOpenElsewhere,
@@ -378,17 +416,11 @@ impl App {
 
     /// Uygulama ne işe yarar, birkaç sözcükle.
     pub(super) fn app_note(&self, app: &MyApp) -> String {
-        let plain = app
-            .store
-            .and_then(|store| crate::content::store().app(&store.id));
-        let text = match (plain, app.store, app.tool) {
-            (Some(text), ..) => text.pick(self.ui_lang().id()),
-            (None, Some(store), _) => &store.description,
-            (None, None, Some(tool)) => &tool.description,
-            (None, None, None) => "",
-        };
-        // Listede cümle değil, kısa not olarak durur.
-        text.trim_end_matches('.').into()
+        match (app.store, app.tool) {
+            (Some(store), _) => self.store_note(store),
+            (None, Some(tool)) => tool.description.trim_end_matches('.').into(),
+            (None, None) => String::new(),
+        }
     }
 
     /// Mağazanın daha uzun açıklaması. Yalnızca Türkçedir; sade metni olan
