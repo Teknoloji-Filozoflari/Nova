@@ -240,10 +240,10 @@ fn keep_unlocked(unlocked: fn() -> bool) -> Sender<()> {
 /// Hatanın okuyanın anlayacağı nedeni.
 pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
     use Msg::{
-        WhyBusy, WhyDenied, WhyDiskFull, WhyNoMemory, WhyNoNetwork, WhyNoPackage, WhyNoProgram,
-        WhyOldCompiler, WhyOldLists, WhyStopped, WhyUnknown,
+        WhyBusy, WhyCertificate, WhyDenied, WhyDiskFull, WhyNoMemory, WhyNoNetwork, WhyNoPackage,
+        WhyNoProgram, WhyOldCompiler, WhyOldLists, WhyStopped, WhyUnknown,
     };
-    const SIGNS: [(&str, Msg); 44] = [
+    const SIGNS: [(&str, Msg); 50] = [
         ("could not get lock", WhyBusy),
         ("unable to acquire the dpkg frontend lock", WhyBusy),
         ("unable to lock database", WhyBusy),
@@ -252,6 +252,12 @@ pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
         ("don't have enough free space", WhyDiskFull),
         ("not enough free disk space", WhyDiskFull),
         ("enospc", WhyDiskFull),
+        ("peer certificate", WhyCertificate),
+        ("certificate verify failed", WhyCertificate),
+        ("certificate verification failed", WhyCertificate),
+        ("failed to verify certificate", WhyCertificate),
+        ("issuer certificate", WhyCertificate),
+        ("certificate is not yet valid", WhyCertificate),
         ("temporary failure", WhyNoNetwork),
         ("could not resolve", WhyNoNetwork),
         ("couldn't resolve", WhyNoNetwork),
@@ -621,32 +627,28 @@ impl App {
         }
     }
 
-    /// "htop kuruldu" gibi bir sonuç ve her şey oldu mu?
+    /// "htop kuruldu" gibi bir sonuç ve her şey oldu mu? Bir kısmı olmadıysa
+    /// önce olmayanlar söylenir.
     pub(crate) fn work_result(&self) -> (String, bool) {
         let Some(work) = &self.work else {
             return (String::new(), true);
         };
-        let done: Vec<&str> = work
-            .in_state(State::Done)
-            .map(|i| i.name.as_str())
-            .collect();
-        let good = done.len() == work.items.len();
-        let (key, name) = if done.is_empty() {
-            let key = match work.goal {
-                Goal::Install => Msg::WorkNotInstalled,
-                Goal::Update => Msg::WorkNotUpdated,
-                Goal::Remove => Msg::WorkNotRemoved,
-            };
-            (key, self.work_name())
-        } else {
-            let key = match work.goal {
-                Goal::Install => Msg::WorkInstalled,
-                Goal::Update => Msg::WorkUpdated,
-                Goal::Remove => Msg::WorkRemoved,
-            };
-            (key, self.names_or_count(done.into_iter()))
+        let (yes, no) = match work.goal {
+            Goal::Install => (Msg::WorkInstalled, Msg::WorkNotInstalled),
+            Goal::Update => (Msg::WorkUpdated, Msg::WorkNotUpdated),
+            Goal::Remove => (Msg::WorkRemoved, Msg::WorkNotRemoved),
         };
-        (self.say_with(key, &[("name", &name)]), good)
+        let (done, left): (Vec<_>, Vec<_>) = work
+            .items
+            .iter()
+            .partition(|item| item.state == State::Done);
+        let sentences = [(no, &left), (yes, &done)].map(|(key, items)| {
+            let names = items.iter().map(|item| item.name.as_str());
+            let name = (!items.is_empty()).then(|| self.names_or_count(names));
+            name.map(|name| self.say_with(key, &[("name", &name)]))
+        });
+        let text: Vec<String> = sentences.into_iter().flatten().collect();
+        (text.join(". "), left.is_empty())
     }
 
     /// Kaldırılınca birlikte gidecek öteki paketler.
@@ -808,6 +810,15 @@ mod tests {
             Msg::WhyOldCompiler
         );
         assert_eq!(why(&["  (signal: 9, SIGKILL: kill)"]), Msg::WhyNoMemory);
+        for tls in [
+            "  [60] SSL peer certificate or SSH remote key was not OK",
+            "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer",
+            "tls: failed to verify certificate: x509: certificate signed by unknown authority",
+            "Certificate verification failed: The certificate is NOT trusted.",
+        ] {
+            assert_eq!(why(&[tls]), Msg::WhyCertificate, "{tls}");
+        }
+        assert_eq!(why(&["Setting up ca-certificates"]), Msg::WhyUnknown);
         assert_eq!(why(&["bir şey oldu"]), Msg::WhyUnknown);
         assert_eq!(reason(&Problem::Stopped, &[]), Msg::WhyStopped);
         assert_eq!(reason(&Problem::NoProgram, &[]), Msg::WhyNoProgram);

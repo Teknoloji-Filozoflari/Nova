@@ -725,6 +725,7 @@ messages! {
     UpdatesNoneKnown => "updates_none_known",
     UpdatesLookNote => "updates_look_note",
     WorkPasswordAgain => "work_password_again",
+    WhyCertificate => "why_certificate",
 }
 
 #[cfg(test)]

@@ -543,6 +543,7 @@ store_path_similar = "meňzeş"
 updates_none_known = "belli täze wersiýa ýok"
 updates_look_note = "internetden soraýar"
 work_password_again = "sudo bu maşynda paroly ýatda saklamaýar, her buýrukda täzeden soraýar."
+why_certificate = "Howpsuz baglanyşyk gurulmady. Maşynyň sagady nädogry ýa-da sertifikatlary ýetmese şeýle bolýar."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

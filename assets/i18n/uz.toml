@@ -543,6 +543,7 @@ store_path_similar = "oʻxshash"
 updates_none_known = "maʼlum yangi versiya yoʻq"
 updates_look_note = "internetdan soʻraydi"
 work_password_again = "sudo bu mashinada parolni eslab qolmaydi, har buyruqda qayta soʻraydi."
+why_certificate = "Xavfsiz ulanish oʻrnatilmadi. Mashinaning soati notoʻgʻri yoki sertifikatlari yetishmasa shunday boʻladi."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

@@ -55,8 +55,14 @@ impl App {
                 tone: Tone::Warn,
             });
         }
-        // Topluca kurarken yalnızca çalışanın komutları görünür.
-        if let Some(item) = work.in_state(State::Running).next() {
+        // Topluca kurarken yalnızca çalışanın ve nedeni anlaşılmayanların
+        // komutları görünür.
+        let unclear = |item: &&WorkItem| {
+            let problem = item.problem.as_ref();
+            problem.is_some_and(|problem| reason(problem, &item.log) == Msg::WhyUnknown)
+        };
+        let running = work.in_state(State::Running).take(1);
+        for item in running.chain(work.in_state(State::Failed).filter(unclear)) {
             text.push(Block::Gap);
             text.extend(self.item_text(work, item));
         }
@@ -86,6 +92,7 @@ impl App {
         }
         let shown = match item.state {
             State::Running => LIVE_LINES,
+            State::Failed if work.items.len() > 1 => LIVE_LINES,
             State::Failed => FAILED_LINES,
             State::Waiting | State::Done => 0,
         };
@@ -203,11 +210,15 @@ impl App {
         rows
     }
 
-    /// Bu uygulamada süren iş.
-    pub(super) fn work_row_for(&self, id: &str) -> Option<Row> {
-        let work = self.work.as_ref().filter(|work| work.running())?;
-        work.items.iter().find(|item| item.id == id)?;
-        self.work_row()
+    /// Bu uygulamalarda süren ya da olmamış iş; ikinci değer sürüyor mu?
+    pub(super) fn work_row_for(&self, ids: &[&str]) -> Option<(Row, bool)> {
+        let work = self.work.as_ref()?;
+        let running = work.running();
+        let ours = |item: &WorkItem| {
+            ids.contains(&item.id.as_str()) && (running || item.state != State::Done)
+        };
+        work.items.iter().any(ours).then_some(())?;
+        Some((self.work_row()?, running))
     }
 
     /// Süren ya da sonucu görülmemiş iş, ana ekranın ilk satırı.

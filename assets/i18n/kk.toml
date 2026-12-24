@@ -543,6 +543,7 @@ store_path_similar = "ұқсас"
 updates_none_known = "белгілі жаңа нұсқа жоқ"
 updates_look_note = "интернеттен сұрайды"
 work_password_again = "sudo бұл машинада құпиясөзді есте сақтамайды, әр командада қайта сұрайды."
+why_certificate = "Қауіпсіз байланыс орнамады. Машинаның сағаты қате болса не сертификаттары жетіспесе осылай болады."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

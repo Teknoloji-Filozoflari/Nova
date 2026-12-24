@@ -543,6 +543,7 @@ store_path_similar = "oxşar"
 updates_none_known = "bilinən yeni versiya yoxdur"
 updates_look_note = "internetdən soruşur"
 work_password_again = "sudo bu maşında parolu yadda saxlamır, hər komandada yenidən soruşur."
+why_certificate = "Təhlükəsiz bağlantı qurulmadı. Maşının saatı səhvdirsə və ya sertifikatları çatışmırsa belə olur."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

@@ -190,8 +190,8 @@ impl App {
             (None, Some(entry)) => self.store_app_page(entry),
             (None, None) => Page::default(),
         };
-        // Uygulama şu an kuruluyorsa sayfası o işe götürür.
-        if let Some(row) = self.work_row_for(id) {
+        // Uygulama şu an kuruluyorsa ya da kurulamadıysa sayfası o işe götürür.
+        if let Some((row, running)) = self.work_row_for(&[id]) {
             let begins_work = |item: &Item| match item {
                 Item::Row(row) => matches!(
                     row.action,
@@ -199,7 +199,7 @@ impl App {
                 ),
                 Item::Heading(_) => false,
             };
-            page.items.retain(|item| !begins_work(item));
+            page.items.retain(|item| !(running && begins_work(item)));
             page.items.insert(0, row.into());
         }
         page

@@ -543,6 +543,7 @@ store_path_similar = "similar"
 updates_none_known = "no new version known"
 updates_look_note = "asks the internet"
 work_password_again = "sudo does not remember the password on this machine and asks for every command."
+why_certificate = "No secure connection. This happens when the clock of the machine is wrong or its certificates are missing."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"

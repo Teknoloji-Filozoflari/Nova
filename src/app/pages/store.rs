@@ -216,7 +216,12 @@ impl App {
             .copied()
             .filter(|entry| !self.is_foreign() && !self.has(entry) && self.installable(entry))
             .collect();
-        if !missing.is_empty() {
+        let ids: Vec<&str> = apps.iter().map(|entry| entry.id.as_str()).collect();
+        let (work, running) = self.work_row_for(&ids).unzip();
+        if let Some(row) = work {
+            page.row(row);
+        }
+        if !missing.is_empty() && running != Some(true) {
             let count = missing.len().to_string();
             let ask = Action::Open(PageId::Confirm {
                 goal: Goal::Install,

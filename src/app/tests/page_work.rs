@@ -136,6 +136,71 @@ fn a_set_goes_on_after_a_failure() {
 }
 
 #[test]
+fn a_set_that_failed_in_part_leads_to_the_reason() {
+    let mut app = store_app(&Log::default(), "htop");
+    let set = PageId::StoreSet("sistem".into());
+    app.nav.home();
+    app.nav.open(set.clone());
+    app.run_action(start(Goal::Install, &["btop", "htop", "ncdu"]));
+    app.nav.back();
+    // Sürerken yeni bir kurulum önerilmez, işe gidilir.
+    let row = app.page().rows()[0].clone();
+    assert_eq!(row.title, "3 uygulama kuruluyor");
+    assert!(!names(&app).iter().any(|name| name.starts_with("Eksik")));
+    finish(&mut app);
+    assert_eq!(
+        app.status_message,
+        "Hata: htop kurulamadı. 2 uygulama kuruldu."
+    );
+    let row = app.page().rows()[0].clone();
+    assert_eq!(row.title, "htop kurulamadı. 2 uygulama kuruldu");
+    assert_eq!(row.action, Action::Open(PageId::Work));
+    assert!(names(&app).iter().any(|name| name.starts_with("Eksik")));
+    // Kurulmuş olan uygulamanın sayfasına başkasının hatası yazılmaz.
+    app.nav.open(PageId::App("btop".into()));
+    assert!(!names(&app).iter().any(|name| name.contains("kurulamadı")));
+    app.nav.back();
+    // Bakılan sonuç bir daha söylenmez.
+    press(&mut app, KeyCode::Enter);
+    app.look_at_work();
+    app.nav.back();
+    assert_eq!(app.nav.current(), &set);
+    assert!(app.page().rows()[0].title.starts_with("Eksik"));
+}
+
+#[test]
+fn an_unknown_failure_in_a_set_shows_its_output() {
+    let mut app = store_app(&Log::default(), "");
+    app.world.run =
+        Arc::new(
+            |step, line, _| match step.shown().filter(|command| command.contains("htop")) {
+                Some(_) => {
+                    line("bozuk bir şey");
+                    Err(Problem::Exit(Some(7)))
+                }
+                None => Ok(None),
+            },
+        );
+    app.run_action(start(Goal::Install, &["btop", "htop"]));
+    finish(&mut app);
+    let text = text_on(&app);
+    assert!(text.contains("htop: Komut 7 koduyla durdu"), "{text}");
+    assert!(text.contains("bozuk bir şey"), "{text}");
+    assert_eq!(commands_on(&app), ["sudo apt install -y htop"]);
+}
+
+#[test]
+fn an_app_that_failed_in_the_background_leads_to_the_reason() {
+    let mut app = store_app(&Log::default(), "htop");
+    app.nav.home();
+    app.nav.open(PageId::App("htop".into()));
+    app.run_action(start(Goal::Install, &["htop"]));
+    app.nav.back();
+    finish(&mut app);
+    assert_eq!(names(&app)[..2], ["htop kurulamadı", "Kur"]);
+}
+
+#[test]
 fn what_two_apps_need_is_done_once() {
     let log = Log::default();
     let mut app = store_app(&log, "");

@@ -543,6 +543,7 @@ store_path_similar = "benzer"
 updates_none_known = "bilinen yeni sürüm yok"
 updates_look_note = "internete sorar"
 work_password_again = "sudo bu makinede parolayı hatırlamıyor, her komutta yeniden sorar."
+why_certificate = "Güvenli bağlantı kurulamadı. Makinenin saati yanlışsa ya da sertifikaları eksikse böyle olur."
 
 [catalog_short]
 "AI ve Kodlama" = "AI"
