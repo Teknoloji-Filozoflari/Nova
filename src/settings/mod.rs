@@ -4,7 +4,13 @@
 //! kod ekranı bilmez; `app::setup` onu arka planda çalıştırır.
 
 pub mod eyes;
+pub mod files;
+mod fill;
+pub mod plan;
 pub mod seen;
+pub mod state;
 
 pub use eyes::{Eyes, Here};
+pub use plan::{Ground, Job, Plan};
 pub use seen::Seen;
+pub use state::{state, State, Verdict};

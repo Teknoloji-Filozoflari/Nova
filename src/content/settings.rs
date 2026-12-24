@@ -4,7 +4,7 @@
 //! Komutlar burada yazı olarak durur. Makineye göre hangi adımların
 //! çalışacağını `crate::settings` belirler.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Deserializer};
 
@@ -25,6 +25,8 @@ pub struct Settings {
     pub folders: Vec<Folder>,
     words: BTreeMap<String, Word>,
     questions: BTreeMap<Ask, Question>,
+    /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
+    examples: BTreeMap<String, Text>,
     tasks: Vec<Task>,
 }
 
@@ -47,7 +49,7 @@ pub struct Word {
 }
 
 /// İşin başlamadan önce sorduğu şey.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Ask {
     /// Açılacak hesabın adı.
@@ -62,6 +64,21 @@ pub enum Ask {
     Place,
     /// Yapıştırılan açık SSH anahtarı.
     Key,
+}
+
+impl Ask {
+    /// Yanıtın komutlarda yazılacağı yer.
+    pub fn place(self) -> &'static str {
+        match self {
+            Self::User | Self::Person => "user",
+            Self::Zone => "zone",
+            Self::Name => "name",
+            Self::Port => "port",
+            Self::Service => "service",
+            Self::Place => "place",
+            Self::Key => "key",
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -213,6 +230,21 @@ impl Settings {
     pub fn question(&self, ask: Ask) -> Option<&Question> {
         self.questions.get(&ask)
     }
+
+    pub fn example(&self, place: &str) -> Option<&Text> {
+        self.examples.get(place)
+    }
+
+    /// Adımların koşullarında adı geçen programlar ve yollar.
+    pub fn conditions(&self) -> BTreeSet<&str> {
+        let ways = self.tasks.iter().flat_map(Task::ways);
+        let lines = ways.flat_map(|way| way.run.iter().chain(&way.undo));
+        lines
+            .flat_map(|line| line.when.iter().chain(&line.unless))
+            .map(String::as_str)
+            .filter(|name| !name.starts_with('@') && !name.starts_with("user:"))
+            .collect()
+    }
 }
 
 impl Task {
@@ -231,6 +263,12 @@ impl Task {
         own.or(self.any.as_ref())
     }
 
+    fn ways(&self) -> impl Iterator<Item = &Way> {
+        [&self.apt, &self.dnf, &self.both, &self.any]
+            .into_iter()
+            .flatten()
+    }
+
     /// Durumun metni.
     pub fn state(&self, key: &str) -> Option<&Text> {
         self.states.get(key)
@@ -239,8 +277,6 @@ impl Task {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::*;
     use crate::command_line::split;
     use crate::content::settings;
@@ -251,15 +287,8 @@ mod tests {
         "ssh", "n", "s", "size", "app", "names",
     ];
 
-    fn both_ways(task: &Task) -> Vec<&Way> {
-        [&task.apt, &task.dnf, &task.both, &task.any]
-            .into_iter()
-            .flatten()
-            .collect()
-    }
-
     fn all_lines(task: &Task) -> Vec<&Line> {
-        let ways = both_ways(task).into_iter();
+        let ways = task.ways();
         ways.flat_map(|way| way.run.iter().chain(&way.undo))
             .collect()
     }
@@ -456,14 +485,14 @@ mod tests {
     fn a_change_says_how_to_take_it_back() {
         for task in settings().tasks() {
             if task.looks_only() {
-                let undo = both_ways(task).iter().any(|way| !way.undo.is_empty());
+                let undo = task.ways().any(|way| !way.undo.is_empty());
                 assert!(!undo && task.undo_text.is_none(), "{}", task.id);
                 assert!(!task.lock, "{}", task.id);
                 assert!(task.read.is_some(), "{}: çıktısı nasıl okunur?", task.id);
                 continue;
             }
             assert!(task.minutes > 0, "{}: süresi yok", task.id);
-            for way in both_ways(task) {
+            for way in task.ways() {
                 assert!(
                     !way.undo.is_empty() || task.undo_text.is_some(),
                     "{}: nasıl geri alınır?",
@@ -485,7 +514,7 @@ mod tests {
         for id in locks {
             let task = settings().task(id).unwrap();
             assert!(task.guard.is_some(), "{id}");
-            for way in both_ways(task) {
+            for way in task.ways() {
                 assert!(!way.undo.is_empty(), "{id}: geri alınamıyor");
             }
         }

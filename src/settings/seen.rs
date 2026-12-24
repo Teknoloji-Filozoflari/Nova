@@ -4,7 +4,7 @@
 //! "bilinmiyor" kalır; ekran bilmediğini söylemez, uydurmaz.
 
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
 
 use super::Eyes;
@@ -21,6 +21,10 @@ pub const DAY: u64 = 24 * 60 * 60;
 pub struct Seen {
     /// Yavaş okunanlar da geldi mi?
     pub whole: bool,
+    /// Servislerin durumu sorulabiliyor mu? Kapların çoğunda systemd yoktur.
+    pub systemd: bool,
+    /// Ayarların koşullarında geçen programlardan ve yollardan burada olanlar.
+    pub present: BTreeSet<String>,
     pub root: bool,
     /// Nova'yı çalıştıran hesap.
     pub me: String,
@@ -47,6 +51,7 @@ pub struct Seen {
     pub auto_update: Option<bool>,
     pub fail2ban: Option<Daemon>,
     pub zone: Option<String>,
+    /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
     pub clock: Option<Clock>,
     /// Hata veren servisler.
@@ -169,12 +174,19 @@ const ASKED_DOORS: usize = 5;
 impl Seen {
     /// Çabuk okunanlar.
     pub fn glance(eyes: &dyn Eyes, family: Family) -> Self {
+        let is_here = |name: &&str| match name.starts_with('/') {
+            true => eyes.changed(name).is_some(),
+            false => eyes.has(name),
+        };
+        let conditions = crate::content::settings().conditions().into_iter();
+        let units = Units::ask(eyes);
         let mut seen = Self {
             root: eyes.uid() == 0,
+            systemd: units.known,
+            present: conditions.filter(is_here).map(str::to_string).collect(),
             ..Self::default()
         };
         seen.see_people(eyes, family);
-        let units = Units::ask(eyes);
         seen.doors = doors(&eyes.text(&["ss", "-tulnH"]).unwrap_or_default());
         seen.ssh = Ssh {
             installed: eyes.has("sshd"),
@@ -199,9 +211,10 @@ impl Seen {
         seen.see_time(eyes);
         seen.name = eyes
             .read("/proc/sys/kernel/hostname")
-            .map(|name| name.trim().to_string())
-            .filter(|name| !["", "(none)"].contains(&name.as_str()))
-            .filter(|name| !name.starts_with("localhost"));
+            .map(|name| match name.trim() {
+                "" | "(none)" => "localhost".into(),
+                name => name.to_string(),
+            });
         seen.failed = eyes
             .text(&["systemctl", "--failed", "--plain", "--no-legend"])
             .map(|text| failed(&text));
@@ -368,6 +381,11 @@ impl Seen {
     pub fn person(&self) -> Option<&Person> {
         let name = self.user.as_ref()?;
         self.people.iter().find(|person| person.name == *name)
+    }
+
+    /// Program ya da yol burada mı?
+    pub fn has(&self, condition: &str) -> bool {
+        self.present.contains(condition)
     }
 
     pub fn has_person(&self, name: &str) -> bool {
@@ -1021,6 +1039,7 @@ mod tests {
                 ("/etc/ssh/sshd_config", "Include /etc/ssh/sshd_config.d/*.conf\n#Port 22\nKbdInteractiveAuthentication no\n"),
                 ("/proc/sys/kernel/hostname", "evsunucu\n"),
                 ("/etc/resolv.conf", "nameserver 127.0.0.53\noptions edns0\n"),
+                ("/run/sshd", ""),
                 ("/run/systemd/resolve/resolv.conf", "# yazı\nnameserver 192.168.1.1\nnameserver 1.1.1.1\n"),
             ],
             folders: vec![("/var/lib/apt/lists", LISTS)],
@@ -1041,7 +1060,9 @@ mod tests {
     #[test]
     fn a_fresh_ubuntu_server_is_read() {
         let seen = look(&ubuntu(), Family::Apt);
-        assert!(seen.whole && !seen.root && seen.can_sudo);
+        assert!(seen.whole && !seen.root && seen.can_sudo && seen.systemd);
+        assert!(seen.has("sshd") && seen.has("/run/sshd"));
+        assert!(!seen.has("dnf5") && !seen.has("/etc/sudoers"));
         assert_eq!(
             (seen.me.as_str(), seen.user.as_deref()),
             ("ayse", Some("ayse"))
@@ -1456,7 +1477,7 @@ mod tests {
         assert_eq!(seen.failed, Some(vec!["nginx".into(), "foo.mount".into()]));
         assert_eq!(seen.zone.as_deref(), Some("Europe/Istanbul"));
         assert_eq!(seen.clock, Some(Clock::NoProgram));
-        assert_eq!(seen.name, None, "localhost bir ad değildir");
+        assert_eq!(seen.name.as_deref(), Some("localhost"));
         assert_eq!(seen.trim, Some(Trim::On));
         assert!(seen.flathub && seen.docker);
         assert_eq!(seen.web, ["nginx", "Caddy"]);
@@ -1487,7 +1508,7 @@ mod tests {
     fn a_silent_machine_stays_unknown() {
         for family in Family::ALL {
             let seen = look(&Fake::default(), family);
-            assert!(seen.whole);
+            assert!(seen.whole && !seen.systemd && seen.present.is_empty());
             assert_eq!(
                 (seen.updates, seen.wall, seen.auto_update),
                 (None, None, None)

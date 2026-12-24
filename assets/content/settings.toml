@@ -12,7 +12,7 @@
 #   both, any iki ailede de ya da her Linux'ta aynı olan adımlar
 #
 # Bir adım düz yazı ya da tablodur. `when` ve `unless` bir program adı, `/yol`,
-# `user:ad` ya da `@işaret` alır. Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
+# `user:ad` ya da `@işaret` alır (işaretler: `src/settings/plan.rs`). Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
 
 setup = [
   "update", "user", "ssh-key", "ssh-password", "firewall",
@@ -142,6 +142,21 @@ wrong = { tr = "Klasörün tam yolunu yaz; / ile başlar.", en = "Type the folde
 title = { tr = "Açık anahtarını yapıştır", en = "Paste your public key" }
 text = { tr = "Kendi bilgisayarında adı .pub ile biten dosyanın içindeki tek satır. ssh-ed25519 ya da ssh-rsa ile başlar.", en = "It’s the single line inside the file ending in .pub on your own computer. It starts with ssh-ed25519 or ssh-rsa." }
 wrong = { tr = "Bu bir açık anahtar değil. Adı .pub ile biten dosyanın içindeki satırı eksiksiz yapıştır.", en = "That’s not a public key. Paste the whole line from the file ending in .pub." }
+
+# ---------- örnek değerler ----------
+
+# Yanıt verilmeden ya da başka bir sisteme bakarken komutlarda görünenler.
+# Bunlarla hiçbir şey çalışmaz.
+[examples]
+user = { tr = "ayse", en = "ayse" }
+me = { tr = "ayse", en = "ayse" }
+address = { tr = "sunucu-adresi", en = "server-address" }
+place = { tr = "/mnt/yedek", en = "/mnt/backup" }
+port = { tr = "80", en = "80" }
+ssh_port = { tr = "22", en = "22" }
+service = { tr = "nginx", en = "nginx" }
+zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
+name = { tr = "evsunucu", en = "homeserver" }
 
 # ---------- on adım ----------
 
@@ -298,7 +313,10 @@ run = [
   "sudo ufw allow {ssh_port}/tcp",
   "sudo ufw --force enable",
 ]
-undo = ["sudo ufw disable"]
+undo = [
+  { run = "sudo ufw disable", unless = ["@firewalld"] },
+  { run = "sudo systemctl disable --now firewalld", when = ["@firewalld"] },
+]
 
 [tasks.dnf]
 run = [
@@ -306,7 +324,10 @@ run = [
   "sudo firewall-offline-cmd --add-port={ssh_port}/tcp",
   "sudo systemctl enable --now firewalld",
 ]
-undo = ["sudo systemctl disable --now firewalld"]
+undo = [
+  { run = "sudo systemctl disable --now firewalld", unless = ["@ufw"] },
+  { run = "sudo ufw disable", when = ["@ufw"] },
+]
 
 [[tasks]]
 id = "auto-update"
@@ -410,7 +431,7 @@ none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
 [tasks.apt]
 run = [
   { run = "sudo apt install -y restic", unless = ["restic"] },
-  { run = "sudo restic --repo {place} init", unless = ["{place}/config", "@backed-up"], view = true, fine = [1] },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = true, fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
 ]
@@ -418,7 +439,7 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y restic", unless = ["restic"] },
-  { run = "sudo restic --repo {place} init", unless = ["{place}/config", "@backed-up"], view = true, fine = [1] },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = true, fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = true },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = true },
 ]
@@ -569,18 +590,16 @@ need_why = { tr = "duvar kapalıyken bütün kapılar açıktır", en = "with th
 word = "port"
 ask = "port"
 
-[tasks.apt]
-run = ["sudo ufw allow {port}/tcp"]
-undo = ["sudo ufw delete allow {port}/tcp"]
-
-[tasks.dnf]
+[tasks.both]
 run = [
-  "sudo firewall-cmd --permanent --add-port={port}/tcp",
-  "sudo firewall-cmd --reload",
+  { run = "sudo ufw allow {port}/tcp", when = ["@ufw"] },
+  { run = "sudo firewall-cmd --permanent --add-port={port}/tcp", when = ["@firewalld"] },
+  { run = "sudo firewall-cmd --reload", when = ["@firewalld"] },
 ]
 undo = [
-  "sudo firewall-cmd --permanent --remove-port={port}/tcp",
-  "sudo firewall-cmd --reload",
+  { run = "sudo ufw delete allow {port}/tcp", when = ["@ufw"] },
+  { run = "sudo firewall-cmd --permanent --remove-port={port}/tcp", when = ["@firewalld"] },
+  { run = "sudo firewall-cmd --reload", when = ["@firewalld"] },
 ]
 
 [[tasks]]
@@ -994,11 +1013,12 @@ good = { tr = "Açık", en = "On" }
 off = { tr = "Kapalı", en = "Off" }
 other = { tr = "Başka bir güvenlik duvarı açık", en = "Another firewall is on" }
 
-[tasks.apt]
-run = ["sudo ss -tulpn", { run = "sudo ufw status", when = ["ufw"] }]
-
-[tasks.dnf]
-run = ["sudo ss -tulpn", { run = "sudo firewall-cmd --list-all", when = ["@firewalld"] }]
+[tasks.both]
+run = [
+  "sudo ss -tulpn",
+  { run = "sudo ufw status", when = ["ufw"], unless = ["@firewalld"] },
+  { run = "sudo firewall-cmd --list-all", when = ["@firewalld"] },
+]
 
 [[tasks]]
 id = "check-admins"
@@ -1057,7 +1077,7 @@ id = "check-dns"
 title = { tr = "DNS ve VPN", en = "DNS and VPN" }
 why = { tr = "Yanlış bir DNS sunucusu seni sahte sitelere götürebilir.", en = "A wrong DNS server can send you to fake sites." }
 words = "dns vpn wireguard resolv ağ kontrol security check"
-read = { tr = "nameserver satırındaki adres DNS sunucundur. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The address on the nameserver line is your DNS server. If you don’t know it, check the network settings or your router." }
+read = { tr = "İlk komuttaki adresler DNS sunucularındır. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The addresses from the first command are your DNS servers. If you don’t know them, check the network settings or your router." }
 fix = ["no-internet"]
 
 [tasks.states]
@@ -1066,7 +1086,8 @@ none = { tr = "DNS sunucusu yok", en = "No DNS server" }
 
 [tasks.any]
 run = [
-  { run = "cat /etc/resolv.conf", keep = ["nameserver "] },
+  { run = "resolvectl dns", when = ["@resolved"] },
+  { run = "cat /etc/resolv.conf", unless = ["@resolved"], keep = ["nameserver "] },
   { run = "getent hosts debian.org", fine = [2], empty = { tr = "debian.org çözülmedi: DNS çalışmıyor.", en = "debian.org didn’t resolve: DNS isn’t working." } },
   { run = "sudo wg show", when = ["wg"], empty = { tr = "Açık bir WireGuard VPN’i yok.", en = "No WireGuard VPN is up." } },
 ]
