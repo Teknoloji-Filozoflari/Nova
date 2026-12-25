@@ -183,20 +183,23 @@ impl App {
     pub(crate) fn poll_look(&mut self) {
         while let Some(looking) = &self.setup.looking {
             match looking.try_recv() {
-                Ok(seen) => {
-                    let known = self.tells_the_result(&seen);
-                    self.change_rows(|app| app.setup.take(seen));
-                    self.forget_done_skips();
-                    if known {
-                        self.work_checked();
-                    }
-                }
+                Ok(seen) => self.saw(seen),
                 Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => {
                     self.setup.looking = None;
                     self.work_checked();
                 }
             }
+        }
+    }
+
+    /// Makinede görülenleri sayfalara geçirir.
+    pub fn saw(&mut self, seen: Seen) {
+        let known = self.tells_the_result(&seen);
+        self.change_rows(|app| app.setup.take(seen));
+        self.forget_done_skips();
+        if known {
+            self.work_checked();
         }
     }
 

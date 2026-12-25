@@ -639,6 +639,35 @@ fn what_was_known_about_an_answer_goes_with_it() {
     assert!(init(&open(&mut app, "backup")));
 }
 
+/// İş sürerken ayarına yeniden bakan, neyle sürdüğünü görür.
+#[test]
+fn a_running_jobs_answer_stays() {
+    // root'un işi terminal beklemez, arka planda sürer.
+    let mut seen = walled();
+    seen.root = true;
+    let (mut app, _) = server_app(seen);
+    answer(&mut app, "open-port", "8080/tcp");
+    app.run_action(start(Goal::Apply, "open-port"));
+    assert!(app.work_running());
+    let before = commands(&open(&mut app, "open-port"));
+    assert!(
+        before.iter().any(|line| line.contains("8080")),
+        "{before:?}"
+    );
+}
+
+/// Tek harf yazınca yüzlerce şehir gelmez.
+#[test]
+fn a_short_word_does_not_list_the_whole_world() {
+    let (mut app, _) = server_app(fresh());
+    app.world.choices = |_| Choices {
+        zones: (0..400).map(|n| format!("Asia/Kent{n}")).collect(),
+        ..Choices::default()
+    };
+    let found = typed(&mut app, "zone", "kent");
+    assert!((10..=40).contains(&found.len()), "{}", found.len());
+}
+
 #[test]
 fn a_service_that_already_starts_at_boot_is_ticked() {
     let (mut app, _) = server_app(fresh());

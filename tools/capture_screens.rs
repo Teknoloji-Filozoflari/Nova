@@ -15,7 +15,10 @@ use nova::catalog::{Catalog, CATEGORIES};
 use nova::commands::CommandsBrowseMode;
 use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Meter, Readings, Role, System};
+use nova::settings::seen::{Clock, Daemon, Person, Ssh, Updates, Wall};
+use nova::settings::Seen;
 use nova::store::way::InstallHost;
+use nova::store::CpuArch;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
 use ratatui::Terminal;
@@ -88,24 +91,81 @@ fn page_app() -> App {
         disk: Some((GB * 8, GB * 80)),
     });
     app.show_pages();
-    app.install_host = InstallHost::elsewhere(System::Debian);
+    app.install_host = InstallHost {
+        arch: Some(CpuArch::X86_64),
+        ..InstallHost::elsewhere(System::Debian)
+    };
+    app.saw(new_server());
     app
+}
+
+/// Yeni kiralanmış, yarısı kurulmuş bir sunucuda görülenler.
+fn new_server() -> Seen {
+    Seen {
+        whole: true,
+        systemd: true,
+        me: "ayse".into(),
+        user: Some("ayse".into()),
+        people: vec![Person {
+            name: "ayse".into(),
+            home: "/home/ayse".into(),
+            admin: true,
+            keys: Some(1),
+            no_password: false,
+        }],
+        can_sudo: true,
+        present: ["sudo", "sshd", "/run/sshd", "ping"]
+            .map(String::from)
+            .into(),
+        updates: Some(Updates {
+            all: 14,
+            security: 3,
+        }),
+        ssh: Ssh {
+            installed: true,
+            active: true,
+            ports: vec![22],
+            password: Some(true),
+        },
+        wall: Some(Wall::Off),
+        auto_update: Some(false),
+        fail2ban: Some(Daemon::Missing),
+        zone: Some("Europe/Istanbul".into()),
+        name: Some("evsunucu".into()),
+        clock: Some(Clock::Synced),
+        failed: Some(Vec::new()),
+        disk: Some(10),
+        ..Seen::default()
+    }
 }
 
 /// Yeni görünüm: açılan sayfalar, seçili satır ve görüntünün yüksekliği.
 fn capture_pages(out: &Path) {
     for (page, row, height, name) in [
-        (None, "Mağazadan uygulama kur", 20, "home"),
+        (None, "Sunucumu kur ve koru", 24, "home"),
         (Some(PageId::Apps), "btop", 30, "my-apps"),
         (Some(PageId::Store), "Sistem", 34, "store"),
         (Some(PageId::App("lazydocker".into())), "Kur", 22, "app"),
         (
             Some(PageId::Command("tar".into())),
             "Arşivi aç",
-            26,
+            28,
             "command",
         ),
-        (Some(PageId::Settings), "Nova’nın teması", 22, "settings"),
+        (
+            Some(PageId::Settings),
+            "Güncelleme ve temizlik",
+            28,
+            "settings",
+        ),
+        (Some(PageId::Setup), "Sistemi güncelle", 27, "setup"),
+        (
+            Some(PageId::Setting("firewall".into())),
+            "Uygula",
+            28,
+            "setting",
+        ),
+        (Some(PageId::Repairs), "Servis açılmıyor", 18, "repairs"),
     ] {
         let mut app = page_app();
         if let Some(page) = page {
