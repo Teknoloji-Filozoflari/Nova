@@ -8,6 +8,7 @@ use super::*;
 use crate::app::pages::{Action, Block, Item, Mark, Page, PageId, Tone};
 use crate::app::work::Goal;
 use crate::content;
+use crate::i18n::Msg;
 use crate::machine::{Role, System};
 use crate::settings::seen::{Clock, Wall};
 use crossterm::event::KeyCode;
@@ -39,8 +40,8 @@ fn outcome(page: &Page) -> (String, bool) {
 #[test]
 fn a_problem_is_chosen_by_its_name() {
     let mut seen = fresh();
-    seen.clock = Some(Clock::ByHand);
-    seen.disk = Some(97);
+    seen.clock = Some(Clock::Synced);
+    seen.disk = Some(40);
     let (mut app, _) = server_app(seen);
     let page = show(&mut app, PageId::Repairs);
     assert_eq!(page.path, "onarım");
@@ -240,6 +241,7 @@ fn problems_and_checks_are_found_by_everyday_words() {
         ("bozuldu", "Bir şey bozuldu"),
         ("çalışmıyor", "Bir şey bozuldu"),
         ("güvenlik kontrolü", "Güvenlik kontrolü yap"),
+        ("sunucuyu denetle", "Güvenlik kontrolü yap"),
         ("internet yok", "İnternet yok"),
     ] {
         let (mut app, _) = server_app(fresh());
@@ -261,9 +263,25 @@ fn unused_packages_are_named_before_they_go() {
     let (mut app, _) = on(System::Debian, seen.clone());
     let text = text_of(&open(&mut app, "unused-packages").text);
     assert!(text.contains("libeski0, libeski1, libeski2"), "{text}");
+    let other = text_of(&open(&mut app, "disk").text);
+    assert!(!other.contains("libeski"), "{other}");
+    app.nav.viewing = Some(System::Fedora);
+    let foreign = text_of(&open(&mut app, "unused-packages").text);
+    assert!(!foreign.contains("libeski"), "{foreign}");
+    // Tek bir adı gizleyen yazı, o addan kısa olmaz.
+    seen.unused = Some(names(9));
+    let (mut app, _) = on(System::Debian, seen.clone());
+    let text = text_of(&open(&mut app, "unused-packages").text);
+    assert!(text.contains("libeski7, libeski8"), "{text}");
     seen.unused = Some(names(20));
-    let (mut app, _) = on(System::Debian, seen);
+    let (mut app, _) = on(System::Debian, seen.clone());
     let text = text_of(&open(&mut app, "unused-packages").text);
     assert!(text.contains("libeski7 ve 12 paket daha"), "{text}");
     assert!(!text.contains("libeski8"), "{text}");
+    seen.unused = Some(Vec::new());
+    let (mut app, _) = on(System::Debian, seen);
+    let page = open(&mut app, "unused-packages");
+    let label = app.say(Msg::SetRemoves);
+    let listed = |block: &Block| matches!(block, Block::Fact { label: own, .. } if own == label);
+    assert!(!page.text.iter().any(listed), "{:?}", page.text);
 }

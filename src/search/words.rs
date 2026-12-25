@@ -919,6 +919,14 @@ mod tests {
         assert_eq!(found(&index, "ofw"), [0; 0], "üç harf başka bir addır");
     }
 
+    /// Yanlışlıkla yapıştırılan sayfalarca yazı aramayı bekletmez.
+    #[test]
+    fn only_the_first_words_of_a_long_text_are_looked_for() {
+        let text: Vec<String> = (0..500).map(|n| format!("htop{n}")).collect();
+        let asked = asked_words(&text.join(" "));
+        assert_eq!(asked, text[..ASKED]);
+    }
+
     #[test]
     fn the_word_lists_are_written_plainly() {
         for lists in [[&FILLERS[..], &WEAK].concat(), SAME.concat(), LIKE.concat()] {
