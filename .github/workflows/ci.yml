@@ -22,6 +22,21 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
 
+  # Ayarlar ve Mağaza orada da gerçek komutlar çalıştırır; tür denetimi yetmez.
+  others:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked --no-fail-fast
+
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.
     name: Asgari Rust sürümü (1.88)
