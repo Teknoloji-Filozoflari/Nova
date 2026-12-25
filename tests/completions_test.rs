@@ -5,6 +5,8 @@
 //! ya da groff yoksa ilgili test bir not yazıp geçer; bash her Linux CI
 //! makinesinde vardır. Ağ ve kurulum yok.
 
+#![cfg_attr(windows, allow(dead_code))]
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};

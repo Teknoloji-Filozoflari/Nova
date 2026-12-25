@@ -13,7 +13,7 @@ use nova::error::NovaError;
 use nova::terminal_guard::{self, CrosstermState, TerminalGuard};
 use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
-use std::io::stdout;
+use std::io::{stdout, IsTerminal};
 use std::path::Path;
 
 /// Gerçek terminali ham moda alıp alt ekrana geçer.
@@ -21,6 +21,12 @@ use std::path::Path;
 /// Her adım, denenmeden önce guard'a bildirilir. Böylece hazırlık bir yerde
 /// başarısız olursa veya panik oluşursa yalnızca etkilenmiş adımlar geri alınır.
 fn enter_terminal(guard: &mut TerminalGuard<CrosstermState>) -> Result<(), NovaError> {
+    // Yazının bir dosyaya ya da başka bir programa gittiği yerde ekran yoktur;
+    // Windows'ta ham moda geçiş yine de başarılı olur ve Nova görünmeden bekler.
+    if !stdout().is_terminal() {
+        let no_screen = std::io::Error::from(std::io::ErrorKind::Unsupported);
+        return Err(terminal_guard::raw_mode_error(no_screen));
+    }
     guard.mark_raw_mode_attempted();
     enable_raw_mode().map_err(terminal_guard::raw_mode_error)?;
     guard.mark_alternate_screen_attempted();

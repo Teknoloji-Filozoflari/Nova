@@ -603,7 +603,8 @@ mod tests {
         let prepared = prepare(&entry, &home(), &options).unwrap();
         assert_eq!(prepared.action, LaunchAction::Program);
         assert_eq!(prepared.request.program, PathBuf::from(any_program()));
-        assert_eq!(prepared.request.working_directory, home());
+        let folder = crate::process::plain_path(home().canonicalize().unwrap());
+        assert_eq!(prepared.request.working_directory, folder);
         entry.launch_kind = crate::config::LaunchKind::CustomCommand;
         let prepared = prepare(&entry, &home(), &options).unwrap();
         assert_eq!(prepared.request.args, ["--gomulu"]);

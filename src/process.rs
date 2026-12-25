@@ -191,6 +191,17 @@ fn catch_interrupts() {
     });
 }
 
+/// Windows'un çözülmüş yolların başına koyduğu öneki kaldırır.
+pub(crate) fn plain_path(path: PathBuf) -> PathBuf {
+    let Some(rest) = path.to_str().and_then(|text| text.strip_prefix(r"\\?\")) else {
+        return path;
+    };
+    match rest.strip_prefix(r"UNC\") {
+        Some(shared) => format!(r"\\{shared}").into(),
+        None => rest.into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,6 +278,15 @@ mod tests {
         interrupt();
         std::thread::sleep(Duration::from_millis(100));
         assert!(!stop.load(Ordering::Relaxed), "artık izlenmiyor");
+    }
+
+    /// `cmd` ve Windows Terminal, önekli klasörde açılamaz.
+    #[test]
+    fn a_path_is_given_the_way_programs_know_it() {
+        let plain = |path: &str| plain_path(path.into()).display().to_string();
+        assert_eq!(plain(r"\\?\C:\Users\ayse"), r"C:\Users\ayse");
+        assert_eq!(plain(r"\\?\UNC\pc\ortak"), r"\\pc\ortak");
+        assert_eq!(plain("/home/ayse"), "/home/ayse");
     }
 
     #[test]

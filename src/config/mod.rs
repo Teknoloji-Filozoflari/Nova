@@ -352,8 +352,8 @@ mod tests {
             Some(PathBuf::from("/home/example/.config/nova"))
         );
         assert_eq!(
-            user_config_dir_from(Some(std::ffi::OsStr::new("/tmp/xdg")), None),
-            Some(PathBuf::from("/tmp/xdg/nova"))
+            user_config_dir_from(Some(xdg.as_os_str()), None),
+            Some(xdg.join("nova"))
         );
         assert_eq!(
             user_config_dir_from(None, Some(home)),

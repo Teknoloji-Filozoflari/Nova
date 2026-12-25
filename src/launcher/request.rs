@@ -231,6 +231,7 @@ fn create_private_temp_file() -> io::Result<(PathBuf, File)> {
             "nova-help-{}-{nanos}-{counter}",
             std::process::id()
         ));
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut dir_builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {
@@ -281,7 +282,8 @@ impl DirectoryValidator for FsValidator {
         }
         // `canonicalize` hem göreli parçaları hem sembolik bağlantıları
         // çözer; Konsole'ye tek ve kesin bir yol vermek için kullanılır.
-        std::fs::canonicalize(path).ok()
+        let path = std::fs::canonicalize(path).ok()?;
+        Some(crate::process::plain_path(path))
     }
 }
 
@@ -481,7 +483,7 @@ mod tests {
             return; // sh yoksa anlamlı değil
         }
         let req = LaunchRequest::from_entry_with_project(&entry, &home, Some(&dir)).unwrap();
-        let expected = std::fs::canonicalize(&dir).unwrap();
+        let expected = crate::process::plain_path(std::fs::canonicalize(&dir).unwrap());
         assert_eq!(req.working_directory, expected);
         let _ = std::fs::remove_dir_all(&dir);
     }

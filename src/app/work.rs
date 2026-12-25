@@ -190,7 +190,8 @@ impl World {
             unlocked: crate::store::host::sudo_credentials_cached,
             find: |program| {
                 let path = crate::detection::resolve(program).1?;
-                Some(path.canonicalize().unwrap_or(path))
+                let path = path.canonicalize().unwrap_or(path);
+                Some(crate::process::plain_path(path))
             },
             detect: crate::detection::resolve,
             ask: |argv| {

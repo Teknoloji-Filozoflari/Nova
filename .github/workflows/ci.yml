@@ -37,29 +37,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked --no-fail-fast
+        timeout-minutes: 20
       # Ayarları gerçekten uygular ve geri alır; makine sonra atılır.
       - name: Ayarları dene
         if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: cargo test --locked --test real_machine_test -- --ignored --nocapture --test-threads 1
-
-  # GEÇİCİ: kurucuyla gelen uygulamalar kurulunca bulunuyor mu?
-  winget:
-    runs-on: windows-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        apps:
-          - hexyl atuin bottom cloudflared cmake copilot-cli emacs espanso fzf gitui git-lfs glab clang-format
-          - gopass hatch imagemagick k6 mc meson minikube neovim nmap nushell onefetch p7zip podman
-          - qpdf rustnet smartmontools starship tailscale vagrant vim volta yarn zellij gcloud go nodejs rustup aws-cli azure-cli gh ollama
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --locked --test real_machine_test winget -- --ignored --nocapture
-        env:
-          NOVA_TRY_APPS: ${{ matrix.apps }}
 
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.

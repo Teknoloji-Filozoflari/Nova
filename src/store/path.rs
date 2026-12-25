@@ -231,9 +231,9 @@ pub fn looks_like_runnable_cli(path: &Path) -> bool {
     ) {
         return true;
     }
-    // PE zaten is_broken_cli_placeholder ile elendi.
+    // PE; başka sistemlerde is_broken_cli_placeholder ile elendi.
     if head.starts_with(b"MZ") {
-        return false;
+        return true;
     }
     if head.starts_with(b"#!") {
         let text = String::from_utf8_lossy(&head[..n]).to_ascii_lowercase();
