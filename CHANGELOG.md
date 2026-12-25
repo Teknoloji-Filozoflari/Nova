@@ -19,12 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Mağaza Windows'ta `winget`, Android'de Termux'un `pkg` komutuyla kurar,
   günceller ve kaldırır. winget'in koşullarını Nova senin adına kabul etmez,
   terminalde sana sordurur. Mac'te npm'deki uygulamalar için önce Node önerilir.
+- Homebrew'u olmayan Mac'te uygulama kurmak, Homebrew'u kurmayı anlatan sayfayı
+  açar.
 - Her Linux'ta açılan tek dosya (`…-unknown-linux-musl`) ve Termux için Android
   arşivi (`aarch64-linux-android`). Nova kendini kendi türüyle günceller.
 
 ### Düzeltildi
 - Windows'ta ve WSL'de açılış: Nova 768 uygulamanın her biri için PATH
   klasörlerine baştan bakıyordu; artık klasörleri bir kez okuyor.
+- Windows'ta terminalde açılan uygulamalar `cmd`'nin açamadığı bir klasör
+  adıyla başlıyordu; Windows Terminal de dosya adından tanınmıyordu.
+- Çıktısı bir dosyaya ya da başka bir programa yönlendirilen Nova, görünmeden
+  beklemek yerine terminal gerektiğini söyleyip kapanır.
 - Mac'te kapalı olan root hesabına `su` ile geçmek önerilmiyor.
 
 ## [0.4.0] — 2026-12-25

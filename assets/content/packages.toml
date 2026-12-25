@@ -3,6 +3,9 @@
 # Katalog Nova-Store'dan gelir; Windows'u ve Termux'u bilmez, Homebrew
 # adlarının da bir bölümü eksiktir. Anahtar uygulamanın katalogdaki kimliğidir.
 # Adları `tools/check_packages.py` resmî listelerde arar.
+#
+# Kurucusu programı PATH'e eklemeyenler `winget` listesinde yoktur, Nova onları
+# bulamaz: emacs, espanso, mc, qpdf (gerçek Windows'ta denendi).
 
 [brew]
 aider = "aider"
@@ -313,7 +316,6 @@ pop = "charmbracelet.pop"
 presenterm = "mfontanini.presenterm"
 procs = "dalance.procs"
 q-dns = "natesales.q"
-qpdf = "QPDF.QPDF"
 restic = "restic.restic"
 ripgrep = "BurntSushi.ripgrep.MSVC"
 ruff = "astral-sh.ruff"
