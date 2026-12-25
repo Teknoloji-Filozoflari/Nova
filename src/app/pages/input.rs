@@ -241,6 +241,10 @@ impl App {
             Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Stop => self.stop_work(),
+            Action::Skip(id) => self.skip_step(&id),
+            Action::Unskip(id) => self.unskip_step(&id),
+            Action::Step(id) => self.go_to_step(id),
+            Action::AsRoot => self.open_as_root(),
             Action::Practice(id) => self.start_exercise(&id),
             Action::Exercise(deed) => self.do_exercise(deed),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
@@ -360,6 +364,9 @@ impl Action {
             Self::Launch { .. }
             | Self::Start { .. }
             | Self::Stop
+            | Self::Skip(_)
+            | Self::Unskip(_)
+            | Self::AsRoot
             | Self::UpdateNova
             | Self::OldView
             | Self::Exercise(Deed::Shell)
@@ -367,6 +374,7 @@ impl Action {
             | Self::MakeFolder { .. }
             | Self::Forget(_) => true,
             Self::Open(_)
+            | Self::Step(_)
             | Self::Home
             | Self::Back
             | Self::List

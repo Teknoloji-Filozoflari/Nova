@@ -9,7 +9,7 @@
 use crossterm::event::EnableMouseCapture;
 use crossterm::terminal::{enable_raw_mode, EnterAlternateScreen};
 use crossterm::ExecutableCommand;
-use nova::app::App;
+use nova::app::{App, AS_ROOT_LANGUAGE};
 use nova::error::NovaError;
 use nova::terminal_guard::{self, CrosstermState, TerminalGuard};
 use ratatui::backend::CrosstermBackend;
@@ -106,15 +106,19 @@ fn run() -> Result<(), NovaError> {
         app.github_stars_cache = nova::store::stars::StarsCache::load(path);
     }
     app.persist_first_run();
-    if app.state.file.prefs.classic_view {
+    let given = |name: &str| std::env::var(name).ok();
+    // Yeni ekranın satırından root olarak açılan Nova da yeni ekranla gelir.
+    let classic = app.state.file.prefs.classic_view && given(AS_ROOT_LANGUAGE).is_none();
+    if classic {
         app.open_onboarding_if_needed();
     } else {
         app.show_pages();
+        app.opened_as_root(given);
     }
     app.set_config_tool_ids(config_tool_ids);
     app.safe_marks = nova::ui::glyphs::for_this_terminal();
     let mut notes = app.starting_notes(loaded.warning);
-    if app.state.file.prefs.classic_view {
+    if classic {
         notes.extend(prefs_warning);
     }
     if !notes.is_empty() {
@@ -199,6 +203,7 @@ fn run_cli(command: Result<nova::cli::CliCommand, String>) -> ! {
 fn main() -> Result<(), NovaError> {
     // Başka iş parçacığı yokken: ortam değişkeni ancak şimdi değiştirilir.
     nova::process::find_system_programs();
+    nova::process::leave_the_shell_to_others();
     let all: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let mut args = all.clone().into_iter();
     if args.next().as_deref()

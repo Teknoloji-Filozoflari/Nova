@@ -166,8 +166,10 @@ impl Ground<'_> {
         }
     }
 
-    fn is_root(&self) -> bool {
-        self.seen.is_some_and(|seen| seen.root)
+    /// Komutlarda `sudo` yazmaz mı? root'a gerekmez; kurulu olmadığı makinede
+    /// de onları root çalıştıracaktır.
+    fn is_bare(&self) -> bool {
+        self.seen.is_some_and(|seen| seen.root || !seen.has("sudo"))
     }
 
     /// Satırların bu makinedeki karşılığı. `examples` yoksa bilinmeyen bir yer
@@ -207,7 +209,7 @@ impl Ground<'_> {
                     path: path.clone(),
                     lines: lines?,
                     swap: line.swap.clone(),
-                    sudo: !self.is_root(),
+                    sudo: !self.is_bare(),
                 }));
             }
             let words = split(line.run.as_deref().unwrap_or_default()).ok()?;
@@ -232,7 +234,8 @@ impl Ground<'_> {
     }
 
     fn order(&self, task: &Task, line: &Line, mut argv: Vec<String>) -> Order {
-        if self.is_root() && argv.first().is_some_and(|word| word == "sudo") {
+        let root = argv.first().is_some_and(|word| word == "sudo");
+        if root && self.is_bare() {
             argv.remove(0);
         }
         // Başka bir hesapla çalışan komutu Nova durduramaz.
@@ -243,6 +246,7 @@ impl Ground<'_> {
             keep: line.keep.clone(),
             view: line.view,
             cut: own && task.looks_only(),
+            root,
         }
     }
 
@@ -455,6 +459,40 @@ mod tests {
         );
         assert_eq!(run(&ground, "package-cache"), ["sudo apt clean"]);
         assert_eq!(run(&ground, "update").len(), 2, "zaten yeniliyor");
+    }
+
+    /// `sudo` olmayan makinede de komutları root çalıştıracaktır; hangisinin
+    /// onu istediği yine bilinir.
+    #[test]
+    fn without_sudo_the_commands_are_what_root_types() {
+        let mut seen = server();
+        let with: Vec<bool> = needs(&ground(&seen, Family::Apt));
+        seen.present.remove("sudo");
+        let ground = ground(&seen, Family::Apt);
+        assert_eq!(needs(&ground), with);
+        assert_eq!(
+            run(&ground, "update"),
+            [
+                "apt update",
+                "apt upgrade -y -o Dpkg::Options::=--force-confold"
+            ]
+        );
+        let kinds = |id: &str| -> Vec<bool> {
+            let steps = ground.sample(task(id)).steps;
+            steps.iter().map(|job| job.step.needs_root()).collect()
+        };
+        assert_eq!(kinds("update"), [true, true]);
+        assert_eq!(kinds("disk"), [false], "yalnızca bakar");
+        assert!(kinds("ssh-password").into_iter().all(|root| root));
+    }
+
+    /// Bütün işlerin adımlarından hangileri root ister? `sudo`yu kuran iş
+    /// dışında adımlar aynıdır.
+    fn needs(ground: &Ground) -> Vec<bool> {
+        let tasks = settings().tasks().iter().filter(|task| task.id != "user");
+        let plans = tasks.map(|task| ground.sample(task));
+        let jobs = plans.flat_map(|plan| plan.steps.into_iter().chain(plan.undo));
+        jobs.map(|job| job.step.needs_root()).collect()
     }
 
     #[test]

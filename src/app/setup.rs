@@ -36,6 +36,36 @@ pub struct Setup {
     pub(super) page: Option<PageId>,
     /// İşin sorusuna verilen yanıt; işin kimliğine göre.
     pub(super) answers: BTreeMap<String, String>,
+    /// Bu oturumda `sudo` ile bir komut çalıştı mı?
+    sudo_worked: bool,
+}
+
+/// root isteyen işi bu hesap yapabilir mi? Eksiği çok olan sonra gelir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub(crate) enum Rights {
+    #[default]
+    Enough,
+    /// Hesap yönetici görünmüyor; `sudo` yine de izin verebilir.
+    Doubtful,
+    /// Yeni verilen yetki bir sonraki girişte başlar.
+    NextLogin,
+    /// Makinede `sudo` yok.
+    NoSudo,
+}
+
+impl Rights {
+    /// İş denenebilir mi?
+    pub(crate) fn may_try(self) -> bool {
+        self <= Self::Doubtful
+    }
+
+    /// Komutun çalışacağı hâli: `sudo` olmayan makinede onu root yazar.
+    pub(crate) fn command(self, command: String) -> String {
+        match command.strip_prefix("sudo ") {
+            Some(bare) if self == Self::NoSudo => bare.into(),
+            _ => command,
+        }
+    }
 }
 
 /// Neyin sorulduğu ve verilen yanıt.
@@ -76,7 +106,16 @@ impl Setup {
                 seen.ssh.password = seen.ssh.password.or(old.ssh.password);
             }
         }
+        if self.sudo_worked {
+            seen.sudo_worked();
+        }
         self.seen = Some(seen);
+    }
+
+    /// `sudo` ile bir komut çalıştı: hesabın yetkisi vardır.
+    pub(super) fn sudo_worked(&mut self) {
+        self.sudo_worked = true;
+        self.seen.iter_mut().for_each(Seen::sudo_worked);
     }
 }
 
@@ -137,6 +176,7 @@ impl App {
                 Ok(seen) => {
                     let known = self.tells_the_result(&seen);
                     self.change_rows(|app| app.setup.take(seen));
+                    self.forget_done_skips();
                     if known {
                         self.work_checked();
                     }
@@ -148,6 +188,49 @@ impl App {
                 }
             }
         }
+    }
+
+    /// Sonradan yapılan adım artık atlanmış değildir: ileride yeniden
+    /// gerekirse söylenir.
+    fn forget_done_skips(&mut self) {
+        let mut skipped = std::mem::take(&mut self.state.file.skipped_steps);
+        let before = skipped.len();
+        skipped.retain(|id| !self.task_state(id).is_some_and(|state| state.is_good()));
+        let changed = skipped.len() != before;
+        self.state.file.skipped_steps = skipped;
+        if changed && self.persist_state().is_err() {
+            self.report_unsaved();
+        }
+    }
+
+    /// root isteyen işi bu hesap yapabilir mi? Bakılamayan sistemde yalnızca
+    /// `sudo`nun kurulu olup olmadığı bilinir.
+    pub(crate) fn rights(&self) -> Rights {
+        let Some(seen) = self.seen() else {
+            return match self.install_host.sudo || self.install_host.root {
+                true => Rights::Enough,
+                false => Rights::NoSudo,
+            };
+        };
+        match () {
+            () if seen.can_sudo => Rights::Enough,
+            () if !seen.has("sudo") => Rights::NoSudo,
+            () if seen.sudo_after_login => Rights::NextLogin,
+            () => Rights::Doubtful,
+        }
+    }
+
+    /// Yetki neden yetmiyor ve ne yapılabilir?
+    pub(crate) fn rights_text(&self, rights: Rights) -> Option<String> {
+        let me = self.seen().map_or("", |seen| &seen.me);
+        let user = [("user", me)];
+        Some(match rights {
+            Rights::Enough => return None,
+            Rights::Doubtful => self.say_with(Msg::RootNotAdmin, &user),
+            Rights::NextLogin => self.say(Msg::RootNextLogin).into(),
+            Rights::NoSudo if self.as_root_command().is_some() => self.say(Msg::RootNoSudo).into(),
+            Rights::NoSudo => self.say(Msg::WorkNeedsRoot).into(),
+        })
     }
 
     /// Bu bakış, biten ayarın sonucunu söylüyor mu? Yavaş okunanlar gelmeden

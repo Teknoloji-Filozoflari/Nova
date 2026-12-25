@@ -276,6 +276,25 @@ pub struct Prepared {
 }
 
 impl Prepared {
+    /// Araç kaydı olmayan programı başlatan istek.
+    pub fn program(
+        program: std::path::PathBuf,
+        args: Vec<std::ffi::OsString>,
+        folder: std::path::PathBuf,
+    ) -> Self {
+        Self {
+            request: LaunchRequest {
+                program,
+                args,
+                working_directory: folder,
+                stdin_data: None,
+                stdin_file_path: None,
+            },
+            action: LaunchAction::Program,
+            help_file: None,
+        }
+    }
+
     /// Başlatılamayan isteğin geçici dosyasını siler.
     pub fn discard(&self) {
         if let Some(file) = &self.help_file {

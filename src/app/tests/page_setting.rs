@@ -78,7 +78,7 @@ fn on(system: System, seen: Seen) -> (App, Shared) {
     (app, server)
 }
 
-fn screen(app: &App, width: u16, height: u16) -> String {
+pub(super) fn screen(app: &App, width: u16, height: u16) -> String {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|f| crate::ui::draw(f, app)).unwrap();
     let buffer = terminal.backend().buffer();
@@ -884,6 +884,7 @@ fn it_fits_an_ordinary_window() {
 fn after_a_risky_setting_nova_asks_if_you_can_still_get_in() {
     let (mut app, server) = server_app(fresh());
     open(&mut app, "firewall");
+    wait(500);
     press(&mut app, KeyCode::Enter);
     finish(&mut app);
     let page = app.page();

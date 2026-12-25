@@ -13,6 +13,8 @@ mod page_random;
 mod page_search;
 mod page_setting;
 mod page_setup;
+mod page_setup_list;
+mod page_setup_root;
 mod page_store;
 mod page_work;
 mod pages;

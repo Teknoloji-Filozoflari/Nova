@@ -5,6 +5,7 @@ use nova::app::App;
 use nova::catalog::Catalog;
 use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Role, System};
+use nova::store::way::InstallHost;
 use nova::ui::pages::{hit, Hit};
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
@@ -41,6 +42,7 @@ fn app_on(system: System, role: Role, installed: &[&str]) -> App {
         role,
     };
     app.show_pages();
+    app.install_host = InstallHost::elsewhere(system);
     app
 }
 

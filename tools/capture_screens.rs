@@ -15,6 +15,7 @@ use nova::catalog::{Catalog, CATEGORIES};
 use nova::commands::CommandsBrowseMode;
 use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Meter, Readings, Role, System};
+use nova::store::way::InstallHost;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
 use ratatui::Terminal;
@@ -87,6 +88,7 @@ fn page_app() -> App {
         disk: Some((GB * 8, GB * 80)),
     });
     app.show_pages();
+    app.install_host = InstallHost::elsewhere(System::Debian);
     app
 }
 

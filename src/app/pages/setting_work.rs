@@ -91,12 +91,28 @@ impl App {
         } else {
             Vec::new()
         };
+        let next = self.step_after(task).filter(|_| good && self.on_the_way());
         if self.may_be_locked_out(task) {
-            let fine = Row::new(self.say(Msg::SetLoggedIn), Action::List)
-                .note(self.say(Msg::SetToList))
+            let (note, action) = match next {
+                Some(step) => (self.next_named(step), Action::Step(step.id.clone())),
+                None => (self.say(Msg::SetToList).into(), Action::List),
+            };
+            let fine = Row::new(self.say(Msg::SetLoggedIn), action)
+                .note(note)
                 .verb(Msg::PageKeyNext);
             let rows = [Some(fine), undo(Msg::SetLockedOut), retry];
             return rows.into_iter().flatten().chain(fixes).collect();
+        }
+        if let Some(step) = next {
+            let title = step.title.pick(self.ui_lang().id());
+            let next = Row::new(self.say(Msg::SetupNext), Action::Step(step.id.clone()))
+                .note(title)
+                .tone(Tone::Text);
+            let after = [undo(Msg::SetUndo), Some(to_list)];
+            return std::iter::once(next)
+                .chain(fixes)
+                .chain(after.into_iter().flatten())
+                .collect();
         }
         let after = [Some(to_list), retry, undo(Msg::SetUndo)];
         fixes

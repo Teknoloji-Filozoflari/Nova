@@ -398,10 +398,15 @@ fn without_sudo_nova_explains_instead_of_failing() {
     let mut app = store_app(&log, "");
     app.install_host.sudo = false;
     app.nav.open(PageId::App("htop".into()));
-    assert_eq!(row_of(&app, "Kur").note, app.say(Msg::StoreNeedsRoot));
+    // Çalışmayacak iş önerilmez; nedeni ve root'un yazacağı komut durur.
+    assert!(!names(&app).contains(&"Kur".into()), "{:?}", names(&app));
+    let told = super::page_commands::text_of(&app.page().text);
+    assert!(told.contains(app.say(Msg::WorkNeedsRoot)), "{told}");
+    let copy = row_of(&app, "Komutu kopyala").action;
+    assert_eq!(copy, Action::Copy(vec!["apt install -y htop".into()]));
     app.run_action(start(Goal::Install, &["htop"]));
     assert!(app.work.is_none());
-    assert!(!app.status_message.is_empty());
+    assert_eq!(app.status_message, app.say(Msg::WorkNeedsRoot));
 }
 
 #[test]

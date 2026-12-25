@@ -1,5 +1,6 @@
 //! Sayfa yığını: neredeyiz, hangi satır seçili, ne arıyoruz?
 
+use serde::{Deserialize, Serialize};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -10,7 +11,7 @@ use crate::app::work::Goal;
 use crate::machine::System;
 
 /// Bir sayfanın kimliği. İçeriği [`crate::app::App::page`] kurar.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum PageId {
     Home,
     Help,
@@ -27,6 +28,8 @@ pub enum PageId {
         goal: Goal,
         ids: Vec<String>,
     },
+    /// Yeni sunucuda ya da bilgisayarda sırayla yapılacaklar.
+    Setup,
     /// Ayarlar.
     Settings,
     /// Aynı konudaki makine ayarları: içerikteki klasörün kimliği.
@@ -145,7 +148,9 @@ impl PageId {
             | Self::Topics
             | Self::Topic(_)
             | Self::TopicExamples(_) => Some(Kind::Topic),
-            Self::Settings | Self::SettingKind(_) | Self::Setting(_) => Some(Kind::Setting),
+            Self::Setup | Self::Settings | Self::SettingKind(_) | Self::Setting(_) => {
+                Some(Kind::Setting)
+            }
             Self::System
             | Self::NovaTheme
             | Self::NovaLanguage
@@ -167,7 +172,7 @@ impl PageId {
     pub(super) fn shows_the_machine(&self) -> bool {
         matches!(
             self,
-            Self::Home | Self::Settings | Self::SettingKind(_) | Self::Setting(_)
+            Self::Home | Self::Setup | Self::Settings | Self::SettingKind(_) | Self::Setting(_)
         )
     }
 
@@ -259,6 +264,37 @@ impl Nav {
             .unwrap_or(&HOME)
     }
 
+    /// Bulunulan sayfa bu listeden mi açıldı? Arama sonucundan açılan sayfa,
+    /// listeden açılmış sayılmaz.
+    pub fn is_from(&self, list: &PageId) -> bool {
+        let depth = self
+            .stack
+            .len()
+            .saturating_sub(1 + self.above_the_list().count());
+        self.list() == list && self.searches.iter().all(|search| search.depth < depth)
+    }
+
+    /// Listeyle bulunulan sayfa arasında bekleyen ayarlar, en yakını başta.
+    pub fn settings_below(&self) -> impl Iterator<Item = &str> {
+        self.above_the_list().filter_map(|page| match page {
+            PageId::Setting(id) => Some(id.as_str()),
+            _ => None,
+        })
+    }
+
+    /// Bulunulan sayfanın altındaki, tek bir şeyi anlatan sayfalar.
+    fn above_the_list(&self) -> impl Iterator<Item = &PageId> {
+        let below = self.stack.iter().rev().skip(1);
+        below.take_while(|page| page.is_about_one())
+    }
+
+    /// Ana ekrandan buraya kadar açılan sayfalar; yeni açılacak Nova aynı
+    /// yerden sürsün diye. Süren ya da biten iş ona geçmez.
+    pub fn way_here(&self) -> Vec<&PageId> {
+        let pages = self.stack.iter();
+        pages.filter(|page| **page != PageId::Work).collect()
+    }
+
     /// Uygulamanın, onayın ve işin sayfalarını kapatır; bir aramadan
     /// açıldılarsa sonuçlara döner.
     pub fn back_to_list(&mut self) {
@@ -342,7 +378,7 @@ impl Nav {
     /// Seçili satırın sırası.
     pub fn cursor(&self, rows: &[&Row]) -> usize {
         let Some(place) = self.place() else {
-            return 0;
+            return rows.iter().position(|row| row.start).unwrap_or(0);
         };
         let same = |row: &&Row| place.action.as_ref() == Some(&row.action);
         if !rows.get(place.index).is_some_and(same) {
@@ -473,6 +509,64 @@ mod tests {
         // Satır kaybolduysa yerinde kalır, liste kısaldıysa sona gelir.
         let gone = rows(&[PageId::Apps]);
         assert_eq!(nav.cursor(&refs(&gone)), 0);
+    }
+
+    #[test]
+    fn an_untouched_page_starts_at_its_start_row() {
+        let mut list = three();
+        list[1].start = true;
+        let rows = refs(&list);
+        let mut nav = Nav::default();
+        assert_eq!(nav.cursor(&rows), 1);
+        nav.move_by(1, &rows);
+        assert_eq!(nav.cursor(&rows), 2, "oradan gezilir");
+        nav.restart(&PageId::Home, Instant::now());
+        assert_eq!(nav.cursor(&rows), 1);
+        nav.search("ağ".into());
+        assert_eq!(nav.cursor(&rows), 0, "aramada en iyi sonuç seçilidir");
+    }
+
+    #[test]
+    fn a_page_knows_the_list_it_was_opened_from() {
+        let lists = |nav: &Nav| [PageId::Home, PageId::Store].map(|list| nav.is_from(&list));
+        let app = || PageId::App("htop".into());
+        let mut nav = Nav::default();
+        nav.open(app());
+        nav.open(PageId::Work);
+        assert_eq!(lists(&nav), [true, false]);
+        nav.home();
+        nav.open(PageId::Store);
+        nav.open(app());
+        assert_eq!(lists(&nav), [false, true]);
+        // Sonuçlardan açılan, listeden açılmış sayılmaz.
+        nav.back();
+        nav.search("htop".into());
+        nav.open(app());
+        nav.open(PageId::Work);
+        assert_eq!(lists(&nav), [false, false]);
+        // Listenin kendisi aramayla bulunmuş olabilir.
+        nav.home();
+        nav.search("mağaza".into());
+        nav.open(PageId::Store);
+        nav.open(app());
+        assert_eq!(lists(&nav), [false, true]);
+    }
+
+    #[test]
+    fn the_settings_waiting_below_are_known() {
+        let setting = |id: &str| PageId::Setting(id.into());
+        let mut nav = Nav::default();
+        for page in [
+            setting("firewall"),
+            PageId::Setup,
+            setting("ssh-key"),
+            setting("ssh-server"),
+            PageId::Work,
+        ] {
+            nav.open(page);
+        }
+        let below: Vec<&str> = nav.settings_below().collect();
+        assert_eq!(below, ["ssh-server", "ssh-key"], "listenin altına inilmez");
     }
 
     #[test]

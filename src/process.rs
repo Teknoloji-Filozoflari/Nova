@@ -7,7 +7,7 @@
 //! kütüphanesi `.cmd`/`.bat` dosyalarını argümanları güvenle kaçırarak
 //! çalıştırır; kabuk (`cmd /C`) ile metin birleştirme yapılmaz.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Once};
@@ -48,6 +48,46 @@ fn with_system_folders(path: &str, exists: impl Fn(&str) -> bool) -> String {
         }
     }
     folders.join(":")
+}
+
+/// Nova'nın kendi dosyası.
+pub fn nova_file() -> Option<PathBuf> {
+    let file = std::env::current_exe().ok()?;
+    Some(renewed(file, Path::exists))
+}
+
+/// Nova açıkken yenilendiyse sistem, çalışan dosyanın yoluna silindiğini de
+/// yazar; yeni dosya aynı yerdedir.
+fn renewed(file: PathBuf, exists: impl Fn(&Path) -> bool) -> PathBuf {
+    let deleted = file
+        .to_str()
+        .and_then(|text| text.strip_suffix(" (deleted)"));
+    match deleted {
+        Some(place) if !exists(&file) => place.into(),
+        _ => file,
+    }
+}
+
+/// `su --shell nova root` ile açılan Nova'da `$SHELL` Nova'nın kendisidir.
+/// Kabuk açan programlar (tmux, yazi, vim) onun yerine gerçeğini bulmalıdır.
+pub fn leave_the_shell_to_others() {
+    let real = |path: PathBuf| path.canonicalize().unwrap_or(path);
+    let shell = std::env::var_os("SHELL").map(|shell| real(shell.into()));
+    let nova = nova_file().map(real);
+    if let (Some(shell), Some(nova)) = (shell, nova) {
+        let exists = |path: &str| Path::new(path).is_file();
+        if let Some(shell) = shell_instead(&shell, &nova, exists) {
+            std::env::set_var("SHELL", shell);
+        }
+    }
+}
+
+fn shell_instead(shell: &Path, nova: &Path, exists: impl Fn(&str) -> bool) -> Option<&'static str> {
+    let instead = || match exists("/bin/bash") {
+        true => "/bin/bash",
+        false => "/bin/sh",
+    };
+    (shell == nova).then(instead)
 }
 
 /// `spawn` hatasını kullanıcıya sade bir cümleye çevirir.
@@ -124,6 +164,36 @@ mod tests {
         // Program durduktan sonra bir kez daha basılan Ctrl+C.
         let late = Command::new("sh").args(["-c", "kill -INT $PPID"]).status();
         assert!(late.unwrap().success());
+    }
+
+    /// `su --shell nova`, `$SHELL` olarak Nova'yı bırakır.
+    #[test]
+    fn a_renewed_nova_is_found_where_it_was() {
+        let there = |path: &str| {
+            let path = path.to_string();
+            move |file: &Path| file == Path::new(&path)
+        };
+        let own = |file: &str, exists: &str| {
+            let file = renewed(file.into(), there(exists));
+            file.display().to_string()
+        };
+        assert_eq!(own("/usr/bin/nova", "/usr/bin/nova"), "/usr/bin/nova");
+        // Paket yenilenince çalışan dosya silinir, yenisi aynı yere gelir.
+        assert_eq!(
+            own("/usr/bin/nova (deleted)", "/usr/bin/nova"),
+            "/usr/bin/nova"
+        );
+        let odd = "/opt/nova (deleted)";
+        assert_eq!(own(odd, odd), odd, "adı gerçekten böyle olabilir");
+    }
+
+    #[test]
+    fn nova_is_never_the_shell_of_other_programs() {
+        let nova = Path::new("/usr/local/bin/nova");
+        let bash = |path: &str| path == "/bin/bash";
+        assert_eq!(shell_instead(nova, nova, bash), Some("/bin/bash"));
+        assert_eq!(shell_instead(nova, nova, |_| false), Some("/bin/sh"));
+        assert_eq!(shell_instead(Path::new("/bin/zsh"), nova, bash), None);
     }
 
     /// Sinyal bütün sürece gider; bu testler birbirini beklemelidir.

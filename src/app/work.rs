@@ -7,7 +7,7 @@
 
 use super::fetch::Lists;
 use super::pages::{Block, PageId};
-use super::setup::About;
+use super::setup::{About, Rights};
 use super::App;
 use crate::content::settings::{Line, View};
 use crate::error::NovaError;
@@ -24,6 +24,7 @@ use crate::store::{Store, StoreEntry};
 use crate::ui::pages::wrap;
 use crate::update::{GitHubRelease, UpdateOutcome};
 use ratatui::{backend::CrosstermBackend, Terminal};
+use serde::{Deserialize, Serialize};
 use std::io::{BufRead, Stdout, Write};
 use std::path::PathBuf;
 use std::process::Command;
@@ -46,7 +47,7 @@ const READABLE: usize = 76;
 const LOG_LINES: usize = 400;
 
 /// İşin amacı.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Goal {
     Install,
     Update,
@@ -516,11 +517,6 @@ impl App {
         commands.into_iter().map(Step::Run).chain([last]).collect()
     }
 
-    /// Yönetici isteyen adımlar bu makinede çalışabilir mi?
-    pub(crate) fn can_run(&self, steps: &[Step]) -> bool {
-        self.install_host.sudo || !steps.iter().any(Step::uses_sudo)
-    }
-
     /// İşi başlatır. sudo parola soracaksa önce ekran bırakılır
     /// ([`App::run_pending_terminal`]).
     pub(crate) fn start_work(&mut self, goal: Goal, ids: &[String]) {
@@ -549,8 +545,16 @@ impl App {
         }
         let steps = || items.iter().flat_map(|item| &item.steps);
         let sudo = steps().any(|(step, _)| step.uses_sudo());
-        if sudo && !self.install_host.sudo {
-            self.notice(self.say(Msg::WorkNeedsRoot));
+        let rights = match steps().any(|(step, _)| step.needs_root()) {
+            true => self.rights(),
+            false => Rights::Enough,
+        };
+        if !rights.may_try() {
+            let why = match rights {
+                Rights::NoSudo => Some(self.say(Msg::WorkNeedsRoot).into()),
+                _ => self.rights_text(rights),
+            };
+            self.notice(why.unwrap_or_default());
             return;
         }
         let view = steps().any(|(step, _)| step.needs_view());
@@ -666,6 +670,9 @@ impl App {
                 let item = &mut work.items[i];
                 item.steps[j].1 = state;
                 item.state = State::Running;
+                if state == State::Done && item.steps[j].0.uses_sudo() {
+                    self.setup.sudo_worked();
+                }
                 if state == State::Running {
                     work.since = now;
                 }
@@ -760,6 +767,13 @@ impl App {
             self.forget_look();
         }
         self.nav.restart(&PageId::Work, (self.now)());
+        let applied = self
+            .work
+            .as_ref()
+            .is_some_and(|work| work.goal == Goal::Apply);
+        if applied && self.setting_outcome().1 {
+            self.nav.restart(&PageId::Setup, (self.now)());
+        }
         if !here {
             let (text, good) = self.work_result();
             let sign = if good {
@@ -909,17 +923,11 @@ impl App {
     /// Parola sorulacaksa komutların hepsi, sorulmayacaksa her komut sırası
     /// gelince yazılır.
     pub(in crate::app) fn introduction(&self, locked: bool) -> String {
-        let width = self.terminal_size.map_or(80, |(width, _)| width);
-        let width = usize::from(width).saturating_sub(4).min(READABLE);
-        let in_lines = |text: &str| -> String {
-            let lines = wrap(text, width).into_iter();
-            lines.map(|line| format!("  {line}\n")).collect()
-        };
         let mut told = String::from("\n");
         for block in self.page().text {
             match block {
-                Block::Title(title) => told += &format!("{}\n", in_lines(&title)),
-                Block::Para(text, _) => told += &in_lines(&text),
+                Block::Title(title) => told += &format!("{}\n", self.in_lines(&title)),
+                Block::Para(text, _) => told += &self.in_lines(&text),
                 // Komut kopyalanabilir; satırlarına Nova karışmaz.
                 Block::Command(command) if locked => told += &format!("  $ {command}\n"),
                 Block::File(path) if locked => told += &format!("  + {path}\n"),
@@ -927,9 +935,17 @@ impl App {
             }
         }
         if locked {
-            told += &format!("\n{}\n", in_lines(self.say(Msg::WorkPassword)));
+            told += &format!("\n{}\n", self.in_lines(self.say(Msg::WorkPassword)));
         }
         told
+    }
+
+    /// Terminale yazılacak açıklama, okunacak genişlikte.
+    pub(super) fn in_lines(&self, text: &str) -> String {
+        let width = self.terminal_size.map_or(80, |(width, _)| width);
+        let width = usize::from(width).saturating_sub(4).min(READABLE);
+        let lines = wrap(text, width).into_iter();
+        lines.map(|line| format!("  {line}\n")).collect()
     }
 
     /// Adımları bu pencerede, Nova'nın ekranı kapalıyken yapar.

@@ -168,6 +168,8 @@ const ASK_SSH: &[&str] = &[
     "ConnectTimeout=3",
     "-p",
 ];
+/// cloud-init'in ayarı; bulut makinesinin ilk hesabını adıyla yazar.
+const CLOUD: &str = "/etc/cloud/cloud.cfg";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -179,6 +181,7 @@ impl Seen {
             false => eyes.has(name),
         };
         let conditions = crate::content::settings().conditions().into_iter();
+        let conditions = conditions.chain(["su"]);
         let units = Units::ask(eyes);
         let mut seen = Self {
             root: eyes.uid() == 0,
@@ -321,10 +324,11 @@ impl Seen {
         let groups = eyes.read("/etc/group").unwrap_or_default();
         let admins = groups.lines().find_map(|line| Group::parse(line, family));
         let shadow = eyes.read("/etc/shadow").unwrap_or_default();
-        let rules: Vec<String> = eyes
-            .names("/etc/sudoers.d")
-            .iter()
-            .filter_map(|name| eyes.read(&format!("/etc/sudoers.d/{name}")))
+        let rules = eyes.names("/etc/sudoers.d").into_iter();
+        let rules = rules.map(|name| format!("/etc/sudoers.d/{name}"));
+        let rules: Vec<String> = rules
+            .chain(["/etc/sudoers".into()])
+            .filter_map(|path| eyes.read(&path))
             .collect();
         let keys = |account: &Account| {
             let own = self.root || account.uid == uid;
@@ -335,12 +339,11 @@ impl Seen {
             home: account.home.to_string(),
             admin: admins
                 .as_ref()
-                .is_some_and(|group| group.holds(account.name, account.gid)),
+                .is_some_and(|group| group.holds(account.name, account.gid))
+                || full_rules(&rules, account.name).next().is_some(),
             keys: keys(account),
             no_password: has_no_password(&shadow, account.name)
-                && !rules
-                    .iter()
-                    .any(|text| frees_from_password(text, account.name)),
+                && !full_rules(&rules, account.name).any(|rule| rule.contains("NOPASSWD")),
         };
         self.people = accounts
             .iter()
@@ -363,6 +366,23 @@ impl Seen {
         let sudo = eyes.has("sudo");
         self.can_sudo = self.root || (sudo && joined);
         self.sudo_after_login = !self.root && sudo && listed && !joined;
+        // Kuralı kendi adına yazılmış hesap yönetici grubunda olmayabilir; o
+        // kuralı da yalnızca root okur. Başkası için sorulmaz: sudo, yetkisi
+        // olmayanın sorusunu yöneticiye bildirebilir.
+        let may_ask = sudo && !self.can_sudo && is_cloud_account(eyes, &self.me);
+        if may_ask && eyes.text(&["sudo", "-n", "true"]).is_some() {
+            self.sudo_worked();
+        }
+    }
+
+    /// `sudo` bu hesapla çalıştı: neden çalıştığı okunamasa da yöneticidir.
+    pub fn sudo_worked(&mut self) {
+        self.can_sudo = true;
+        self.sudo_after_login = false;
+        let mut people = self.people.iter_mut();
+        if let Some(me) = people.find(|person| person.name == self.me) {
+            me.admin = true;
+        }
     }
 
     /// root olarak açılan Nova'yı kim açtı?
@@ -873,11 +893,22 @@ fn has_no_password(shadow: &str, name: &str) -> bool {
     secret.is_some_and(|secret| secret.is_empty() || secret.starts_with(['!', '*']))
 }
 
-/// Kural bu hesaba parolasız `sudo` veriyor mu?
-fn frees_from_password(rules: &str, name: &str) -> bool {
-    rules
-        .lines()
-        .any(|line| line.split_whitespace().next() == Some(name) && line.contains("NOPASSWD"))
+/// Bu hesaba bütün komutlar için verilmiş `sudo` kuralları; tek bir komuta izin
+/// veren sayılmaz.
+fn full_rules<'a>(rules: &'a [String], name: &'a str) -> impl Iterator<Item = &'a str> {
+    let lines = rules.iter().flat_map(|text| text.lines());
+    lines
+        .map(str::trim_end)
+        .filter(move |line| line.split_whitespace().next() == Some(name) && line.ends_with("ALL"))
+}
+
+/// Bulut makinesinin ilk hesabı mı? cloud-init ona parolasız `sudo` verir.
+fn is_cloud_account(eyes: &dyn Eyes, name: &str) -> bool {
+    let config = eyes.read(CLOUD).unwrap_or_default();
+    let mut lines = config.lines().map(str::trim);
+    lines.find(|line| *line == "default_user:");
+    let named = lines.find_map(|line| line.strip_prefix("name:"));
+    named.is_some_and(|known| known.trim() == name)
 }
 
 /// Makineye dışarıdan bağlanılan adres.
@@ -1148,6 +1179,88 @@ mod tests {
         assert_eq!((seen.me.as_str(), &seen.user), ("root", &None));
         assert!(seen.people.is_empty());
         assert_eq!(seen.root_keys, 1);
+    }
+
+    /// ayse yönetici grubunda değil.
+    fn without_the_group() -> Fake {
+        let mut eyes = ubuntu();
+        let of_groups = ["/etc/group", "/proc/self/status"];
+        eyes.files.retain(|(path, _)| !of_groups.contains(path));
+        eyes.files
+            .push(("/etc/group", "sudo:x:27:\nayse:x:1000:\n"));
+        eyes
+    }
+
+    /// Bazı bulut kalıplarının hesabı yönetici grubunda değildir; `sudo`yu
+    /// kendi adına yazılmış parolasız kuralla kullanır.
+    #[test]
+    fn the_account_of_a_cloud_image_is_an_admin() {
+        let mut eyes = without_the_group();
+        eyes.answers.push(("sudo -n true", 0, ""));
+        // Başkası için sorulmaz: sudo, yetkisi olmayanın sorusunu yöneticiye
+        // bildirebilir.
+        for config in [None, Some("mehmet"), Some("ayse2")] {
+            let text =
+                config.map(|name| format!("system_info:\n  default_user:\n    name: {name}\n"));
+            eyes.files.retain(|(path, _)| *path != CLOUD);
+            eyes.files
+                .extend(text.map(|text| (CLOUD, text.leak() as &str)));
+            let seen = look(&eyes, Family::Apt);
+            assert!(!seen.can_sudo && !seen.people[0].admin, "{config:?}");
+        }
+        eyes.files.retain(|(path, _)| *path != CLOUD);
+        eyes.files.push((
+            CLOUD,
+            "users:\n  - default\nsystem_info:\n  distro: rocky\n  default_user:\n    gecos: Bulut\n    name: ayse\n    lock_passwd: true\n",
+        ));
+        let seen = look(&eyes, Family::Apt);
+        assert!(seen.can_sudo && seen.people[0].admin && !seen.sudo_after_login);
+        assert!(!seen.people[1].admin);
+        // Kural sonradan kaldırılmış olabilir.
+        eyes.answers
+            .retain(|(command, ..)| *command != "sudo -n true");
+        let seen = look(&eyes, Family::Apt);
+        assert!(!seen.can_sudo && !seen.people[0].admin);
+    }
+
+    /// `visudo` ile kendi adına yazılan kuralı root okur.
+    #[test]
+    fn root_reads_the_rules_written_for_an_account() {
+        let mut eyes = without_the_group();
+        eyes.uid = 0;
+        for (path, rules, wanted) in [
+            (
+                "/etc/sudoers",
+                "root ALL=(ALL:ALL) ALL\nayse ALL=(ALL:ALL) ALL\n",
+                true,
+            ),
+            ("/etc/sudoers.d/ayse", "ayse ALL=(ALL) NOPASSWD:ALL\n", true),
+            ("/etc/sudoers.d/ayse", "# ayse ALL=(ALL) ALL\n", false),
+            // Yalnızca bir komuta izin veren kural yönetici yapmaz.
+            (
+                "/etc/sudoers.d/ayse",
+                "ayse ALL=(root) NOPASSWD: /usr/bin/rsync\n",
+                false,
+            ),
+        ] {
+            eyes.folders.retain(|(dir, _)| *dir != "/etc/sudoers.d");
+            eyes.folders.push(("/etc/sudoers.d", &["ayse"]));
+            eyes.files
+                .retain(|(path, _)| !path.starts_with("/etc/sudoers"));
+            eyes.files.push((path, rules));
+            let seen = look(&eyes, Family::Apt);
+            assert_eq!(seen.people[0].admin, wanted, "{rules}");
+            assert!(!seen.people[1].admin, "{rules}");
+        }
+    }
+
+    /// sudo çalıştıysa hesap yöneticidir; kuralını okuyamasak da.
+    #[test]
+    fn an_account_that_used_sudo_is_an_admin() {
+        let mut seen = look(&without_the_group(), Family::Apt);
+        assert!(!seen.can_sudo);
+        seen.sudo_worked();
+        assert!(seen.can_sudo && seen.people[0].admin && !seen.sudo_after_login);
     }
 
     /// Nova root olarak açıldığında onu kimin açtığı bulunur.

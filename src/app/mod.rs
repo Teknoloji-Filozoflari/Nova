@@ -68,6 +68,8 @@ mod store_tab;
 mod tools_tab;
 pub mod work;
 
+pub use open_here::AS_ROOT_LANGUAGE;
+
 /// Başlatma eyleminin imzası. Testler gerçek terminal açmadan bastırabilir.
 pub type LaunchFn = fn(
     &crate::catalog::CatalogEntry,
@@ -279,6 +281,8 @@ pub struct App {
     pub copier: fn(&str) -> crate::clipboard::Copied,
     /// Terminalin yazı tipinde olmayan simgelerin karşılıkları.
     pub safe_marks: Option<crate::ui::glyphs::Twin>,
+    /// Sıradan hesabın "Nova'yı root olarak aç" satırından mı açıldı?
+    opened_as_root: bool,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -592,6 +596,7 @@ impl App {
             now: std::time::Instant::now,
             copier: crate::clipboard::copy,
             safe_marks: None,
+            opened_as_root: false,
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,

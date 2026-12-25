@@ -54,6 +54,9 @@ pub struct Order {
     pub view: Option<View>,
     /// Yarıda kesilebilir.
     pub cut: bool,
+    /// Yalnızca root çalıştırabilir. root'un ve `sudo` olmayan makinenin
+    /// komutunda `sudo` yazmaz.
+    pub root: bool,
 }
 
 /// Adım neden bitmedi?
@@ -93,6 +96,15 @@ impl Step {
             _ => self
                 .argv()
                 .is_some_and(|argv| argv.starts_with(&["sudo".into()])),
+        }
+    }
+
+    /// Bu adımı yalnızca root mu yapabilir?
+    pub fn needs_root(&self) -> bool {
+        match self {
+            Self::Order(order) => order.root,
+            Self::Place(_) => true,
+            _ => self.uses_sudo(),
         }
     }
 

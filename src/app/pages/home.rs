@@ -1,14 +1,18 @@
 //! Ana ekran ve yardım.
 
-use super::{Action, App, Block, Page, PageId, Role, Row, Tone};
+use super::{Action, App, Block, Item, Page, PageId, Role, Row, Tone};
 use crate::i18n::Msg;
 
 impl App {
     pub(super) fn home_page(&self) -> Page {
         let mut page = Page::new("", self.say(Msg::HomeTitle));
-        if let Some(row) = self.work_row() {
-            page.row(row);
+        page.items.extend(self.work_row().map(Item::from));
+        if let Some((heading, rows)) = self.suggestion_rows() {
+            page.heading(heading);
+            page.items.extend(rows.into_iter().map(Item::from));
+            page.heading(self.say(Msg::HomeChoose));
         }
+        page.items.extend(self.setup_row().map(Item::from));
         // Makinenin ayarları yoksa orada yalnızca Nova'nınkiler vardır.
         let (note, detail) = match (self.system().family(), self.role()) {
             (None, _) => (Msg::HomeSettingsNote, Msg::HomeSettingsDetail),
@@ -45,7 +49,11 @@ impl App {
                 .detail(self.say(Msg::HomeCommandsDetail)),
         );
         let machine = self.machine_name();
-        page.foot = [Msg::HomeMachine, Msg::HomeMachineShort]
+        let foot = match self.opened_as_root {
+            true => [Msg::HomeRoot, Msg::HomeRootShort],
+            false => [Msg::HomeMachine, Msg::HomeMachineShort],
+        };
+        page.foot = foot
             .map(|key| self.say_with(key, &[("machine", &machine)]))
             .into();
         page

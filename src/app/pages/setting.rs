@@ -6,6 +6,7 @@
 use super::setting_work::with_command;
 use super::work::goal_verb;
 use super::{Action, App, Block, Mark, Page, PageId, Role, Row, Tone};
+use crate::app::setup::Rights;
 use crate::app::work::{Goal, Step};
 use crate::content;
 use crate::content::settings::{Folder, Own, Risk, Task, View};
@@ -50,7 +51,10 @@ impl App {
     }
 
     /// Kimliği verilenlerden burada yapılabilenler.
-    fn tasks_here(&self, ids: &'static [String]) -> impl Iterator<Item = &'static Task> + '_ {
+    pub(super) fn tasks_here(
+        &self,
+        ids: &'static [String],
+    ) -> impl Iterator<Item = &'static Task> + '_ {
         let tasks = ids.iter().filter_map(|id| content::settings().task(id));
         tasks.filter(|task| self.has_task(task))
     }
@@ -109,7 +113,7 @@ impl App {
         let language = self.ui_lang().id();
         let action = Action::Open(PageId::Setting(task.id.clone()));
         let row = Row::new(task.title.pick(language), action).detail(task.why.pick(language));
-        let number = number.map(Mark::Number);
+        let numbered = number.map(Mark::Number);
         let Some(state) = self.known_state(task) else {
             let asked = !task.states.is_empty();
             let note = match () {
@@ -118,12 +122,12 @@ impl App {
                 () if task.looks_only() => self.say(Msg::SetLooksOnly),
                 () => "",
             };
-            return row.note(note).mark(number);
+            return row.note(note).mark(numbered);
         };
         let (mark, tone) = match state.verdict {
             Verdict::Good => (Some(Mark::Done), Tone::Good),
-            Verdict::Urgent => (number.or(Some(Mark::Warn)), Tone::Warn),
-            Verdict::Open => (number, Tone::Dim),
+            Verdict::Urgent => (Some(number.map_or(Mark::Warn, Mark::Urgent)), Tone::Warn),
+            Verdict::Open => (numbered, Tone::Dim),
         };
         let note = state.text(task, language).unwrap_or_default();
         row.note(note).tone(tone).mark(mark)
@@ -134,7 +138,7 @@ impl App {
         self.task_state(&task.id).filter(|_| !self.is_foreign())
     }
 
-    fn is_done(&self, task: &Task) -> bool {
+    pub(super) fn is_done(&self, task: &Task) -> bool {
         self.known_state(task).is_some_and(|state| state.is_good())
     }
 
@@ -147,12 +151,14 @@ impl App {
             page.row(self.to_list_row());
             return page;
         };
+        page.progress = self.setup_progress().filter(|_| self.on_the_way());
         // Yanıtı bekleyen yerlerde örnek görünür; örnekle bir şey çalışmaz.
         let ground = self.ground(self.task_answer(task));
         let plan = ground.map(|ground| ground.plan(task).unwrap_or_else(|| ground.sample(task)));
         let plan = plan.unwrap_or_default();
-        page.text = self.setting_text(task, &plan);
-        for row in self.setting_rows(task, &plan) {
+        let offers = self.offers(task);
+        page.text = self.setting_text(task, &plan, offers.rights);
+        for row in self.setting_rows(task, &plan, offers) {
             page.row(row);
         }
         if page.items.is_empty() {
@@ -161,17 +167,14 @@ impl App {
         page
     }
 
-    fn setting_text(&self, task: &'static Task, plan: &Plan) -> Vec<Block> {
+    fn setting_text(&self, task: &'static Task, plan: &Plan, rights: Rights) -> Vec<Block> {
         let language = self.ui_lang().id();
         let mut text = vec![
             Block::Title(task.title.pick(language).into()),
             Block::Para(task.why.pick(language).into(), Tone::Text),
         ];
         if self.is_foreign() && task.own.is_none() {
-            let there = self.system().name();
-            let names = [("here", self.machine.name.as_str()), ("there", there)];
-            let warning = self.say_with(Msg::SetForeign, &names);
-            text.push(Block::Para(warning, Tone::Warn));
+            text.push(Block::Para(self.foreign_warning(), Tone::Warn));
         }
         text.push(Block::Gap);
         let facts = text.len();
@@ -197,6 +200,7 @@ impl App {
         let guard = guard.and_then(|guard| self.ground(None)?.text(guard));
         text.extend(guard.map(|guard| self.fact(Msg::FactCare, &guard, Tone::Warn)));
         text.extend(self.doors_to_close(task));
+        text.extend(self.rights_fact(rights));
         // Ekranı kaplayan programdan nasıl çıkılacağı önce bilinmelidir.
         let covers =
             |step: &Step| matches!(step, Step::Order(order) if order.view == Some(View::Full));
@@ -221,6 +225,12 @@ impl App {
             None => text.extend(plan.steps.iter().flat_map(|job| step_blocks(&job.step))),
         }
         text
+    }
+
+    /// "Bu makine Debian 13. Komutu kopyala, Fedora üzerinde çalıştır."
+    pub(super) fn foreign_warning(&self) -> String {
+        let (here, there) = (self.machine.name.as_str(), self.system().name());
+        self.say_with(Msg::SetForeign, &[("here", here), ("there", there)])
     }
 
     /// "şimdi ! Kapalı". Bilinmeyen durum söylenmez.
@@ -369,10 +379,12 @@ impl App {
 
     // ------------------------------------------------------------ Satırlar
 
-    fn setting_rows(&self, task: &'static Task, plan: &Plan) -> Vec<Row> {
+    fn setting_rows(&self, task: &'static Task, plan: &Plan, offers: Offers) -> Vec<Row> {
+        let skip = || self.skip_row(task);
         if !task.parts.is_empty() {
             let parts = self.tasks_here(&task.parts);
-            return parts.map(|part| self.task_row(part, None)).collect();
+            let parts = parts.map(|part| self.task_row(part, None));
+            return parts.chain(skip()).collect();
         }
         let copy = match &task.own {
             Some(own) => self.own_copy_rows(own),
@@ -387,13 +399,7 @@ impl App {
         if let Some(running) = self.running_row(task) {
             return std::iter::once(running).chain(copy).collect();
         }
-        let done = self.is_done(task);
-        let need = match self.seen() {
-            Some(_) if !done => self.first_need(task),
-            _ => None,
-        };
-        let ready = need.is_none();
-        let mut rows: Vec<Row> = need.into_iter().collect();
+        let mut rows: Vec<Row> = self.need_row(task).into_iter().collect();
         if task.own.is_some() {
             rows.extend(copy);
             rows.extend(
@@ -401,67 +407,95 @@ impl App {
                     .into_iter()
                     .filter(|_| task.looks_only()),
             );
+            rows.extend(skip());
             return rows;
         }
-        // Yanıtlanmış soru, bitmiş işte de yeni bir istektir.
-        let wanted = !done || task.looks_only() || self.task_answer(task).is_some();
-        if ready && wanted {
-            rows.extend(self.start_row(task, None));
-        } else if ready && task.ask.is_none() {
-            let again = task.again.as_ref();
-            let again = again.map(|text| text.pick(self.ui_lang().id()));
-            rows.extend(again.and_then(|title| self.start_row(task, Some(title))));
-        }
+        rows.extend(self.as_root_row(offers.rights));
+        rows.extend(offers.start);
         // Bakılan yerde sorun yoksa düzeltmesi, bitmemiş ayarın da devamı
         // önerilmez.
         let known = self.known_state(task).is_some();
-        if known && done != task.looks_only() {
+        if known && self.is_done(task) != task.looks_only() {
             rows.extend(self.fix_rows(task));
         }
         rows.extend(copy);
-        let steps = self.steps_to_undo_here(task);
-        if !steps.is_empty() {
-            let row = Row::new(self.say(Msg::SetUndo), start(Goal::Undo, task));
-            rows.push(with_command(row.verb(goal_verb(Goal::Undo)), &steps));
-        }
+        rows.extend(offers.undo);
+        rows.extend(skip());
         rows
     }
 
-    /// İşi başlatan satır; şimdi başlatılamıyorsa yoktur.
-    fn start_row(&self, task: &'static Task, title: Option<&str>) -> Option<Row> {
+    /// Ayarın sayfasından başlatılabilecekler. Yetkinin yetmediği iş
+    /// önerilmez; yetip yetmediği yine de söylenir.
+    fn offers(&self, task: &'static Task) -> Offers {
+        let mut offers = Offers::default();
+        if self.is_foreign() || self.running_row(task).is_some() {
+            return offers;
+        }
+        let mut offered = |row: Row, steps: &[Step]| {
+            let rights = self.rights_for(steps);
+            offers.rights = offers.rights.max(rights);
+            rights.may_try().then_some(row)
+        };
+        let start = self.start_row(task);
+        let start = start.and_then(|(row, steps)| offered(row, &steps));
+        let steps = self.steps_to_undo_here(task);
+        let undo = (!steps.is_empty()).then(|| {
+            let row = Row::new(self.say(Msg::SetUndo), start_of(Goal::Undo, task));
+            offered(
+                with_command(row.verb(goal_verb(Goal::Undo)), &steps),
+                &steps,
+            )
+        });
+        (offers.start, offers.undo) = (start, undo.flatten());
+        offers
+    }
+
+    /// İşi başlatan satır ve adımları; şimdi başlatılamıyorsa yoktur.
+    fn start_row(&self, task: &'static Task) -> Option<(Row, Vec<Step>)> {
+        if self.need_row(task).is_some() {
+            return None;
+        }
         let (goal, usual) = match task.looks_only() {
             true => (Goal::Look, Msg::SetRun),
             false => (Goal::Apply, Msg::SetApply),
         };
+        // Yanıtlanmış soru, bitmiş işte de yeni bir istektir.
+        let wanted = !self.is_done(task) || task.looks_only() || self.task_answer(task).is_some();
+        let title = match (&task.again, wanted) {
+            (_, true) => self.say(usual),
+            (Some(again), false) if task.ask.is_none() => again.pick(self.ui_lang().id()),
+            _ => return None,
+        };
         let (_, items) = self.setting_work(goal, std::slice::from_ref(&task.id))?;
-        let mut steps = items.iter().flat_map(|item| &item.steps).peekable();
-        steps.peek()?;
-        let password = match steps.any(|(step, _)| step.uses_sudo()) {
+        let steps = items.into_iter().flat_map(|item| item.steps);
+        let steps: Vec<Step> = steps.map(|(step, _)| step).collect();
+        let password = match steps.iter().any(Step::uses_sudo) {
             true => Msg::StoreAsksPassword,
             false => Msg::StoreNoPassword,
         };
-        let title = title.unwrap_or(self.say(usual));
-        let row = Row::new(title, start(goal, task)).note(self.say(password));
-        Some(row.verb(goal_verb(goal)))
+        let row = Row::new(title, start_of(goal, task)).note(self.say(password));
+        (!steps.is_empty()).then(|| (row.verb(goal_verb(goal)), steps))
     }
 
     /// Bu ayar şu anda uygulanıyorsa işi gösteren satır.
     fn running_row(&self, task: &Task) -> Option<Row> {
-        let work = self.work.as_ref().filter(|work| work.running())?;
-        let about = work.about.as_ref()?;
-        (about.task.id == task.id).then(|| self.work_row())?
+        self.is_worked_on(task).then(|| self.work_row())?
     }
 
-    /// "Önce: SSH anahtarını ekle". Bitmemiş ilk iş; onun da önce bitmesi
-    /// gerekeni varsa o.
-    fn first_need(&self, task: &'static Task) -> Option<Row> {
-        let mut need = self
-            .tasks_here(&task.need)
-            .filter(|need| !self.is_done(need));
-        let need = need.next()?;
-        if let Some(earlier) = self.first_need(need) {
-            return Some(earlier);
+    /// Önce bitmesi gereken, daha bitmemiş iş ve onu isteyen. O iş de başka
+    /// birini istiyorsa ondan başlanır.
+    pub(super) fn first_need(&self, task: &'static Task) -> Option<(&'static Task, &'static Task)> {
+        let mut needs = self.tasks_here(&task.need);
+        let need = needs.find(|need| !self.is_done(need))?;
+        self.first_need(need).or(Some((task, need)))
+    }
+
+    /// "Önce: SSH anahtarını ekle".
+    fn need_row(&self, task: &'static Task) -> Option<Row> {
+        if self.seen().is_none() || self.is_foreign() || self.is_done(task) {
+            return None;
         }
+        let (task, need) = self.first_need(task)?;
         let language = self.ui_lang().id();
         let title = self.say_with(Msg::SetFirst, &[("name", need.title.pick(language))]);
         let why = task.need_why.as_ref().map(|why| why.pick(language));
@@ -529,7 +563,16 @@ impl App {
 /// Komutları aynı olan sistemler.
 const OWN_UNIX: &str = "Linux, macOS";
 
-fn start(goal: Goal, task: &Task) -> Action {
+/// Ayarın sayfasından başlatılabilecek işler.
+#[derive(Default)]
+struct Offers {
+    start: Option<Row>,
+    undo: Option<Row>,
+    /// Bunlar için yetki yetiyor mu?
+    rights: Rights,
+}
+
+fn start_of(goal: Goal, task: &Task) -> Action {
     Action::Start {
         goal,
         ids: vec![task.id.clone()],
@@ -574,7 +617,7 @@ pub(super) fn copied<'a>(steps: impl IntoIterator<Item = &'a Step>) -> Vec<Strin
 
 /// Adın cümle içindeki hâli: "Sistemi güncelle" → "sistemi güncelle".
 /// "SSH anahtarını ekle" gibi kısaltmayla başlayan olduğu gibi kalır.
-fn in_a_sentence(name: &str, language: &str) -> String {
+pub(super) fn in_a_sentence(name: &str, language: &str) -> String {
     let mut letters = name.chars();
     let Some(first) = letters.next() else {
         return String::new();

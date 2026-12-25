@@ -15,9 +15,11 @@ mod learn;
 pub mod nav;
 mod nova;
 mod own_tool;
+mod rights;
 mod search;
 mod setting;
 mod setting_work;
+mod setup;
 mod store;
 mod topic;
 mod updates;
@@ -68,6 +70,8 @@ pub enum Mark {
     Done,
     Warn,
     Number(usize),
+    /// Bekletilmemesi gereken adımın sırası.
+    Urgent(usize),
 }
 
 /// Bir satırın türü. Arama sonuçları buna göre gruplanır.
@@ -162,6 +166,14 @@ pub enum Action {
     },
     /// Süren işi durdur.
     Stop,
+    /// Kurulumun bu adımını atla.
+    Skip(String),
+    /// Atlanan adımı listeye geri al.
+    Unskip(String),
+    /// Kurulumun bu adımına geç.
+    Step(String),
+    /// Nova'yı root olarak aç.
+    AsRoot,
     /// Komutun alıştırmasını aç.
     Practice(String),
     /// Açık alıştırmada bir şey yap.
@@ -232,6 +244,8 @@ pub struct Row {
     pub info: Option<Action>,
     /// Tuş satırında Enter'ın yaptığı.
     pub verb: Msg,
+    /// Sayfa açılınca bu satır seçili gelir.
+    pub start: bool,
 }
 
 /// Sayfanın bir öğesi.
@@ -279,6 +293,7 @@ impl Row {
             action,
             info: None,
             verb: Msg::PageKeyOpen,
+            start: false,
         }
     }
 
@@ -535,6 +550,7 @@ impl App {
             PageId::Command(id) => self.command_page(id),
             PageId::CommandDetail(id) => self.command_detail_page(id),
             PageId::CheatSheet => self.cheat_sheet_page(),
+            PageId::Setup => self.setup_page(),
             PageId::Settings => self.settings_page(),
             PageId::SettingKind(id) => self.setting_kind_page(id),
             PageId::Setting(id) => self.setting_page(id),
@@ -600,6 +616,7 @@ impl App {
                 command(self.command(id).map_or(id.as_str(), |c| &c.name))
             }
             PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
+            PageId::Setup => self.setup_path().into(),
             PageId::Settings => self.say(Msg::SettingsPath).into(),
             PageId::SettingKind(id) => {
                 let folder = crate::content::settings().folders.iter();

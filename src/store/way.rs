@@ -91,11 +91,6 @@ impl InstallHost {
         }
     }
 
-    /// Bu adımlar çalışabilir mi? Yönetici isteyen komut `sudo` yoksa çalışmaz.
-    pub fn can_run(&self, steps: &[InstallPlan]) -> bool {
-        self.sudo || !steps.iter().any(InstallPlan::uses_sudo)
-    }
-
     fn host_os(&self) -> HostOs {
         match self.system {
             System::Arch => HostOs::Arch,
@@ -566,24 +561,6 @@ mod tests {
             commands("aichat", &root),
             ["apt install -y cargo", "cargo install aichat"]
         );
-        let InstallWay::Steps(steps) = install_way(&app("htop"), &root) else {
-            panic!()
-        };
-        assert!(root.can_run(&steps));
-    }
-
-    #[test]
-    fn commands_that_need_a_missing_sudo_cannot_run() {
-        let plain = InstallHost {
-            sudo: false,
-            ..host(System::Debian)
-        };
-        let InstallWay::Steps(steps) = install_way(&app("htop"), &plain) else {
-            panic!()
-        };
-        assert!(!plain.can_run(&steps));
-        assert!(plain.can_run(&steps[..0]));
-        assert!(host(System::Debian).can_run(&steps));
     }
 
     #[test]

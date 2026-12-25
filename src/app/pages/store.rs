@@ -2,7 +2,7 @@
 //! sayfası.
 
 use super::apps::sentence;
-use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use super::{Action, App, Block, Item, Mark, Page, PageId, Row, Tone};
 use crate::app::work::{Goal, Step};
 use crate::detection::InstalledStatus;
 use crate::i18n::Msg;
@@ -311,7 +311,11 @@ impl App {
             InstallWay::Archive => Block::Para(self.say(Msg::StoreByNova).into(), Tone::Text),
             InstallWay::Steps(steps) => {
                 let last = steps.last().map(host::InstallPlan::rendered);
-                Block::Command(last.unwrap_or_default())
+                let last = last.unwrap_or_default();
+                Block::Command(match self.is_foreign() {
+                    true => last,
+                    false => self.rights().command(last),
+                })
             }
             InstallWay::Manual => match self.aur_command(entry) {
                 Some(command) => Block::Command(command),
@@ -429,7 +433,10 @@ impl App {
         page.text.push(self.fact(Msg::FactSite, site, Tone::Dim));
 
         let steps = self.work_steps(Goal::Install, entry);
-        let mut commands: Vec<String> = steps.iter().filter_map(Step::shown).collect();
+        let rights = self.rights_for(&steps);
+        page.text.extend(self.rights_fact(rights));
+        let commands = steps.iter().filter_map(Step::shown);
+        let mut commands: Vec<String> = commands.map(|text| rights.command(text)).collect();
         let note = if aur.is_some() {
             Some(Msg::StoreAur)
         } else if steps.iter().any(Step::compiles) {
@@ -446,10 +453,9 @@ impl App {
         page.text
             .extend(note.map(|note| Block::Para(self.say(note).into(), Tone::Dim)));
 
-        if !self.is_foreign() && !steps.is_empty() {
-            let note = if !self.can_run(&steps) {
-                Msg::StoreNeedsRoot
-            } else if steps.iter().any(Step::uses_sudo) {
+        page.items.extend(self.as_root_row(rights).map(Item::from));
+        if !self.is_foreign() && !steps.is_empty() && rights.may_try() {
+            let note = if steps.iter().any(Step::uses_sudo) {
                 Msg::StoreAsksPassword
             } else {
                 Msg::StoreNoPassword

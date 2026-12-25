@@ -1,7 +1,8 @@
 //! Süren iş, sonucu ve işten önceki onay sorusu.
 
-use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use super::{Action, App, Block, Item, Mark, Page, PageId, Row, Tone};
 use crate::app::work::{reason, Goal, Problem, State, Step, Work, WorkItem};
+use crate::content::settings::Task;
 use crate::i18n::Msg;
 
 /// Komut sürerken çıktısının görünen son satırları.
@@ -21,7 +22,10 @@ impl App {
             Some(about) => self.setting_work_text(work, about),
             None => self.work_text(work),
         };
-        page.progress = work_progress(work);
+        // Kurulumun bir adımıysa komutlar değil adımlar sayılır.
+        let step = work.about.is_some() && self.on_the_way();
+        let steps = self.setup_progress().filter(|_| step);
+        page.progress = steps.or_else(|| work_progress(work));
         for row in self.work_rows(work) {
             page.row(row);
         }
@@ -224,6 +228,13 @@ impl App {
         Some((self.work_row()?, running))
     }
 
+    /// Bu ayar şu anda uygulanıyor mu?
+    pub(super) fn is_worked_on(&self, task: &Task) -> bool {
+        let work = self.work.as_ref().filter(|work| work.running());
+        let about = work.and_then(|work| work.about.as_ref());
+        about.is_some_and(|about| about.task.id == task.id)
+    }
+
     /// Süren ya da sonucu görülmemiş iş, ana ekranın ilk satırı.
     pub(super) fn work_row(&self) -> Option<Row> {
         let work = self.work.as_ref().filter(|work| work.wants_attention())?;
@@ -266,16 +277,18 @@ impl App {
         }
         page.text.push(Block::Gap);
 
+        let steps = entries
+            .iter()
+            .flat_map(|entry| self.work_steps(goal, entry));
+        let rights = self.rights_for(&steps.collect::<Vec<Step>>());
         let mut commands: Vec<String> = Vec::new();
         let mut downloads = Vec::new();
         let mut discards = Vec::new();
-        let mut sudo = false;
         let mut compiles = false;
         for entry in &entries {
             for step in self.work_steps(goal, entry) {
-                sudo |= step.uses_sudo();
                 compiles |= step.compiles();
-                let command = step.shown();
+                let command = step.shown().map(|command| rights.command(command));
                 match (step, command) {
                     // Ortak komut bir kez çalışır.
                     (_, Some(command)) if !commands.contains(&command) => commands.push(command),
@@ -285,7 +298,8 @@ impl App {
                 }
             }
         }
-        page.text.extend(commands.into_iter().map(Block::Command));
+        page.text
+            .extend(commands.iter().cloned().map(Block::Command));
         for (key, names) in [
             (Msg::ConfirmByNova, downloads),
             (Msg::ConfirmDiscard, discards),
@@ -295,9 +309,11 @@ impl App {
                 page.text.push(Block::Para(text, Tone::Text));
             }
         }
+        page.text.extend(self.rights_fact(rights));
+        let asks = commands.iter().any(|command| command.starts_with("sudo "));
         let notes = [
             (compiles, Msg::StoreCompiles),
-            (sudo, Msg::WorkPasswordNote),
+            (asks && rights.may_try(), Msg::WorkPasswordNote),
         ];
         for (i, (_, note)) in notes.into_iter().filter(|(on, _)| *on).enumerate() {
             if i == 0 {
@@ -316,14 +332,14 @@ impl App {
             },
         )
         .verb(goal_verb(goal));
+        let yes = rights.may_try().then_some(yes);
         // Silen eylem kendiliğinden seçili gelmez.
         let rows = match goal {
-            Goal::Remove => [cancel, yes],
-            _ => [yes, cancel],
+            Goal::Remove => [Some(cancel), yes],
+            _ => [yes, Some(cancel)],
         };
-        for row in rows {
-            page.row(row);
-        }
+        let rows = std::iter::once(self.as_root_row(rights)).chain(rows);
+        page.items.extend(rows.flatten().map(Item::from));
         page
     }
 }

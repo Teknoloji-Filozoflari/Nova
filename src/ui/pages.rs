@@ -328,8 +328,14 @@ pub fn hit(app: &App, area: Rect, x: u16, y: u16) -> Option<Hit> {
     hit
 }
 
+/// Kabuktaki gibi: root ile çalışılıyorsa istem de onu söyler.
 fn host(app: &App) -> String {
-    format!("nova@{}", app.system().id())
+    let who = if app.install_host.root {
+        "root"
+    } else {
+        "nova"
+    };
+    format!("{who}@{}", app.system().id())
 }
 
 /// `nova@debian:mağaza/sistem ❯ aranan` ve sağda ölçümler. Yazı yazılıyorsa
@@ -633,6 +639,7 @@ fn mark_text(mark: Mark) -> (String, Tone) {
         Mark::Done => ("✓".into(), Tone::Good),
         Mark::Warn => ("!".into(), Tone::Warn),
         Mark::Number(n) => (n.to_string(), Tone::Dim),
+        Mark::Urgent(n) => (n.to_string(), Tone::Warn),
     }
 }
 
