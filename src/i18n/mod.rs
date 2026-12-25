@@ -699,6 +699,7 @@ messages! {
     StoreByHand => "store_by_hand",
     StoreAur => "store_aur",
     StoreCompiles => "store_compiles",
+    StoreNeedsBrew => "store_needs_brew",
     StoreSetInstall => "store_set_install",
     StoreSetInstallNote => "store_set_install_note",
     StoreSetItems => "store_set_items",

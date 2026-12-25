@@ -415,6 +415,7 @@ mod tests {
             "remote-login",
             "phone-files",
             "ssh-client",
+            "homebrew",
         ];
         Seen {
             switches: ids.map(|id| (id, done)).into(),

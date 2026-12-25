@@ -517,6 +517,7 @@ store_by_nova = "Nova жүктейді, тексереді және орната
 store_by_hand = "Nova орнатпайды, қадамдары сайтында: {site}"
 store_aur = "Arch репозиторийлерінде жоқ. Nova AUR-дан орнатпайды; paru не yay арқылы өзің орната аласың."
 store_compiles = "Бастапқы кодтан жиналады. Шағын машинада бірнеше минут кетуі мүмкін."
+store_needs_brew = "Мұны орнату үшін алдымен Homebrew керек."
 store_set_install = "Жетпейтін {n} қолданбаны орнату"
 store_set_install_note = "алдымен командаларды көрсетеді"
 store_set_items = "Жинақтың іші"

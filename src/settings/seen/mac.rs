@@ -29,6 +29,7 @@ impl Seen {
             "file-extensions",
             on("NSGlobalDomain", "AppleShowAllExtensions"),
         );
+        self.switch("homebrew", Some(eyes.has("brew")));
         self.switch("dock", on("com.apple.dock", "autohide"));
         self.switch("system-firewall", wall(eyes));
         // Uzaktan girişin kendisi yalnızca yöneticiye söylenir; kapısı değil.
@@ -144,6 +145,7 @@ mod tests {
                 ("dock", false),
                 ("file-extensions", false),
                 ("hidden-files", false),
+                ("homebrew", true),
                 ("remote-login", false),
                 ("system-firewall", false),
             ]
@@ -199,7 +201,8 @@ mod tests {
             uid: 501,
             ..Fake::default()
         });
-        assert!(seen.switches.is_empty() && seen.whole);
+        assert_eq!(seen.switches, [("homebrew", false)].into());
+        assert!(seen.whole);
         assert_eq!((seen.disk, seen.apps, seen.user), (None, None, None));
     }
 }

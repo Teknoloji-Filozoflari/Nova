@@ -40,6 +40,9 @@ pub struct InstallHost {
     pub old_lists: bool,
     /// npm'in ortak klasörüne yazılamıyorsa yerine kullanılan klasör.
     pub npm_prefix: Option<PathBuf>,
+    /// Mac'te Homebrew daha kurulmamış mı? Komutlar yine onunla yazılır;
+    /// kurulumdan önce o istenir.
+    pub no_brew: bool,
 }
 
 /// Paket listesi bundan eskiyse önce yenilenir: eski listedeki sürüm depodan
@@ -58,7 +61,9 @@ const TOOLCHAINS: [InstallMethod; 5] = [
 
 impl InstallHost {
     /// Nova'nın açık olduğu makine.
-    pub fn here(system: System, tools: HostTools) -> Self {
+    pub fn here(system: System, mut tools: HostTools) -> Self {
+        let no_brew = system == System::MacOs && !tools.brew;
+        tools.brew |= no_brew;
         let root = is_root();
         let home = crate::config::home_dir().unwrap_or_default();
         let npm_prefix = if root || cfg!(windows) {
@@ -75,6 +80,7 @@ impl InstallHost {
             sudo: which::which("sudo").is_ok(),
             old_lists: tools.apt && lists_are_old(Path::new("/var/lib/apt"), SystemTime::now()),
             npm_prefix,
+            no_brew,
         }
     }
 
@@ -88,6 +94,7 @@ impl InstallHost {
             sudo: true,
             old_lists: false,
             npm_prefix: None,
+            no_brew: false,
         }
     }
 
@@ -480,6 +487,7 @@ mod tests {
             sudo: true,
             old_lists: false,
             npm_prefix: None,
+            no_brew: false,
         }
     }
 
@@ -594,6 +602,17 @@ mod tests {
         );
         // cargo ile derlenen programların çoğu Windows'ta derlenmez.
         assert_eq!(install_way(&app("kmon"), &windows), InstallWay::Manual);
+    }
+
+    /// Yeni alınmış Mac'te Homebrew yoktur; uygulamalar "elle" kalmasın.
+    #[test]
+    fn a_new_mac_plans_with_homebrew_and_knows_it_is_missing() {
+        let new = InstallHost::here(System::MacOs, HostTools::default());
+        assert!(new.no_brew);
+        assert_eq!(commands("bat", &new), ["brew install bat"]);
+        let ready = InstallHost::here(System::MacOs, tools_of(System::MacOs));
+        assert!(!ready.no_brew);
+        assert!(!InstallHost::here(System::Debian, HostTools::default()).no_brew);
     }
 
     /// Katalogdaki arşivler Linux içindir.

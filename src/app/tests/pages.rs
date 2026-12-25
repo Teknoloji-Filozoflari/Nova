@@ -53,6 +53,7 @@ pub(super) fn new_machine(system: System) -> InstallHost {
         sudo: true,
         old_lists: false,
         npm_prefix: None,
+        no_brew: false,
     }
 }
 

@@ -110,7 +110,8 @@ fn what_only_looks_works() {
     let seen = look();
     println!("{seen:#?}");
     assert!(seen.disk.is_some(), "disk");
-    assert_eq!(seen.switches.len(), 5, "{:?}", seen.switches);
+    let known = if cfg!(windows) { 5 } else { 6 };
+    assert_eq!(seen.switches.len(), known, "{:?}", seen.switches);
     assert!(!seen.me.is_empty());
     let mut failed = Vec::new();
     for id in [

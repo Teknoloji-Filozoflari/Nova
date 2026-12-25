@@ -439,6 +439,8 @@ impl App {
         let mut commands: Vec<String> = commands.map(|text| rights.command(text)).collect();
         let note = if aur.is_some() {
             Some(Msg::StoreAur)
+        } else if self.needs_brew(steps.iter()) {
+            Some(Msg::StoreNeedsBrew)
         } else if steps.iter().any(Step::compiles) {
             Some(Msg::StoreCompiles)
         } else {

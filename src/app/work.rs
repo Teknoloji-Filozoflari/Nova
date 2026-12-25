@@ -22,7 +22,7 @@ use crate::store::install::InstallOutcome;
 use crate::store::step::run_in_view;
 use crate::store::sync::nova_managed_store_id;
 use crate::store::way::{removal_steps, upgrade_steps, InstallHost, InstallWay};
-use crate::store::{Store, StoreEntry};
+use crate::store::{InstallMethod, Store, StoreEntry};
 use crate::ui::pages::wrap;
 use crate::update::{GitHubRelease, UpdateOutcome};
 use ratatui::{backend::CrosstermBackend, Terminal};
@@ -528,6 +528,13 @@ impl App {
         commands.into_iter().map(Step::Run).chain([last]).collect()
     }
 
+    /// Adımlar bu Mac'te olmayan Homebrew'u mu istiyor?
+    pub(super) fn needs_brew<'a>(&self, mut steps: impl Iterator<Item = &'a Step>) -> bool {
+        let runs_brew =
+            |step: &Step| matches!(step, Step::Run(plan) if plan.method == InstallMethod::Brew);
+        !self.is_foreign() && self.install_host.no_brew && steps.any(runs_brew)
+    }
+
     /// İşi başlatır. sudo parola soracaksa önce ekran bırakılır
     /// ([`App::run_pending_terminal`]).
     pub(crate) fn start_work(&mut self, goal: Goal, ids: &[String]) {
@@ -552,6 +559,14 @@ impl App {
         items.retain(|item| !item.steps.is_empty());
         if items.is_empty() {
             self.notice(self.say(Msg::WorkNothing));
+            return;
+        }
+        if items
+            .iter()
+            .any(|item| self.needs_brew(item.steps.iter().map(|(step, _)| step)))
+        {
+            self.nav.open(PageId::Setting("homebrew".into()));
+            self.notice(self.say(Msg::StoreNeedsBrew));
             return;
         }
         let steps = || items.iter().flat_map(|item| &item.steps);

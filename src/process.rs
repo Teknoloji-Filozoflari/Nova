@@ -28,7 +28,10 @@ pub fn resolve_program(name: &str) -> PathBuf {
 }
 
 /// Yönetici programlarının klasörleri.
-const SYSTEM_FOLDERS: &[&str] = &["/usr/local/sbin", "/usr/sbin", "/sbin"];
+///
+/// Homebrew yeni Mac'lerde kendi klasörüne kurulur; terminal ayar dosyasına
+/// eklenene kadar PATH'te değildir.
+const SYSTEM_FOLDERS: &[&str] = &["/usr/local/sbin", "/usr/sbin", "/sbin", "/opt/homebrew/bin"];
 
 /// Yönetici programlarını da bulunur yapar.
 ///
@@ -272,10 +275,10 @@ mod tests {
         let path = with_system_folders("/usr/local/bin:/usr/bin", all);
         assert_eq!(
             path,
-            "/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin"
+            "/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin:/opt/homebrew/bin"
         );
         assert_eq!(with_system_folders(&path, all), path);
-        let here = with_system_folders("/usr/sbin:/usr/bin", |dir| dir != "/sbin");
+        let here = with_system_folders("/usr/sbin:/usr/bin", |dir| dir == "/usr/local/sbin");
         assert_eq!(here, "/usr/sbin:/usr/bin:/usr/local/sbin");
         assert_eq!(with_system_folders("", |dir| dir == "/sbin"), "/sbin");
     }

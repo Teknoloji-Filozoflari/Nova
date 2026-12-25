@@ -248,6 +248,11 @@ fn known_folders(home: &Path) -> Vec<PathBuf> {
     .iter()
     .map(|folder| home.join(folder))
     .collect();
+    // Bu kurucular kendilerini PATH'e eklemez.
+    if let Some(programs) = std::env::var_os("ProgramFiles").filter(|_| cfg!(windows)) {
+        let own = ["7-Zip", "LLVM/bin", "CMake/bin"];
+        folders.extend(own.map(|folder| Path::new(&programs).join(folder)));
+    }
     if cfg!(unix) {
         folders.extend(
             [

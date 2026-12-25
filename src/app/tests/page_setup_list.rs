@@ -316,7 +316,7 @@ fn a_computer_has_its_own_list() {
 fn other_systems_have_their_own_list() {
     for (system, title, count) in [
         (System::Windows, "Bilgisayarımı hazırla", 3),
-        (System::MacOs, "Bilgisayarımı hazırla", 4),
+        (System::MacOs, "Bilgisayarımı hazırla", 5),
         (System::Android, "Termux’u hazırla", 3),
     ] {
         let mut seen = Seen::default();

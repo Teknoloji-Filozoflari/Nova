@@ -26,7 +26,7 @@ setup = [
 ]
 desktop = ["update", "firewall", "auto-update", "flathub", "backup", "trim"]
 windows = ["apps-update", "system-firewall", "file-extensions"]
-mac = ["apps-update", "system-firewall", "file-extensions", "hidden-files"]
+mac = ["homebrew", "apps-update", "system-firewall", "file-extensions", "hidden-files"]
 termux = ["apps-update", "phone-files", "ssh-client"]
 repairs = [
   "no-internet", "flush-dns", "reset-network", "ssh-fails", "service-fails",
@@ -43,7 +43,7 @@ id = "updates"
 title = { tr = "Güncelleme ve temizlik", en = "Updates and clean-up" }
 note = { tr = "Güncel kal, gereksiz dosyaları sil.", en = "Stay up to date, clear out the clutter." }
 tasks = [
-  "update", "auto-update", "apps-update", "system-updates", "unused-packages",
+  "update", "auto-update", "homebrew", "apps-update", "system-updates", "unused-packages",
   "package-cache", "old-logs",
 ]
 
@@ -1328,6 +1328,21 @@ run = [
 ]
 
 # ---------- öbür sistemler ----------
+
+[[tasks]]
+id = "homebrew"
+title = { tr = "Homebrew’u kur", en = "Get Homebrew" }
+why = { tr = "Mac’te programları kurup güncelleyen araç. Mağaza da onu kullanır.", en = "The tool that installs and updates programs on a Mac. The store uses it too." }
+words = "homebrew, brew, brew yok, program kur, paket yöneticisi, package manager, install programs"
+minutes = 10
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+off = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.mac]
+read = { tr = "Açılan sitedeki uzun satır, yeni bir terminale yapıştıracağın komut. Bitince Nova’yı yeniden aç.", en = "The long line on the site that opens is the command to paste in a new terminal. When it’s done, open Nova again." }
+run = ["open https://brew.sh/"]
 
 [[tasks]]
 id = "apps-update"
