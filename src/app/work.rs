@@ -788,7 +788,11 @@ impl App {
             } else {
                 self.say(Msg::ErrorPrefix)
             };
-            self.notice(format!("{sign} {text}."));
+            let mut told = format!("{sign} {text}.");
+            if self.asks_to_try_login() {
+                told = format!("{told} {}", self.say(Msg::SetTryLogin));
+            }
+            self.notice(told);
         }
     }
 

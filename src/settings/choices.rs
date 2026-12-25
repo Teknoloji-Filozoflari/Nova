@@ -90,7 +90,6 @@ impl Choices {
         let distance = |zone: &str, city: &str| {
             let names = known.get(zone).copied().unwrap_or_default();
             let names: Vec<String> = names.split(", ").map(plain).collect();
-            let begins = |name: &String| name.starts_with(&typed);
             let inside = |name: &str| {
                 let name = format!(" {}", name.replace('-', " "));
                 name.contains(&format!(" {typed}"))
@@ -99,8 +98,7 @@ impl Choices {
                 () if typed.is_empty() => return None,
                 () if city == typed || names.contains(&typed) => 0,
                 () if city.starts_with(&typed) || plain(zone).starts_with(&typed) => 1,
-                () if names.iter().any(begins) => 2,
-                () if inside(city) || names.iter().any(|name| inside(name)) => 3,
+                () if inside(city) || names.iter().any(|name| inside(name)) => 2,
                 () => return None,
             })
         };
@@ -397,6 +395,13 @@ mod tests {
             ..Choices::default()
         };
         assert_eq!(rome.zones_like("rome")[0], "Europe/Rome");
+        // Öbür adı tam yazılan, adı öyle başlayandan önce gelir.
+        let other = Choices {
+            zones: ["Asia/Romabad", "Europe/Rome"].map(str::to_string).into(),
+            ..Choices::default()
+        };
+        assert_eq!(other.zones_like("roma"), ["Europe/Rome", "Asia/Romabad"]);
+        assert_eq!(rome.zones_like("rom"), ["Europe/Rome", "Asia/Romeo"]);
         assert_eq!(rome.zones_like("roma"), ["Europe/Rome"]);
     }
 

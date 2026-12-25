@@ -705,6 +705,27 @@ fn a_running_jobs_answer_stays() {
     );
 }
 
+/// Yazmadan gezilen listede her servis vardır.
+#[test]
+fn every_service_can_be_reached_by_the_arrows() {
+    let (mut app, _) = server_app(fresh());
+    app.world.choices = |_| Choices {
+        services: Some(
+            (0..90)
+                .map(|n| Service {
+                    name: format!("servis{n}"),
+                    about: String::new(),
+                    state: ServiceState::Running,
+                    at_boot: Some(true),
+                })
+                .collect(),
+        ),
+        ..Choices::default()
+    };
+    ask(&mut app, "restart-service");
+    assert_eq!(choices(&app).len(), 90);
+}
+
 /// Tek harf yazınca yüzlerce şehir gelmez.
 #[test]
 fn a_short_word_does_not_list_the_whole_world() {

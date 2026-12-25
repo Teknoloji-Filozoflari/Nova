@@ -343,6 +343,7 @@ mod tests {
 
     #[test]
     fn a_zone_is_a_place_name() {
+        assert_eq!(checked(Ask::Zone, "Istanbul"), Err(Wrong::No));
         rules(
             Ask::Zone,
             &[
@@ -430,6 +431,10 @@ mod tests {
         }
         let whole = ed25519();
         let (_, body) = whole.split_once(' ').unwrap();
+        // Adı bir türün, içi başka bir türün olan anahtar çalışmaz.
+        let other = key("ssh-ed25518", &[&[7; 32]]);
+        let other = other.replace("ssh-ed25518 ", "ssh-ed25519 ");
+        rules(Ask::Key, &[], &[&other]);
         let bad = [
             "".into(),
             "merhaba".into(),

@@ -149,6 +149,14 @@ impl App {
         task.lock && self.seen().is_some_and(|seen| seen.ssh.installed)
     }
 
+    /// Biten işten sonra yeni bir pencereden girmeyi denemek gerekir mi?
+    pub(crate) fn asks_to_try_login(&self) -> bool {
+        let work = self.work.as_ref();
+        let work = work.filter(|work| work.goal == Goal::Apply && work.left().is_empty());
+        let about = work.and_then(|work| work.about.as_ref());
+        about.is_some_and(|about| self.may_be_locked_out(about.task))
+    }
+
     /// Neden olmadı?
     fn setting_problem(&self, problem: &Problem, item: &WorkItem) -> String {
         let why = self.explain(problem, item);

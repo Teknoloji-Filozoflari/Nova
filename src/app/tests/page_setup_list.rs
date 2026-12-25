@@ -580,6 +580,22 @@ fn after_the_firewall_you_try_to_log_in_before_going_on() {
     assert_eq!(app.page().progress, Some((10, 10)));
 }
 
+/// Dışarıda bırakabilecek iş arkada biterken de girmeyi denemesi istenir.
+#[test]
+fn a_risky_step_that_ends_elsewhere_still_asks_to_try() {
+    let (mut app, _) = on_step(fresh(), "firewall");
+    app.run_action(start(Goal::Apply, "firewall"));
+    app.run_action(Action::List);
+    finish(&mut app);
+    assert_eq!(app.nav.current(), &PageId::Setup);
+    assert_eq!(
+        app.status_message,
+        "✓ Güvenlik duvarını aç: Açık. Bu pencereyi kapatma. Yeni bir pencereden ssh ile girmeyi dene."
+    );
+    app.nav.home();
+    assert!(titles(&app.page())[0].contains("Güvenlik duvarını aç"));
+}
+
 /// Biten adımdan sonra listeye dönen, sıradaki adımı seçili bulur.
 #[test]
 fn the_list_moves_on_after_a_step_is_done() {

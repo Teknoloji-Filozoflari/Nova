@@ -408,8 +408,11 @@ impl Seen {
             .map(|account| account.name)
             .filter(|name| known(name));
         let first = || {
-            let admin = self.people.iter().find(|person| person.admin);
-            Some(admin.or(self.people.first())?.name.as_str())
+            let admins = || self.people.iter().filter(|person| person.admin);
+            // Parolası olmayan yönetici `sudo` kullanamaz; kişininki o değildir.
+            let works = admins().find(|person| !person.no_password);
+            let person = works.or(admins().next()).or(self.people.first())?;
+            Some(person.name.as_str())
         };
         opened.or_else(first).map(str::to_string)
     }
@@ -1251,6 +1254,24 @@ mod tests {
         );
         eyes.env = vec![("SUDO_USER", "yok")];
         assert_eq!(look(&eyes, Family::Apt).user.as_deref(), Some("mehmet"));
+    }
+
+    /// Hazır gelen `ubuntu` hesabının parolası yoktur. Kişi kendine yeni bir
+    /// hesap açınca öbür adımlar artık onun içindir.
+    #[test]
+    fn an_account_that_can_work_comes_before_a_ready_made_one() {
+        let user = |shadow| {
+            let mut eyes = ubuntu();
+            eyes.uid = 0;
+            let groups = eyes.files.iter_mut().find(|file| file.0 == "/etc/group");
+            groups.unwrap().1 = "sudo:x:27:ayse,mehmet\n";
+            eyes.files.push(("/etc/shadow", shadow));
+            look(&eyes, Family::Apt).user
+        };
+        let open = "ayse:!:20000::::::\nmehmet:$y$j9T$abc:20000::::::\n";
+        assert_eq!(user(open).as_deref(), Some("mehmet"));
+        let none = "ayse:!:20000::::::\nmehmet:!:20000::::::\n";
+        assert_eq!(user(none).as_deref(), Some("ayse"));
     }
 
     #[test]
