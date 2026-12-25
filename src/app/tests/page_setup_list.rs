@@ -312,16 +312,30 @@ fn a_computer_has_its_own_list() {
     );
 }
 
-/// Debian ve Fedora ailesinden olmayan sistemde sırayla yapılacak liste yoktur.
 #[test]
-fn other_systems_have_no_list_yet() {
-    for system in [
-        System::Arch,
-        System::Linux,
-        System::Windows,
-        System::MacOs,
-        System::Android,
+fn other_systems_have_their_own_list() {
+    for (system, title, count) in [
+        (System::Windows, "Bilgisayarımı hazırla", 3),
+        (System::MacOs, "Bilgisayarımı hazırla", 5),
+        (System::Android, "Termux’u hazırla", 3),
     ] {
+        let mut seen = Seen::default();
+        seen.present.extend(["winget".into(), "brew".into()]);
+        let (mut app, _) = server_app(seen);
+        app.machine.system = system;
+        app.machine.role = Role::Desktop;
+        app.show_pages();
+        let home = row(&app.page(), title);
+        assert_eq!(home.note, format!("{count} adım"), "{system:?}");
+        app.run_action(home.action);
+        assert_eq!(app.page().title, title);
+    }
+}
+
+/// Debian ve Fedora ailesinden olmayan Linux'ta sırayla yapılacak liste yoktur.
+#[test]
+fn unknown_linux_has_no_list() {
+    for system in [System::Arch, System::Linux] {
         let (mut app, _) = server_app(fresh());
         app.machine.system = system;
         app.show_pages();

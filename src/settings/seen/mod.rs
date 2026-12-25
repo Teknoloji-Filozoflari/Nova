@@ -10,6 +10,10 @@ use std::net::IpAddr;
 use super::Eyes;
 use crate::machine::Family;
 
+mod mac;
+mod termux;
+mod windows;
+
 /// Bu kadar gün yenilenmemiş paket listesine göre "güncel" denmez.
 const LISTS_KEPT: u64 = 7 * DAY;
 /// Günlüklerden silinmeyen süre.
@@ -74,6 +78,11 @@ pub struct Seen {
     pub resolved: bool,
     /// Dışarıdan bağlanılan adres; bilinmiyorsa yoktur.
     pub address: Option<String>,
+    /// Açık ya da kapalı duran ayarlar, işin kimliğiyle: iş yapılmış mı?
+    /// Okunamayan burada yoktur.
+    pub switches: BTreeMap<&'static str, bool>,
+    /// Linux dışında yenisi çıkmış uygulama sayısı.
+    pub apps: Option<usize>,
 }
 
 /// Makinede açılmış bir hesap.
@@ -183,14 +192,25 @@ impl Seen {
             false => eyes.has(name),
         };
         let conditions = crate::content::settings().conditions().into_iter();
-        let conditions = conditions.chain(["su"]);
-        let units = Units::ask(eyes);
+        let conditions = conditions.chain(["su", "sudo"]);
         let mut seen = Self {
             root: eyes.uid() == 0,
-            systemd: units.known,
             present: conditions.filter(is_here).map(str::to_string).collect(),
             ..Self::default()
         };
+        match family {
+            Family::Apt | Family::Dnf | Family::Other => seen.see_linux(eyes, family),
+            Family::Mac => seen.see_mac(eyes),
+            Family::Windows => seen.see_windows(eyes),
+            Family::Termux => seen.see_termux(eyes),
+        }
+        seen
+    }
+
+    fn see_linux(&mut self, eyes: &dyn Eyes, family: Family) {
+        let units = Units::ask(eyes);
+        let seen = self;
+        seen.systemd = units.known;
         seen.see_people(eyes, family);
         seen.doors = doors(&eyes.text(&["ss", "-tulnH"]).unwrap_or_default());
         seen.ssh = Ssh {
@@ -267,7 +287,6 @@ impl Seen {
         .collect();
         seen.see_names(eyes, &units);
         seen.address = address(eyes);
-        seen
     }
 
     /// Yavaş okunanlar: paket yöneticisi ve SSH.
@@ -294,6 +313,13 @@ impl Seen {
                     .map(|text| lines(&text));
             }
             Family::Other => {}
+            Family::Mac => self.apps = mac::outdated(eyes),
+            Family::Windows => self.apps = windows::outdated(eyes),
+            Family::Termux => self.apps = termux::outdated(eyes),
+        }
+        if !family.is_linux() {
+            self.whole = true;
+            return;
         }
         if self.ssh.active && eyes.has("ssh") {
             self.ask_ssh(eyes);
@@ -301,11 +327,17 @@ impl Seen {
         self.whole = true;
     }
 
+    /// Okunabilen açık/kapalı ayar.
+    fn switch(&mut self, task: &'static str, done: Option<bool>) {
+        self.switches.extend(done.map(|done| (task, done)));
+    }
+
     /// Yavaş okunanlar gelene kadar öncekiler geçerlidir.
     pub fn complete_from(&mut self, old: Self) {
         self.updates = old.updates;
         self.old_lists = old.old_lists;
         self.unused = old.unused;
+        self.apps = old.apps;
         self.ssh.password = old.ssh.password;
         self.whole = old.whole;
     }
@@ -637,6 +669,19 @@ impl Text for dyn Eyes + '_ {
     }
 }
 
+/// `df`nin son satırından doluluk. macOS'ta bir disk birkaç birime bölünür ve
+/// boş yer hepsinindir; bu yüzden kendi yüzdesi değil, kalan yer sayılır.
+fn disk_from_df(eyes: &dyn Eyes, place: &str) -> Option<u8> {
+    let text = eyes.text(&["df", "-Pk", place])?;
+    let words: Vec<&str> = text.lines().last()?.split_whitespace().collect();
+    percent_used(words.get(3)?.parse().ok()?, words.get(1)?.parse().ok()?)
+}
+
+fn percent_used(free: u64, size: u64) -> Option<u8> {
+    let used = size.checked_sub(free)?;
+    u8::try_from((u128::from(used) * 100).checked_div(u128::from(size))?).ok()
+}
+
 fn lines(text: &str) -> Vec<String> {
     let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
     lines.map(str::to_string).collect()
@@ -738,7 +783,7 @@ fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
                 units.is_enabled("dnf5-automatic.timer") || units.is_enabled("dnf-automatic.timer");
             units.is_enabled("dnf-automatic-install.timer") || (timer && installs)
         }),
-        Family::Other => None,
+        _ => None,
     }
 }
 

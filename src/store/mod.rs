@@ -133,6 +133,10 @@ pub enum InstallMethod {
     Nix,
     /// `go install modül@sürüm` (kullanıcı onayı sonrası, kabuksuz argv).
     Go,
+    /// `winget install …` (kullanıcı onayı sonrası, kabuksuz argv).
+    Winget,
+    /// Termux'ta `pkg install …` (kullanıcı onayı sonrası, kabuksuz argv).
+    Pkg,
 }
 
 impl InstallMethod {
@@ -163,7 +167,15 @@ impl InstallMethod {
                 | InstallMethod::Uv
                 | InstallMethod::Nix
                 | InstallMethod::Go
+                | InstallMethod::Winget
+                | InstallMethod::Pkg
         )
+    }
+
+    /// Terminalde soru sorar mı? winget kaynağının koşullarını, kurucu da
+    /// Windows'un iznini kişiye sorar; Nova onun adına kabul etmez.
+    pub fn asks(self) -> bool {
+        self == Self::Winget
     }
 
     /// `sudo` parola / TTY isteyebilecek sistem PM’i mi (apt/dnf/pacman)?
@@ -189,6 +201,8 @@ impl InstallMethod {
             InstallMethod::Uv => "uv",
             InstallMethod::Nix => "nix",
             InstallMethod::Go => "go",
+            InstallMethod::Winget => "winget",
+            InstallMethod::Pkg => "pkg",
         }
     }
 
@@ -207,6 +221,8 @@ impl InstallMethod {
             InstallMethod::Uv => "uv (onaylı komut)",
             InstallMethod::Nix => "nix (onaylı komut)",
             InstallMethod::Go => "go (onaylı komut)",
+            InstallMethod::Winget => "winget (onaylı komut)",
+            InstallMethod::Pkg => "pkg (onaylı komut)",
         }
     }
 }
@@ -872,6 +888,8 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
         }
         InstallMethod::Nix if program == "nix" => validate_nix_argv(argv, &["install", "add"]),
         InstallMethod::Go if program == "go" => validate_go_argv(argv),
+        InstallMethod::Winget if program == "winget" => Ok(()),
+        InstallMethod::Pkg if program == "pkg" => Ok(()),
         InstallMethod::Pipx
         | InstallMethod::Npm
         | InstallMethod::Cargo
@@ -881,7 +899,9 @@ pub fn validate_install_command(method: InstallMethod, argv: &[String]) -> Resul
         | InstallMethod::Pacman
         | InstallMethod::Uv
         | InstallMethod::Nix
-        | InstallMethod::Go => Err(format!(
+        | InstallMethod::Go
+        | InstallMethod::Winget
+        | InstallMethod::Pkg => Err(format!(
             "'{}' yöntemi için program '{program}' beklenmiyor",
             method.short_label()
         )),

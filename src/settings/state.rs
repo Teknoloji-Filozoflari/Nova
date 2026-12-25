@@ -174,7 +174,13 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             let servers = seen.dns.as_ref()?;
             either(!servers.is_empty(), "none").with("names", servers.join(", "))
         }
-        _ => return None,
+        "apps-update" => {
+            let waiting = seen.apps?;
+            either(waiting == 0, "waiting").with("n", waiting)
+        }
+        // Kapalı duvar öbürlerinden farklı: makine korunmasızdır.
+        "system-firewall" if !*seen.switches.get(id)? => urgent("off"),
+        _ => either(*seen.switches.get(id)?, "off"),
     };
     Some(state)
 }
@@ -397,6 +403,41 @@ mod tests {
         ))
     }
 
+    /// Linux olmayan bir sistem: bütün ayarları yapılmış ya da yapılmamış.
+    fn another(done: bool) -> Seen {
+        let ids = [
+            "system-firewall",
+            "file-extensions",
+            "hidden-files",
+            "dark-mode",
+            "dock",
+            "hibernation",
+            "remote-login",
+            "phone-files",
+            "ssh-client",
+            "homebrew",
+        ];
+        Seen {
+            switches: ids.map(|id| (id, done)).into(),
+            apps: Some(if done { 0 } else { 9 }),
+            ..Seen::default()
+        }
+    }
+
+    #[test]
+    fn switches_say_whether_it_is_done() {
+        for id in another(true).switches.keys() {
+            assert_eq!(said(id, &another(true), None).unwrap().1, Verdict::Good);
+            let wanted = match *id {
+                "system-firewall" => Verdict::Urgent,
+                _ => Verdict::Open,
+            };
+            assert_eq!(said(id, &another(false), None).unwrap().1, wanted, "{id}");
+        }
+        let apps = said("apps-update", &another(false), None).unwrap();
+        assert_eq!(apps, ("9 uygulamanın yenisi var".into(), Verdict::Open));
+    }
+
     /// Durumları birbirinden ayrı makineler.
     fn samples() -> Vec<(Seen, Option<u64>)> {
         let change = |change: &dyn Fn(&mut Seen)| {
@@ -446,6 +487,8 @@ mod tests {
                 }),
                 None,
             ),
+            (another(true), None),
+            (another(false), None),
         ]
     }
 

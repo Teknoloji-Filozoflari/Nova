@@ -53,7 +53,13 @@ pub(super) fn new_machine(system: System) -> InstallHost {
         sudo: true,
         old_lists: false,
         npm_prefix: None,
+        no_brew: false,
     }
+}
+
+/// Hiçbir sistemde yazılamayan dosya: üstü klasör değil, testin programı.
+pub(super) fn unwritable() -> PathBuf {
+    std::env::current_exe().unwrap().join("nova/state.toml")
 }
 
 /// Debian sunucuda sayfa görünümü; pano, saat ve çalışacak komutlar test

@@ -231,9 +231,9 @@ pub fn looks_like_runnable_cli(path: &Path) -> bool {
     ) {
         return true;
     }
-    // PE zaten is_broken_cli_placeholder ile elendi.
+    // PE; başka sistemlerde is_broken_cli_placeholder ile elendi.
     if head.starts_with(b"MZ") {
-        return false;
+        return true;
     }
     if head.starts_with(b"#!") {
         let text = String::from_utf8_lossy(&head[..n]).to_ascii_lowercase();
@@ -329,12 +329,11 @@ mod tests {
             }
             let path = std::env::var("PATH").unwrap();
             assert!(
-                path.split(':')
-                    .any(|p| p == home.join(".local/bin").to_str().unwrap()),
+                std::env::split_paths(&path).any(|p| p == home.join(".local/bin")),
                 "PATH={path}"
             );
-            // which artık bulmalı (PATH güncellendi).
-            assert!(which::which("qwen").is_ok());
+            // which artık bulmalı (PATH güncellendi). Windows uzantı arar.
+            assert_eq!(which::which("qwen").is_ok(), cfg!(unix));
         });
     }
 
@@ -385,8 +384,8 @@ mod tests {
 
             let pe = home.join("win");
             fs::write(&pe, b"MZ\0\0not-a-linux-binary").unwrap();
-            assert!(is_broken_cli_placeholder(&pe));
-            assert!(!looks_like_runnable_cli(&pe));
+            assert_eq!(is_broken_cli_placeholder(&pe), cfg!(not(windows)));
+            assert_eq!(looks_like_runnable_cli(&pe), cfg!(windows));
 
             // Geçerli shebang sarmalayıcı yer tutucu değildir.
             let ok_sh = home.join("wrap");

@@ -402,9 +402,12 @@ fn the_search_follows_the_system_and_its_job() {
     app.nav.viewing = Some(System::Windows);
     let found = search(&mut app, "süreç");
     assert_eq!(under(&found, COMMANDS)[0], "Get-Process");
-    assert!(under(&found, APPS).is_empty(), "Windows'ta kurulamıyor");
+    let apps = under(&found, APPS);
+    assert!(!apps.contains(&"htop".into()), "Windows'ta kurulamıyor");
+    assert!(apps.contains(&"bottom".into()), "{apps:?}");
     app.nav.viewing = None;
     let found = search(&mut app, "süreç");
+    assert!(under(&found, APPS).contains(&"htop".into()));
     assert!(!under(&found, COMMANDS).contains(&"Get-Process".into()));
 
     app.machine.system = System::Fedora;

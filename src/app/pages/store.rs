@@ -439,6 +439,8 @@ impl App {
         let mut commands: Vec<String> = commands.map(|text| rights.command(text)).collect();
         let note = if aur.is_some() {
             Some(Msg::StoreAur)
+        } else if self.needs_brew(steps.iter()) {
+            Some(Msg::StoreNeedsBrew)
         } else if steps.iter().any(Step::compiles) {
             Some(Msg::StoreCompiles)
         } else {
@@ -548,6 +550,8 @@ impl App {
             InstallMethod::Pipx | InstallMethod::Uv => "PyPI",
             InstallMethod::Go => "Go",
             InstallMethod::Brew => return ("Homebrew".into(), Tone::Text),
+            InstallMethod::Winget => return ("winget".into(), Tone::Text),
+            InstallMethod::Pkg => return ("Termux".into(), Tone::Text),
             InstallMethod::Nix => return ("nixpkgs".into(), Tone::Text),
             _ => {
                 let system = self.system().name();

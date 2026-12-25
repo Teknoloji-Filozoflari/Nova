@@ -572,9 +572,7 @@ mod tests {
     }
 
     fn home() -> PathBuf {
-        let home = std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .expect("testler için HOME gerekli");
+        let home = crate::config::home_dir().expect("testler için ev klasörü gerekli");
         assert!(home.is_dir());
         home
     }
@@ -605,7 +603,8 @@ mod tests {
         let prepared = prepare(&entry, &home(), &options).unwrap();
         assert_eq!(prepared.action, LaunchAction::Program);
         assert_eq!(prepared.request.program, PathBuf::from(any_program()));
-        assert_eq!(prepared.request.working_directory, home());
+        let folder = crate::process::plain_path(home().canonicalize().unwrap());
+        assert_eq!(prepared.request.working_directory, folder);
         entry.launch_kind = crate::config::LaunchKind::CustomCommand;
         let prepared = prepare(&entry, &home(), &options).unwrap();
         assert_eq!(prepared.request.args, ["--gomulu"]);

@@ -8,6 +8,7 @@
 
 pub mod commands;
 pub mod lessons;
+pub mod packages;
 pub mod settings;
 pub mod store;
 pub mod tools;
@@ -20,6 +21,7 @@ const STORE: &str = include_str!("../../assets/content/store.toml");
 const COMMANDS: &str = include_str!("../../assets/content/commands.toml");
 const LESSONS: &str = include_str!("../../assets/content/lessons.toml");
 const TOOLS: &str = include_str!("../../assets/content/tools.toml");
+const PACKAGES: &str = include_str!("../../assets/content/packages.toml");
 const SETTINGS: &str = include_str!("../../assets/content/settings.toml");
 
 /// Mağaza metinleri.
@@ -44,6 +46,12 @@ pub fn lessons() -> &'static lessons::Lessons {
 pub fn tools() -> &'static tools::ToolText {
     static TEXT: OnceLock<tools::ToolText> = OnceLock::new();
     TEXT.get_or_init(|| parse(TOOLS))
+}
+
+/// Mağaza uygulamalarının katalogda olmayan paket adları.
+pub fn packages() -> &'static packages::Packages {
+    static NAMES: OnceLock<packages::Packages> = OnceLock::new();
+    NAMES.get_or_init(|| parse(PACKAGES))
 }
 
 /// Sunucu kurulumu, makine ayarları, onarım ve güvenlik kontrolü.

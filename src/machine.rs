@@ -24,7 +24,7 @@ pub enum System {
     Android,
 }
 
-/// Ayar komutları aynı olan sistemler.
+/// Ayar komutları aynı olan sistemler. Öbürlerinin ailesi kendisidir.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Family {
     /// Debian ve Ubuntu.
@@ -33,6 +33,10 @@ pub enum Family {
     Dnf,
     /// Yalnızca her Linux'ta aynı olan işler gösterilir.
     Other,
+    Mac,
+    Windows,
+    /// Android'de Termux.
+    Termux,
 }
 
 /// Makinenin işi. Önerileri ve sıralamayı belirler.
@@ -145,25 +149,41 @@ impl System {
         matches!(self, Self::Debian | Self::Ubuntu)
     }
 
-    /// Ayar komutları hangi aileden? Linux olmayanda yoktur.
-    pub fn family(self) -> Option<Family> {
+    /// Ayar komutları hangi aileden?
+    pub fn family(self) -> Family {
         match self {
-            Self::Debian | Self::Ubuntu => Some(Family::Apt),
-            Self::Fedora => Some(Family::Dnf),
-            Self::Arch | Self::OpenSuse | Self::Linux => Some(Family::Other),
-            Self::MacOs | Self::Windows | Self::Android => None,
+            Self::Debian | Self::Ubuntu => Family::Apt,
+            Self::Fedora => Family::Dnf,
+            Self::Arch | Self::OpenSuse | Self::Linux => Family::Other,
+            Self::MacOs => Family::Mac,
+            Self::Windows => Family::Windows,
+            Self::Android => Family::Termux,
         }
     }
 }
 
 impl Family {
-    pub const ALL: [Self; 3] = [Self::Apt, Self::Dnf, Self::Other];
+    pub const ALL: [Self; 6] = [
+        Self::Apt,
+        Self::Dnf,
+        Self::Other,
+        Self::Mac,
+        Self::Windows,
+        Self::Termux,
+    ];
+
+    /// `any` altındaki ortak komutlar burada da çalışır mı? Termux Linux
+    /// çekirdeğini kullanır ama programları başkadır.
+    pub fn is_linux(self) -> bool {
+        matches!(self, Self::Apt | Self::Dnf | Self::Other)
+    }
 
     /// Üyelerinin `sudo` kullanabildiği grup.
     pub fn admins(self) -> &'static str {
         match self {
             Self::Apt => "sudo",
-            Self::Dnf | Self::Other => "wheel",
+            Self::Mac => "admin",
+            _ => "wheel",
         }
     }
 }
@@ -471,6 +491,23 @@ mod tests {
         assert!(System::Ubuntu.uses_apt() && System::Debian.uses_apt());
         assert!(!System::Fedora.uses_apt());
         assert!(System::Android.is_linux() && !System::MacOs.is_linux());
+    }
+
+    /// Her sistemin ayarları vardır; Linux'un ortak komutları öbürlerine geçmez.
+    #[test]
+    fn every_system_has_a_family() {
+        for (system, family, linux) in [
+            (System::Ubuntu, Family::Apt, true),
+            (System::Fedora, Family::Dnf, true),
+            (System::Arch, Family::Other, true),
+            (System::MacOs, Family::Mac, false),
+            (System::Windows, Family::Windows, false),
+            (System::Android, Family::Termux, false),
+        ] {
+            assert_eq!(system.family(), family);
+            assert_eq!(family.is_linux(), linux, "{family:?}");
+            assert!(Family::ALL.contains(&family));
+        }
     }
 
     #[test]

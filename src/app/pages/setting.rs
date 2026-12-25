@@ -44,12 +44,18 @@ impl App {
             return self.tasks_here(&task.parts).next().is_some();
         }
         if task.own.is_some() {
-            return true;
+            return ground.family.is_linux();
+        }
+        let Some(way) = task.way(ground.family) else {
+            return false;
+        };
+        let missing = |tool: &String| ground.seen.is_some_and(|seen| !seen.has(tool));
+        if way.tool.as_ref().is_some_and(missing) {
+            return false;
         }
         let services = ground.seen.is_none_or(|seen| seen.systemd);
         let steps = || ground.sample(task).steps;
-        task.way(ground.family).is_some()
-            && (services || !steps().iter().any(|job| is_of_systemd(&job.step)))
+        services || !steps().iter().any(|job| is_of_systemd(&job.step))
     }
 
     /// Kimliği verilenlerden burada yapılabilenler.
@@ -221,8 +227,7 @@ impl App {
         // Yeri doldurulamayan uyarı burada geçerli değildir: SSH kurulu
         // olmayan makinede SSH kapısı sorulmaz.
         let guard = task
-            .guard
-            .as_ref()
+            .guard(self.system().family())
             .filter(|_| own.is_some() == task.own.is_some());
         let guard = guard.map(|guard| guard.pick(language));
         let guard = guard.and_then(|guard| self.ground()?.text(guard));
@@ -234,7 +239,7 @@ impl App {
         // Ekranı kaplayan programdan nasıl çıkılacağı önce bilinmelidir.
         let covers =
             |step: &Step| matches!(step, Step::Order(order) if order.view == Some(View::Full));
-        let read = task.read.as_ref().filter(|_| {
+        let read = task.read(self.system().family()).filter(|_| {
             plan.steps.iter().any(|job| covers(&job.step))
                 || (task.own.is_some() && task.looks_only())
         });
@@ -378,7 +383,7 @@ impl App {
         }
         let seen = self.seen()?;
         let kept = |port: u16| {
-            let cockpit = port == COCKPIT && self.system().family() == Some(Family::Dnf);
+            let cockpit = port == COCKPIT && self.system().family() == Family::Dnf;
             cockpit || seen.ssh.ports.contains(&port)
         };
         let doors = seen

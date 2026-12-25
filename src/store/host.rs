@@ -16,6 +16,7 @@ use crate::store::{format_install_command, validate_install_command, InstallMeth
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::process::{Command, Stdio};
+use std::time::Duration;
 
 /// Çalıştığımız işletim sistemi ailesi (tercih sırası için).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,22 +42,34 @@ pub struct HostTools {
     pub cargo: bool,
     pub nix: bool,
     pub go: bool,
+    pub winget: bool,
+    /// Termux'un `pkg`si; FreeBSD'dekiyle ilgisi yoktur.
+    pub pkg: bool,
 }
 
 impl HostTools {
     /// `which` ile gerçek host’u tarar.
     pub fn detect() -> Self {
+        let termux = std::env::var_os("TERMUX_VERSION").is_some();
+        Self::found(|name| which::which(name).is_ok(), termux)
+    }
+
+    /// Termux'ta `apt` de vardır ama `sudo` ile çalışmaz; orada paketler
+    /// `pkg` ile kurulur.
+    fn found(has: impl Fn(&str) -> bool, termux: bool) -> Self {
         Self {
-            apt: which::which("apt").is_ok(),
-            dnf: which::which("dnf").is_ok(),
-            pacman: which::which("pacman").is_ok(),
-            brew: which::which("brew").is_ok(),
-            pipx: which::which("pipx").is_ok(),
-            uv: which::which("uv").is_ok(),
-            npm: which::which("npm").is_ok(),
-            cargo: which::which("cargo").is_ok(),
-            nix: which::which("nix").is_ok(),
-            go: which::which("go").is_ok(),
+            apt: !termux && has("apt"),
+            dnf: has("dnf"),
+            pacman: has("pacman"),
+            brew: has("brew"),
+            pipx: has("pipx"),
+            uv: has("uv"),
+            npm: has("npm"),
+            cargo: has("cargo"),
+            nix: has("nix"),
+            go: has("go"),
+            winget: has("winget"),
+            pkg: termux && has("pkg"),
         }
     }
 
@@ -71,8 +84,7 @@ impl HostTools {
             uv: false,
             npm,
             cargo,
-            nix: false,
-            go: false,
+            ..Self::default()
         }
     }
 
@@ -113,6 +125,8 @@ impl HostTools {
             InstallMethod::Cargo => self.cargo,
             InstallMethod::Nix => self.nix,
             InstallMethod::Go => self.go,
+            InstallMethod::Winget => self.winget,
+            InstallMethod::Pkg => self.pkg,
             InstallMethod::Manual | InstallMethod::DownloadArchive => false,
         }
     }
@@ -266,7 +280,10 @@ pub fn preferred_methods(os: HostOs) -> &'static [InstallMethod] {
             InstallMethod::Cargo,
             InstallMethod::Brew,
         ],
+        // Dizide olmayan yöntem hiç denenmez; Windows ve Termux buraya düşer.
         HostOs::Linux | HostOs::Other => &[
+            InstallMethod::Winget,
+            InstallMethod::Pkg,
             InstallMethod::Apt,
             InstallMethod::Dnf,
             InstallMethod::Pacman,
@@ -534,6 +551,14 @@ pub fn upgrade_argv(method: InstallMethod, install_argv: &[String]) -> Option<Ve
             }
             Some(out)
         }
+        InstallMethod::Winget => {
+            let id = winget_id(install_argv)?;
+            Some(argv(&[
+                "winget", "upgrade", "-e", "--id", &id, "-s", "winget",
+            ]))
+        }
+        // `pkg install` kurulu paketi yeniler.
+        InstallMethod::Pkg => Some(install_argv.to_vec()),
         InstallMethod::Manual | InstallMethod::DownloadArchive => None,
     }
 }
@@ -596,6 +621,14 @@ pub fn uninstall_argv(method: InstallMethod, install_argv: &[String]) -> Option<
             let pkg = cargo_package_name(install_argv)?;
             Some(vec!["cargo".into(), "uninstall".into(), pkg])
         }
+        InstallMethod::Winget => {
+            let id = winget_id(install_argv)?;
+            Some(argv(&["winget", "uninstall", "-e", "--id", &id]))
+        }
+        InstallMethod::Pkg => {
+            let package = sys_package_name(install_argv)?;
+            Some(argv(&["pkg", "uninstall", "-y", &package]))
+        }
         // go'nun kaldırma komutu yoktur.
         InstallMethod::Go | InstallMethod::Manual | InstallMethod::DownloadArchive => None,
     }
@@ -635,6 +668,12 @@ pub fn validate_uninstall_command(method: InstallMethod, argv: &[String]) -> Res
         }
         InstallMethod::Cargo
             if program == "cargo" && argv.get(1).map(String::as_str) == Some("uninstall") =>
+        {
+            Ok(())
+        }
+        InstallMethod::Winget | InstallMethod::Pkg
+            if program == method.short_label()
+                && argv.get(1).map(String::as_str) == Some("uninstall") =>
         {
             Ok(())
         }
@@ -711,6 +750,8 @@ pub struct OutdatedPackages {
     pub pacman: BTreeSet<String>,
     pub brew: BTreeSet<String>,
     pub npm: BTreeSet<String>,
+    pub winget: BTreeSet<String>,
+    pub pkg: BTreeSet<String>,
     /// pipx/uv/cargo için güvenilir toplu denetim yok; `true` ise kurulu
     /// uygulamalar güncelleme adayı sayılır (iyimser).
     pub optimistic_pipx: bool,
@@ -726,13 +767,15 @@ impl OutdatedPackages {
     /// Paketin yenisi var mı? Topluca sorulamayan ya da yanıt vermeyen
     /// yöntemde `None`.
     pub fn has(&self, method: InstallMethod, package: &str) -> Option<bool> {
-        use InstallMethod::{Apt, Brew, Dnf, Npm, Pacman};
+        use InstallMethod::{Apt, Brew, Dnf, Npm, Pacman, Pkg, Winget};
         let (found, short) = match method {
             Apt => (&self.apt, package.split('/').next()),
             Dnf => (&self.dnf, package.split('.').next()),
             Brew => (&self.brew, package.rsplit('/').next()),
             Pacman => (&self.pacman, None),
             Npm => (&self.npm, None),
+            Winget => (&self.winget, None),
+            Pkg => (&self.pkg, None),
             _ => return None,
         };
         if found.contains(package) || short.is_some_and(|name| found.contains(name)) {
@@ -776,6 +819,10 @@ impl OutdatedPackages {
                 &["outdated", "-g", "--parseable"],
             )
         });
+        let pkg = host
+            .pkg
+            .then(|| ask(InstallMethod::Pkg, "apt", &["list", "--upgradable"]));
+        out.pkg = pkg.map_or_else(BTreeSet::new, |text| parse_apt_upgradable(&text));
         out.apt = apt.map_or_else(BTreeSet::new, |text| parse_apt_upgradable(&text));
         out.dnf = dnf.map_or_else(BTreeSet::new, |text| parse_dnf_check_update(&text));
         out.brew = brew.map_or_else(BTreeSet::new, |text| parse_brew_outdated(&text));
@@ -784,6 +831,14 @@ impl OutdatedPackages {
             // Yenisi yokken de hata koduyla biter; ağa çıkmaz.
             let text = run_capture("pacman", &["-Qu"]).unwrap_or_default();
             out.pacman = parse_pacman_outdated(&text);
+        }
+        if host.winget {
+            match ask_winget().and_then(|(code, text)| winget_ids(code, &text)) {
+                Some(ids) => out.winget = ids,
+                None => {
+                    out.unsure.insert(InstallMethod::Winget);
+                }
+            }
         }
         out
     }
@@ -911,7 +966,9 @@ pub fn validate_upgrade_command(method: InstallMethod, argv: &[String]) -> Resul
             }
             Ok(())
         }
-        InstallMethod::Pacman | InstallMethod::Go => validate_install_command(method, argv),
+        InstallMethod::Pacman | InstallMethod::Go | InstallMethod::Winget | InstallMethod::Pkg => {
+            validate_install_command(method, argv)
+        }
         InstallMethod::Cargo if program == "cargo" => validate_install_command(method, argv),
         _ => Err(format!(
             "'{}' için upgrade argv geçersiz: {}",
@@ -924,7 +981,10 @@ pub fn validate_upgrade_command(method: InstallMethod, argv: &[String]) -> Resul
 /// Kurulum argv’sinden paket adını çıkarır (paket-kapsamlı güncelleme için).
 pub fn package_name_for_method(method: InstallMethod, argv: &[String]) -> Option<String> {
     match method {
-        InstallMethod::Apt | InstallMethod::Dnf | InstallMethod::Pacman => sys_package_name(argv),
+        InstallMethod::Apt | InstallMethod::Dnf | InstallMethod::Pacman | InstallMethod::Pkg => {
+            sys_package_name(argv)
+        }
+        InstallMethod::Winget => winget_id(argv),
         InstallMethod::Brew => package_token(argv, "install"),
         InstallMethod::Pipx => package_token(argv, "install"),
         InstallMethod::Uv => uv_package_name(argv),
@@ -962,6 +1022,16 @@ pub fn resolve_upgrade_plan(
     })
 }
 
+fn argv(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| word.to_string()).collect()
+}
+
+/// `winget … --id KİMLİK` içindeki kimlik.
+fn winget_id(argv: &[String]) -> Option<String> {
+    let at = argv.iter().position(|arg| arg == "--id")?;
+    argv.get(at + 1).cloned()
+}
+
 fn sys_package_name(argv: &[String]) -> Option<String> {
     // Son konumsal argüman paket adıdır (-y / --yes / --only-upgrade / --noconfirm atlanır).
     argv.iter()
@@ -970,7 +1040,7 @@ fn sys_package_name(argv: &[String]) -> Option<String> {
             !a.starts_with('-')
                 && !matches!(
                     a.as_str(),
-                    "apt" | "dnf" | "pacman" | "sudo" | "install" | "upgrade" | "update"
+                    "apt" | "dnf" | "pacman" | "pkg" | "sudo" | "install" | "upgrade" | "update"
                 )
         })
         .cloned()
@@ -1123,6 +1193,50 @@ fn run_capture(program: &str, args: &[&str]) -> Option<String> {
         .ok()?;
     let text = String::from_utf8_lossy(&output.stdout).into_owned();
     (output.status.success() || !text.trim().is_empty()).then_some(text)
+}
+
+/// winget'in yanıtı bu sürede gelmezse beklenmez.
+const WINGET_LIMIT: Duration = Duration::from_secs(60);
+
+fn ask_winget() -> Option<(i32, String)> {
+    crate::progress::capture("winget", &WINGET_ASKS[1..], &[], WINGET_LIMIT)
+}
+
+/// Yenisi olanları soran komut. Koşullar daha kabul edilmediyse sormaz, hata
+/// verir.
+pub const WINGET_ASKS: [&str; 3] = ["winget", "upgrade", "--disable-interactivity"];
+
+/// `winget upgrade` tablosunun satırları; yanıt alınamadıysa yoktur.
+///
+/// Başlık Windows'un dilindedir, altındaki çizgi değişmez. İkinci tablo
+/// `--all` ile yenilenmeyenlerdir ve sayılmaz.
+pub fn winget_rows(code: i32, text: &str) -> Option<Vec<&str>> {
+    // Kurulu olanların hiçbiri kaynakta yok; yenisi çıkan yok.
+    const NOTHING_FOUND: i32 = 0x8A15_0014_u32 as i32;
+    const NOTHING_NEW: i32 = 0x8A15_002B_u32 as i32;
+    if ![0, NOTHING_FOUND, NOTHING_NEW].contains(&code) {
+        return None;
+    }
+    let is_rule = |line: &&str| line.len() > 20 && line.chars().all(|c| c == '-');
+    let mut lines = text.lines().map(str::trim_end);
+    lines.find(is_rule);
+    let is_app = |line: &&str| {
+        let mut from = [" winget", " msstore"].iter();
+        from.any(|from| line.ends_with(from))
+    };
+    Some(lines.take_while(is_app).collect())
+}
+
+/// Yenisi olan uygulamaların kimlikleri. Satırdaki bütün sözcükler alınır:
+/// sütunların yeri adların uzunluğuna göre değişir, kimlikte boşluk olmaz.
+fn winget_ids(code: i32, text: &str) -> Option<BTreeSet<String>> {
+    let rows = winget_rows(code, text)?;
+    // Kısaltılmış kimlik aranan kimliğe benzemez; "yenisi yok" denemez.
+    if rows.iter().any(|row| row.contains('…')) {
+        return None;
+    }
+    let words = rows.iter().flat_map(|row| row.split_whitespace());
+    Some(words.map(str::to_string).collect())
 }
 
 /// `apt list --upgradable` çıktısından paket adları.
@@ -1759,5 +1873,32 @@ go: go install example@latest
             argv: vec!["pipx".into(), "install".into(), "x".into()],
         };
         assert!(!pipx.needs_tty_suspend());
+    }
+
+    #[test]
+    fn termux_has_pkg_instead_of_apt() {
+        let termux = HostTools::found(|name| ["apt", "pkg", "npm"].contains(&name), true);
+        assert!(termux.pkg && termux.npm && !termux.apt);
+        // FreeBSD'nin `pkg`si başka bir programdır.
+        let other = HostTools::found(|name| ["apt", "pkg"].contains(&name), false);
+        assert!(other.apt && !other.pkg);
+    }
+
+    #[test]
+    fn winget_names_what_is_newer() {
+        let table = "\
+Ad      Kimlik       Sürüm  Kullanılabilir Kaynak\n\
+-------------------------------------------------\n\
+bat     sharkdp.bat  0.24.0 0.25.0         winget\n\
+1 yükseltme var.\n";
+        let ids = winget_ids(0, table).unwrap();
+        assert!(ids.contains("sharkdp.bat"));
+        assert!(!ids.contains("yükseltme"));
+        // Dar ekranda kısaltılan kimlikten "yenisi yok" sonucu çıkmaz.
+        assert_eq!(
+            winget_ids(0, &table.replace("sharkdp.bat ", "sharkdp.b… ")),
+            None
+        );
+        assert_eq!(winget_ids(5, table), None);
     }
 }

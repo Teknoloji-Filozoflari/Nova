@@ -535,6 +535,9 @@ pub fn parse_github_release_json(body: &str) -> Result<Option<GitHubRelease>, St
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HostOs {
     Linux,
+    /// glibc istemeyen, her dağıtımda açılan tek dosya.
+    LinuxStatic,
+    Android,
     Windows,
     MacOs,
 }
@@ -552,6 +555,10 @@ pub fn host_platform() -> (HostOs, HostArch) {
         HostOs::Windows
     } else if cfg!(target_os = "macos") {
         HostOs::MacOs
+    } else if cfg!(target_os = "android") {
+        HostOs::Android
+    } else if cfg!(target_env = "musl") {
+        HostOs::LinuxStatic
     } else {
         HostOs::Linux
     };
@@ -636,18 +643,29 @@ where
         }
 
         let mut score = 0;
-        let is_linux = n.contains("linux") || n.contains("unknown-linux");
+        let is_android = n.contains("android");
+        let is_static = n.contains("musl");
+        let is_linux = n.contains("linux") && !is_android;
         let is_windows = n.contains("windows") || n.contains("pc-windows") || n.ends_with(".exe");
         let is_macos = n.contains("darwin") || n.contains("apple-darwin") || n.contains("macos");
 
         match want_os {
-            HostOs::Linux => {
+            // glibc isteyen dosya Alpine'da hiç açılmaz; tek dosya ise her
+            // yerde açılır, başkası yoksa o da olur.
+            HostOs::Linux | HostOs::LinuxStatic => {
                 if is_linux {
                     score += 10;
                 }
-                if is_windows || is_macos {
+                let closed = want_os == HostOs::LinuxStatic && !is_static;
+                if is_windows || is_macos || is_android || closed {
                     score -= 30;
                 }
+                if is_static && want_os == HostOs::Linux {
+                    score -= 2;
+                }
+            }
+            HostOs::Android => {
+                score += if is_android { 10 } else { -30 };
             }
             HostOs::Windows => {
                 if is_windows {
@@ -656,7 +674,7 @@ where
                 if n.ends_with(".zip") {
                     score += 3;
                 }
-                if is_linux || is_macos {
+                if is_linux || is_macos || is_android {
                     score -= 30;
                 }
             }
@@ -664,7 +682,7 @@ where
                 if is_macos {
                     score += 10;
                 }
-                if is_linux || is_windows {
+                if is_linux || is_windows || is_android {
                     score -= 30;
                 }
             }
@@ -1166,6 +1184,33 @@ mod tests {
     }
 
     #[test]
+    fn every_linux_build_renews_itself_with_its_own_kind() {
+        let all = [
+            "nova-v0.5.0-aarch64-linux-android.tar.gz",
+            "nova-v0.5.0-aarch64-unknown-linux-musl.tar.gz",
+            "nova-v0.5.0-aarch64-unknown-linux-gnu.tar.gz",
+            "nova-v0.5.0-x86_64-unknown-linux-musl.tar.gz",
+            "nova-v0.5.0-x86_64-unknown-linux-gnu.tar.gz",
+        ];
+        let pick = |names: &[&str], os, arch| {
+            let assets = names.iter().map(|name| (*name, "https://example/x"));
+            pick_release_asset_from_for(assets, (os, arch)).map(|(name, _)| name)
+        };
+        for (os, arch, wanted) in [
+            (HostOs::Android, HostArch::Aarch64, 0),
+            (HostOs::LinuxStatic, HostArch::Aarch64, 1),
+            (HostOs::Linux, HostArch::Aarch64, 2),
+            (HostOs::LinuxStatic, HostArch::X86_64, 3),
+            (HostOs::Linux, HostArch::X86_64, 4),
+        ] {
+            assert_eq!(pick(&all, os, arch).unwrap(), all[wanted]);
+        }
+        // Eski yayınlarda yalnızca glibc isteyen dosya var.
+        assert!(pick(&all[4..], HostOs::LinuxStatic, HostArch::X86_64).is_err());
+        assert!(pick(&all[1..], HostOs::Android, HostArch::Aarch64).is_err());
+    }
+
+    #[test]
     fn pick_release_asset_windows_zip() {
         let assets = [
             (
@@ -1410,9 +1455,10 @@ mod tests {
 
     #[test]
     fn parse_cargo_installing_nova_path_extracts_absolute() {
+        let nova = std::env::temp_dir().join("cargo-bin").join("nova");
         assert_eq!(
-            parse_cargo_installing_nova_path("  Installing /home/x/.cargo/bin/nova"),
-            Some(PathBuf::from("/home/x/.cargo/bin/nova"))
+            parse_cargo_installing_nova_path(&format!("  Installing {}", nova.display())),
+            Some(nova)
         );
         assert_eq!(
             parse_cargo_installing_nova_path("   Compiling nova v0.1.0"),
@@ -1482,6 +1528,8 @@ mod tests {
             }
         }
         std::env::set_var("HOME", &home);
+        // macOS'ta geçici klasörün yolu bir bağlantıdan geçer.
+        let cargo_nova = std::fs::canonicalize(&cargo_nova).unwrap();
         let restart = publish_cargo_nova_for_restart(&cargo_nova);
         assert_eq!(restart, cargo_nova);
         #[cfg(unix)]

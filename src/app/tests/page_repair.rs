@@ -59,7 +59,9 @@ fn a_problem_is_chosen_by_its_name() {
         "Saat yanlış",
     ];
     assert_eq!(titles(&page), problems);
-    for (row, id) in page.rows().iter().zip(&content::settings().repairs) {
+    let repairs = content::settings().repairs.iter();
+    let here = repairs.filter(|id| app.has_task(content::settings().task(id).unwrap()));
+    for (row, id) in page.rows().iter().zip(here) {
         // Sorununu arayan için makinenin durumu gürültüdür.
         assert_eq!((row.note.as_str(), row.mark), ("", None), "{id}");
         assert_eq!(row.action, Action::Open(setting(id)));
@@ -70,7 +72,7 @@ fn a_problem_is_chosen_by_its_name() {
 
 #[test]
 fn the_home_screen_ends_with_what_is_broken() {
-    let (mut app, _) = server_app(fresh());
+    let (app, _) = server_app(fresh());
     let page = app.page();
     let last = *page.rows().last().unwrap();
     assert_eq!(last.title, "Bir şey bozuldu");
@@ -80,10 +82,34 @@ fn the_home_screen_ends_with_what_is_broken() {
         text_of(&last.detail),
         "İnternet yok, servis açılmıyor, disk doldu gibi durumlar için sırayla bakılacak yerler."
     );
-    // Neye bakılacağı bilinmeyen sistemde satır da yoktur.
-    app.run_action(Action::View(System::Windows));
-    app.run_action(Action::Home);
-    assert!(!titles(&app.page()).contains(&"Bir şey bozuldu".to_string()));
+}
+
+#[test]
+fn every_system_has_its_own_problems() {
+    let (mut app, _) = server_app(fresh());
+    for (system, problems) in [
+        (
+            System::Windows,
+            &[
+                "İnternet yok",
+                "Bir site açılmıyor",
+                "Ağ ayarlarını sıfırla",
+                "Disk ne kadar dolu?",
+                "Windows dosyaları bozuk",
+            ][..],
+        ),
+        (
+            System::MacOs,
+            &["İnternet yok", "Bir site açılmıyor", "Disk ne kadar dolu?"],
+        ),
+        (
+            System::Android,
+            &["İnternet yok", "Disk ne kadar dolu?", "Paketler inmiyor"],
+        ),
+    ] {
+        app.run_action(Action::View(system));
+        assert_eq!(titles(&show(&mut app, PageId::Repairs)), problems);
+    }
 }
 
 #[test]

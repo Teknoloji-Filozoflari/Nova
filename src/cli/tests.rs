@@ -316,6 +316,8 @@ fn custom_commands_keep_their_saved_arguments_and_directory() {
         &mut sys,
     );
     assert_eq!(sys.runs[0].1, os(&["kullanici@sunucu", "uptime"]));
+    // macOS'ta geçici klasörün yolu bir bağlantıdan geçer.
+    let dir = crate::process::plain_path(std::fs::canonicalize(&dir).unwrap());
     assert_eq!(sys.runs[0].2, dir, "home dizini");
 }
 

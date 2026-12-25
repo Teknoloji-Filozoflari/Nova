@@ -338,9 +338,10 @@ mod tests {
     #[test]
     fn user_config_dir_prefers_absolute_xdg_and_rejects_relative_xdg() {
         let home = std::ffi::OsStr::new("/home/example");
+        let xdg = std::env::temp_dir().join("xdg");
         assert_eq!(
-            user_config_dir_from(Some(std::ffi::OsStr::new("/tmp/xdg")), Some(home)),
-            Some(PathBuf::from("/tmp/xdg/nova"))
+            user_config_dir_from(Some(xdg.as_os_str()), Some(home)),
+            Some(xdg.join("nova"))
         );
         assert_eq!(
             user_config_dir_from(Some(std::ffi::OsStr::new("relative")), Some(home)),
@@ -351,8 +352,8 @@ mod tests {
             Some(PathBuf::from("/home/example/.config/nova"))
         );
         assert_eq!(
-            user_config_dir_from(Some(std::ffi::OsStr::new("/tmp/xdg")), None),
-            Some(PathBuf::from("/tmp/xdg/nova"))
+            user_config_dir_from(Some(xdg.as_os_str()), None),
+            Some(xdg.join("nova"))
         );
         assert_eq!(
             user_config_dir_from(None, Some(home)),

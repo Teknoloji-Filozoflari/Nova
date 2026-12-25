@@ -2750,7 +2750,8 @@ mod tests {
             assert!(!screen.contains(text), "'{text}' sızıyor:\n{screen}");
         }
         // Başlık hangi klasörde olunduğunu ve kaç öğe olduğunu gösterir.
-        let folder = dir.file_name().unwrap().to_string_lossy().to_string();
+        // Uzun yol sondan kısalır; nerede kısaldığı geçici klasöre bağlıdır.
+        let folder: String = dir.display().to_string().chars().take(40).collect();
         assert!(
             rows[0].contains(&folder) && rows[0].contains("(3)"),
             "başlık görünmüyor:\n{screen}"

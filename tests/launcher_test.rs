@@ -45,9 +45,7 @@ impl ProcessSpawner for FakeSpawner {
 }
 
 fn home() -> PathBuf {
-    let h = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .expect("HOME gerekli");
+    let h = nova::config::home_dir().expect("ev klasörü gerekli");
     assert!(h.is_dir());
     h
 }
@@ -345,7 +343,7 @@ fn terminal_env_prefers_known_emulator_before_path_scan() {
             .as_nanos()
     ));
     std::fs::create_dir_all(&bin).unwrap();
-    let kitty = bin.join("kitty");
+    let kitty = bin.join(if cfg!(windows) { "kitty.exe" } else { "kitty" });
     std::fs::write(&kitty, b"#!/bin/sh\n").unwrap();
     #[cfg(unix)]
     {

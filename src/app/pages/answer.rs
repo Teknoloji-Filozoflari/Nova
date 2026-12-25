@@ -331,7 +331,7 @@ impl App {
     /// ve firewalld'nin kendiliğinden açtığı Cockpit zaten açıktır.
     fn doors_to_offer(&self) -> impl Iterator<Item = String> + '_ {
         let seen = self.seen_here();
-        let open = self.system().family() == Some(Family::Dnf);
+        let open = self.system().family() == Family::Dnf;
         let doors = seen.into_iter().flat_map(move |seen| {
             let ssh = &seen.ssh.ports;
             seen.doors.iter().filter(move |door| {

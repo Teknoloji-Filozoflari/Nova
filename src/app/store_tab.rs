@@ -623,11 +623,13 @@ impl App {
     /// Durum her çizimde değil, yalnızca bu çağrıda hesaplanır; liste
     /// önbellekten okur.
     pub fn refresh_store_status(&mut self) {
-        self.store_status.clear();
-        for entry in self.store.entries() {
-            let status = (self.world.detect)(&entry.executable).0;
-            self.store_status.insert(entry.id.clone(), status);
-        }
+        let detect = self.world.detect;
+        let entries = self.store.entries().iter();
+        self.store_status = crate::detection::many(|| {
+            entries
+                .map(|entry| (entry.id.clone(), detect(&entry.executable).0))
+                .collect()
+        });
     }
 
     /// Mağazadaki bir uygulamanın kurulum durumunu döner.

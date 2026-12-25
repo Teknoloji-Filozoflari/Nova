@@ -381,6 +381,7 @@ fn changes<'a>(
 
 /// root'un açtığı Nova kullanıcının dosyalarına yazmaz, onun klasörlerindeki
 /// programları çalıştırmaz.
+#[cfg(unix)]
 #[test]
 fn the_users_folders_are_not_handed_to_root() {
     let (mut app, _) = on(no_sudo(), "update");
@@ -635,4 +636,97 @@ fn the_list_is_there_without_rights_too() {
         titles(&page),
         [AS_ROOT, "Komutları kopyala", "Bu adımı atla"]
     );
+}
+
+// ----------------------------------------------- Windows ve macOS
+
+const AS_ADMIN: &str = "Nova’yı yönetici olarak aç";
+
+/// ayse'nin sıradan bir pencerede açtığı Nova, bu işin sayfasında.
+fn another(system: System, id: &str) -> App {
+    let mut seen = no_sudo();
+    seen.present.insert("sudo".into());
+    seen.switches.insert("system-firewall", false);
+    let (mut app, _) = on(seen, id);
+    app.machine.system = system;
+    app.nav.open(setting(id));
+    app
+}
+
+#[test]
+fn windows_asks_before_nova_is_an_administrator() {
+    let mut app = another(System::Windows, "system-firewall");
+    let page = app.page();
+    assert_eq!(titles(&page), [AS_ADMIN, "Komutu kopyala"]);
+    assert_eq!(
+        commands(&page),
+        ["netsh advfirewall set allprofiles state on"],
+        "Windows'ta sudo yazmaz"
+    );
+    assert_eq!(
+        fact(&page, "yetki").as_deref(),
+        Some(app.say(Msg::RootWindows))
+    );
+    let command = format!(
+        "powershell -NoProfile -Command \"Start-Process -Verb RunAs -FilePath '{}'\"",
+        nova()
+    );
+    assert_eq!(row(&page, AS_ADMIN).note, command);
+
+    let run = asked(&mut app);
+    assert_eq!(run.shown, command);
+    let request = &run.prepared.request;
+    assert_eq!(request.program, std::path::PathBuf::from("powershell"));
+    assert_eq!(request.args.len(), 3);
+    // Yeni pencereyi Windows açar; bu pencerenin ortamına dokunulmaz.
+    assert!(changes(&app, &run, &["PATH", "USERNAME"]).is_empty());
+    let said = app.here_introduction(&run).replace('\n', " ");
+    assert!(said.contains("Windows şimdi izin soracak."), "{said}");
+}
+
+#[test]
+fn a_task_for_the_administrator_does_not_start_without_permission() {
+    let mut app = another(System::Windows, "system-firewall");
+    app.run_action(start(Goal::Apply, "system-firewall"));
+    assert!(app.work.is_none());
+    assert_eq!(app.status_message, app.say(Msg::RootWindows));
+    // Herkesin değiştirebildiği ayar izin istemez.
+    app.nav.open(setting("file-extensions"));
+    assert_eq!(titles(&app.page())[0], "Uygula");
+    assert_eq!(fact(&app.page(), "yetki"), None);
+}
+
+#[test]
+fn an_elevated_nova_applies_the_setting_itself() {
+    let mut app = another(System::Windows, "system-firewall");
+    let mut seen = app.seen().unwrap().clone();
+    (seen.root, seen.can_sudo) = (true, true);
+    app.saw(seen);
+    assert_eq!(titles(&app.page())[0], "Uygula");
+}
+
+/// Mac'te root hesabı kapalıdır; `su` onu açmaz.
+#[test]
+fn a_mac_is_never_opened_as_root() {
+    let app = another(System::MacOs, "system-firewall");
+    let page = app.page();
+    assert!(
+        !titles(&page).contains(&AS_ROOT.into()),
+        "{:?}",
+        titles(&page)
+    );
+    let why = fact(&page, "yetki").unwrap();
+    assert!(why.contains("ayse yönetici değil"), "{why}");
+    assert!(!why.contains("root"), "{why}");
+}
+
+#[test]
+fn a_quote_in_the_path_stays_in_the_path() {
+    use crate::app::open_here::elevation;
+    assert_eq!(
+        elevation("C:\\Users\\O'Neil\\nova.exe"),
+        "Start-Process -Verb RunAs -FilePath 'C:\\Users\\O''Neil\\nova.exe'"
+    );
+    // PowerShell eğik kesme işaretini de tırnak sayar.
+    assert!(elevation("C:\\Ali’nin\\nova.exe").contains("Ali’’nin"));
 }

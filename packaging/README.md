@@ -37,6 +37,9 @@ Sources: `assets/man/nova.1`, `assets/shell/{nova.bash,_nova,nova.fish}`
 
 - `nova-vX.Y.Z-x86_64-unknown-linux-gnu.tar.gz`
 - `nova-vX.Y.Z-aarch64-unknown-linux-gnu.tar.gz`
+- `nova-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz` (static, any Linux)
+- `nova-vX.Y.Z-aarch64-unknown-linux-musl.tar.gz` (static, any Linux)
+- `nova-vX.Y.Z-aarch64-linux-android.tar.gz` (Termux)
 - `nova-vX.Y.Z-x86_64-unknown-linux-gnu.deb` / `.rpm`
 - `nova-vX.Y.Z-aarch64-unknown-linux-gnu.deb` / `.rpm`
 - `nova-vX.Y.Z-x86_64-pc-windows-msvc.zip`
@@ -53,7 +56,9 @@ self-update checks the archive against this file before installing it.
 
 ## Runner notes
 
-- Linux + Windows use `ubuntu-latest` / `windows-latest`.
+- Linux builds use `ubuntu-22.04` for its older glibc, Windows `windows-latest`.
+- Android uses the NDK that `ubuntu-latest` ships with (API 24).
+- Running the workflow by hand without a tag only tries the packaging.
 - macOS uses `macos-latest` only (native aarch64 + cross `x86_64-apple-darwin`).
   macOS matrix cells are `continue-on-error` so a runner outage does not block
   publishing Linux/Windows/Nix assets.

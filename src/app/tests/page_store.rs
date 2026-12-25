@@ -7,8 +7,9 @@ use crate::app::pages::{Action, Block, Mark, PageId, Row};
 use crate::app::work::Goal;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
+use crate::settings::Seen;
 use crate::store::host::OutdatedPackages;
-use crate::store::way::InstallWay;
+use crate::store::way::{InstallHost, InstallWay};
 
 fn open(app: &mut App, page: PageId) {
     app.nav.home();
@@ -238,12 +239,51 @@ fn the_list_follows_the_system_looked_at() {
 }
 
 #[test]
-fn a_system_nova_cannot_install_for_hides_the_store() {
+fn windows_and_android_have_their_own_store() {
+    for (system, command, source) in [
+        (
+            System::Windows,
+            "winget install -e --id sharkdp.bat",
+            "winget",
+        ),
+        (System::Android, "pkg install -y bat", "Termux"),
+    ] {
+        let mut app = page_app();
+        app.nav.home();
+        app.nav.viewing = Some(system);
+        assert!(names(&app).iter().any(|name| name.contains("Mağaza")));
+        // Yalnızca bu sistemde kurulabilenler listelenir.
+        assert!(app.store_kinds().iter().all(|(_, apps)| apps
+            .iter()
+            .all(|entry| app.way_of(entry) != InstallWay::Manual)));
+        open(&mut app, PageId::App("bat".into()));
+        let page = format!("{:?}", app.page());
+        assert!(page.contains(command), "{page}");
+        assert!(page.contains(source), "{page}");
+    }
+}
+
+/// Yeni alınmış Mac: önce Homebrew'un sayfası açılır, hatayla karşılaşılmaz.
+#[test]
+fn a_mac_without_homebrew_is_led_to_it() {
     let mut app = page_app();
-    app.nav.home();
-    assert!(names(&app).iter().any(|name| name.contains("Mağaza")));
-    app.nav.viewing = Some(System::Windows);
-    assert!(!names(&app).iter().any(|name| name.contains("Mağaza")));
+    app.machine.system = System::MacOs;
+    app.saw(Seen::default());
+    app.install_host = InstallHost {
+        no_brew: true,
+        ..InstallHost::elsewhere(System::MacOs)
+    };
+    open(&mut app, PageId::App("bat".into()));
+    let page = format!("{:?}", app.page());
+    assert!(page.contains("brew install bat"), "{page}");
+    assert!(page.contains("önce Homebrew gerekir"), "{page}");
+    app.run_action(Action::Start {
+        goal: Goal::Install,
+        ids: vec!["bat".into()],
+    });
+    assert_eq!(app.nav.current(), &PageId::Setting("homebrew".into()));
+    assert!(app.work.is_none());
+    assert_eq!(rows(&app)[0].title, "Çalıştır");
 }
 
 #[test]

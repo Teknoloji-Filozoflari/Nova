@@ -12,6 +12,7 @@ use crate::detection::InstalledStatus;
 use crate::error::NovaError;
 use crate::i18n::{Language, Msg};
 use crate::launcher::{LaunchAction, Prepared};
+use crate::machine::System;
 use crate::process::{nova_file, run_in_foreground};
 use crate::ui::UiTheme;
 use ratatui::{backend::CrosstermBackend, Terminal};
@@ -189,27 +190,54 @@ impl App {
         if run.as_root {
             self.back_from_root();
         }
-        if let Err(error) = ended {
-            run.prepared.discard();
-            self.report(&self.not_started(&run.name, &error));
+        match ended {
+            Ok(true) if run.as_root && self.elevates() => {
+                self.notice(self.say(Msg::RootWindowsOpened));
+            }
+            Ok(_) => {}
+            Err(error) => {
+                run.prepared.discard();
+                self.report(&self.not_started(&run.name, &error));
+            }
         }
         Ok(())
     }
 
     // ---------------------------------------------------- Nova, root olarak
 
-    /// Nova'yı root olarak açan komut; `su` yoksa yoktur.
+    /// Nova'yı root olarak açan komut; `su` yoksa yoktur. Windows'ta yönetici
+    /// olarak açanı.
     pub(crate) fn as_root_command(&self) -> Option<String> {
+        if self.elevates() {
+            let script = elevation(&nova_file()?.to_string_lossy());
+            return Some(format!("powershell -NoProfile -Command \"{script}\""));
+        }
         let args = self.as_root_args()?;
         let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
         let args = args.iter().map(|arg| arg.as_ref());
         Some(command_line::join(std::iter::once("su").chain(args)))
     }
 
+    /// Yetkiyi Windows'un kendisi mi verir? Nova o zaman yeni bir pencerede
+    /// açılır.
+    fn elevates(&self) -> bool {
+        self.machine.system == System::Windows
+    }
+
     /// root'un kabuğu yerine Nova başlar; arada başka bir kabuk çalışmaz.
     fn as_root_args(&self) -> Option<Vec<OsString>> {
-        self.seen().filter(|seen| seen.has("su"))?;
         let nova = nova_file()?;
+        if self.elevates() {
+            let script = elevation(&nova.to_string_lossy());
+            return Some(
+                ["-NoProfile", "-Command", &script]
+                    .map(OsString::from)
+                    .into(),
+            );
+        }
+        // Mac'te root hesabı kapalıdır.
+        self.machine.system.family().is_linux().then_some(())?;
+        self.seen().filter(|seen| seen.has("su"))?;
         Some(vec!["--shell".into(), nova.into(), "root".into()])
     }
 
@@ -222,12 +250,17 @@ impl App {
         if self.busy() {
             return;
         }
-        // Parolayı soran program sistemin kendi `su`su olmalıdır.
-        let su = which::which_in("su", Some(ROOT_PATH), "/").unwrap_or_else(|_| "su".into());
+        let (program, folder) = if self.elevates() {
+            ("powershell".into(), self.home_dir.clone())
+        } else {
+            // Parolayı soran program sistemin kendi `su`su olmalıdır.
+            let su = which::which_in("su", Some(ROOT_PATH), "/");
+            (su.unwrap_or_else(|_| "su".into()), "/".into())
+        };
         self.pending_here = Some(HereRun {
             name: "Nova".into(),
             shown,
-            prepared: Prepared::program(su, args, "/".into()),
+            prepared: Prepared::program(program, args, folder),
             as_root: true,
         });
     }
@@ -271,7 +304,7 @@ impl App {
         command
             .args(&request.args)
             .current_dir(&request.working_directory);
-        if run.as_root {
+        if run.as_root && !self.elevates() {
             for name in names.into_iter().filter(|name| !is_shared(name)) {
                 command.env_remove(name);
             }
@@ -295,8 +328,13 @@ impl App {
             return String::new();
         }
         let why = match run.as_root {
-            true => format!("{}\n", self.in_lines(self.say(Msg::RootPassword))),
-            false => String::new(),
+            true if self.elevates() => self.say(Msg::RootWindowsAsk),
+            true => self.say(Msg::RootPassword),
+            false => "",
+        };
+        let why = match why {
+            "" => String::new(),
+            why => format!("{}\n", self.in_lines(why)),
         };
         // Alttaki boş satırlar, yazan programın imleci her durumda aşağı
         // itmesini sağlar.
@@ -333,7 +371,8 @@ impl App {
         Ok(result)
     }
 
-    fn run_here(&self, run: &HereRun) -> std::io::Result<()> {
+    /// Uygulamayı çalıştırır; sorunsuz bittiyse doğrudur.
+    fn run_here(&self, run: &HereRun) -> std::io::Result<bool> {
         let mut out = std::io::stdout();
         write!(out, "{}", self.here_introduction(run))?;
         out.flush()?;
@@ -362,7 +401,11 @@ impl App {
         if pause {
             writeln!(out)?;
             if run.as_root {
-                writeln!(out, "{}", self.in_lines(self.say(Msg::RootRefused)))?;
+                let why = match self.elevates() {
+                    true => Msg::RootWindowsRefused,
+                    false => Msg::RootRefused,
+                };
+                writeln!(out, "{}", self.in_lines(self.say(why)))?;
             } else if let Some(code) = failed {
                 let code = code.to_string();
                 let values = [("name", run.name.as_str()), ("code", &code)];
@@ -372,8 +415,21 @@ impl App {
             out.flush()?;
             std::io::stdin().lock().read_line(&mut String::new())?;
         }
-        Ok(())
+        Ok(ended.ok)
     }
+}
+
+/// Nova'yı yönetici olarak açan PowerShell komutu. PowerShell eğik kesme
+/// işaretlerini de tırnak sayar; ikilenen tırnak yolun parçasıdır.
+pub(crate) fn elevation(nova: &str) -> String {
+    let mut path = String::new();
+    for letter in nova.chars() {
+        path.push(letter);
+        if "'‘’‚‛".contains(letter) {
+            path.push(letter);
+        }
+    }
+    format!("Start-Process -Verb RunAs -FilePath '{path}'")
 }
 
 #[cfg(test)]

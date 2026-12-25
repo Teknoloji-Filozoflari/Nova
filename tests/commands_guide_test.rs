@@ -216,6 +216,7 @@ fn commands_search_spans_categories_and_keeps_sources_separate() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "eski görünüm Linux komutlarını sınar")]
 fn command_favorites_are_separate_from_tool_and_store() {
     let mut app = app();
     app.select_commands_tab();
@@ -663,6 +664,7 @@ fn risk_filter_independent_of_learning_level() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "eski görünüm Linux komutlarını sınar")]
 fn learning_level_filter_excludes_unspecified_honestly() {
     let mut app = app();
     app.select_commands_tab();
@@ -1172,6 +1174,7 @@ fn checklist_platform_filter_match_and_no_match() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "eski görünüm Linux komutlarını sınar")]
 fn enter_and_nav_keys_never_auto_execute_guide_or_checklist() {
     let mut app = app();
     app.select_commands_tab();

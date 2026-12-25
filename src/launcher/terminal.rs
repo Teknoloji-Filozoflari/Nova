@@ -424,6 +424,10 @@ pub fn find_adapter_by_name(name: &str) -> Option<&'static dyn TerminalAdapter> 
     if name.is_empty() {
         return None;
     }
+    let name = match name.rsplit_once('.') {
+        Some((program, "exe" | "EXE")) => program,
+        _ => name,
+    };
     TERMINALS
         .iter()
         .copied()
@@ -807,6 +811,11 @@ mod tests {
             Some("GNOME Terminal")
         );
         assert!(find_adapter_by_name("st").is_none());
+        // Windows'ta programın dosya adı uzantısıyla gelir.
+        for name in ["wt.exe", "WT.EXE"] {
+            let found = find_adapter_by_name(name).map(|a| a.executable());
+            assert_eq!(found, Some("wt"));
+        }
     }
 
     #[test]

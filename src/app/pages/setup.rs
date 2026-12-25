@@ -2,11 +2,11 @@
 //! bekletilmemesi gerekenlerin ana ekranda önerilmesi.
 
 use super::setting::in_a_sentence;
-use super::{Action, App, Mark, Page, PageId, Role, Row, Tone};
+use super::{Action, App, Mark, Page, PageId, Row, Tone};
 use crate::content;
 use crate::content::settings::Task;
 use crate::i18n::Msg;
-use crate::machine::Family;
+use crate::machine::{Role, System};
 use crate::settings::Verdict;
 
 /// Ana ekranda en çok bu kadar iş önerilir.
@@ -15,22 +15,21 @@ const SUGGESTED: usize = 2;
 impl App {
     // --------------------------------------------------------------- Liste
 
-    /// Liste bu bilgisayar için mi? Başka bir sisteme sunucu diye bakılır.
+    /// Liste bir bilgisayar için mi? Başka bir Linux'a sunucu diye bakılır.
     pub(super) fn is_for_a_computer(&self) -> bool {
-        !self.is_foreign() && self.own_role() == Role::Desktop
+        let linux = self.system().family().is_linux();
+        !linux || (!self.is_foreign() && self.own_role() == Role::Desktop)
     }
 
-    /// Sırayla yapılacaklar. Debian ve Fedora ailesi dışında liste yoktur.
+    fn is_a_phone(&self) -> bool {
+        self.system() == System::Android
+    }
+
+    /// Sırayla yapılacaklar; adı bilinmeyen Linux'ta liste yoktur.
     pub(super) fn setup_steps(&self) -> Vec<&'static Task> {
-        let settings = content::settings();
-        let list = match self.is_for_a_computer() {
-            true => &settings.desktop,
-            false => &settings.setup,
-        };
-        match self.system().family() {
-            Some(Family::Apt | Family::Dnf) => self.tasks_here(list).collect(),
-            _ => Vec::new(),
-        }
+        let family = self.system().family();
+        let steps = content::settings().steps(family, !self.is_for_a_computer());
+        self.tasks_here(steps).collect()
     }
 
     /// Bu adım bitti ya da atlandı mı?
@@ -74,6 +73,7 @@ impl App {
 
     fn setup_title(&self) -> &'static str {
         self.say(match self.is_for_a_computer() {
+            true if self.is_a_phone() => Msg::SetupTitlePhone,
             true => Msg::SetupTitleDesktop,
             false => Msg::SetupTitle,
         })
@@ -235,6 +235,7 @@ impl App {
             _ => self.say_with(Msg::HomeSetupNote, &[("n", &count)]),
         };
         let detail = match self.is_for_a_computer() {
+            true if self.is_a_phone() => Msg::HomeSetupDetailPhone,
             true => Msg::HomeSetupDetailDesktop,
             false => Msg::HomeSetupDetail,
         };

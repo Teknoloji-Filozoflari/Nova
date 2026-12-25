@@ -13,7 +13,7 @@
   <a href="https://github.com/Teknoloji-Filozoflari/Nova/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/Teknoloji-Filozoflari/Nova?style=flat-square&logo=github"></a>
   <a href="https://github.com/Teknoloji-Filozoflari/Nova-Store"><img alt="Nova-Store" src="https://img.shields.io/badge/catalog-Nova--Store-cyan?style=flat-square"></a>
   <a href="LICENSE.md"><img alt="SPDX: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square"></a>
-  <img alt="Platform: Linux, macOS, Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-333?style=flat-square">
+  <img alt="Platform: Linux, macOS, Windows, Android" src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20Android-333?style=flat-square">
   <img alt="Rust 2021" src="https://img.shields.io/badge/Rust-2021-orange?style=flat-square&logo=rust">
 </p>
 
@@ -151,10 +151,19 @@ Makinenin terminalden değişen ayarları altı başlıkta durur; her birinin ya
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
 | **Disk ve yedek** | doluluk, büyük dosyalar, yedek alma |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
+| **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm (Windows, macOS) |
 
-Bunlar şimdilik Debian, Ubuntu, Fedora ve akrabalarında çalışır. Öbür
-Linux’larda dağıtıma bağlı olmayan birkaçı görünür. Windows, macOS ve Android
-ayarları henüz yok. Başka bir sistemin komutlarına **Sistem değiştir** ile
+<p align="center">
+  <img alt="Nova’da Windows’u hazırlama adımları" src="docs/screenshots/windows.png" width="820">
+</p>
+
+Her makine kendi ayarlarını görür. En çoğu Debian, Ubuntu, Fedora ve
+akrabalarındadır; öbür Linux’larda dağıtıma bağlı olmayan birkaçı çıkar.
+Windows’ta geri yükleme noktası, güvenlik duvarı, sistem dosyalarını onarma,
+macOS’ta Dock, uzaktan giriş ve sistem güncellemesi, Android’de (Termux)
+telefonunun dosyalarına erişmek ve sunucuna telefondan bağlanmak gibi işler
+bulunur. Windows’ta yönetici isteyen bir ayarın sayfası Nova’yı yönetici olarak
+açmayı önerir; izni Windows sorar. Başka bir sistemin komutlarına **Sistem değiştir** ile
 bakabilirsin; orada komutlar çalışmaz, kopyalanır.
 
 Nova’nın kendi ayarları listenin sonundadır:
@@ -183,12 +192,14 @@ için oradaki Ayarlar’da **Yeni görünüm**’ü seç. Tuşları ve ekranlar�
 
 Nova **Linux-first** bir TUI’dir. GitHub Releases `v0.2.0+` ile Linux
 x86_64/aarch64, Debian/Fedora paketleri, Nix ifadesi, Windows zip ve macOS
-arşivleri yayımlanır. Windows/macOS’ta Linux paket yöneticisi yolları
-(pacman/dnf/apt) yok; brew/cargo/npm ve arşiv kurulumu kullanılabilir.
+arşivleri yayımlanır. Mağaza her sistemde onun kendi paket yöneticisini
+kullanır: Windows’ta `winget`, macOS’ta `brew`, Android’de Termux’un `pkg`si.
+Orada yalnızca kurulabilen uygulamalar listelenir. Mac’inde Homebrew yoksa
+Nova önce onu kurmayı anlatır.
 
 Linux paketleri glibc 2.34 ve sonrasını ister: Debian 12+, Ubuntu 22.04+,
-güncel Fedora, RHEL 9 ailesi, Amazon Linux 2023. Daha eskisinde
-[kaynaktan derle](#kaynaktan--repo-main).
+güncel Fedora, RHEL 9 ailesi, Amazon Linux 2023. Alpine’da ve daha eski
+dağıtımlarda [tek dosyayı](#her-linux--tek-dosya) kullan.
 
 Tüm varlıklar için `SHA256SUMS.txt` vardır. Nova’nın kendi güncellemesi
 (Releases ikilisi) arşivi kurmadan önce bu dosyayla doğrular; dosya yoksa ya
@@ -218,6 +229,28 @@ install -Dm644 "$D/completions/nova.fish"   "$S/fish/vendor_completions.d/nova.f
 
 zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.deb`,
 `.rpm` ve Nix paketleri bu dosyaları kendileri kurar.
+
+### Her Linux — tek dosya
+
+v0.4.0’dan sonraki yayınlarda. Hiçbir sistem kitaplığı istemez; Alpine’da ve
+Debian 11 gibi eski dağıtımlarda da açılır. Kurulumu yukarıdakiyle aynıdır,
+yalnızca `TARGET` değişir:
+
+```bash
+TARGET=x86_64-unknown-linux-musl   # veya aarch64-unknown-linux-musl
+```
+
+### Android (Termux)
+
+v0.4.0’dan sonraki yayınlarda; 64 bit ARM telefon ve Android 7 ya da yenisi
+gerekir. Termux’ta, `TAG` yayının etiketi olmak üzere:
+
+```bash
+TARGET=aarch64-linux-android
+curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
+tar -xzf nova.tgz
+install -m 755 "nova-${TAG}-${TARGET}/nova" "$PREFIX/bin/nova"
+```
 
 ### Debian / Ubuntu (`.deb`)
 

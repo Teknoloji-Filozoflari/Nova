@@ -11,7 +11,7 @@ use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
 use crate::command_line::join;
 use crate::content::settings::View;
 use crate::detection::resolve;
-use crate::process::{resolve_program, run_in_foreground, spawn_error_message};
+use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
 use std::path::PathBuf;
 use std::process::Command;
@@ -85,7 +85,7 @@ impl Step {
     pub fn writes(&self) -> Option<String> {
         match self {
             Self::Place(file) => Some(file.path.clone()),
-            Self::Keys(file) => Some(file.home.join(".ssh/authorized_keys").display().to_string()),
+            Self::Keys(file) => Some(format!("{}/.ssh/authorized_keys", file.home.display())),
             _ => None,
         }
     }
@@ -143,7 +143,11 @@ impl Step {
 
     /// Terminalde soru sorar ya da ekranı kaplar mı?
     pub fn needs_view(&self) -> bool {
-        matches!(self, Self::Order(order) if order.view.is_some())
+        match self {
+            Self::Run(plan) => plan.method.asks(),
+            Self::Order(order) => order.view.is_some(),
+            _ => false,
+        }
     }
 
     /// Komut bu kodla bitince iş olmuş sayılır mı? Ekranı kaplayan programdan
@@ -200,6 +204,9 @@ pub fn run_in_view(step: &Step) -> Result<(), Problem> {
             .args(args)
             .envs(environment(method)),
     );
+    if method == InstallMethod::Winget {
+        learn_new_folders();
+    }
     match status {
         Ok(status) if step.ended_well(status.code()) => Ok(()),
         Ok(status) => Err(Problem::Exit(status.code())),
@@ -235,11 +242,12 @@ pub fn run(
         Step::Discard(entry) => own(install::uninstall_archive_app(entry)),
         Step::Check(entry) => check(entry).map(|()| None),
         Step::Order(order) => {
-            let wanted = |line: &str| {
-                order.keep.is_empty() || order.keep.iter().any(|start| line.starts_with(start))
-            };
             let mut on_line = |line: &str| {
-                if wanted(line) {
+                if order.keep.is_empty() {
+                    return on_line(line);
+                }
+                let line = line.trim_start();
+                if order.keep.iter().any(|start| line.starts_with(start)) {
                     on_line(line);
                 }
             };
@@ -432,7 +440,13 @@ mod tests {
         assert_eq!(run_in_view(&order("exit 3", &[3])), Ok(()));
         let failed = Err(Problem::Exit(Some(4)));
         assert_eq!(run_in_view(&order("exit 4", &[3])), failed);
-        // Dosya, onu yerine koyacak komut bitene kadar silinmez.
+    }
+
+    /// Dosya, onu yerine koyacak komut bitene kadar silinmez. Ayar dosyası
+    /// yalnızca Linux'ta yazılır; macOS'un `install` komutu klasör açmaz.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_is_placed_in_the_terminal() {
         let folder = std::env::temp_dir().join(format!("nova-view-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("ayar.conf");
@@ -489,6 +503,10 @@ mod tests {
         assert_eq!(output(&Step::Order(look.clone())).1.len(), 3);
         look.keep = vec!["port ".into(), "usedns ".into()];
         assert_eq!(output(&Step::Order(look)).1, ["port 22", "usedns no"]);
+        // macOS'ta `ifconfig` adres satırlarını sekmeyle başlatır.
+        let mut look = order(&["printf", "en0: flags\n\tinet 192.168.1.5\n"]);
+        look.keep = vec!["inet ".into()];
+        assert_eq!(output(&Step::Order(look)).1, ["inet 192.168.1.5"]);
 
         let mut fails = order(&["false"]);
         assert_eq!(
@@ -579,5 +597,19 @@ mod tests {
         assert!(step.can_be_cut());
         let ended = run(&step, &mut |_| {}, &stop);
         assert!(matches!(ended, Err(Problem::Exit(None))), "{ended:?}");
+    }
+
+    /// winget'in koşullarını ve Windows'un iznini kişi kendisi onaylar.
+    #[test]
+    fn winget_runs_where_the_person_can_answer() {
+        let step = |method, program: &str| {
+            Step::Run(InstallPlan {
+                method,
+                argv: vec![program.into(), "install".into(), "bat".into()],
+            })
+        };
+        assert!(step(InstallMethod::Winget, "winget").needs_view());
+        assert!(!step(InstallMethod::Pkg, "pkg").needs_view());
+        assert!(!step(InstallMethod::Brew, "brew").needs_view());
     }
 }

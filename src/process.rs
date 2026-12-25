@@ -7,10 +7,12 @@
 //! kütüphanesi `.cmd`/`.bat` dosyalarını argümanları güvenle kaçırarak
 //! çalıştırır; kabuk (`cmd /C`) ile metin birleştirme yapılmaz.
 
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Once};
+use std::time::Duration;
 
 /// Program adını çalıştırılabilir yola çözer.
 ///
@@ -26,7 +28,10 @@ pub fn resolve_program(name: &str) -> PathBuf {
 }
 
 /// Yönetici programlarının klasörleri.
-const SYSTEM_FOLDERS: &[&str] = &["/usr/local/sbin", "/usr/sbin", "/sbin"];
+///
+/// Homebrew yeni Mac'lerde kendi klasörüne kurulur; terminal ayar dosyasına
+/// eklenene kadar PATH'te değildir.
+const SYSTEM_FOLDERS: &[&str] = &["/usr/local/sbin", "/usr/sbin", "/sbin", "/opt/homebrew/bin"];
 
 /// Yönetici programlarını da bulunur yapar.
 ///
@@ -48,6 +53,44 @@ fn with_system_folders(path: &str, exists: impl Fn(&str) -> bool) -> String {
         }
     }
     folders.join(":")
+}
+
+/// Kullanıcının ve makinenin yazılı PATH'i. Değişkenler (`%USERPROFILE%`)
+/// açılmış gelir; UTF-8 istenmezse `Ayşe` gibi klasör adları bozulur.
+const WRITTEN_PATH: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+    [Environment]::GetEnvironmentVariable('Path', 'User'); \
+    [Environment]::GetEnvironmentVariable('Path', 'Machine')";
+
+/// Kurucunun PATH'e eklediği klasörleri açık olan Nova'ya da tanıtır.
+///
+/// Windows yeni PATH'i yalnızca sonradan açılan programlara verir; Nova yeni
+/// kurulanı bulamaz, sıradaki adım da çalışmazdı.
+pub fn learn_new_folders() {
+    if !cfg!(windows) {
+        return;
+    }
+    let args = ["-NoProfile", "-NonInteractive", "-Command", WRITTEN_PATH];
+    let limit = Duration::from_secs(20);
+    let Some((0, written)) = crate::progress::capture("powershell", &args, &[], limit) else {
+        return;
+    };
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if let Some(path) = with_written_folders(&path, &written) {
+        std::env::set_var("PATH", path);
+    }
+}
+
+/// PATH'te olmayıp yazılı olan klasörler sona eklenir.
+fn with_written_folders(path: &OsStr, written: &str) -> Option<OsString> {
+    let mut folders: Vec<PathBuf> = std::env::split_paths(path).collect();
+    for line in written.trim_start_matches('\u{feff}').lines() {
+        for folder in std::env::split_paths(line.trim()) {
+            if folder.is_absolute() && !folders.contains(&folder) {
+                folders.push(folder);
+            }
+        }
+    }
+    std::env::join_paths(folders).ok()
 }
 
 /// Nova'nın kendi dosyası.
@@ -148,6 +191,17 @@ fn catch_interrupts() {
     });
 }
 
+/// Windows'un çözülmüş yolların başına koyduğu öneki kaldırır.
+pub(crate) fn plain_path(path: PathBuf) -> PathBuf {
+    let Some(rest) = path.to_str().and_then(|text| text.strip_prefix(r"\\?\")) else {
+        return path;
+    };
+    match rest.strip_prefix(r"UNC\") {
+        Some(shared) => format!(r"\\{shared}").into(),
+        None => rest.into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,16 +280,25 @@ mod tests {
         assert!(!stop.load(Ordering::Relaxed), "artık izlenmiyor");
     }
 
+    /// `cmd` ve Windows Terminal, önekli klasörde açılamaz.
+    #[test]
+    fn a_path_is_given_the_way_programs_know_it() {
+        let plain = |path: &str| plain_path(path.into()).display().to_string();
+        assert_eq!(plain(r"\\?\C:\Users\ayse"), r"C:\Users\ayse");
+        assert_eq!(plain(r"\\?\UNC\pc\ortak"), r"\\pc\ortak");
+        assert_eq!(plain("/home/ayse"), "/home/ayse");
+    }
+
     #[test]
     fn system_folders_are_added_once_and_last() {
         let all = |_: &str| true;
         let path = with_system_folders("/usr/local/bin:/usr/bin", all);
         assert_eq!(
             path,
-            "/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin"
+            "/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/sbin:/opt/homebrew/bin"
         );
         assert_eq!(with_system_folders(&path, all), path);
-        let here = with_system_folders("/usr/sbin:/usr/bin", |dir| dir != "/sbin");
+        let here = with_system_folders("/usr/sbin:/usr/bin", |dir| dir == "/usr/local/sbin");
         assert_eq!(here, "/usr/sbin:/usr/bin:/usr/local/sbin");
         assert_eq!(with_system_folders("", |dir| dir == "/sbin"), "/sbin");
     }
@@ -246,6 +309,27 @@ mod tests {
         assert_eq!(
             resolve_program("/usr/bin/env"),
             PathBuf::from("/usr/bin/env")
+        );
+    }
+
+    #[test]
+    fn folders_written_by_an_installer_are_added_once() {
+        let folder = |name: &str| std::env::temp_dir().join(name);
+        let joined =
+            |names: &[&str]| std::env::join_paths(names.iter().map(|n| folder(n))).unwrap();
+        let written = format!(
+            "\u{feff}{}\r\n{}\r\n\r\n",
+            joined(&["Ayşe", "eski"]).to_str().unwrap(),
+            joined(&["yeni", "Ayşe"]).to_str().unwrap()
+        );
+        assert_eq!(
+            with_written_folders(&joined(&["eski", "ilk"]), &written),
+            Some(joined(&["eski", "ilk", "Ayşe", "yeni"]))
+        );
+        // Göreli klasör, Nova'nın açıldığı yere göre değişirdi.
+        assert_eq!(
+            with_written_folders(&joined(&["eski"]), "bin"),
+            Some(joined(&["eski"]))
         );
     }
 

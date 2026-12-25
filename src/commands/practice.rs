@@ -198,10 +198,11 @@ mod tests {
             &dir,
             &check("missing", "eski.txt", None, None)
         ));
-        assert!(!check_passes(
-            &dir,
-            &check("executable", "script.sh", None, None)
-        ));
+        // Windows'ta çalıştırma izni yoktur.
+        assert_eq!(
+            check_passes(&dir, &check("executable", "script.sh", None, None)),
+            cfg!(windows)
+        );
         reset_sandbox(&dir).unwrap();
         assert!(dir.join("eski.txt").is_file());
         remove_sandbox(&dir);

@@ -6,6 +6,8 @@
 //! kullanılamadığı durumları ifade eder; bu ayrım kullanıcıya yanlış
 //! "kurulu değil" bilgisi vermemek için gereklidir.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -38,6 +40,67 @@ impl InstalledStatus {
             InstalledStatus::Missing => "Kurulu değil",
             InstalledStatus::Unknown => "Kontrol edilemedi",
         }
+    }
+}
+
+thread_local! {
+    /// PATH klasörlerindeki dosya adları; yalnızca [`many`] sürerken doludur.
+    static LISTED: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
+}
+
+/// Çok sayıda programı arka arkaya ararken PATH klasörlerini bir kez okur.
+///
+/// Mağazanın yüzlerce programından birkaçı kuruludur. Her biri için her
+/// klasöre (Windows'ta her uzantıyla) ayrı ayrı bakmak açılışı saniyelerce
+/// geciktirir; adı hiçbir klasörde geçmeyen program doğrudan elenir.
+pub fn many<T>(work: impl FnOnce() -> T) -> T {
+    let folders = std::env::var_os("PATH").unwrap_or_default();
+    LISTED.set(names_in(std::env::split_paths(&folders)));
+    let result = work();
+    LISTED.set(None);
+    result
+}
+
+/// Klasörlerdeki dosyaların uzantılı ve uzantısız adları, küçük harfle.
+/// Okunamayan bir klasör varsa liste eksiktir ve kullanılmaz.
+fn names_in(folders: impl IntoIterator<Item = PathBuf>) -> Option<HashSet<String>> {
+    let mut names = HashSet::new();
+    for folder in folders {
+        let folder = match folder.as_os_str().is_empty() {
+            true => PathBuf::from("."),
+            false if folder.starts_with("~") => return None,
+            false => folder,
+        };
+        let files = match std::fs::read_dir(folder) {
+            Ok(files) => files,
+            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                continue
+            }
+            Err(_) => return None,
+        };
+        for file in files {
+            let name = PathBuf::from(file.ok()?.file_name());
+            for part in [Some(name.as_os_str()), name.file_stem()] {
+                names.extend(part.map(|part| part.to_string_lossy().to_lowercase()));
+            }
+        }
+    }
+    Some(names)
+}
+
+/// PATH'te aranması boşuna mı?
+fn is_unlisted(name: &str) -> bool {
+    LISTED.with_borrow(|listed| {
+        listed
+            .as_ref()
+            .is_some_and(|names| !names.contains(&name.to_lowercase()))
+    })
+}
+
+fn on_path(name: &str) -> Result<PathBuf, which::Error> {
+    match is_unlisted(name) {
+        true => Err(which::Error::CannotFindBinaryPath),
+        false => which::which(name),
     }
 }
 
@@ -86,7 +149,7 @@ pub fn resolve(cmd: &str) -> (InstalledStatus, Option<PathBuf>) {
         return (InstalledStatus::Unknown, None);
     }
 
-    match which::which(trimmed) {
+    match on_path(trimmed) {
         Ok(path) => {
             // npm yer tutucusu / yanlış mimari: “kurulu” sayma; gerçek ikili ara.
             if crate::store::path::is_broken_cli_placeholder(&path)
@@ -129,6 +192,7 @@ fn programs_in(folders: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
         for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let (name, path) = (file.file_name(), file.path());
             if !found.contains_key(&name)
+                && runs_by_name(&path)
                 && std::fs::metadata(&path).is_ok_and(|meta| is_executable(&meta))
             {
                 found.insert(name, path);
@@ -184,6 +248,11 @@ fn known_folders(home: &Path) -> Vec<PathBuf> {
     .iter()
     .map(|folder| home.join(folder))
     .collect();
+    // Bu kurucular kendilerini PATH'e eklemez.
+    if let Some(programs) = std::env::var_os("ProgramFiles").filter(|_| cfg!(windows)) {
+        let own = ["7-Zip", "LLVM/bin", "CMake/bin"];
+        folders.extend(own.map(|folder| Path::new(&programs).join(folder)));
+    }
     if cfg!(unix) {
         folders.extend(
             [
@@ -236,7 +305,7 @@ fn resolve_renamed(cmd: &str, find: impl Fn(&str) -> Option<PathBuf>) -> Option<
 
 /// Yol ya da PATH'teki ad.
 fn find_exactly(name: &str) -> Option<PathBuf> {
-    which::which(name)
+    on_path(name)
         .ok()
         .or_else(|| resolve_in_known_folders(name))
 }
@@ -273,6 +342,14 @@ fn is_executable(meta: &std::fs::Metadata) -> bool {
 #[cfg(not(unix))]
 fn is_executable(meta: &std::fs::Metadata) -> bool {
     meta.is_file()
+}
+
+/// Dosyanın adı bir programın adı mı? Windows çalıştırma izni tutmaz;
+/// `System32`deki binlerce `.dll` de klasörde dosyadır.
+pub(crate) fn runs_by_name(path: &Path) -> bool {
+    let extension = path.extension().unwrap_or_default().to_ascii_lowercase();
+    let runs = ["exe", "cmd", "bat", "com"];
+    cfg!(not(windows)) || runs.iter().any(|known| extension == *known)
 }
 
 /// Verilen komutun kurulu olup olmadığını döner. "Kontrol edilemedi"
@@ -365,6 +442,36 @@ mod tests {
         assert_eq!(found, [folders[2].join("htop"), folders[0].join("ssh")]);
     }
 
+    /// Toplu aramada da tek tek aramadaki sonuç çıkar.
+    #[test]
+    fn looking_for_many_finds_the_same_programs() {
+        let names = ["cargo", "git", "sh", "cmd", "bu-komut-yok-xyz123"];
+        let one_by_one: Vec<_> = names.iter().map(|name| resolve(name)).collect();
+        let together: Vec<_> = many(|| names.iter().map(|name| resolve(name)).collect());
+        assert_eq!(one_by_one, together);
+        assert_eq!(together[0].0, InstalledStatus::Installed);
+        assert!(LISTED.with_borrow(Option::is_none), "liste eskimesin");
+    }
+
+    #[test]
+    fn a_library_is_not_a_program_on_windows() {
+        assert!(runs_by_name(Path::new("Git.EXE")));
+        assert_eq!(runs_by_name(Path::new("kernel32.dll")), cfg!(unix));
+        assert_eq!(runs_by_name(Path::new("htop")), cfg!(unix));
+    }
+
+    #[test]
+    fn folders_are_listed_by_both_names() {
+        let root = std::env::temp_dir().join(format!("nova-adlar-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("Bat.EXE"), "").unwrap();
+        let names = names_in([root.clone(), root.join("yok")]).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(names.contains("bat") && names.contains("bat.exe"));
+        // which bu klasörü açar; burada açılmadığı için liste eksik kalırdı.
+        assert_eq!(names_in(["~/bin".into()]), None);
+    }
+
     #[test]
     fn store_installed_binary_is_detected() {
         // Mağazadan kurulan uygulamalar PATH'te olmasa da "kurulu" görünmeli.
@@ -387,10 +494,8 @@ mod tests {
 
     #[test]
     fn user_local_bin_is_detected_without_path() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let bin = PathBuf::from(home.as_os_str()).join(".local").join("bin");
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
+        let bin = home.join(".local").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let exe = bin.join("nova-userbin-probe");
         std::fs::write(&exe, b"x").unwrap();
@@ -479,10 +584,8 @@ mod tests {
 
     #[test]
     fn tilde_expands_to_home() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let test_file = PathBuf::from(home.as_os_str()).join(".nova-tilde-test-file");
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
+        let test_file = home.join(".nova-tilde-test-file");
         std::fs::write(&test_file, "x").unwrap();
         #[cfg(unix)]
         {
@@ -497,10 +600,7 @@ mod tests {
 
     #[test]
     fn npm_placeholder_is_not_reported_installed_when_real_binary_exists() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let home = PathBuf::from(home);
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
         let npm = home.join(".npm-global").join("bin");
         let local = home.join(".local").join("bin");
         std::fs::create_dir_all(&npm).unwrap();

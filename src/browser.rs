@@ -1,6 +1,6 @@
 //! Sistem tarayıcısında HTTPS URL açma.
 //!
-//! Platforma göre açıcı: Linux `xdg-open`, macOS `open`, Windows
+//! Platforma göre açıcı: Linux `xdg-open`, Android `termux-open-url`, macOS `open`, Windows
 //! `rundll32 url.dll,FileProtocolHandler`. Kabuk kullanılmaz (`cmd /C start`
 //! gibi): URL içindeki `&` bölünmez; program ve URL ayrı argümandır.
 //! Nova yalnızca sürecin başlatıldığını doğrular.
@@ -16,6 +16,8 @@ pub fn opener_command(url: &str) -> (&'static str, Vec<String>) {
         )
     } else if cfg!(target_os = "macos") {
         ("open", vec![url.into()])
+    } else if cfg!(target_os = "android") {
+        ("termux-open-url", vec![url.into()])
     } else {
         ("xdg-open", vec![url.into()])
     }
@@ -95,6 +97,8 @@ mod tests {
             assert_eq!(args[0], "url.dll,FileProtocolHandler");
         } else if cfg!(target_os = "macos") {
             assert_eq!(program, "open");
+        } else if cfg!(target_os = "android") {
+            assert_eq!(program, "termux-open-url");
         } else {
             assert_eq!(program, "xdg-open");
         }

@@ -212,6 +212,7 @@ impl StoreEntry {
             InstallMethod::Apt
             | InstallMethod::Dnf
             | InstallMethod::Pacman
+            | InstallMethod::Pkg
             | InstallMethod::Nix => TrustClass::A,
             InstallMethod::DownloadArchive if self.signature.is_some() => TrustClass::B,
             InstallMethod::Pipx
@@ -219,6 +220,7 @@ impl StoreEntry {
             | InstallMethod::Cargo
             | InstallMethod::Uv
             | InstallMethod::Go
+            | InstallMethod::Winget
             | InstallMethod::Brew => TrustClass::C,
             InstallMethod::Manual | InstallMethod::DownloadArchive => TrustClass::D,
         }

@@ -21,13 +21,17 @@ impl App {
         Some(self.fact(Msg::FactRights, &why, Tone::Warn))
     }
 
-    /// Nova'yı root olarak açan satır; yetki yetiyorsa ya da `su` yoksa
-    /// yoktur.
+    /// Nova'yı root ya da yönetici olarak açan satır; yetki yetiyorsa ya da
+    /// `su` yoksa yoktur.
     pub(super) fn as_root_row(&self, rights: Rights) -> Option<Row> {
         let command = self
             .as_root_command()
             .filter(|_| rights != Rights::Enough)?;
-        let row = Row::new(self.say(Msg::RootOpen), Action::AsRoot);
+        let title = match rights {
+            Rights::NotElevated => Msg::RootWindowsOpen,
+            _ => Msg::RootOpen,
+        };
+        let row = Row::new(self.say(title), Action::AsRoot);
         Some(row.note(command).tone(Tone::Code))
     }
 }

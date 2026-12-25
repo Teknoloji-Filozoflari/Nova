@@ -167,7 +167,7 @@ fn scan_dir(
         let Ok(meta) = ent.metadata() else {
             continue;
         };
-        if !meta.is_file() {
+        if !meta.is_file() || !crate::detection::runs_by_name(&path) {
             continue;
         }
         #[cfg(unix)]
