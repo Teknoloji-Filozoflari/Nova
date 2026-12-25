@@ -10,6 +10,12 @@
 #   states    durumların metinleri; anahtarı `src/settings/state.rs` seçer
 #   apt, dnf  Debian/Ubuntu ve Fedora ailesinin adımları
 #   both, any iki ailede de ya da her Linux'ta aynı olan adımlar
+#   windows, mac, termux
+#             öbür sistemlerin adımları; kendi `read` ve `guard` metinleri olabilir.
+#             `tool` kurulu değilse iş gösterilmez
+#
+# Windows adımında `sudo` yazılmaz, "yönetici ister" demektir. Yollar tek
+# tırnak içinde durur: ters bölü yoksa kaçış sayılır.
 #
 # Bir adım düz yazı ya da tablodur. `when` ve `unless` bir program adı, `/yol`,
 # `user:ad` ya da `@işaret` alır (işaretler: `src/settings/plan.rs`). Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
@@ -19,9 +25,12 @@ setup = [
   "auto-update", "fail2ban", "clock", "backup", "monitor",
 ]
 desktop = ["update", "firewall", "auto-update", "flathub", "backup", "trim"]
+windows = ["apps-update", "system-firewall", "file-extensions"]
+mac = ["apps-update", "system-firewall", "file-extensions", "hidden-files"]
+termux = ["apps-update", "phone-files", "ssh-client"]
 repairs = [
-  "no-internet", "ssh-fails", "service-fails", "disk", "broken-packages",
-  "wrong-time",
+  "no-internet", "flush-dns", "reset-network", "ssh-fails", "service-fails",
+  "disk", "repair-files", "broken-packages", "mirror", "wrong-time",
 ]
 checks = [
   "check-accounts", "check-updates", "check-ssh", "check-firewall",
@@ -33,7 +42,10 @@ checks = [
 id = "updates"
 title = { tr = "Güncelleme ve temizlik", en = "Updates and clean-up" }
 note = { tr = "Güncel kal, gereksiz dosyaları sil.", en = "Stay up to date, clear out the clutter." }
-tasks = ["update", "auto-update", "unused-packages", "package-cache", "old-logs"]
+tasks = [
+  "update", "auto-update", "apps-update", "system-updates", "unused-packages",
+  "package-cache", "old-logs",
+]
 
 [[folders]]
 id = "people"
@@ -41,14 +53,16 @@ title = { tr = "Kullanıcılar ve SSH", en = "Users and SSH" }
 note = { tr = "Kim girer, nasıl girer?", en = "Who gets in, and how?" }
 tasks = [
   "user", "admin", "password", "ssh-server", "ssh-key", "ssh-password",
-  "logged-in",
+  "remote-login", "ssh-client", "logged-in",
 ]
 
 [[folders]]
 id = "network"
 title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
-tasks = ["firewall", "open-port", "ports", "address", "fail2ban"]
+tasks = [
+  "firewall", "system-firewall", "open-port", "ports", "address", "fail2ban",
+]
 
 [[folders]]
 id = "services"
@@ -56,20 +70,26 @@ title = { tr = "Servisler ve günlükler", en = "Services and logs" }
 note = { tr = "Arka planda çalışanlar ve kayıtları.", en = "What runs in the background, and its logs." }
 tasks = [
   "services", "failed-services", "restart-service", "start-service",
-  "live-log", "monitor",
+  "live-log", "monitor", "stay-awake",
 ]
 
 [[folders]]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
-tasks = ["disk", "big-files", "trim", "backup"]
+tasks = ["disk", "big-files", "trim", "hibernation", "restore-point", "backup"]
 
 [[folders]]
 id = "machine"
 title = { tr = "Saat, ad ve sistem", en = "Clock, name and system" }
 note = { tr = "Saat dilimi, makinenin adı, yeniden başlatma.", en = "Time zone, machine name, restarting." }
 tasks = ["zone", "name", "wrong-time", "flathub", "reboot"]
+
+[[folders]]
+id = "look"
+title = { tr = "Görünüm ve dosyalar", en = "Looks and files" }
+note = { tr = "Uzantılar, gizli dosyalar, renkler.", en = "File endings, hidden files, colours." }
+tasks = ["file-extensions", "hidden-files", "dark-mode", "dock", "phone-files"]
 
 # ---------- sözlük ----------
 
@@ -659,6 +679,9 @@ fine = { tr = "Parolan değişti.", en = "Your password is changed." }
 [tasks.any]
 run = [{ run = "passwd {me}", view = "ask" }]
 
+[tasks.mac]
+run = [{ run = "passwd {me}", view = "ask" }]
+
 [[tasks]]
 id = "ssh-server"
 title = { tr = "SSH ile girişi aç", en = "Turn on SSH access" }
@@ -865,6 +888,14 @@ word = "port"
 [tasks.any]
 run = ["sudo ss -tulpn"]
 
+[tasks.windows]
+run = ["powershell -NoProfile -Command 'Get-NetTCPConnection -State Listen'"]
+read = { tr = "LocalAddress 0.0.0.0 ya da :: olanlar ağdaki herkese açıktır. OwningProcess programın numarasıdır.", en = "Those with LocalAddress 0.0.0.0 or :: are open to the whole network. OwningProcess is the program’s number." }
+
+[tasks.mac]
+run = ["sudo lsof -iTCP -sTCP:LISTEN -n -P"]
+read = { tr = "NAME sütunu *: ile başlayanlar ağdaki herkese açıktır, 127.0.0.1 olanlar değildir.", en = "Those whose NAME starts with *: are open to the whole network; 127.0.0.1 ones are not." }
+
 [[tasks]]
 id = "address"
 title = { tr = "IP adresini gör", en = "See the IP address" }
@@ -874,6 +905,14 @@ read = { tr = "lo iç adrestir. UP yazan satırdaki adresle bağlanırsın.", en
 
 [tasks.any]
 run = ["ip -br address"]
+
+[tasks.windows]
+run = ["ipconfig"]
+read = { tr = "IPv4 yazan satırdaki adres bu bilgisayarındır, 192.168 ile başlaması olağandır.", en = "The address on the IPv4 line is this computer’s; it often starts with 192.168." }
+
+[tasks.mac]
+run = [{ run = "ifconfig", keep = ["inet "] }]
+read = { tr = "127.0.0.1 iç adrestir. Aynı ağdakiler sana öbür satırdaki adresle bağlanır.", en = "127.0.0.1 is the inner address. Others on your network use the address on the other line." }
 
 [[tasks]]
 id = "logged-in"
@@ -885,6 +924,10 @@ read = { tr = "Tanımadığın bir ad ya da adres varsa parolaları ve anahtarla
 [tasks.any]
 run = [{ run = "who", empty = { tr = "Şu anda açık bir oturum görünmüyor.", en = "No open session to show right now." } }]
 
+[tasks.mac]
+run = ["who"]
+read = { tr = "console ekranın başındaki oturumdur. Tanımadığın bir adres varsa parolanı değiştir.", en = "console is whoever sits at the screen. If you see an address you don’t know, change your password." }
+
 [[tasks]]
 id = "services"
 title = { tr = "Çalışan servisler", en = "Running services" }
@@ -895,6 +938,10 @@ word = "service"
 
 [tasks.any]
 run = ["systemctl list-units --type=service --state=running"]
+
+[tasks.windows]
+run = [{ run = "powershell -NoProfile -Command Get-Service", keep = ["Running"] }]
+read = { tr = "Ortadaki sütun servisin kısa adı, sağdaki uzun adıdır.", en = "The middle column is the service’s short name, the right one its full name." }
 
 [[tasks]]
 id = "failed-services"
@@ -929,7 +976,7 @@ title = { tr = "Disk ne kadar dolu?", en = "How full is the disk?" }
 why = { tr = "Disklerin doluluğunu okunur boyutlarla gösterir.", en = "Shows how full the disks are, in readable sizes." }
 words = "disk dolu, disk doldu, ne kadar yer kaldı, disk alanı, disk full, free space, disk space, df"
 read = { tr = "Kullanım %90’ı geçtiyse yer açma zamanı gelmiştir.", en = "Above 90% it’s time to make room." }
-fix = ["big-files", "unused-packages", "package-cache", "old-logs"]
+fix = ["big-files", "unused-packages", "package-cache", "old-logs", "hibernation"]
 
 [tasks.states]
 good = { tr = "%{n} dolu", en = "{n}% full" }
@@ -937,6 +984,18 @@ full = { tr = "%{n} dolu, yer aç", en = "{n}% full, make room" }
 
 [tasks.any]
 run = ["df -h -x tmpfs -x devtmpfs"]
+
+[tasks.windows]
+run = ["powershell -NoProfile -Command Get-Volume"]
+read = { tr = "SizeRemaining boş yer, Size diskin boyutudur.", en = "SizeRemaining is the free space, Size is the whole disk." }
+
+[tasks.mac]
+run = ["df -h /"]
+read = { tr = "Avail boş yerdir. Mac diski birkaç parçaya böler, boş yer hepsinindir.", en = "Avail is the free space. A Mac splits the disk into parts that share it." }
+
+[tasks.termux]
+run = ["df -h /data/data/com.termux/files/home"]
+read = { tr = "Avail telefonunda kalan boş yerdir.", en = "Avail is the free space left on your phone." }
 
 [[tasks]]
 id = "big-files"
@@ -967,6 +1026,7 @@ why = { tr = "Sırayla bakar: ağ kartı açık mı, dışarı çıkılıyor mu,
 words = "internet yok, internet çalışmıyor, bağlantı yok, site açılmıyor, no internet, not connected, dns, ping"
 read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
 fine = { tr = "İnternet çalışıyor. Tek bir site açılmıyorsa sorun o sitede olabilir.", en = "The internet works. If only one site fails, the problem may be on its side." }
+fix = ["flush-dns", "reset-network"]
 
 [tasks.any]
 run = [
@@ -975,6 +1035,27 @@ run = [
   { run = "ping -c 3 -W 2 1.1.1.1", when = ["ping"], fail = { tr = "Ağa bağlısın ama dışarı çıkılamıyor. Modeme ya da sağlayıcına bak.", en = "You’re on a network but can’t reach outside. Check the router or your provider." } },
   { run = "getent hosts debian.org", fail = { tr = "Adlar çözülmüyor: sorun DNS’te. /etc/resolv.conf dosyasındaki sunucuya bak.", en = "Names don’t resolve: the problem is DNS. Check the server in /etc/resolv.conf." } },
 ]
+
+[tasks.windows]
+run = [
+  { run = "ping -n 3 1.1.1.1", fail = { tr = "Dışarı çıkılamıyor. Wi-Fi’ye, kabloya ya da modeme bak.", en = "Can’t reach outside. Check the Wi-Fi, the cable or the router." } },
+  { run = "powershell -NoProfile -Command 'Resolve-DnsName debian.org'", fail = { tr = "Dışarı çıkılıyor ama adlar çözülmüyor: sorun DNS’te.", en = "Outside works but names don’t resolve: the problem is DNS." } },
+]
+read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
+
+[tasks.mac]
+run = [
+  { run = "ping -c 3 1.1.1.1", fail = { tr = "Dışarı çıkılamıyor. Wi-Fi’ye, kabloya ya da modeme bak.", en = "Can’t reach outside. Check the Wi-Fi, the cable or the router." } },
+  { run = "host debian.org", fail = { tr = "Dışarı çıkılıyor ama adlar çözülmüyor: sorun DNS’te.", en = "Outside works but names don’t resolve: the problem is DNS." } },
+]
+read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
+
+[tasks.termux]
+run = [
+  { run = "ping -c 3 1.1.1.1", fail = { tr = "Dışarı çıkılamıyor. Wi-Fi’ye ya da mobil veriye bak.", en = "Can’t reach outside. Check the Wi-Fi or mobile data." } },
+  { run = "ping -c 1 debian.org", fail = { tr = "Dışarı çıkılıyor ama adlar çözülmüyor: sorun DNS’te.", en = "Outside works but names don’t resolve: the problem is DNS." } },
+]
+read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
 
 [[tasks]]
 id = "ssh-fails"
@@ -1245,3 +1326,312 @@ run = [
   "systemctl --failed",
   { run = "sudo journalctl -p err -b -n 20", empty = { tr = "Bu açılışta hata yazılmamış.", en = "No errors since the last boot." } },
 ]
+
+# ---------- öbür sistemler ----------
+
+[[tasks]]
+id = "apps-update"
+title = { tr = "Uygulamaları güncelle", en = "Update your apps" }
+why = { tr = "Kurulu programların hepsini tek seferde yeniler. Yeni sürümler açıkları da kapatır.", en = "Brings all your installed programs up to date at once. New versions also close security holes." }
+words = "güncelle, güncelleme, uygulama güncelle, program güncelle, paket güncelle, update, upgrade, winget, brew, homebrew, pkg"
+minutes = 10
+risk = "low"
+undo_text = { tr = "Yeni sürüm eskisine kendiliğinden dönmez.", en = "A new version doesn’t go back to the old one by itself." }
+again = { tr = "Yeniden bak ve güncelle", en = "Check and update again" }
+
+[tasks.states]
+good = { tr = "Hepsi güncel", en = "All up to date" }
+waiting = { tr = "{n} uygulamanın yenisi var", en = "Apps with a new version: {n}" }
+
+[tasks.windows]
+tool = "winget"
+guard = { tr = "Açık uygulama güncellenirken kapanabilir, işini kaydet.", en = "An open app may close while it updates; save your work." }
+run = [{ run = "winget upgrade --all", view = "ask" }]
+
+[tasks.mac]
+tool = "brew"
+run = ["brew update", { run = "brew upgrade", view = "ask" }]
+
+[tasks.termux]
+guard = { tr = "Bir ayar dosyası sorulursa Enter’a basmak eskisini korur.", en = "If it asks about a settings file, pressing Enter keeps your old one." }
+run = [{ run = "pkg upgrade", view = "ask" }]
+
+[[tasks]]
+id = "system-firewall"
+title = { tr = "Güvenlik duvarını aç", en = "Turn on the firewall" }
+why = { tr = "Ağdan gelen ve senin istemediğin bağlantıları keser. İnternette gezmen etkilenmez.", en = "Stops connections from the network that you didn’t ask for. Browsing isn’t affected." }
+words = "güvenlik duvarı, duvarı aç, firewall, defender, koru, saldırı, windows firewall"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+off = { tr = "Kapalı", en = "Off" }
+
+[tasks.windows]
+run = ["sudo netsh advfirewall set allprofiles state on"]
+undo = ["sudo netsh advfirewall set allprofiles state off"]
+
+[tasks.mac]
+run = ["sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on"]
+undo = ["sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate off"]
+
+[[tasks]]
+id = "restore-point"
+title = { tr = "Geri dönüş noktası al", en = "Make a restore point" }
+why = { tr = "Bir ayar sorun çıkarırsa Windows’u bugünkü hâline döndürebilirsin. Belgelerine dokunmaz.", en = "If a change causes trouble you can take Windows back to today. Your documents aren’t touched." }
+words = "geri yükleme noktası, geri dönüş, sistem geri yükleme, restore point, system restore, yedek"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Geri alınacak bir ayar yok; nokta yalnızca biraz yer kaplar.", en = "There’s nothing to undo; the point only takes a little space." }
+fine = { tr = "Nokta hazır. Dönmek için Başlat’a “geri yükleme” yaz. Bugün alınmış bir nokta varsa Windows yenisini eklemez.", en = "The point is ready. To go back, type “restore” in Start. If there’s already one from today, Windows doesn’t add another." }
+
+[tasks.windows]
+run = [
+  "sudo powershell -NoProfile -Command 'Enable-ComputerRestore -Drive C:\\'",
+  "sudo powershell -NoProfile -Command 'Checkpoint-Computer -Description Nova -RestorePointType MODIFY_SETTINGS'",
+]
+
+[[tasks]]
+id = "file-extensions"
+title = { tr = "Dosya uzantılarını göster", en = "Show file endings" }
+why = { tr = "Uzantı gizliyken fatura.pdf.exe sana fatura.pdf görünür. Bu ayar dosyanın gerçek adını gösterir.", en = "While endings are hidden, invoice.pdf.exe looks like invoice.pdf. This shows a file’s real name." }
+words = "dosya uzantısı, uzantılar, uzantıları göster, exe, dosya gezgini, finder, file extensions, explorer"
+minutes = 1
+risk = "low"
+fine = { tr = "Uzantılar artık görünür. Açık pencerelerde F5’e basman gerekebilir.", en = "Endings now show. In windows that are already open you may need to press F5." }
+
+[tasks.states]
+good = { tr = "Görünüyor", en = "Shown" }
+off = { tr = "Gizli", en = "Hidden" }
+
+[tasks.windows]
+run = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' /v HideFileExt /t REG_DWORD /d 0 /f"]
+undo = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' /v HideFileExt /t REG_DWORD /d 1 /f"]
+
+[tasks.mac]
+run = ["defaults write NSGlobalDomain AppleShowAllExtensions -bool true", "killall Finder"]
+undo = ["defaults write NSGlobalDomain AppleShowAllExtensions -bool false", "killall Finder"]
+
+[[tasks]]
+id = "hidden-files"
+title = { tr = "Gizli dosyaları göster", en = "Show hidden files" }
+why = { tr = "Adı nokta ile başlayan dosyalar Finder’da görünür. Çoğu programın ayarı böyle dosyalardadır.", en = "Files whose names start with a dot show up in Finder. Most programs keep their settings in such files." }
+words = "gizli dosyalar, gizli dosya göster, noktalı dosyalar, finder, hidden files, dotfiles"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Görünüyor", en = "Shown" }
+off = { tr = "Gizli", en = "Hidden" }
+
+[tasks.mac]
+run = ["defaults write com.apple.finder AppleShowAllFiles -bool true", "killall Finder"]
+undo = ["defaults write com.apple.finder AppleShowAllFiles -bool false", "killall Finder"]
+
+[[tasks]]
+id = "dark-mode"
+title = { tr = "Koyu görünüme geç", en = "Switch to dark mode" }
+why = { tr = "Pencereler ve uygulamalar koyu renge geçer, gece göz daha az yorulur.", en = "Windows and apps turn dark, which is easier on the eyes at night." }
+words = "koyu tema, karanlık mod, koyu mod, siyah tema, dark mode, dark theme, renk"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Koyu", en = "Dark" }
+off = { tr = "Açık renk", en = "Light" }
+
+[tasks.windows]
+run = [
+  "reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' /v AppsUseLightTheme /t REG_DWORD /d 0 /f",
+  "reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' /v SystemUsesLightTheme /t REG_DWORD /d 0 /f",
+]
+undo = [
+  "reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' /v AppsUseLightTheme /t REG_DWORD /d 1 /f",
+  "reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize' /v SystemUsesLightTheme /t REG_DWORD /d 1 /f",
+]
+
+[[tasks]]
+id = "dock"
+title = { tr = "Dock kendiliğinden gizlensin", en = "Hide the Dock by itself" }
+why = { tr = "İmleci kenara götürene kadar Dock görünmez, pencerelere daha çok yer kalır.", en = "The Dock stays out of sight until you move the pointer to the edge, leaving more room for windows." }
+words = "dock gizle, dock, ekranda yer aç, hide dock, autohide"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Gizleniyor", en = "Hides by itself" }
+off = { tr = "Hep görünüyor", en = "Always shown" }
+
+[tasks.mac]
+run = ["defaults write com.apple.dock autohide -bool true", "killall Dock"]
+undo = ["defaults write com.apple.dock autohide -bool false", "killall Dock"]
+
+[[tasks]]
+id = "hibernation"
+title = { tr = "Hazırda bekletmeyi kapat", en = "Turn off hibernation" }
+why = { tr = "Bellek kadar yer tutan bir dosyayı siler. Masaüstü bilgisayarda işe yarar, dizüstünde açık kalsın.", en = "Deletes a file that takes gigabytes, depending on your memory. Good on a desktop; leave it on for a laptop." }
+words = "hazırda beklet, disk yer aç, yer aç, uyku, hibernate, hiberfil.sys, powercfg"
+minutes = 1
+risk = "low"
+guard = { tr = "Windows’un hızlı açılışı da kapanır, bilgisayar biraz daha geç açılır.", en = "Windows fast startup goes off too, so starting up takes a little longer." }
+
+[tasks.states]
+good = { tr = "Kapalı", en = "Off" }
+off = { tr = "Açık, diskte yer tutuyor", en = "On, taking up disk space" }
+
+[tasks.windows]
+run = ["sudo powercfg /hibernate off"]
+undo = ["sudo powercfg /hibernate on"]
+
+[[tasks]]
+id = "remote-login"
+title = { tr = "Uzaktan girişi aç", en = "Turn on remote login" }
+why = { tr = "Bu bilgisayara başka bir terminalden SSH ile bağlanabilirsin. Gerekmiyorsa kapalı kalsın.", en = "Lets you reach this computer from another terminal over SSH. If you don’t need it, leave it off." }
+words = "uzaktan bağlan, uzaktan giriş, ssh sunucusu, ssh aç, openssh, remote login, ssh server, sshd"
+minutes = 3
+risk = "medium"
+word = "ssh"
+fix = ["address"]
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+off = { tr = "Kapalı", en = "Off" }
+
+[tasks.windows]
+guard = { tr = "Windows parolan zayıfsa önce onu değiştir. Yalnızca güvendiğin ağda açık tut.", en = "If your Windows password is weak, change it first. Keep this on only in a network you trust." }
+run = [
+  { run = "sudo dism /Online /Add-Capability /CapabilityName:OpenSSH.Server~~~~0.0.1.0", unless = ["@sshd"], view = "ask" },
+  "sudo sc.exe config sshd start= auto",
+  { run = "sudo sc.exe start sshd", fine = [1056] },
+]
+undo = [
+  { run = "sudo sc.exe stop sshd", fine = [1062] },
+  "sudo sc.exe config sshd start= demand",
+]
+
+[tasks.mac]
+guard = { tr = "Olmazsa Sistem Ayarları’nda, Gizlilik ve Güvenlik altında terminaline Tam Disk Erişimi ver.", en = "If it doesn’t work, give your terminal Full Disk Access under Privacy & Security in System Settings." }
+run = ["sudo systemsetup -f -setremotelogin on"]
+undo = ["sudo systemsetup -f -setremotelogin off"]
+
+[[tasks]]
+id = "system-updates"
+title = { tr = "macOS güncel mi?", en = "Is macOS up to date?" }
+why = { tr = "Apple’a sorar ve bekleyen sistem güncellemelerini listeler. Bir şey kurmaz.", en = "Asks Apple and lists the system updates that are waiting. It installs nothing." }
+words = "macos güncelle, sistem güncellemesi, mac güncelleme, software update, softwareupdate"
+read = { tr = "No new software available yazıyorsa macOS günceldir. Güncellemeyi Sistem Ayarları’ndan kurarsın.", en = "No new software available means macOS is up to date. You install updates from System Settings." }
+
+[tasks.mac]
+run = ["softwareupdate --list"]
+
+[[tasks]]
+id = "repair-files"
+title = { tr = "Windows dosyaları bozuk", en = "Windows files are damaged" }
+why = { tr = "Bozulan sistem dosyalarını bulur ve sağlamlarıyla değiştirir. Belgelerine dokunmaz.", en = "Finds damaged system files and replaces them with good ones. Your documents aren’t touched." }
+words = "windows bozuldu, windows onar, mavi ekran, sistem dosyaları, sfc, dism, scannow, repair, blue screen"
+minutes = 20
+risk = "low"
+undo_text = { tr = "Geri alınacak bir şey yok, yalnızca bozuk dosyalar değişir.", en = "There’s nothing to undo; only damaged files change." }
+fine = { tr = "Bitti. Dosya onarıldıysa bilgisayarı yeniden başlat.", en = "Done. If files were repaired, restart the computer." }
+
+[tasks.windows]
+guard = { tr = "Yüzde uzun süre aynı yerde kalabilir, bu olağandır. Pencereyi kapatma.", en = "The percentage may stand still for a long time; that’s normal. Don’t close the window." }
+run = [
+  { run = "sudo dism /Online /Cleanup-Image /RestoreHealth", view = "ask" },
+  { run = "sudo sfc /scannow", view = "ask" },
+]
+
+[[tasks]]
+id = "reset-network"
+title = { tr = "Ağ ayarlarını sıfırla", en = "Reset the network settings" }
+why = { tr = "Bağlısın ama hiçbir şey açılmıyorsa Windows’un ağ ayarlarını ilk hâline döndürür.", en = "If you’re connected but nothing loads, this takes the Windows network settings back to how they were at first." }
+words = "ağı sıfırla, internet çalışmıyor, bağlantı sorunu, winsock, netsh, network reset, tcp ip"
+minutes = 2
+risk = "medium"
+guard = { tr = "Elle yazdığın sabit IP ve DNS adresleri silinir, önce not al.", en = "Any fixed IP or DNS address you typed in is erased; write it down first." }
+undo_text = { tr = "Sildiğin sabit adresleri ağ ayarlarından yeniden yazarsın.", en = "You type any fixed address again in the network settings." }
+fine = { tr = "Ayarlar sıfırlandı. Yerleşmesi için bilgisayarı yeniden başlat.", en = "The settings are reset. Restart the computer to finish." }
+
+[tasks.windows]
+run = [
+  "sudo netsh winsock reset",
+  { run = "sudo netsh int ip reset", fine = [1] },
+  "ipconfig /flushdns",
+]
+
+[[tasks]]
+id = "flush-dns"
+title = { tr = "Bir site açılmıyor", en = "A site won’t open" }
+why = { tr = "Bilgisayarının sakladığı eski site adreslerini siler. Adlar yeniden sorulur.", en = "Clears the old site addresses your computer has saved, so names are asked again." }
+words = "site açılmıyor, sayfa açılmıyor, dns temizle, dns önbellek, flush dns, dns cache, site won't load"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Geri alınacak bir şey yok, kayıtlar kendiliğinden yenilenir.", en = "There’s nothing to undo; the list fills up again by itself." }
+fine = { tr = "Kayıtlar silindi, siteyi yeniden dene.", en = "The list is cleared; try the site again." }
+
+[tasks.windows]
+run = ["ipconfig /flushdns"]
+
+[tasks.mac]
+run = ["sudo dscacheutil -flushcache", "sudo killall -HUP mDNSResponder"]
+
+[[tasks]]
+id = "phone-files"
+title = { tr = "Telefonunun dosyalarına eriş", en = "Reach your phone’s files" }
+why = { tr = "İndirilenler ve resimler Termux’ta storage klasöründe görünür. İzni telefon sorar.", en = "Downloads and pictures show up in the storage folder in Termux. Your phone asks for permission." }
+words = "telefon dosyaları, indirilenler, resimler, depolama izni, storage, downloads, termux-setup-storage"
+minutes = 1
+risk = "low"
+undo_text = { tr = "İzni telefonun ayarlarında, Termux uygulamasından geri alırsın.", en = "You take the permission back in your phone’s settings, under the Termux app." }
+
+[tasks.states]
+good = { tr = "Erişim var", en = "Allowed" }
+off = { tr = "İzin verilmedi", en = "Not allowed yet" }
+
+[tasks.termux]
+run = [{ run = "termux-setup-storage", view = "ask" }]
+
+[[tasks]]
+id = "ssh-client"
+title = { tr = "Sunucuna telefondan bağlan", en = "Reach your server by phone" }
+why = { tr = "SSH programını kurar. Sonra ssh, sunucudaki adın ve adresiyle sunucunu telefonundan yönetirsin.", en = "Installs SSH. After that you manage your server from your phone with ssh, your name there and its address." }
+words = "ssh, sunucuya bağlan, telefondan bağlan, openssh, ssh client, connect to server"
+minutes = 2
+risk = "low"
+word = "ssh"
+
+[tasks.states]
+good = { tr = "SSH kurulu", en = "SSH is installed" }
+off = { tr = "SSH kurulu değil", en = "SSH isn’t installed" }
+
+[tasks.termux]
+run = ["pkg install -y openssh"]
+undo = ["pkg uninstall -y openssh"]
+
+[[tasks]]
+id = "stay-awake"
+title = { tr = "Ekran kapanınca durmasın", en = "Keep going, screen off" }
+why = { tr = "Uzun süren işler ve açık bağlantılar ekran kapalıyken de sürer.", en = "Long jobs and open connections go on while the screen is off." }
+words = "ekran kapanınca, arka planda çalış, uyanık kal, wake lock, background, termux-wake-lock"
+minutes = 1
+risk = "low"
+guard = { tr = "Pil daha çabuk biter. İşin bitince geri al.", en = "The battery drains faster. Undo it when you’re done." }
+fine = { tr = "Termux artık ekran kapalıyken de çalışır. Bildirimlerde wake lock yazar.", en = "Termux now runs with the screen off too. Its notification says wake lock held." }
+
+[tasks.termux]
+run = ["termux-wake-lock"]
+undo = ["termux-wake-unlock"]
+
+[[tasks]]
+id = "mirror"
+title = { tr = "Paketler inmiyor", en = "Packages won’t download" }
+why = { tr = "Termux’un paketleri indirdiği yer yavaş ya da kapalı olabilir. Sana yakın bir kaynak seçersin.", en = "The place Termux downloads from may be slow or down. You pick a source near you." }
+words = "paket inmiyor, pkg hata, indirme yavaş, depo, ayna, mirror, repo, termux-change-repo"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Aynı yerden başka bir kaynak seçebilirsin.", en = "You can pick another source in the same place." }
+fine = { tr = "Kaynak kaydedildi, paketi yeniden kurmayı dene.", en = "The source is saved; try installing the package again." }
+
+[tasks.termux]
+run = [{ run = "termux-change-repo", view = "full" }]

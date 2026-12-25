@@ -1,0 +1,205 @@
+//! macOS'a bakış: tercihler, güvenlik duvarı ve Homebrew.
+
+use super::{Eyes, Person, Seen, Text, LISTS_KEPT};
+
+const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
+
+impl Seen {
+    pub(super) fn see_mac(&mut self, eyes: &dyn Eyes) {
+        let me = eyes.text(&["id", "-un"]).unwrap_or_default();
+        let groups = eyes.text(&["id", "-Gn"]).unwrap_or_default();
+        self.me = me.trim().into();
+        let user = match self.root {
+            true => eyes.env("SUDO_USER"),
+            false => Some(self.me.clone()),
+        };
+        self.user = user.filter(|name| !name.is_empty());
+        let admin = groups.split_whitespace().any(|group| group == "admin");
+        self.can_sudo = self.root || admin;
+        self.people = self.user.iter().map(|name| account(name, admin)).collect();
+
+        // Hiç yazılmamış tercih macOS'un varsayılanıdır: kapalı.
+        let on = |domain, name| {
+            let (code, text) = eyes.run(&["defaults", "read", domain, name])?;
+            let text = text.trim().to_lowercase();
+            Some(code == 0 && ["1", "true", "yes"].contains(&text.as_str()))
+        };
+        self.switch("hidden-files", on("com.apple.finder", "AppleShowAllFiles"));
+        self.switch(
+            "file-extensions",
+            on("NSGlobalDomain", "AppleShowAllExtensions"),
+        );
+        self.switch("dock", on("com.apple.dock", "autohide"));
+        self.switch("system-firewall", wall(eyes));
+        // Uzaktan girişin kendisi yalnızca yöneticiye söylenir; kapısı değil.
+        let login = eyes.text(&["netstat", "-an", "-p", "tcp"]).map(|text| {
+            let mut lines = text.lines().map(|line| line.split_whitespace().collect());
+            lines.any(|words: Vec<&str>| {
+                words.last() == Some(&"LISTEN")
+                    && words.get(3).is_some_and(|at| at.ends_with(".22"))
+            })
+        });
+        self.ssh.active = login == Some(true);
+        self.switch("remote-login", login);
+        self.disk = super::disk_from_df(eyes, "/");
+    }
+}
+
+fn account(name: &str, admin: bool) -> Person {
+    Person {
+        name: name.into(),
+        home: format!("/Users/{name}"),
+        admin,
+        ..Person::default()
+    }
+}
+
+/// "Firewall is enabled. (State = 1)": 0 kapalı, 2 her şeyi keser.
+fn wall(eyes: &dyn Eyes) -> Option<bool> {
+    let text = eyes.text(&[WALL, "--getglobalstate"])?;
+    let (_, state) = text.split_once("State = ")?;
+    Some(!state.starts_with('0'))
+}
+
+/// Homebrew ile kurulanlardan kaçının yenisi var?
+pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
+    let text = eyes.text(&[
+        "env",
+        "HOMEBREW_NO_AUTO_UPDATE=1",
+        "brew",
+        "outdated",
+        "--quiet",
+    ])?;
+    let count = super::lines(&text).len();
+    // Uzun süredir yenilenmemiş listeye göre "güncel" denmez.
+    let home = eyes.env("HOME").unwrap_or_default();
+    let list = format!("{home}/Library/Caches/Homebrew/api/formula.jws.json");
+    let fresh = eyes
+        .changed(&list)
+        .is_none_or(|at| at + LISTS_KEPT >= eyes.now());
+    (count > 0 || fresh).then_some(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::eyes::fake::{Fake, NOW};
+    use super::super::{Seen, DAY};
+    use crate::machine::Family;
+
+    const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate";
+    const HIDDEN: &str = "defaults read com.apple.finder AppleShowAllFiles";
+    const EXTENSIONS: &str = "defaults read NSGlobalDomain AppleShowAllExtensions";
+    const DOCK: &str = "defaults read com.apple.dock autohide";
+    const NONE: &str = "The domain/default pair of (com.apple.dock, autohide) does not exist\n";
+    const PORTS: &str = "netstat -an -p tcp";
+    const BREW: &str = "env HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --quiet";
+    const LISTS: &str = "/Users/ayse/Library/Caches/Homebrew/api/formula.jws.json";
+
+    /// Yeni alınmış bir Mac.
+    fn new() -> Fake {
+        Fake {
+            answers: vec![
+                ("id -un", 0, "ayse\n"),
+                ("id -Gn", 0, "staff everyone localaccounts admin _lpadmin\n"),
+                (WALL, 0, "Firewall is disabled. (State = 0)\n"),
+                (HIDDEN, 1, NONE),
+                (EXTENSIONS, 1, NONE),
+                (DOCK, 1, NONE),
+                (PORTS, 0, "Active Internet connections\ntcp4  0  0  *.445  *.*  LISTEN\ntcp4  0  0  10.0.0.2.51022  1.2.3.4.22  ESTABLISHED\n"),
+                ("df -Pk /", 0, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s1s1 480000000 11000000 120000000 9% /\n"),
+                (BREW, 0, "git\nripgrep\nfirefox\n"),
+            ],
+            changed: vec![(LISTS, NOW - 60)],
+            programs: &["brew", "sudo", "su", "defaults"],
+            env: vec![("HOME", "/Users/ayse")],
+            uid: 501,
+            ..Fake::default()
+        }
+    }
+
+    fn look(eyes: &Fake) -> Seen {
+        let mut seen = Seen::glance(eyes, Family::Mac);
+        seen.finish(eyes, Family::Mac);
+        seen
+    }
+
+    fn answer(eyes: &mut Fake, command: &'static str, code: i32, text: &'static str) {
+        eyes.answers.retain(|(asked, ..)| *asked != command);
+        eyes.answers.push((command, code, text));
+    }
+
+    #[test]
+    fn a_new_mac_is_read() {
+        let seen = look(&new());
+        assert!(seen.whole && !seen.root && seen.can_sudo);
+        assert_eq!(
+            (seen.me.as_str(), seen.user.as_deref()),
+            ("ayse", Some("ayse"))
+        );
+        assert!(seen.person().unwrap().admin);
+        let switches: Vec<(&str, bool)> = seen.switches.iter().map(|(k, v)| (*k, *v)).collect();
+        assert_eq!(
+            switches,
+            [
+                ("dock", false),
+                ("file-extensions", false),
+                ("hidden-files", false),
+                ("remote-login", false),
+                ("system-firewall", false),
+            ]
+        );
+        assert_eq!(seen.disk, Some(75), "yer bütün birimlerin ortağıdır");
+        assert_eq!(seen.apps, Some(3));
+    }
+
+    #[test]
+    fn a_cared_for_mac_is_read() {
+        let mut eyes = new();
+        answer(
+            &mut eyes,
+            WALL,
+            0,
+            "Firewall is blocking all non-essential incoming connections. (State = 2)\n",
+        );
+        // Aynı değer yazanına göre başka görünür.
+        answer(&mut eyes, HIDDEN, 0, "TRUE\n");
+        answer(&mut eyes, EXTENSIONS, 0, "1\n");
+        answer(&mut eyes, DOCK, 0, "YES\n");
+        answer(&mut eyes, PORTS, 0, "tcp6  0  0  *.22  *.*  LISTEN\n");
+        answer(&mut eyes, BREW, 0, "");
+        let seen = look(&eyes);
+        assert!(
+            seen.switches.values().all(|done| *done),
+            "{:?}",
+            seen.switches
+        );
+        assert!(seen.ssh.active);
+        assert_eq!(seen.apps, Some(0));
+        // Eski listeye göre "güncel" denmez.
+        eyes.changed = vec![(LISTS, NOW - 8 * DAY)];
+        assert_eq!(look(&eyes).apps, None);
+    }
+
+    #[test]
+    fn an_everyday_account_is_not_an_admin() {
+        let mut eyes = new();
+        answer(&mut eyes, "id -Gn", 0, "staff everyone _lpadmin\n");
+        assert!(!look(&eyes).can_sudo);
+        eyes.uid = 0;
+        answer(&mut eyes, "id -un", 0, "root\n");
+        eyes.env.push(("SUDO_USER", "ayse"));
+        let seen = look(&eyes);
+        assert!(seen.root && seen.can_sudo);
+        assert_eq!(seen.user.as_deref(), Some("ayse"));
+    }
+
+    #[test]
+    fn what_a_mac_does_not_answer_stays_unknown() {
+        let seen = look(&Fake {
+            uid: 501,
+            ..Fake::default()
+        });
+        assert!(seen.switches.is_empty() && seen.whole);
+        assert_eq!((seen.disk, seen.apps, seen.user), (None, None, None));
+    }
+}

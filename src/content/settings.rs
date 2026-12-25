@@ -18,6 +18,10 @@ pub struct Settings {
     pub setup: Vec<String>,
     /// Masaüstünde sırayla yapılacaklar.
     pub desktop: Vec<String>,
+    /// Öbür sistemlerde sırayla yapılacaklar.
+    pub windows: Vec<String>,
+    pub mac: Vec<String>,
+    pub termux: Vec<String>,
     /// Sorundan başlayan işler.
     pub repairs: Vec<String>,
     /// Güvenlik kontrolünün maddeleri.
@@ -151,6 +155,10 @@ pub struct Task {
     both: Option<Way>,
     /// Her Linux'ta aynıysa.
     any: Option<Way>,
+    windows: Option<Way>,
+    mac: Option<Way>,
+    /// Android'de Termux.
+    termux: Option<Way>,
     /// Kullanıcının kendi bilgisayarında çalışacaklar; Nova yalnızca gösterir.
     pub own: Option<Own>,
 }
@@ -163,6 +171,12 @@ pub struct Way {
     pub run: Vec<Line>,
     #[serde(default, deserialize_with = "lines")]
     pub undo: Vec<Line>,
+    /// İşin dayandığı program; kurulu değilse iş gösterilmez.
+    pub tool: Option<String>,
+    /// Çıktısı bu ailede başka okunuyorsa.
+    pub read: Option<Text>,
+    /// Yalnızca bu ailede dikkat edilecek şey.
+    pub guard: Option<Text>,
 }
 
 /// Tek adım: bir komut ya da yazılacak bir dosya.
@@ -247,6 +261,18 @@ impl Settings {
         self.questions.get(&ask)
     }
 
+    /// Bu ailede sırayla yapılacaklar; listesi olmayanda boştur.
+    pub fn steps(&self, family: Family, server: bool) -> &[String] {
+        match family {
+            Family::Apt | Family::Dnf if server => &self.setup,
+            Family::Apt | Family::Dnf => &self.desktop,
+            Family::Other => &[],
+            Family::Mac => &self.mac,
+            Family::Windows => &self.windows,
+            Family::Termux => &self.termux,
+        }
+    }
+
     /// Saat dilimleri ve onları bulduran ülke ve şehir adları, virgülle.
     pub fn zones(&self) -> impl Iterator<Item = (&str, &str)> {
         let zones = self.zones.iter();
@@ -257,12 +283,14 @@ impl Settings {
         self.examples.get(place)
     }
 
-    /// Adımların koşullarında adı geçen programlar ve yollar.
+    /// İşlerin dayandığı ve adımların koşullarında adı geçen programlar ve
+    /// yollar.
     pub fn conditions(&self) -> BTreeSet<&str> {
-        let ways = self.tasks.iter().flat_map(Task::ways);
-        let lines = ways.flat_map(|way| way.run.iter().chain(&way.undo));
+        let ways = || self.tasks.iter().flat_map(Task::ways);
+        let lines = ways().flat_map(|way| way.run.iter().chain(&way.undo));
         lines
             .flat_map(|line| line.when.iter().chain(&line.unless))
+            .chain(ways().filter_map(|way| way.tool.as_ref()))
             .map(String::as_str)
             .filter(|name| !name.starts_with('@') && !name.starts_with("user:"))
             .collect()
@@ -281,14 +309,29 @@ impl Task {
             Family::Apt => self.apt.as_ref().or(self.both.as_ref()),
             Family::Dnf => self.dnf.as_ref().or(self.both.as_ref()),
             Family::Other => None,
+            Family::Mac => return self.mac.as_ref(),
+            Family::Windows => return self.windows.as_ref(),
+            Family::Termux => return self.termux.as_ref(),
         };
         own.or(self.any.as_ref())
     }
 
+    /// Çıkan yazı bu ailede nasıl okunur?
+    pub fn read(&self, family: Family) -> Option<&Text> {
+        let own = self.way(family).and_then(|way| way.read.as_ref());
+        own.or(self.read.as_ref())
+    }
+
+    /// Yapmadan önce bilinmesi gereken.
+    pub fn guard(&self, family: Family) -> Option<&Text> {
+        let own = self.way(family).and_then(|way| way.guard.as_ref());
+        own.or(self.guard.as_ref())
+    }
+
     fn ways(&self) -> impl Iterator<Item = &Way> {
-        [&self.apt, &self.dnf, &self.both, &self.any]
-            .into_iter()
-            .flatten()
+        let linux = [&self.apt, &self.dnf, &self.both, &self.any];
+        let others = [&self.windows, &self.mac, &self.termux];
+        linux.into_iter().chain(others).flatten()
     }
 
     /// Durumun metni.
@@ -330,6 +373,10 @@ mod tests {
             ("sonuç", &task.fine),
             ("yineleme", &task.again),
         ];
+        for way in task.ways() {
+            texts.extend(way.read.iter().map(|text| (format!("{id} okuma"), text)));
+            texts.extend(way.guard.iter().map(|text| (format!("{id} dikkat"), text)));
+        }
         for (what, text) in more {
             texts.extend(text.iter().map(|text| (format!("{id} {what}"), text)));
         }
@@ -363,8 +410,8 @@ mod tests {
         let settings = settings();
         assert_eq!(settings.setup.len(), 10);
         assert_eq!(settings.checks.len(), 10);
-        assert_eq!(settings.repairs.len(), 6);
-        assert_eq!(settings.folders.len(), 6);
+        assert_eq!(settings.repairs.len(), 10);
+        assert_eq!(settings.folders.len(), 7);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids.len(), settings.tasks().len(), "aynı kimlik iki kez");
@@ -378,6 +425,9 @@ mod tests {
             ("desktop", &settings.desktop),
             ("repairs", &settings.repairs),
             ("checks", &settings.checks),
+            ("windows", &settings.windows),
+            ("mac", &settings.mac),
+            ("termux", &settings.termux),
         ];
         let folders = settings.folders.iter().map(|f| (f.id.as_str(), &f.tasks));
         let inside = settings
@@ -445,6 +495,10 @@ mod tests {
             for text in [&task.guard, &task.undo_text, &task.read, &task.fine]
                 .into_iter()
                 .flatten()
+                .chain(
+                    task.ways()
+                        .flat_map(|way| way.read.iter().chain(&way.guard)),
+                )
             {
                 ends(&task.id, text, true);
             }
@@ -574,7 +628,8 @@ mod tests {
                 let undo = task.ways().any(|way| !way.undo.is_empty());
                 assert!(!undo && task.undo_text.is_none(), "{}", task.id);
                 assert!(!task.lock, "{}", task.id);
-                assert!(task.read.is_some(), "{}: çıktısı nasıl okunur?", task.id);
+                let read = task.read.is_some() || task.ways().all(|way| way.read.is_some());
+                assert!(read, "{}: çıktısı nasıl okunur?", task.id);
                 continue;
             }
             assert!(task.minutes > 0, "{}: süresi yok", task.id);
@@ -630,6 +685,120 @@ mod tests {
                 "{id}"
             );
         }
+    }
+
+    const OTHERS: [Family; 3] = [Family::Mac, Family::Windows, Family::Termux];
+
+    fn here(family: Family) -> impl Iterator<Item = (&'static Task, &'static Way)> {
+        let tasks = settings().tasks().iter();
+        tasks.filter_map(move |task| Some((task, task.way(family)?)))
+    }
+
+    #[test]
+    fn what_every_linux_shares_stays_on_linux() {
+        for task in settings().tasks() {
+            for family in OTHERS {
+                let own = match family {
+                    Family::Mac => &task.mac,
+                    Family::Windows => &task.windows,
+                    _ => &task.termux,
+                };
+                assert_eq!(task.way(family).is_some(), own.is_some(), "{}", task.id);
+            }
+        }
+    }
+
+    /// Öbür sistemlerin her birinde ayar da onarım da vardır.
+    #[test]
+    fn the_other_systems_are_not_empty() {
+        let settings = settings();
+        for family in OTHERS {
+            let has = |ids: &[String]| {
+                let tasks = ids.iter().filter_map(|id| settings.task(id));
+                tasks.filter(|task| task.way(family).is_some()).count()
+            };
+            let folders = settings.folders.iter();
+            let folders = folders.filter(|folder| has(&folder.tasks) > 0).count();
+            assert!(folders >= 3, "{family:?}: {folders} konu");
+            assert!(has(&settings.repairs) >= 2, "{family:?}");
+            let steps = settings.steps(family, true);
+            assert!(steps.len() >= 3, "{family:?}: {steps:?}");
+            assert_eq!(has(steps), steps.len(), "{family:?}: {steps:?}");
+            assert_eq!(steps, settings.steps(family, false));
+        }
+        assert_eq!(settings.steps(Family::Apt, true), &settings.setup[..]);
+        assert_eq!(settings.steps(Family::Dnf, false), &settings.desktop[..]);
+        assert!(settings.steps(Family::Other, true).is_empty());
+    }
+
+    /// Listenin bir adımı bitti mi, anlaşılabilmelidir.
+    #[test]
+    fn every_step_of_a_list_has_a_state() {
+        for family in OTHERS {
+            for id in settings().steps(family, false) {
+                let task = settings().task(id).unwrap();
+                assert!(!task.states.is_empty(), "{family:?}: {id}");
+            }
+        }
+    }
+
+    #[test]
+    fn no_system_gets_the_commands_of_another() {
+        let foreign = |family| match family {
+            Family::Windows => ["apt", "brew", "pkg", "systemctl", "defaults"].as_slice(),
+            Family::Mac => &["apt", "pkg", "systemctl", "reg", "winget"],
+            _ => &["sudo", "brew", "systemctl", "reg", "winget"],
+        };
+        for family in OTHERS {
+            for (task, way) in here(family) {
+                for line in way.run.iter().chain(&way.undo) {
+                    let run = line.run.as_deref().unwrap_or_default();
+                    let words = split(run).unwrap();
+                    let found = words.iter().find(|w| foreign(family).contains(&w.as_str()));
+                    assert_eq!(found, None, "{family:?} {}: {run}", task.id);
+                    assert!(line.file.is_none(), "{}", task.id);
+                }
+            }
+        }
+    }
+
+    /// Windows PowerShell'de `sc` başka bir komuttur; kopyalanan komut orada
+    /// da aynı işi yapmalıdır. PowerShell'e yanıt yazılmaz: metni o yorumlar.
+    #[test]
+    fn windows_commands_mean_the_same_in_powershell() {
+        for (task, way) in here(Family::Windows) {
+            for line in way.run.iter().chain(&way.undo) {
+                let run = line.run.as_deref().unwrap();
+                let words = split(run).unwrap();
+                let at = usize::from(words[0] == "sudo");
+                assert_ne!(words[at], "sc", "{}: {run}", task.id);
+                if words[at] == "powershell" {
+                    assert_eq!(words[at + 1..at + 3], ["-NoProfile", "-Command"], "{run}");
+                    assert!(places(run).is_empty(), "{run}");
+                }
+                // Yol, Linux'ta yazılan örnekte de eksiksiz kalmalıdır.
+                assert_eq!(
+                    run.matches('\\').count(),
+                    words.join(" ").matches('\\').count(),
+                    "{run}"
+                );
+            }
+        }
+    }
+
+    /// Aynı işin çıktısı her sistemde başka okunur.
+    #[test]
+    fn what_is_read_belongs_to_the_system() {
+        for family in OTHERS {
+            for (task, way) in here(family).filter(|(task, _)| task.looks_only()) {
+                let own = way.read.is_some() || task.any.is_none();
+                assert!(own, "{family:?}: {} çıktısı nasıl okunur?", task.id);
+                assert!(task.read(family).is_some(), "{}", task.id);
+            }
+        }
+        let ports = settings().task("ports").unwrap();
+        assert_ne!(ports.read(Family::Windows), ports.read(Family::Apt));
+        assert_eq!(ports.read(Family::Apt), ports.read.as_ref());
     }
 
     #[test]

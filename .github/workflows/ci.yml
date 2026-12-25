@@ -36,6 +36,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked --no-fail-fast
+      # Ayarları gerçekten uygular ve geri alır; makine sonra atılır.
+      - name: Ayarları dene
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: cargo test --locked --test real_machine_test -- --ignored --nocapture --test-threads 1
 
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.

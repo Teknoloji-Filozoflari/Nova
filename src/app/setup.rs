@@ -164,9 +164,7 @@ impl App {
     }
 
     fn look(&mut self, after_change: bool) {
-        let Some(family) = self.machine.system.family() else {
-            return;
-        };
+        let family = self.machine.system.family();
         let look = Arc::clone(&self.world.look);
         let (sender, receiver) = mpsc::channel();
         thread::spawn(move || {
@@ -297,7 +295,7 @@ impl App {
     /// Adımların kurulacağı makine. Başka bir sisteme bakarken bu makineden
     /// bir şey alınmaz.
     pub(crate) fn ground(&self) -> Option<Ground<'_>> {
-        let family = self.system().family()?;
+        let family = self.system().family();
         let here = !self.is_foreign();
         let seen = self.seen().filter(|_| here);
         let backup = self.state.file.backup.as_ref().filter(|_| here);

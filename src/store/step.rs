@@ -432,7 +432,13 @@ mod tests {
         assert_eq!(run_in_view(&order("exit 3", &[3])), Ok(()));
         let failed = Err(Problem::Exit(Some(4)));
         assert_eq!(run_in_view(&order("exit 4", &[3])), failed);
-        // Dosya, onu yerine koyacak komut bitene kadar silinmez.
+    }
+
+    /// Dosya, onu yerine koyacak komut bitene kadar silinmez. Ayar dosyası
+    /// yalnızca Linux'ta yazılır; macOS'un `install` komutu klasör açmaz.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_is_placed_in_the_terminal() {
         let folder = std::env::temp_dir().join(format!("nova-view-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("ayar.conf");

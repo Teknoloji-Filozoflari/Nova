@@ -29,6 +29,8 @@ const FLAGS: &[&str] = &[
     "@firewalld",
     // Adları systemd-resolved çözüyor.
     "@resolved",
+    // SSH sunucusu kurulu.
+    "@sshd",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -193,9 +195,11 @@ impl Ground<'_> {
     }
 
     /// Komutlarda `sudo` yazmaz mı? root'a gerekmez; kurulu olmadığı makinede
-    /// de onları root çalıştıracaktır.
+    /// de onları root çalıştıracaktır. Windows'ta yetki komutun değil,
+    /// terminalin kendisinindir.
     fn is_bare(&self) -> bool {
-        self.seen.is_some_and(|seen| seen.root || !seen.has("sudo"))
+        self.family == Family::Windows
+            || self.seen.is_some_and(|seen| seen.root || !seen.has("sudo"))
     }
 
     /// Satırların bu makinedeki karşılığı. `examples` yoksa bilinmeyen bir yer
@@ -291,7 +295,7 @@ impl Ground<'_> {
                 "@no-password" => true,
                 "@ufw" => self.family == Family::Apt,
                 "@firewalld" => self.family == Family::Dnf,
-                "@no-ntp" | "@resolved" | "@once" => false,
+                "@no-ntp" | "@resolved" | "@once" | "@sshd" => false,
                 name => task.looks_only() || EXPECTED.contains(&name),
             };
         };
@@ -316,6 +320,7 @@ impl Ground<'_> {
             "@ufw" => seen.wall == Some(Wall::Ufw),
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
             "@resolved" => seen.resolved,
+            "@sshd" => seen.ssh.installed,
             name => seen.has(name),
         }
     }

@@ -1482,6 +1482,8 @@ mod tests {
             }
         }
         std::env::set_var("HOME", &home);
+        // macOS'ta geçici klasörün yolu bir bağlantıdan geçer.
+        let cargo_nova = std::fs::canonicalize(&cargo_nova).unwrap();
         let restart = publish_cargo_nova_for_restart(&cargo_nova);
         assert_eq!(restart, cargo_nova);
         #[cfg(unix)]

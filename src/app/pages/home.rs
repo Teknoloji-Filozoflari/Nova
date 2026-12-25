@@ -13,16 +13,14 @@ impl App {
             page.heading(self.say(Msg::HomeChoose));
         }
         page.items.extend(self.setup_row().map(Item::from));
-        // Makinenin ayarları yoksa orada yalnızca Nova'nınkiler vardır.
-        let (note, detail) = match (self.system().family(), self.role()) {
-            (None, _) => (Msg::HomeSettingsNote, Msg::HomeSettingsDetail),
-            (_, Role::Server) => (Msg::HomeSettingsServer, Msg::HomeSettingsWhy),
-            (_, Role::Desktop) => (Msg::HomeSettingsDesktop, Msg::HomeSettingsWhy),
+        let note = match self.role() {
+            Role::Server => Msg::HomeSettingsServer,
+            Role::Desktop => Msg::HomeSettingsDesktop,
         };
         page.row(
             Row::new(self.say(Msg::HomeSettings), Action::Open(PageId::Settings))
                 .note(self.say(note))
-                .detail(self.say(detail)),
+                .detail(self.say(Msg::HomeSettingsWhy)),
         );
         if !self.is_foreign() {
             let installed = self.my_apps().len().to_string();

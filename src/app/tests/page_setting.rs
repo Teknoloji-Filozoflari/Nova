@@ -118,7 +118,7 @@ fn settings_are_listed_by_subject() {
         .iter()
         .map(|folder| folder.title.tr.as_deref().unwrap())
         .collect();
-    assert_eq!(titles(&page)[..6], first);
+    assert_eq!(titles(&page)[..6], first[..6]);
     // Nova'nın kendi ayarları en altta, kendi başlığıyla durur.
     let Item::Heading(own) = &page.items[6] else {
         panic!("{:?}", page.items[6]);
@@ -203,21 +203,44 @@ fn what_is_not_known_yet_is_not_guessed() {
     assert_eq!(row(&app.page(), "Sistemi güncelle").note, "");
 }
 
+/// Her sistemin ayarları kendi konularında durur; kurulu olmayan programa
+/// dayanan iş gösterilmez.
 #[test]
-fn other_systems_have_no_machine_settings_yet() {
-    for system in [System::Windows, System::MacOs, System::Android] {
+fn other_systems_have_their_own_settings() {
+    for (system, wanted) in [
+        (System::Windows, "Hazırda bekletmeyi kapat"),
+        (System::MacOs, "Dock kendiliğinden gizlensin"),
+        (System::Android, "Telefonunun dosyalarına eriş"),
+    ] {
         let (mut app, _) = on(system, Seen::default());
+        app.machine.role = Role::Desktop;
         app.nav.open(PageId::Settings);
         let page = app.page();
-        assert_eq!(page.subtitle, "", "{system:?}");
-        let folders = page.rows();
-        let folders = folders
-            .iter()
-            .filter(|row| matches!(row.action, Action::Open(PageId::SettingKind(_))));
-        assert_eq!(folders.count(), 0, "{system:?}");
+        assert_eq!(page.subtitle, app.say(Msg::SettingsText), "{system:?}");
+        let folders: Vec<Row> = page
+            .rows()
+            .into_iter()
+            .filter(|row| matches!(row.action, Action::Open(PageId::SettingKind(_))))
+            .cloned()
+            .collect();
+        assert!(folders.len() >= 3, "{system:?}: {folders:?}");
+        let inside = folders.iter().flat_map(|folder| {
+            app.nav.home();
+            app.run_action(folder.action.clone());
+            titles(&app.page())
+        });
+        let inside: Vec<String> = inside.collect();
+        assert!(inside.contains(&wanted.into()), "{system:?}: {inside:?}");
+        assert!(!inside.contains(&"Sistemi güncelle".into()), "{system:?}");
+        let updates = inside.contains(&"Uygulamaları güncelle".into());
+        assert_eq!(
+            updates,
+            system == System::Android,
+            "{system:?}: winget, brew yok"
+        );
         app.nav.home();
         let home = row(&app.page(), "Ayar değiştir");
-        assert_eq!(home.note, app.say(Msg::HomeSettingsNote), "{system:?}");
+        assert_eq!(home.note, "güncelleme, ağ, disk, görünüm");
     }
     let (mut app, _) = server_app(fresh());
     assert_eq!(
@@ -1203,12 +1226,13 @@ fn settings_of_the_system_you_look_at_are_found() {
     app.nav.viewing = Some(System::Windows);
     type_text(&mut app, "güvenlik duvarını aç");
     let page = app.page();
-    let settings = page
-        .rows()
+    let found = page.rows();
+    let found = found
         .iter()
-        .filter(|row| matches!(row.action, Action::Open(PageId::Setting(_))))
-        .count();
-    assert_eq!(settings, 0);
+        .filter(|row| matches!(row.action, Action::Open(PageId::Setting(_))));
+    let found: Vec<&Action> = found.map(|row| &row.action).collect();
+    assert_eq!(found[0], &Action::Open(setting("system-firewall")));
+    assert!(!found.contains(&&Action::Open(setting("firewall"))));
 }
 
 #[test]

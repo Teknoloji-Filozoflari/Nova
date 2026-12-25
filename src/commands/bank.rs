@@ -180,7 +180,7 @@ impl VerificationStatus {
 }
 
 /// Katalog / rehber lokalize metin (tr, en, ru, az, uz, kk, tk).
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct LocalizedString {
     pub tr: Option<String>,
     pub en: Option<String>,

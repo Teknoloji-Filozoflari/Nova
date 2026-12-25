@@ -1637,7 +1637,7 @@ mod tests {
             license: "MIT".into(),
             executable: TEST_EXE.into(),
             install_method: crate::store::InstallMethod::DownloadArchive,
-            supported_platforms: vec!["linux-x64".into()],
+            supported_platforms: vec!["linux-x64".into(), "linux-aarch64".into()],
             checksum: Some(checksum.into()),
             checksum_type: Some("sha256".into()),
             version: Some("1.0.0".into()),

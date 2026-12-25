@@ -208,7 +208,7 @@ impl App {
         } else if let Some(fine) = &task.fine {
             return Some(Block::Outcome(fine.pick(language).into(), true));
         }
-        let read = task.read.as_ref()?;
+        let read = task.read(self.machine.system.family())?;
         Some(self.fact(Msg::SetHowToRead, read.pick(language), Tone::Bright))
     }
 
