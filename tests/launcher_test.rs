@@ -74,6 +74,16 @@ fn builtin_catalog() -> nova::catalog::Catalog {
     nova::catalog::Catalog::from_entries(entries).expect("katalog oluşturulamadı")
 }
 
+/// Klasörün bağlantıları çözülmüş yolu; Windows'un `\\?\` öneki olmadan, çünkü
+/// `cmd` o biçimi açamaz.
+fn resolved(folder: &Path) -> PathBuf {
+    let path = std::fs::canonicalize(folder).unwrap();
+    let text = path.to_str().unwrap();
+    PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(text))
+}
+
+/// Programı arayan test, `PATH`'i boşaltanla aynı anda koşmamalı: aranan
+/// bulunmaz, test sessizce atlanır.
 fn installed_or_skip(entry: &CatalogEntry) -> bool {
     entry.status == InstalledStatus::Installed
 }
@@ -99,6 +109,7 @@ fn missing_executable_never_produces_a_request_and_names_the_command() {
 
 #[test]
 fn invalid_directory_is_rejected_before_any_launch() {
+    let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let entry = entry_with(
         "sh",
         &[],
@@ -114,6 +125,7 @@ fn invalid_directory_is_rejected_before_any_launch() {
 
 #[test]
 fn request_carries_program_args_and_directory_separately() {
+    let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let entry = entry_with(
         "sh",
         &["-c", "echo \"a b\"", "$HOME;rm -rf /"],
@@ -128,14 +140,12 @@ fn request_carries_program_args_and_directory_separately() {
     assert_eq!(req.args.len(), 3);
     assert_eq!(req.args[1], OsString::from("echo \"a b\""));
     assert_eq!(req.args[2], OsString::from("$HOME;rm -rf /"));
-    assert_eq!(
-        req.working_directory,
-        std::fs::canonicalize(home()).unwrap()
-    );
+    assert_eq!(req.working_directory, resolved(&home()));
 }
 
 #[test]
 fn path_with_spaces_survives_directory_resolution() {
+    let _env = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let base = std::env::temp_dir().join("nova test dizini özel & $x");
     std::fs::create_dir_all(&base).unwrap();
     let entry = entry_with(
@@ -145,13 +155,13 @@ fn path_with_spaces_survives_directory_resolution() {
         LaunchMode::Terminal,
     );
     let result = LaunchRequest::from_entry(&entry, &home());
-    let canonical = std::fs::canonicalize(&base);
+    let resolved = resolved(&base);
     let _ = std::fs::remove_dir_all(&base);
     if !installed_or_skip(&entry) {
         return;
     }
     let req = result.expect("boşluklu dizin geçerli olmalı");
-    assert_eq!(req.working_directory, canonical.unwrap());
+    assert_eq!(req.working_directory, resolved);
 }
 
 // ---------------------------------------------------------------------------

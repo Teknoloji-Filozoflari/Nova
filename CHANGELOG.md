@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-25
+
+Nova artık Windows, macOS ve Android'de de o sistemin kendi ayarları ve
+mağazasıyla çalışıyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Windows, macOS ve Android ayarları.** *Ayar değiştir*, *Hazırla* listesi ve
   *Bir şey bozuldu* artık bu sistemlerde de o sistemin kendi komutlarıyla
@@ -376,6 +381,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.5.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.4.0
 [0.3.4]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.4
 [0.3.3]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.3

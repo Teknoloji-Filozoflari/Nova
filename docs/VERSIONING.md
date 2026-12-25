@@ -53,8 +53,8 @@ için `pick_linux_asset*` geriye dönük olarak aynı davranışı korur.
   gnome-terminal / konsole / foot / xterm / tmux); `command_help` türleri
   ayrıca `less` veya `more` ister.
 - Hedef platformlar: Linux x86_64 + aarch64 (birincil); Windows x86_64 ve
-  macOS x86_64/aarch64 paketleri yayımlanır (Linux-first TUI; bazı mağaza
-  yolları Linux paket yöneticilerine bağlıdır).
+  macOS x86_64/aarch64 paketleri, her Linux'ta açılan tek dosya (musl) ve
+  Android (Termux, aarch64) arşivi yayımlanır.
 
 ## Paketleme seçenekleri
 

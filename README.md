@@ -210,11 +210,11 @@ da özet tutmazsa kurmaz. Elle doğrulama:
 
 | Arch | Asset |
 | --- | --- |
-| x86_64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz` |
-| aarch64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.tar.gz` |
+| x86_64 | `nova-v0.5.0-x86_64-unknown-linux-gnu.tar.gz` |
+| aarch64 | `nova-v0.5.0-aarch64-unknown-linux-gnu.tar.gz` |
 
 ```bash
-TAG=v0.4.0
+TAG=v0.5.0
 TARGET=x86_64-unknown-linux-gnu   # veya aarch64-unknown-linux-gnu
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
@@ -232,9 +232,8 @@ zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.
 
 ### Her Linux — tek dosya
 
-v0.4.0’dan sonraki yayınlarda. Hiçbir sistem kitaplığı istemez; Alpine’da ve
-Debian 11 gibi eski dağıtımlarda da açılır. Kurulumu yukarıdakiyle aynıdır,
-yalnızca `TARGET` değişir:
+Hiçbir sistem kitaplığı istemez; Alpine’da ve Debian 11 gibi eski dağıtımlarda
+da açılır. Kurulumu yukarıdakiyle aynıdır, yalnızca `TARGET` değişir:
 
 ```bash
 TARGET=x86_64-unknown-linux-musl   # veya aarch64-unknown-linux-musl
@@ -242,10 +241,10 @@ TARGET=x86_64-unknown-linux-musl   # veya aarch64-unknown-linux-musl
 
 ### Android (Termux)
 
-v0.4.0’dan sonraki yayınlarda; 64 bit ARM telefon ve Android 7 ya da yenisi
-gerekir. Termux’ta, `TAG` yayının etiketi olmak üzere:
+64 bit ARM telefon ve Android 7 ya da yenisi gerekir. Termux’ta:
 
 ```bash
+TAG=v0.5.0
 TARGET=aarch64-linux-android
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
@@ -256,12 +255,12 @@ install -m 755 "nova-${TAG}-${TARGET}/nova" "$PREFIX/bin/nova"
 
 | Arch | Asset |
 | --- | --- |
-| amd64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.deb` |
-| arm64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.deb` |
+| amd64 | `nova-v0.5.0-x86_64-unknown-linux-gnu.deb` |
+| arm64 | `nova-v0.5.0-aarch64-unknown-linux-gnu.deb` |
 
 ```bash
-curl -LO https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.4.0/nova-v0.4.0-x86_64-unknown-linux-gnu.deb
-sudo apt install ./nova-v0.4.0-x86_64-unknown-linux-gnu.deb
+curl -LO https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.5.0/nova-v0.5.0-x86_64-unknown-linux-gnu.deb
+sudo apt install ./nova-v0.5.0-x86_64-unknown-linux-gnu.deb
 ```
 
 Yeni kurulmuş bir Debian’da `curl` yoksa `wget` ile indir; `sudo` yoksa önce
@@ -271,16 +270,16 @@ Yeni kurulmuş bir Debian’da `curl` yoksa `wget` ile indir; `sudo` yoksa önce
 
 | Arch | Asset |
 | --- | --- |
-| x86_64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.rpm` |
-| aarch64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.rpm` |
+| x86_64 | `nova-v0.5.0-x86_64-unknown-linux-gnu.rpm` |
+| aarch64 | `nova-v0.5.0-aarch64-unknown-linux-gnu.rpm` |
 
 ```bash
-sudo dnf install https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.4.0/nova-v0.4.0-x86_64-unknown-linux-gnu.rpm
+sudo dnf install https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.5.0/nova-v0.5.0-x86_64-unknown-linux-gnu.rpm
 ```
 
 ### NixOS / Nix
 
-Release’deki `nova-v0.4.0-nix-expr.tar.gz` veya depodaki `packaging/nix`:
+Release’deki `nova-v0.5.0-nix-expr.tar.gz` veya depodaki `packaging/nix`:
 
 ```bash
 # klon üzerinden
@@ -291,10 +290,10 @@ nix run 'git+https://github.com/Teknoloji-Filozoflari/Nova?dir=packaging/nix'
 
 ### Windows (x86_64)
 
-Asset: `nova-v0.4.0-x86_64-pc-windows-msvc.zip` (`nova.exe`)
+Asset: `nova-v0.5.0-x86_64-pc-windows-msvc.zip` (`nova.exe`)
 
 ```powershell
-Expand-Archive nova-v0.4.0-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCALAPPDATA\Nova
+Expand-Archive nova-v0.5.0-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCALAPPDATA\Nova
 # nova.exe yolunu PATH'e ekleyin veya kısayol oluşturun
 ```
 
@@ -302,12 +301,12 @@ Expand-Archive nova-v0.4.0-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCA
 
 | Arch | Asset |
 | --- | --- |
-| Intel | `nova-v0.4.0-x86_64-apple-darwin.tar.gz` |
-| Apple Silicon | `nova-v0.4.0-aarch64-apple-darwin.tar.gz` |
+| Intel | `nova-v0.5.0-x86_64-apple-darwin.tar.gz` |
+| Apple Silicon | `nova-v0.5.0-aarch64-apple-darwin.tar.gz` |
 
 ```bash
-tar -xzf nova-v0.4.0-aarch64-apple-darwin.tar.gz
-install -m 755 nova-v0.4.0-aarch64-apple-darwin/nova /usr/local/bin/nova
+tar -xzf nova-v0.5.0-aarch64-apple-darwin.tar.gz
+install -m 755 nova-v0.5.0-aarch64-apple-darwin/nova /usr/local/bin/nova
 ```
 
 `~/.local/bin` (Linux) PATH’te olsun. Sonraki sürümler için **Ayar değiştir →
