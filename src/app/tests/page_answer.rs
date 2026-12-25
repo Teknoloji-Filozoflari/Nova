@@ -12,7 +12,7 @@ use crate::content;
 use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
-use crate::settings::choices::{Choices, Known};
+use crate::settings::choices::{Choices, Known, Mount, Service, ServiceState};
 use crate::settings::seen::{Door, Wall};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
@@ -408,6 +408,37 @@ fn the_likely_city_comes_first() {
 
 /// Saat dilimi dosyaları olmayan makinede bilinmeyen şehir de yazılabilir.
 #[test]
+fn a_likely_city_is_listed_once() {
+    let mut seen = fresh();
+    seen.zone = Some("Europe/Istanbul".into());
+    let (mut app, _) = server_app(seen);
+    ask(&mut app, "zone");
+    assert_eq!(values(&app), ["Europe/Istanbul", "UTC"]);
+}
+
+/// Adı yazılanla başlayan servis, adında geçenden önce gelir.
+#[test]
+fn a_service_beginning_with_the_word_comes_first() {
+    let (mut app, _) = server_app(fresh());
+    app.world.choices = |_| Choices {
+        services: Some(
+            ["apt-daily", "daily-report"]
+                .map(|name| Service {
+                    name: name.into(),
+                    about: String::new(),
+                    state: ServiceState::Running,
+                    at_boot: Some(true),
+                })
+                .into(),
+        ),
+        ..Choices::default()
+    };
+    let found = typed(&mut app, "restart-service", "daily");
+    let names: Vec<&str> = found.iter().map(|row| row.2.as_str()).collect();
+    assert_eq!(names, ["daily-report", "apt-daily"]);
+}
+
+#[test]
 fn a_zone_can_be_typed_where_there_is_no_list() {
     let (mut app, _) = server_app(fresh());
     assert!(typed(&mut app, "zone", "Asia/Hovd").is_empty());
@@ -473,6 +504,24 @@ fn ports_in_use_are_offered() {
 }
 
 /// Cockpit'in kapısını firewalld kendisi açar; Debian'da açılması gerekir.
+#[test]
+fn a_ports_note_is_about_all_of_it() {
+    let mut seen = walled();
+    seen.doors = vec![door(443, true), door(8443, false), door(8443, true)];
+    // SSH'a verilmiş numarada çalışan VPN başka kapıdır.
+    seen.ssh.ports = vec![443];
+    let (mut app, _) = server_app(seen);
+    ask(&mut app, "open-port");
+    assert!(values(&app).contains(&"443/udp".to_string()));
+    // Biri web sitesininki diye ikisi de öyle sayılmaz.
+    let found = typed(&mut app, "open-port", "80, 8080");
+    assert_eq!(found[0].2, "80/tcp, 8080/tcp");
+    assert_ne!(found[0].1, "web sitesi");
+    // İki türü de dinlenen kapının sık kullanılanı önde durur.
+    let found = typed(&mut app, "open-port", "8443");
+    assert_eq!(found[0].2, "8443/tcp");
+}
+
 #[test]
 fn a_port_that_is_open_anyway_is_not_offered() {
     for (system, offered) in [(System::Debian, true), (System::Fedora, false)] {
@@ -765,6 +814,22 @@ fn the_last_place_is_ticked() {
             place(nas, false)
         ]
     );
+}
+
+/// Hangi diskte olduğu okunamayan yer için uyarı uydurulmaz.
+#[test]
+fn an_unknown_disk_is_not_called_the_same() {
+    let (mut app, _) = server_app(fresh());
+    app.world.choices = |_| Choices {
+        mounts: vec![Mount {
+            at: "/media/depo".into(),
+            free: None,
+            apart: None,
+        }],
+        ..Choices::default()
+    };
+    typed(&mut app, "backup", "/media/depo/yedek");
+    assert!(warnings(&app.page()).is_empty());
 }
 
 #[test]

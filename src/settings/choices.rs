@@ -629,6 +629,8 @@ mod tests {
         assert_eq!(known(Ask::Place, "/mnt/usb disk/yedek"), repository);
         assert_eq!(known(Ask::Place, "/yedek"), same_disk);
         assert_eq!(known(Ask::Place, "/mnt/nas/yedek"), nothing);
+        // Hangi diskte olduğu okunamayan yer aynı diskte sayılmaz.
+        assert_eq!(Choices::default().known(&eyes, Ask::Place, "/x"), nothing);
         for (service, once) in [
             ("certbot", true),
             // Kuralları kurar, kapanınca da açık sayılır.
