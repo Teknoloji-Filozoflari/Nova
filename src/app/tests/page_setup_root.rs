@@ -291,6 +291,19 @@ fn the_store_list_shows_the_command_that_works() {
     assert!(away.starts_with("sudo dnf install -y htop"), "{away}");
 }
 
+/// Orada kurulacak uygulamaya bu makinenin eksiği yazılmaz.
+#[test]
+fn another_systems_app_keeps_its_sudo() {
+    let (mut app, _) = server_app(no_sudo());
+    app.install_host.sudo = false;
+    app.nav.viewing = Some(System::Fedora);
+    app.nav.open(PageId::App("htop".into()));
+    let page = app.page();
+    assert_eq!(commands(&page), ["sudo dnf install -y htop"]);
+    assert_eq!(fact(&page, "yetki"), None);
+    assert!(!titles(&page).contains(&AS_ROOT.into()));
+}
+
 /// Sistem paketi olmayan uygulama root istemez.
 #[test]
 fn an_app_of_your_own_needs_no_root() {

@@ -206,7 +206,7 @@ impl App {
 
     /// root'un kabuğu yerine Nova başlar; arada başka bir kabuk çalışmaz.
     fn as_root_args(&self) -> Option<Vec<OsString>> {
-        self.seen().filter(|seen| !seen.root && seen.has("su"))?;
+        self.seen().filter(|seen| seen.has("su"))?;
         let nova = nova_file()?;
         Some(vec!["--shell".into(), nova.into(), "root".into()])
     }

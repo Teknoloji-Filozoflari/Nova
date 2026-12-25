@@ -246,6 +246,19 @@ fn an_untouched_list_follows_the_look() {
     assert_eq!(selected(&app), "Güvenlik duvarını aç");
 }
 
+/// Durum yazan sayfalara girilince makineye yeniden bakılır.
+#[test]
+fn the_list_looks_at_the_machine_when_it_is_opened() {
+    let (mut app, server) = server_app(fresh());
+    app.page_tick();
+    wait(30_000);
+    let looks = server.lock().unwrap().looks;
+    app.run_action(Action::Open(PageId::Setup));
+    app.page_tick();
+    settle(&mut app);
+    assert_eq!(server.lock().unwrap().looks, looks + 1);
+}
+
 #[test]
 fn before_the_first_look_nothing_is_called_done() {
     let mut app = page_app();
@@ -385,12 +398,19 @@ fn a_step_can_be_skipped_and_taken_back() {
 #[test]
 fn skipping_selects_the_step_after_it() {
     let (mut app, _) = on_list(fresh());
-    assert_eq!(selected(&app), "Sistemi güncelle");
-    for skipped in ["update", "ssh-password"] {
-        app.run_action(Action::Open(setting(skipped)));
+    for (step, after) in [
+        ("Sistemi güncelle", "Parolayla girişi kapat"),
+        ("Parolayla girişi kapat", "Güvenlik duvarını aç"),
+    ] {
+        assert_eq!(selected(&app), step);
+        // Kullanıcının elle seçtiği satır da geride kalır.
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Up);
+        wait(500);
+        press(&mut app, KeyCode::Enter);
         app.run_action(row(&app.page(), "Bu adımı atla").action);
+        assert_eq!(selected(&app), after);
     }
-    assert_eq!(selected(&app), "Güvenlik duvarını aç");
 }
 
 #[test]
@@ -580,6 +600,40 @@ fn the_list_moves_on_after_a_step_is_done() {
     assert!(!titles(&app.page()).contains(&"Sıradaki adım".into()));
     app.run_action(Action::List);
     assert_eq!(selected(&app), "Sunucunu izle");
+}
+
+/// Komutları hatasız biten ama olmayan adım bitmiş sayılmaz.
+#[test]
+fn a_step_that_changed_nothing_does_not_lead_on() {
+    let (mut app, server) = on_step(fresh(), "firewall");
+    server.lock().unwrap().deaf = true;
+    app.run_action(start(Goal::Apply, "firewall"));
+    finish(&mut app);
+    assert!(!app.setting_outcome().1);
+    assert_eq!(row(&app.page(), "Girebildim").note, "listeye dön");
+    let (mut app, _) = on_step(fresh(), "monitor");
+    app.run_action(start(Goal::Apply, "monitor"));
+    finish(&mut app);
+    assert!(!app.setting_outcome().1);
+    assert_eq!(
+        titles(&app.page()),
+        ["Listeye dön", "Yeniden dene", "Geri al"]
+    );
+}
+
+/// Saatini UTC bırakan, bitirdiği adıma yeniden yollanmaz.
+#[test]
+fn a_step_does_not_lead_to_itself() {
+    let mut seen = finished();
+    seen.zone = Some("UTC".into());
+    let (mut app, _) = on_step(seen, "clock");
+    with_backup(&mut app);
+    app.run_action(Action::Open(setting("zone")));
+    app.setup.answers.insert("zone".into(), "UTC".into());
+    app.run_action(start(Goal::Apply, "zone"));
+    finish(&mut app);
+    assert!(app.setting_outcome().1, "istediği oldu");
+    assert_eq!(titles(&app.page()), ["Listeye dön"]);
 }
 
 /// Önce yapılması gereken iş bitince onu isteyen adıma dönülür.

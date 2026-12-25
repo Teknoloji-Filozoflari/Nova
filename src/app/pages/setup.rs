@@ -180,16 +180,11 @@ impl App {
             let state = self.task_state(&step.id);
             state.is_some_and(|state| state.verdict == Verdict::Urgent) && !self.passed(&step.id)
         };
-        let mut found: Vec<&'static Task> = Vec::new();
-        for step in self.setup_steps().into_iter().filter(urgent) {
-            let first = self.first_need(step).map_or(step, |(_, need)| need);
-            let known = found.iter().any(|task| task.id == first.id);
-            if !known && !self.passed(&first.id) && !self.is_worked_on(first) {
-                found.push(first);
-            }
-        }
-        found.truncate(SUGGESTED);
-        found
+        let steps = self.setup_steps().into_iter().filter(urgent);
+        let first = |step| self.first_need(step).map_or(step, |(_, need)| need);
+        let waiting = |task: &&Task| !self.passed(&task.id) && !self.is_worked_on(task);
+        let tasks = steps.map(first).filter(waiting);
+        tasks.take(SUGGESTED).collect()
     }
 
     /// "Nova'nın önerisi" başlığı ve satırları; öneri yoksa boş.

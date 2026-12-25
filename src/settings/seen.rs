@@ -1261,6 +1261,14 @@ mod tests {
         assert!(!seen.can_sudo);
         seen.sudo_worked();
         assert!(seen.can_sudo && seen.people[0].admin && !seen.sudo_after_login);
+
+        // Yetkisi görülen, makinedeki ilk hesap değil, bu hesaptır.
+        let mut eyes = without_the_group();
+        eyes.uid = 1001;
+        let mut seen = look(&eyes, Family::Apt);
+        seen.sudo_worked();
+        assert_eq!((seen.me.as_str(), seen.people[1].admin), ("mehmet", true));
+        assert!(!seen.people[0].admin);
     }
 
     /// Nova root olarak açıldığında onu kimin açtığı bulunur.

@@ -23,8 +23,7 @@ impl App {
             None => self.work_text(work),
         };
         // Kurulumun bir adımıysa komutlar değil adımlar sayılır.
-        let step = work.about.is_some() && self.on_the_way();
-        let steps = self.setup_progress().filter(|_| step);
+        let steps = self.setup_progress().filter(|_| self.on_the_way());
         page.progress = steps.or_else(|| work_progress(work));
         for row in self.work_rows(work) {
             page.row(row);
