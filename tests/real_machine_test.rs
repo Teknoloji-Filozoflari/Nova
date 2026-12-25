@@ -56,9 +56,16 @@ fn do_steps(id: &str, undo: bool) -> bool {
             panic!("{id}: {:?}", job.step)
         };
         println!("$ {}", order.argv.join(" "));
-        let result = run(&job.step, &mut |line| println!("    {line}"), &never);
+        let mut silent = true;
+        let mut show = |line: &str| {
+            silent = false;
+            println!("    {line}");
+        };
+        let result = run(&job.step, &mut show, &never);
         println!("  → {result:?}");
-        result.is_ok()
+        // Süzgeç yanlışsa komut çalışır ama sayfa boş kalır.
+        let empty = silent && !order.keep.is_empty();
+        result.is_ok() && !empty
     })
 }
 

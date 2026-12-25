@@ -239,11 +239,12 @@ pub fn run(
         Step::Discard(entry) => own(install::uninstall_archive_app(entry)),
         Step::Check(entry) => check(entry).map(|()| None),
         Step::Order(order) => {
-            let wanted = |line: &str| {
-                order.keep.is_empty() || order.keep.iter().any(|start| line.starts_with(start))
-            };
             let mut on_line = |line: &str| {
-                if wanted(line) {
+                if order.keep.is_empty() {
+                    return on_line(line);
+                }
+                let line = line.trim_start();
+                if order.keep.iter().any(|start| line.starts_with(start)) {
                     on_line(line);
                 }
             };
@@ -499,6 +500,10 @@ mod tests {
         assert_eq!(output(&Step::Order(look.clone())).1.len(), 3);
         look.keep = vec!["port ".into(), "usedns ".into()];
         assert_eq!(output(&Step::Order(look)).1, ["port 22", "usedns no"]);
+        // macOS'ta `ifconfig` adres satırlarını sekmeyle başlatır.
+        let mut look = order(&["printf", "en0: flags\n\tinet 192.168.1.5\n"]);
+        look.keep = vec!["inet ".into()];
+        assert_eq!(output(&Step::Order(look)).1, ["inet 192.168.1.5"]);
 
         let mut fails = order(&["false"]);
         assert_eq!(

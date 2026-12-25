@@ -129,6 +129,7 @@ açıklamasıyla görünür; yenilenen listeyle gelen kayıt bu yüzden kaybolma
 | `store.toml` | Uygulamaların ve türlerin metni, öne çıkanlar, hazır setler |
 | `commands.toml` | Komutların metni, türler, işler, örneklerin adı ve açıklaması, bankada olmayan örnekler, hangi komutun hangi dağıtımda listelendiği |
 | `lessons.toml` | Dokuz ders |
+| `packages.toml` | Mağaza uygulamalarının winget ve Termux paket adları; katalog bu ikisini bilmez |
 | `settings.toml` | Makinenin ayarları, kurulum listesi, sık çıkan sorunlar ve güvenlik kontrolleri: metinleri, komutları, hâlleri |
 | `tools.toml` | `assets/catalog/` içindeki Türkçe metinlerin İngilizcesi |
 
