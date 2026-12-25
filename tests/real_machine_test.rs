@@ -12,6 +12,11 @@ use nova::machine::Family;
 use nova::settings::choices::Known;
 use nova::settings::{state, Ground, Here, Seen};
 use nova::store::step::{run, Step};
+#[cfg(windows)]
+use nova::store::{
+    step::run_in_view,
+    way::{install_way, InstallHost, InstallWay},
+};
 use std::sync::atomic::AtomicBool;
 
 const FAMILY: Family = if cfg!(windows) {
@@ -142,4 +147,35 @@ fn what_depends_on_the_machine_is_shown() {
         println!("geri al: {}", do_steps(id, true));
         is_done(id);
     }
+}
+
+/// Kurucusu programı PATH'e eklemeyen uygulama Nova'da "kurulu değil" görünürdü.
+#[cfg(windows)]
+#[test]
+#[ignore = "makineye program kurar"]
+fn what_winget_installs_is_found() {
+    let store = nova::store::loader::load_builtin_store().unwrap();
+    let host = InstallHost::elsewhere(nova::machine::System::Windows);
+    let wanted = std::env::var("NOVA_TRY_APPS").unwrap_or("hexyl".into());
+    let mut lost = Vec::new();
+    for id in wanted.split_whitespace() {
+        let entry = store.get_by_id(id).unwrap();
+        if nova::detection::resolve(&entry.executable).1.is_some() {
+            println!("ZATEN {id}");
+            continue;
+        }
+        let InstallWay::Steps(steps) = install_way(entry, &host) else {
+            panic!("{id} kurulamıyor");
+        };
+        let ended: Vec<_> = steps
+            .into_iter()
+            .map(|plan| run_in_view(&Step::Run(plan)))
+            .collect();
+        let found = nova::detection::resolve(&entry.executable).1;
+        println!("SONUÇ {id}: {ended:?} {found:?}");
+        if found.is_none() {
+            lost.push(id.to_string());
+        }
+    }
+    assert_eq!(lost, [""; 0]);
 }

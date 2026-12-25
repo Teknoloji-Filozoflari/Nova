@@ -11,7 +11,7 @@ use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
 use crate::command_line::join;
 use crate::content::settings::View;
 use crate::detection::resolve;
-use crate::process::{resolve_program, run_in_foreground, spawn_error_message};
+use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
 use std::path::PathBuf;
 use std::process::Command;
@@ -204,6 +204,9 @@ pub fn run_in_view(step: &Step) -> Result<(), Problem> {
             .args(args)
             .envs(environment(method)),
     );
+    if method == InstallMethod::Winget {
+        learn_new_folders();
+    }
     match status {
         Ok(status) if step.ended_well(status.code()) => Ok(()),
         Ok(status) => Err(Problem::Exit(status.code())),
