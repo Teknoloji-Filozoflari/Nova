@@ -56,6 +56,11 @@ pub(super) fn new_machine(system: System) -> InstallHost {
     }
 }
 
+/// Hiçbir sistemde yazılamayan dosya: üstü klasör değil, testin programı.
+pub(super) fn unwritable() -> PathBuf {
+    std::env::current_exe().unwrap().join("nova/state.toml")
+}
+
 /// Debian sunucuda sayfa görünümü; pano, saat ve çalışacak komutlar test
 /// içinde kalır.
 pub(super) fn page_app() -> App {

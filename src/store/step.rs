@@ -85,7 +85,7 @@ impl Step {
     pub fn writes(&self) -> Option<String> {
         match self {
             Self::Place(file) => Some(file.path.clone()),
-            Self::Keys(file) => Some(file.home.join(".ssh/authorized_keys").display().to_string()),
+            Self::Keys(file) => Some(format!("{}/.ssh/authorized_keys", file.home.display())),
             _ => None,
         }
     }

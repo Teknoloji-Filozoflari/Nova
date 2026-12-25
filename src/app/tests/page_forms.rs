@@ -3,7 +3,7 @@
 
 use super::page_apps::{install, names, row_of};
 use super::page_commands::text_of;
-use super::pages::{page_app, press, selected, type_text, wait};
+use super::pages::{page_app, press, selected, type_text, unwritable, wait};
 use super::*;
 use crate::app::pages::{Action, Block, Deed, Mark, Own, PageId, Row, Setting};
 use crate::i18n::Language;
@@ -34,6 +34,11 @@ fn enter(app: &mut App) {
 fn page_text(app: &App) -> String {
     let page = app.page();
     format!("{}\n{}\n{}", page.title, page.subtitle, text_of(&page.text))
+}
+
+/// Yol, testin çalıştığı sistemde yazıldığı gibi.
+fn here(path: &str) -> String {
+    path.replace('/', std::path::MAIN_SEPARATOR_STR)
 }
 
 /// Test bitince silinen klasör.
@@ -324,8 +329,8 @@ fn the_details_of_the_tool_can_be_changed() {
     type_text(&mut app, "Her şeyi diske kopyalar");
     press(&mut app, KeyCode::Enter);
     choose(&mut app, "Açıldığı klasör");
-    choose(&mut app, "~/projeler");
-    assert_eq!(row_of(&app, "Açıldığı klasör").note, "~/projeler");
+    choose(&mut app, &here("~/projeler"));
+    assert_eq!(row_of(&app, "Açıldığı klasör").note, here("~/projeler"));
     choose(&mut app, "Listeme ekle");
 
     let tool = app.state.file.custom_tools.last().unwrap();
@@ -511,7 +516,7 @@ fn an_answer_is_not_a_search() {
 #[test]
 fn a_tool_that_cannot_be_saved_says_so() {
     let mut app = adding();
-    app.state.path = Some("/proc/nova/state.toml".into());
+    app.state.path = Some(unwritable());
     app.run_action(Action::Own(Own::Command("ssh ayse@sunucum".into())));
     app.run_action(Action::Own(Own::Add));
     let message = &app.status_message;
@@ -533,13 +538,21 @@ fn the_folder_apps_open_in_is_chosen_by_walking() {
     assert_eq!(app.nav.current(), &PageId::NovaFolder);
     assert_eq!(app.page().path, "ayar/klasör");
     // Gizli klasör ve dosya listelenmez.
-    assert_eq!(names(&app), ["~", "~/Belgeler", "~/müzik", "~/projeler"]);
+    assert_eq!(
+        names(&app),
+        [
+            here("~"),
+            here("~/Belgeler"),
+            here("~/müzik"),
+            here("~/projeler")
+        ]
+    );
     assert_eq!(row_of(&app, "~").mark, Some(Mark::Done));
 
     app.nav.move_by(-1, &app.page().rows());
-    assert_eq!(selected(&app), "~/projeler");
+    assert_eq!(selected(&app), here("~/projeler"));
     press(&mut app, KeyCode::Right);
-    assert_eq!(names(&app), ["~/projeler", "~/projeler/nova"]);
+    assert_eq!(names(&app), [here("~/projeler"), here("~/projeler/nova")]);
     press(&mut app, KeyCode::Left);
     assert_eq!(names(&app).len(), 4);
     app.run_action(Action::Type("~/projeler/".into()));
@@ -547,21 +560,24 @@ fn the_folder_apps_open_in_is_chosen_by_walking() {
     press(&mut app, KeyCode::Enter);
 
     assert_eq!(app.nav.current(), &PageId::Settings);
-    assert_eq!(row_of(&app, row).note, "~/projeler/nova");
-    let folder = home.0.join("projeler/nova");
+    assert_eq!(row_of(&app, row).note, here("~/projeler/nova"));
+    let folder = home.0.join(here("projeler/nova"));
     let saved = app.state.file.prefs.default_working_dir.clone();
     assert_eq!(saved, Some(folder.display().to_string()));
     assert_eq!(app.launch_options().default_working_dir, Some(folder));
     assert!(
-        app.status_message.contains("~/projeler/nova"),
+        app.status_message.contains(&here("~/projeler/nova")),
         "{}",
         app.status_message
     );
 
     // Yeniden açılınca seçili klasör görünür.
     choose(&mut app, row);
-    assert_eq!(selected(&app), "~/projeler/nova");
-    assert_eq!(row_of(&app, "~/projeler/nova").mark, Some(Mark::Done));
+    assert_eq!(selected(&app), here("~/projeler/nova"));
+    assert_eq!(
+        row_of(&app, &here("~/projeler/nova")).mark,
+        Some(Mark::Done)
+    );
     app.nav.search(String::new());
     // Ev klasörü seçilirse kayıt kalkar.
     choose(&mut app, "~");
@@ -574,15 +590,15 @@ fn typing_a_path_narrows_the_folders() {
     let mut app = home.app();
     open(&mut app, PageId::NovaFolder);
     type_text(&mut app, "PRO");
-    assert_eq!(names(&app), ["~/projeler"]);
+    assert_eq!(names(&app), [here("~/projeler")]);
     app.nav.search(String::new());
     type_text(&mut app, "~/projeler/n");
-    assert_eq!(names(&app), ["~/projeler/nova"]);
+    assert_eq!(names(&app), [here("~/projeler/nova")]);
     app.nav.search(String::new());
     type_text(&mut app, ".g");
-    assert_eq!(names(&app), ["~/.gizli"]);
+    assert_eq!(names(&app), [here("~/.gizli")]);
     app.nav.search(format!("{}/Bel", home.0.display()));
-    assert_eq!(names(&app), ["~/Belgeler"]);
+    assert_eq!(names(&app), [here("~/Belgeler")]);
     app.nav.search("yok/böyle/yer".into());
     assert!(names(&app).is_empty(), "{:?}", names(&app));
     assert!(
@@ -590,8 +606,10 @@ fn typing_a_path_narrows_the_folders() {
         "{}",
         page_text(&app)
     );
-    app.nav.search("/".into());
-    assert_eq!(names(&app)[0], "/");
+    if cfg!(unix) {
+        app.nav.search("/".into());
+        assert_eq!(names(&app)[0], "/");
+    }
 }
 
 #[test]
@@ -605,14 +623,14 @@ fn a_folder_that_is_gone_is_told_and_not_used() {
     assert_eq!(app.state.file.prefs.default_working_dir, chosen);
     std::fs::remove_dir_all(&folder).unwrap();
     let told = app.forget_missing_folder().expect("söylenmeli");
-    assert!(told.contains("~/projeler"), "{told}");
+    assert!(told.contains(&here("~/projeler")), "{told}");
     assert_eq!(app.state.file.prefs.default_working_dir, None);
 }
 
 #[test]
 fn a_folder_that_cannot_be_saved_says_so() {
     let mut app = page_app();
-    app.state.path = Some("/proc/nova/state.toml".into());
+    app.state.path = Some(unwritable());
     app.run_action(Action::Set(Setting::Folder(Some("/".into()))));
     let message = &app.status_message;
     assert!(Language::is_error_message(message), "{message}");
@@ -622,7 +640,7 @@ fn a_folder_that_cannot_be_saved_says_so() {
 fn a_missing_folder_is_asked_on_a_page() {
     let home = Home::new("eksik");
     let mut app = home.app();
-    let folder = home.0.join("yeni/klasör");
+    let folder = home.0.join(here("yeni/klasör"));
     install(&mut app, &["btop"]);
     let tool = app.catalog.entries_mut().iter_mut();
     let tool = tool.into_iter().find(|tool| tool.id == "btop").unwrap();
@@ -632,7 +650,7 @@ fn a_missing_folder_is_asked_on_a_page() {
     assert!(!app.modal.is_open());
     assert_eq!(app.status_message, "");
     let title = app.page().title;
-    assert!(title.contains("~/yeni/klasör"), "{title}");
+    assert!(title.contains(&here("~/yeni/klasör")), "{title}");
     assert!(!folder.exists(), "önce sorar");
 
     choose(&mut app, "Vazgeç");

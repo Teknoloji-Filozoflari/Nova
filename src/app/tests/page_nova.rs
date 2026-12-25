@@ -147,7 +147,7 @@ fn a_language_changes_every_word_at_once() {
 #[test]
 fn a_setting_that_cannot_be_saved_says_so() {
     let mut app = page_app();
-    app.state.path = Some("/proc/nova/state.toml".into());
+    app.state.path = Some(super::pages::unwritable());
     app.run_action(Action::Set(Setting::Theme(UiTheme::Forest)));
     let message = &app.status_message;
     assert!(Language::is_error_message(message), "{message}");

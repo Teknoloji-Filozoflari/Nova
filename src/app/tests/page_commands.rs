@@ -803,7 +803,8 @@ fn the_cheat_sheet_is_saved_to_a_file() {
     ] {
         app.run_action(row_of(&app, row).action);
         assert!(home.join(file).is_file(), "{file}");
-        assert_eq!(app.status_message, format!("Kaydedildi: ~/{file}"));
+        let shown = std::path::Path::new("~").join(file).display().to_string();
+        assert_eq!(app.status_message, format!("Kaydedildi: {shown}"));
     }
 
     std::fs::remove_dir_all(&home).unwrap();
