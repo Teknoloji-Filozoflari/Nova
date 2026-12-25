@@ -26,10 +26,18 @@ fn category_index(name: &str) -> usize {
 /// UX testlerinde tüm girdiler kurulu işaretlenir.
 fn app_with_sample() -> App {
     let entries = nova::catalog::loader::builtin_catalog().expect("gömülü katalog okunmalı");
-    let mut app = App::new(Catalog::from_entries(entries).expect("katalog oluşturulamadı"));
+    let mut app = app_with(Catalog::from_entries(entries).expect("katalog oluşturulamadı"));
     for entry in app.catalog.entries_mut() {
         entry.status = InstalledStatus::Installed;
     }
+    app
+}
+
+/// Nova açılırken makinede bulduğu Mağaza uygulamalarını kataloğa ekler;
+/// burada katalog verildiği gibi kalır.
+fn app_with(catalog: Catalog) -> App {
+    let mut app = App::new(catalog.clone());
+    app.catalog = catalog;
     app
 }
 
@@ -134,12 +142,12 @@ fn down_key_navigates_tools_within_category() {
         .unwrap();
     assert_eq!(app.tool_index, 1);
     // Son öğede durur.
-    for _ in 0..5 {
+    for _ in 0..count {
         app.handle_key(key(crossterm::event::KeyCode::Down))
             .unwrap();
     }
     assert_eq!(app.tool_index, count - 1);
-    for _ in 0..10 {
+    for _ in 0..count {
         app.handle_key(key(crossterm::event::KeyCode::Up)).unwrap();
     }
     assert_eq!(app.tool_index, 0);
@@ -371,7 +379,7 @@ fn enter_on_missing_tool_is_refused() {
     assert_eq!(entry.status, InstalledStatus::Missing);
 
     let catalog = Catalog::from_entries(vec![entry]).expect("katalog oluşturulamadı");
-    let mut app = App::new(catalog);
+    let mut app = app_with(catalog);
     // Kurulu olmayan araç ana listede gizlenir; launcher hiç çağrılmaz.
     app.set_launcher(|_, _, _| panic!("kurulu olmayan araç için başlatma denenmemeli"));
     go_to_category(&mut app, "Özel Araçlar");
