@@ -777,7 +777,7 @@ impl App {
     pub fn refresh_detection(&mut self) {
         self.programs.take();
         for entry in self.catalog.entries_mut().iter_mut() {
-            entry.refresh_status();
+            (entry.status, entry.resolved_path) = (self.world.detect)(&entry.executable);
         }
         self.refresh_store_status();
     }

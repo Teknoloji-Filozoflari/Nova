@@ -64,6 +64,7 @@ pub(super) fn page_app() -> App {
         run: Arc::new(|step, _, _| panic!("testte gerçek komut çalışmaz: {step:?}")),
         unlocked: || true,
         find: |_| None,
+        detect: nothing_installed,
         ask: |_| None,
         host: new_machine,
         renew: |_, _| panic!("testte liste indirilmez"),

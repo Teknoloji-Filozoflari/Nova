@@ -154,7 +154,9 @@ impl App {
             return Some(entry.clone());
         }
         let tool = crate::store::sync::tool_entry_from_store(self.store.get_by_id(id)?);
-        crate::catalog::catalog_entry_from_tool(&tool).ok()
+        let mut entry = crate::catalog::catalog_entry_from_tool(&tool).ok()?;
+        (entry.status, entry.resolved_path) = (self.world.detect)(&entry.executable);
+        Some(entry)
     }
 
     /// İsteği sıraya koyar; ana döngü ekranı bırakıp çalıştırır.

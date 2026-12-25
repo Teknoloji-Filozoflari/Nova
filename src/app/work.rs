@@ -10,6 +10,7 @@ use super::pages::{Block, PageId};
 use super::setup::{About, Rights};
 use super::App;
 use crate::content::settings::{Ask, Line, View};
+use crate::detection::InstalledStatus;
 use crate::error::NovaError;
 use crate::i18n::Msg;
 use crate::machine::{Family, System};
@@ -162,6 +163,8 @@ pub struct World {
     pub unlocked: fn() -> bool,
     /// Programın bağlantıları izlenmiş yolu.
     pub find: fn(&str) -> Option<PathBuf>,
+    /// Program kurulu mu ve nerede?
+    pub detect: fn(&str) -> (InstalledStatus, Option<PathBuf>),
     /// Hiçbir şeyi değiştirmeyen bir komutun yazdıkları.
     pub ask: fn(&[&str]) -> Option<String>,
     /// Nova'nın açık olduğu makine.
@@ -189,6 +192,7 @@ impl World {
                 let path = crate::detection::resolve(program).1?;
                 Some(path.canonicalize().unwrap_or(path))
             },
+            detect: crate::detection::resolve,
             ask: |argv| {
                 let (program, args) = argv.split_first()?;
                 let output = Command::new(program)
