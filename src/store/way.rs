@@ -573,18 +573,18 @@ mod tests {
         );
         // Kendi paketi olmayan ama npm'de olan uygulama için önce Node gelir.
         assert_eq!(
-            commands("codex", &windows),
+            commands("prettier", &windows),
             [
                 "winget install -e --id OpenJS.NodeJS.LTS -s winget",
-                "npm install -g @openai/codex"
+                "npm install -g prettier"
             ]
         );
         assert_eq!(
-            commands("codex", &host(System::MacOs)),
-            ["brew install node", "npm install -g @openai/codex"]
+            commands("prettier", &host(System::MacOs)),
+            ["brew install node", "npm install -g prettier"]
         );
         // cargo ile derlenen programların çoğu Windows'ta derlenmez.
-        assert_eq!(install_way(&app("aichat"), &windows), InstallWay::Manual);
+        assert_eq!(install_way(&app("kmon"), &windows), InstallWay::Manual);
     }
 
     /// Katalogdaki arşivler Linux içindir.
