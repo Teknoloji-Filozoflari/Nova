@@ -238,12 +238,28 @@ fn the_list_follows_the_system_looked_at() {
 }
 
 #[test]
-fn a_system_nova_cannot_install_for_hides_the_store() {
-    let mut app = page_app();
-    app.nav.home();
-    assert!(names(&app).iter().any(|name| name.contains("Mağaza")));
-    app.nav.viewing = Some(System::Windows);
-    assert!(!names(&app).iter().any(|name| name.contains("Mağaza")));
+fn windows_and_android_have_their_own_store() {
+    for (system, command, source) in [
+        (
+            System::Windows,
+            "winget install -e --id sharkdp.bat",
+            "winget",
+        ),
+        (System::Android, "pkg install -y bat", "Termux"),
+    ] {
+        let mut app = page_app();
+        app.nav.home();
+        app.nav.viewing = Some(system);
+        assert!(names(&app).iter().any(|name| name.contains("Mağaza")));
+        // Yalnızca bu sistemde kurulabilenler listelenir.
+        assert!(app.store_kinds().iter().all(|(_, apps)| apps
+            .iter()
+            .all(|entry| app.way_of(entry) != InstallWay::Manual)));
+        open(&mut app, PageId::App("bat".into()));
+        let page = format!("{:?}", app.page());
+        assert!(page.contains(command), "{page}");
+        assert!(page.contains(source), "{page}");
+    }
 }
 
 #[test]

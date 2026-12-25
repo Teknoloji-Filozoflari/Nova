@@ -1,0 +1,16 @@
+# Mağaza uygulamalarının Windows ve Termux'taki paket adları.
+#
+# Katalog Nova-Store'dan gelir ve bu ikisini bilmez. Anahtar uygulamanın
+# katalogdaki kimliğidir. Adlar elle yazılmaz: `tools/check_packages.py`
+# winget'in ve Termux'un kendi listesinde olduklarını denetler.
+
+[winget]
+bat = "sharkdp.bat"
+fzf = "junegunn.fzf"
+ripgrep = "BurntSushi.ripgrep.MSVC"
+
+[pkg]
+bat = "bat"
+fzf = "fzf"
+htop = "htop"
+ripgrep = "ripgrep"

@@ -101,15 +101,19 @@ impl InstallHost {
 
     /// Sistemin kendi paketinden `method` aracını kuran komut.
     fn toolchain(&self, method: InstallMethod) -> Option<InstallPlan> {
-        use InstallMethod::{Apt, Cargo, Dnf, Go, Npm, Pacman, Pipx, Uv};
-        let manager = [Apt, Dnf, Pacman]
+        use InstallMethod::{Apt, Brew, Cargo, Dnf, Go, Npm, Pacman, Pipx, Uv, Winget};
+        let manager = [Apt, Dnf, Pacman, Brew, Winget]
             .into_iter()
             .find(|manager| self.tools.supports(*manager))?;
         let package = match (manager, method) {
             (Apt, Uv) => return None,
             (Apt, Go) => "golang-go",
             (Dnf, Go) => "golang",
-            (Pacman, Cargo) => "rust",
+            // Windows'ta npm'dekiler çalışır; öbürleri çoğu kez derlenmez.
+            (Winget, Npm) => "OpenJS.NodeJS.LTS",
+            (Winget, _) => return None,
+            (Brew, Npm) => "node",
+            (Pacman | Brew, Cargo) => "rust",
             (Pacman, Pipx) => "python-pipx",
             (_, Cargo) => "cargo",
             (_, Go) => "go",
@@ -121,6 +125,8 @@ impl InstallHost {
         let argv: &[&str] = match manager {
             Apt => &["sudo", "apt", "install", "-y", package],
             Dnf => &["sudo", "dnf", "install", "-y", package],
+            Brew => &["brew", "install", package],
+            Winget => &["winget", "install", "-e", "--id", package, "-s", "winget"],
             _ => &["sudo", "pacman", "-S", "--noconfirm", package],
         };
         Some(plan(manager, argv))
@@ -163,7 +169,12 @@ pub fn tools_of(system: System) -> HostTools {
             ..none
         },
         System::MacOs => HostTools { brew: true, ..none },
-        System::OpenSuse | System::Linux | System::Windows | System::Android => none,
+        System::Windows => HostTools {
+            winget: true,
+            ..none
+        },
+        System::Android => HostTools { pkg: true, ..none },
+        System::OpenSuse | System::Linux => none,
     }
 }
 
@@ -179,10 +190,20 @@ fn options(entry: &StoreEntry) -> Vec<InstallPlan> {
         argv: argv.clone(),
     });
     let notes = entry.install_notes.as_deref().unwrap_or_default();
+    // Katalog Windows'u ve Termux'u bilmez; adları Nova'nın kendisindedir.
+    let names = crate::content::packages();
+    let winget = names.winget(&entry.id).map(|id| {
+        let argv = ["winget", "install", "-e", "--id", id, "-s", "winget"];
+        plan(InstallMethod::Winget, &argv)
+    });
+    let pkg = names.pkg(&entry.id);
+    let pkg = pkg.map(|name| plan(InstallMethod::Pkg, &["pkg", "install", "-y", name]));
     first
         .into_iter()
         .filter(|plan| validate_install_command(plan.method, &plan.argv).is_ok())
         .chain(host::parse_notes_options(notes))
+        .chain(winget)
+        .chain(pkg)
         .collect()
 }
 
@@ -299,7 +320,7 @@ fn installed_by(
 
 /// Bu yoldaki programı hangi yöntem kurdu?
 fn owner(program: &Path, tools: &HostTools) -> Option<InstallMethod> {
-    use InstallMethod::{Apt, Brew, Cargo, Dnf, Go, Nix, Npm, Pacman, Pipx, Uv};
+    use InstallMethod::{Apt, Brew, Cargo, Dnf, Go, Nix, Npm, Pacman, Pipx, Pkg, Uv, Winget};
     let has = |part: &str| has_folders(program, part);
     let by_folder = [
         ("pipx/venvs", Pipx),
@@ -309,6 +330,12 @@ fn owner(program: &Path, tools: &HostTools) -> Option<InstallMethod> {
         ("go/bin", Go),
         ("nix/store", Nix),
         ("Cellar", Brew),
+        ("Microsoft/WinGet", Winget),
+        // winget'in kurucuları çoğunlukla buralara koyar; başkasının
+        // kurduğunu da tanır.
+        ("Program Files", Winget),
+        ("AppData/Local/Programs", Winget),
+        ("com.termux/files/usr/bin", Pkg),
     ];
     if let Some((_, method)) = by_folder.into_iter().find(|(folder, _)| has(folder)) {
         return Some(method);
@@ -341,7 +368,9 @@ fn npm_folder_of(program: &Path, method: InstallMethod) -> Option<PathBuf> {
         .ancestors()
         .filter(|path| path.file_name() == Some(OsStr::new("node_modules")))
         .last()?;
-    Some(modules.parent()?.parent()?.to_path_buf())
+    // Windows'ta `lib` yoktur; orada npm kendi klasörünü kullanır.
+    let lib = modules.parent().filter(|path| path.ends_with("lib"))?;
+    Some(lib.parent()?.to_path_buf())
 }
 
 /// `npm install -g PAKET` → `npm install -g --prefix=KLASÖR PAKET`.
@@ -442,7 +471,7 @@ mod tests {
         InstallHost {
             system,
             tools: tools_of(system),
-            arch: Some(CpuArch::X86_64),
+            arch: unpacks_archives(system).then_some(CpuArch::X86_64),
             root: false,
             sudo: true,
             old_lists: false,
@@ -529,6 +558,86 @@ mod tests {
             ..unknown
         };
         assert_eq!(commands("aichat", &with_cargo), ["cargo install aichat"]);
+    }
+
+    #[test]
+    fn windows_and_termux_use_their_own_packages() {
+        let windows = host(System::Windows);
+        assert_eq!(
+            commands("ripgrep", &windows),
+            ["winget install -e --id BurntSushi.ripgrep.MSVC -s winget"]
+        );
+        assert_eq!(
+            commands("ripgrep", &host(System::Android)),
+            ["pkg install -y ripgrep"]
+        );
+        // Kendi paketi olmayan ama npm'de olan uygulama için önce Node gelir.
+        assert_eq!(
+            commands("codex", &windows),
+            [
+                "winget install -e --id OpenJS.NodeJS.LTS -s winget",
+                "npm install -g @openai/codex"
+            ]
+        );
+        assert_eq!(
+            commands("codex", &host(System::MacOs)),
+            ["brew install node", "npm install -g @openai/codex"]
+        );
+        // cargo ile derlenen programların çoğu Windows'ta derlenmez.
+        assert_eq!(install_way(&app("aichat"), &windows), InstallWay::Manual);
+    }
+
+    /// Katalogdaki arşivler Linux içindir.
+    #[test]
+    fn a_linux_archive_is_never_unpacked_elsewhere() {
+        for system in [System::Windows, System::MacOs, System::Android] {
+            assert!(!unpacks_archives(system), "{system:?}");
+        }
+    }
+
+    #[test]
+    fn winget_and_termux_programs_are_renewed_and_removed_there() {
+        let windows = host(System::Windows);
+        let bat = app("bat");
+        let program = Path::new(
+            "/c/Users/ayse/AppData/Local/Microsoft/WinGet/Packages/sharkdp.bat_x/bat.exe",
+        );
+        assert_eq!(
+            rendered(&upgrade_steps(&bat, &windows, program).unwrap()),
+            ["winget upgrade -e --id sharkdp.bat -s winget"]
+        );
+        assert_eq!(
+            rendered(&removal_steps(&bat, &windows, program).unwrap()),
+            ["winget uninstall -e --id sharkdp.bat"]
+        );
+        let outdated = OutdatedPackages {
+            winget: ["sharkdp.bat".to_string()].into(),
+            ..OutdatedPackages::default()
+        };
+        assert_eq!(
+            newer(&bat, &windows, program, &outdated),
+            Some((InstallMethod::Winget, Newer::Yes))
+        );
+
+        let phone = host(System::Android);
+        let program = Path::new("/data/data/com.termux/files/usr/bin/bat");
+        assert_eq!(
+            rendered(&upgrade_steps(&bat, &phone, program).unwrap()),
+            ["pkg install -y bat"]
+        );
+        assert_eq!(
+            rendered(&removal_steps(&bat, &phone, program).unwrap()),
+            ["pkg uninstall -y bat"]
+        );
+    }
+
+    /// Windows'ta `lib` klasörü yoktur; yanlış klasör yazılırsa npm programı
+    /// bulamaz.
+    #[test]
+    fn npm_on_windows_keeps_its_own_folder() {
+        let program = Path::new("/c/Users/ayse/AppData/Roaming/npm/node_modules/@openai/codex/x");
+        let steps = upgrade_steps(&app("codex"), &host(System::Windows), program).unwrap();
+        assert_eq!(rendered(&steps), ["npm update -g @openai/codex"]);
     }
 
     #[test]

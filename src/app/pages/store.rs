@@ -548,6 +548,8 @@ impl App {
             InstallMethod::Pipx | InstallMethod::Uv => "PyPI",
             InstallMethod::Go => "Go",
             InstallMethod::Brew => return ("Homebrew".into(), Tone::Text),
+            InstallMethod::Winget => return ("winget".into(), Tone::Text),
+            InstallMethod::Pkg => return ("Termux".into(), Tone::Text),
             InstallMethod::Nix => return ("nixpkgs".into(), Tone::Text),
             _ => {
                 let system = self.system().name();

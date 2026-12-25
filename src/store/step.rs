@@ -143,7 +143,11 @@ impl Step {
 
     /// Terminalde soru sorar ya da ekranı kaplar mı?
     pub fn needs_view(&self) -> bool {
-        matches!(self, Self::Order(order) if order.view.is_some())
+        match self {
+            Self::Run(plan) => plan.method.asks(),
+            Self::Order(order) => order.view.is_some(),
+            _ => false,
+        }
     }
 
     /// Komut bu kodla bitince iş olmuş sayılır mı? Ekranı kaplayan programdan
@@ -585,5 +589,19 @@ mod tests {
         assert!(step.can_be_cut());
         let ended = run(&step, &mut |_| {}, &stop);
         assert!(matches!(ended, Err(Problem::Exit(None))), "{ended:?}");
+    }
+
+    /// winget'in koşullarını ve Windows'un iznini kişi kendisi onaylar.
+    #[test]
+    fn winget_runs_where_the_person_can_answer() {
+        let step = |method, program: &str| {
+            Step::Run(InstallPlan {
+                method,
+                argv: vec![program.into(), "install".into(), "bat".into()],
+            })
+        };
+        assert!(step(InstallMethod::Winget, "winget").needs_view());
+        assert!(!step(InstallMethod::Pkg, "pkg").needs_view());
+        assert!(!step(InstallMethod::Brew, "brew").needs_view());
     }
 }

@@ -4,6 +4,7 @@
 //! değişmeyen adlara bakılır.
 
 use super::{Eyes, Person, Seen, Text};
+use crate::store::host::{winget_rows, WINGET_ASKS};
 
 impl Seen {
     pub(super) fn see_windows(&mut self, eyes: &dyn Eyes) {
@@ -86,23 +87,8 @@ fn disk(eyes: &dyn Eyes) -> Option<u8> {
 
 /// `winget upgrade --all` kaç uygulamayı yeniler?
 pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
-    const NOTHING_FOUND: i32 = 0x8A15_0014_u32 as i32;
-    const NOTHING_NEW: i32 = 0x8A15_002B_u32 as i32;
-    let (code, text) = eyes.run(&["winget", "upgrade", "--disable-interactivity"])?;
-    if ![0, NOTHING_FOUND, NOTHING_NEW].contains(&code) {
-        return None;
-    }
-    // Tablonun başlığı Windows'un dilindedir; altındaki çizgi değişmez. İkinci
-    // tablo `--all` ile yenilenmeyenlerdir.
-    let is_rule = |line: &&str| line.len() > 20 && line.chars().all(|c| c == '-');
-    let mut lines = text.lines().map(str::trim_end);
-    lines.find(is_rule);
-    let is_app = |line: &&str| {
-        [" winget", " msstore"]
-            .iter()
-            .any(|from| line.ends_with(from))
-    };
-    Some(lines.take_while(is_app).count())
+    let (code, text) = eyes.run(&WINGET_ASKS)?;
+    Some(winget_rows(code, &text)?.len())
 }
 
 #[cfg(test)]
