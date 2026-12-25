@@ -654,6 +654,9 @@ impl Word {
     }
 }
 
+/// Sorgunun en çok bu kadar sözcüğüne bakılır.
+const ASKED: usize = 16;
+
 /// Sorgunun aranacak sözcükleri.
 fn asked_words(query: &str) -> Vec<String> {
     let folded = fold(query);
@@ -668,7 +671,7 @@ fn asked_words(query: &str) -> Vec<String> {
     if let Some(at) = wall.filter(|at| *at > 0 && kept[at - 1] == "guvenlik") {
         kept.remove(at - 1);
     }
-    kept.into_iter().map(str::to_string).collect()
+    kept.into_iter().take(ASKED).map(str::to_string).collect()
 }
 
 /// `word`, `stem` sözcüğünün ek almış hâli mi?
@@ -812,6 +815,8 @@ mod tests {
         assert_eq!(asked_words(" … "), [""; 0]);
         assert_eq!(asked_words("güvenlik duvarı"), ["duvari"]);
         assert_eq!(asked_words("güvenlik açığı"), ["guvenlik", "acigi"]);
+        // Yapıştırılan uzun metnin başına bakılır; ekran beklemez.
+        assert_eq!(asked_words(&"disk ".repeat(2000)).len(), 16);
     }
 
     #[test]
