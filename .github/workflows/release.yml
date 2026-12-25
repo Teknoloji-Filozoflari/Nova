@@ -84,6 +84,28 @@ jobs:
             binary: nova
             packages: "deb rpm"
             cross: true
+          # Hiçbir kitaplık istemeyen tek dosya: Alpine'da, eski ve az bilinen
+          # dağıtımlarda da açılır.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-musl
+            archive: tar.gz
+            binary: nova
+            packages: ""
+            cross: false
+          - os: ubuntu-22.04
+            target: aarch64-unknown-linux-musl
+            archive: tar.gz
+            binary: nova
+            packages: ""
+            cross: true
+          # Termux. Derleyici, koşucuda kurulu gelen NDK'dan; en düşük
+          # Android 7.
+          - os: ubuntu-latest
+            target: aarch64-linux-android
+            archive: tar.gz
+            binary: nova
+            packages: ""
+            cross: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             archive: zip
@@ -121,6 +143,31 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu
           echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+          # musl hedefinde bağlayıcı rustc'nin kendi parçalarını kullanır; C
+          # kodu glibc'nin denetimli işlevlerine bağlanmasın.
+          {
+            echo "CC_aarch64_unknown_linux_musl=aarch64-linux-gnu-gcc"
+            echo "CFLAGS_aarch64_unknown_linux_musl=-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld"
+          } >> "$GITHUB_ENV"
+
+      - name: musl derleyicisi (x86_64)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools
+
+      - name: Android derleyicisi (NDK)
+        if: endsWith(matrix.target, 'android')
+        run: |
+          set -euo pipefail
+          BIN="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$BIN/aarch64-linux-android24-clang"
+          {
+            echo "CC_aarch64_linux_android=$BIN/aarch64-linux-android24-clang"
+            echo "AR_aarch64_linux_android=$BIN/llvm-ar"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$BIN/aarch64-linux-android24-clang"
+          } >> "$GITHUB_ENV"
 
       - name: Release derlemesi
         shell: bash
@@ -130,7 +177,7 @@ jobs:
 
       # packaging/nfpm.yaml.tmpl paketlerde aynı sınırı ister.
       - name: glibc 2.34 yetiyor mu (Linux)
-        if: runner.os == 'Linux'
+        if: endsWith(matrix.target, 'linux-gnu')
         shell: bash
         run: |
           set -euo pipefail
@@ -139,6 +186,18 @@ jobs:
           echo "en yeni gereken: $NEED"
           if [ "$(printf '%s\nGLIBC_2.34\n' "$NEED" | sort -V | tail -1)" != "GLIBC_2.34" ]; then
             echo "::error::İkili $NEED istiyor; Debian 12 ve RHEL 9'da açılmaz"
+            exit 1
+          fi
+
+      - name: Hiçbir kitaplık istemiyor mu (tek dosya)
+        if: endsWith(matrix.target, 'musl')
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/${{ matrix.binary }}"
+          file "$BIN"
+          if readelf -d "$BIN" | grep NEEDED; then
+            echo "::error::İkili sistem kitaplığı istiyor"
             exit 1
           fi
 
@@ -261,6 +320,9 @@ jobs:
             echo "|----------|-------|"
             echo "| Linux x86_64 | \`nova-${TAG}-x86_64-unknown-linux-gnu.tar.gz\` |"
             echo "| Linux aarch64 | \`nova-${TAG}-aarch64-unknown-linux-gnu.tar.gz\` |"
+            echo "| Any Linux x86_64 (static, also Alpine) | \`nova-${TAG}-x86_64-unknown-linux-musl.tar.gz\` |"
+            echo "| Any Linux aarch64 (static, also Alpine) | \`nova-${TAG}-aarch64-unknown-linux-musl.tar.gz\` |"
+            echo "| Android (Termux, aarch64) | \`nova-${TAG}-aarch64-linux-android.tar.gz\` |"
             echo "| Debian/Ubuntu amd64 | \`nova-${TAG}-x86_64-unknown-linux-gnu.deb\` |"
             echo "| Debian/Ubuntu arm64 | \`nova-${TAG}-aarch64-unknown-linux-gnu.deb\` |"
             echo "| Fedora/RHEL x86_64 | \`nova-${TAG}-x86_64-unknown-linux-gnu.rpm\` |"
