@@ -70,13 +70,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # Linux ikilileri eski bir Ubuntu'da derlenir: yenisinde derlenen,
+          # daha eski glibc taşıyan Debian 12'de hiç açılmıyor.
+          - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             archive: tar.gz
             binary: nova
             packages: "deb rpm"
             cross: false
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             target: aarch64-unknown-linux-gnu
             archive: tar.gz
             binary: nova
@@ -125,6 +127,20 @@ jobs:
         run: |
           set -euo pipefail
           cargo build --release --locked --target "${{ matrix.target }}" --bin nova
+
+      # packaging/nfpm.yaml.tmpl paketlerde aynı sınırı ister.
+      - name: glibc 2.34 yetiyor mu (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          NEED="$(readelf -V "target/${{ matrix.target }}/release/${{ matrix.binary }}" \
+            | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
+          echo "en yeni gereken: $NEED"
+          if [ "$(printf '%s\nGLIBC_2.34\n' "$NEED" | sort -V | tail -1)" != "GLIBC_2.34" ]; then
+            echo "::error::İkili $NEED istiyor; Debian 12 ve RHEL 9'da açılmaz"
+            exit 1
+          fi
 
       - name: Arşiv
         shell: bash

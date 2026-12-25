@@ -9,13 +9,13 @@ arşivlerinde man sayfası ve tamamlamalar yok, `-bin` paketi onları kurar.
 ## Her sürümde
 
 1. `Cargo.toml` ve `packaging/nix/package.nix` içindeki sürümü yükselt
-   (ör. `0.3.5`), `CHANGELOG.md`'de `[Unreleased]` başlığını sürüme çevir,
+   (ör. `0.4.0`), `CHANGELOG.md`'de `[Unreleased]` başlığını sürüme çevir,
    `main`'e birleştir.
-2. Etiketi kendi makinenden gönder: `git tag v0.3.5 && git push origin v0.3.5`.
+2. Etiketi kendi makinenden gönder: `git tag v0.4.0 && git push origin v0.4.0`.
    Yayın iş akışı paketleri ve `SHA256SUMS.txt`'yi yayımlar, sonra
-   `nova-v0.3.5-recipes` iş çıktısında dolu PKGBUILD'leri ve formülü bırakır
+   `nova-v0.4.0-recipes` iş çıktısında dolu PKGBUILD'leri ve formülü bırakır
    (Actions → Release çalıştırması → Artifacts). Aynısını elle de üretebilirsin:
-   `./packaging/scripts/render-recipes.sh v0.3.5 /tmp/recipes`.
+   `./packaging/scripts/render-recipes.sh v0.4.0 /tmp/recipes`.
 3. Aşağıdaki üç yere gönder.
 
 ## crates.io
@@ -27,7 +27,7 @@ API Tokens'tan `publish-new` ve `publish-update` yetkili bir token oluştur,
 Her sürümde, etiketin olduğu temiz bir checkout'ta:
 
 ```bash
-git checkout v0.3.5
+git checkout v0.4.0
 cargo publish --locked --dry-run   # paketler ve derler, göndermez
 cargo publish --locked
 ```
@@ -52,7 +52,7 @@ cp /tmp/recipes/aur/nova-launcher-bin/{PKGBUILD,.SRCINFO} nova-launcher-bin/
 cd nova-launcher-bin
 makepkg -si          # isteğe bağlı: yerelde dene
 git add PKGBUILD .SRCINFO
-git commit -m "Update to 0.3.5"
+git commit -m "Update to 0.4.0"
 git push
 ```
 
@@ -77,7 +77,7 @@ git clone https://github.com/Teknoloji-Filozoflari/homebrew-tap.git
 cp /tmp/recipes/homebrew/nova-launcher.rb homebrew-tap/Formula/
 cd homebrew-tap
 git add Formula/nova-launcher.rb
-git commit -m "nova-launcher 0.3.5"
+git commit -m "nova-launcher 0.4.0"
 git push
 ```
 

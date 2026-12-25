@@ -2,7 +2,7 @@
 # crates.io'da `nova` adı başka bir projede; paket adı `nova-launcher`, ikili ve
 # kütüphane adı `nova` kalır (`cargo install nova-launcher` → `nova`).
 name = "nova-launcher"
-version = "0.3.4"
+version = "0.4.0"
 edition = "2021"
 # Asgari Rust: bağımlılıklar arasında en yükseği `zip` 9 (1.88). CI `msrv` işi denetler.
 # Yükseltirken `.github/dependabot.yml` içindeki `zip` sınırını da gözden geçirin.
