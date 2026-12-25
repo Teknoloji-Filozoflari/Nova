@@ -66,16 +66,22 @@ impl App {
         self.setup.choices = ask.map(self.world.choices).unwrap_or_default();
     }
 
-    /// Yanıtı saklar ve ayarın sayfasına döner.
+    /// Yanıtı saklar ve ayarın sayfasını gösterir.
     pub(super) fn give_answer(&mut self, task: String, value: String) {
         let ask = content::settings().task(&task).and_then(|task| task.ask);
-        if ask == Some(Ask::Place) {
-            self.setup.same_disk = self.setup.choices.is_apart(&value) == Some(false);
-            self.setup.repository = (self.world.has_backup)(&value);
-        }
+        let ask = ask.filter(|_| !self.is_foreign());
+        let known = ask.map(|ask| (self.world.known)(&self.setup.choices, ask, &value));
+        self.setup
+            .known
+            .insert(task.clone(), known.unwrap_or_default());
         self.setup.answers.insert(task.clone(), value);
         self.answered(&PageId::Answer(task.clone()));
-        self.nav.restart(&PageId::Setting(task), (self.now)());
+        let page = PageId::Setting(task);
+        if *self.nav.current() == page {
+            self.nav.restart(&page, (self.now)());
+        } else {
+            self.nav.open(page);
+        }
     }
 
     /// Ayar yeniden açılınca eski yanıt unutulur: dünkü kapının komutu bugün
@@ -86,6 +92,7 @@ impl App {
         let last = about.is_some_and(|about| about.task.id == task);
         if !last || !(self.work_running() || !self.work_result().1) {
             self.setup.answers.remove(task);
+            self.setup.known.remove(task);
         }
     }
 

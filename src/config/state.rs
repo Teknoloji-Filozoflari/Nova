@@ -137,7 +137,7 @@ pub struct ChecklistTarget {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Backup {
     pub place: String,
-    /// Alındığı an (UNIX saniye).
+    /// Alındığı an (UNIX saniye). Klasörü açılmış ama yedek daha alınmamışsa 0.
     pub at: u64,
 }
 

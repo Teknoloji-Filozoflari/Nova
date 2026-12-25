@@ -12,7 +12,7 @@ use crate::content;
 use crate::content::settings::{Ask, Task};
 use crate::i18n::Msg;
 use crate::settings;
-use crate::settings::choices::Choices;
+use crate::settings::choices::{Choices, Known};
 use crate::settings::{Ground, Job, Seen};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -42,10 +42,8 @@ pub struct Setup {
     pub(super) answers: BTreeMap<String, String>,
     /// En son açılan sorunun makineden okunan seçenekleri.
     pub(super) choices: Choices,
-    /// Yanıttaki klasörde daha önce alınmış bir yedek var mı?
-    pub(super) repository: bool,
-    /// Yanıttaki klasör dosyalarla aynı diskte mi?
-    pub(super) same_disk: bool,
+    /// Yanıtların bu makinedeki hâlleri; işin kimliğine göre.
+    pub(super) known: BTreeMap<String, Known>,
     /// Bu oturumda `sudo` ile bir komut çalıştı mı?
     sudo_worked: bool,
 }
@@ -88,6 +86,8 @@ pub struct About {
     pub answer: Option<Answer>,
     /// İş başlarkenki durum.
     before: Option<settings::State>,
+    /// Yedeğin klasörünü açan, parolasını belirleyen adım.
+    opens: Option<usize>,
 }
 
 impl About {
@@ -99,10 +99,6 @@ impl About {
     pub(super) fn has_a_state(&self) -> bool {
         self.task.fine.is_none() && !self.task.states.is_empty()
     }
-}
-
-fn asked_place(answer: Option<(Ask, &str)>) -> bool {
-    answer.is_some_and(|(ask, _)| ask == Ask::Place)
 }
 
 fn answer_ref(answer: &Option<Answer>) -> Option<(Ask, &str)> {
@@ -280,9 +276,24 @@ impl App {
         }
     }
 
+    /// İşin adımlarının kurulacağı makine, sorusuna verilen yanıtla.
+    pub(crate) fn ground_of(&self, task: &Task) -> Option<Ground<'_>> {
+        let known = self.known(task).filter(|_| !self.is_foreign());
+        Some(Ground {
+            answer: self.task_answer(task),
+            known: known.unwrap_or_default(),
+            ..self.ground()?
+        })
+    }
+
+    /// Verilen yanıtın bu makinedeki hâli.
+    pub(super) fn known(&self, task: &Task) -> Option<Known> {
+        self.setup.known.get(&task.id).copied()
+    }
+
     /// Adımların kurulacağı makine. Başka bir sisteme bakarken bu makineden
     /// bir şey alınmaz.
-    pub(crate) fn ground<'a>(&'a self, answer: Option<(Ask, &'a str)>) -> Option<Ground<'a>> {
+    pub(crate) fn ground(&self) -> Option<Ground<'_>> {
         let family = self.system().family()?;
         let here = !self.is_foreign();
         let seen = self.seen().filter(|_| here);
@@ -291,8 +302,8 @@ impl App {
             family,
             seen,
             backup: backup.map(|backup| backup.place.as_str()),
-            answer,
-            repository: here && self.setup.repository && asked_place(answer),
+            answer: None,
+            known: Known::default(),
             old_lists: here
                 && (self.install_host.old_lists || seen.is_some_and(|seen| seen.old_lists)),
             lang: self.ui_lang().id(),
@@ -365,7 +376,7 @@ impl App {
             }
         }
         let answer = self.task_answer(task);
-        let undo = self.ground(answer)?.plan(task)?.undo;
+        let undo = self.ground_of(task)?.plan(task)?.undo;
         let answer = answer.map(|(ask, text)| (ask, text.to_string()));
         Some((answer, undo.into_iter().map(|job| job.step).collect()))
     }
@@ -389,12 +400,17 @@ impl App {
         }
         let seen = self.seen()?;
         let title = task.title.pick(self.ui_lang().id());
+        let mut opens = None;
         let (answer, items) = if goal == Goal::Undo {
             let (answer, steps) = self.undo_steps(task)?;
             (answer, vec![WorkItem::new(&task.id, title, steps)])
         } else {
             let answer = self.task_answer(task);
-            let plan = self.ground(answer)?.plan(task)?;
+            let plan = self.ground_of(task)?.plan(task)?;
+            opens = plan.steps.iter().position(|job| {
+                let mut unless = job.line.into_iter().flat_map(|line| &line.unless);
+                unless.any(|condition| condition == "@backed-up")
+            });
             let steps = |jobs: Vec<Job>| jobs.into_iter().map(|job| job.step);
             let items = match goal {
                 Goal::Look => plan
@@ -423,29 +439,37 @@ impl App {
             task,
             answer,
             before,
+            opens,
         };
         Some((about, items))
     }
 
-    /// Yedek alındıysa yerini ve zamanını saklar.
+    /// Yedek alındıysa yerini ve zamanını saklar. Yalnızca klasörü açılabildiyse
+    /// yerini saklar: parolası belirlenmiştir, bir daha sorulmaz.
     pub(super) fn remember_backup(&mut self) {
         let Some(work) = self.work.as_ref().filter(|work| work.goal == Goal::Apply) else {
             return;
         };
         let done = work.items.iter().all(|item| item.state == State::Done);
-        let Some(about) = &work.about else {
+        let about = work.about.as_ref();
+        let Some(about) = about.filter(|about| about.task.ask == Some(Ask::Place)) else {
             return;
         };
-        if !done || about.task.ask != Some(Ask::Place) {
+        let mut steps = work.items.iter().flat_map(|item| &item.steps);
+        let opening = about.opens.and_then(|at| steps.nth(at));
+        let opened = opening.is_some_and(|(_, state)| *state == State::Done);
+        let answered = about.answer.as_ref().map(|(_, place)| place.clone());
+        if opened {
+            let known = self.setup.known.entry(about.task.id.clone()).or_default();
+            known.repository = true;
+        }
+        let last = self.state.file.backup.as_ref();
+        if !done && (!opened || last.is_some()) {
             return;
         }
-        let answered = about.answer.as_ref().map(|(_, place)| place.clone());
-        let known = self.state.file.backup.as_ref();
-        let place = answered.or_else(|| known.map(|backup| backup.place.clone()));
-        self.state.file.backup = place.map(|place| Backup {
-            place,
-            at: now_secs(),
-        });
+        let place = answered.or_else(|| last.map(|backup| backup.place.clone()));
+        let at = if done { now_secs() } else { 0 };
+        self.state.file.backup = place.map(|place| Backup { place, at });
         if self.persist_state().is_err() {
             self.report_unsaved();
         }

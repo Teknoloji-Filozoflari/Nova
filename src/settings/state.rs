@@ -243,7 +243,8 @@ fn name(seen: &Seen) -> Option<State> {
 }
 
 fn backed_up(backup: Option<&Backup>, now: u64) -> State {
-    let Some(backup) = backup else {
+    // Klasörü açılmış ama içine daha yazılmamış yedek, yedek değildir.
+    let Some(backup) = backup.filter(|backup| backup.at > 0) else {
         return open("none");
     };
     match now.saturating_sub(backup.at) / DAY {

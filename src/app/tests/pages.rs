@@ -6,7 +6,7 @@ use crate::app::work::World;
 use crate::clipboard::Copied;
 use crate::i18n::Msg;
 use crate::machine::{Machine, Role, System};
-use crate::settings::choices::Choices;
+use crate::settings::choices::{Choices, Known};
 use crate::store::host::HostTools;
 use crate::store::way::InstallHost;
 use crate::store::CpuArch;
@@ -71,7 +71,7 @@ pub(super) fn page_app() -> App {
         install_nova: |_| panic!("testte Nova kurulmaz"),
         look: Arc::new(|_, _| {}),
         choices: |_| Choices::default(),
-        has_backup: |_| false,
+        known: |_, _, _| Known::default(),
     };
     app.machine = Machine {
         system: System::Debian,

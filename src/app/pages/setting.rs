@@ -31,7 +31,7 @@ impl App {
 
     /// Bu iş burada yapılabilir mi?
     pub(crate) fn has_task(&self, task: &'static Task) -> bool {
-        let Some(ground) = self.ground(None) else {
+        let Some(ground) = self.ground() else {
             return false;
         };
         if task.desktop && self.role() == Role::Server {
@@ -167,7 +167,7 @@ impl App {
     /// hiçbiri çalışmaz.
     fn steps_to_show(&self, task: &'static Task) -> Shown {
         let answer = self.task_answer(task);
-        let ground = self.ground(answer);
+        let ground = self.ground_of(task);
         let plan = ground.and_then(|ground| ground.plan(task));
         // Bitmiş işin sorusu yeni bir istektir. Yedeğin yeri bellidir.
         let again = self.is_settled(task) && task.ask != Some(Ask::Place);
@@ -222,7 +222,7 @@ impl App {
             .as_ref()
             .filter(|_| own.is_some() == task.own.is_some());
         let guard = guard.map(|guard| guard.pick(language));
-        let guard = guard.and_then(|guard| self.ground(None)?.text(guard));
+        let guard = guard.and_then(|guard| self.ground()?.text(guard));
         text.extend(guard.map(|guard| self.fact(Msg::FactCare, &guard, Tone::Warn)));
         text.extend(self.same_disk(task));
         text.extend(self.doors_to_close(task));
@@ -355,9 +355,10 @@ impl App {
     /// Seçilen yedek klasörü dosyalarla aynı diskteyse uyarı.
     fn same_disk(&self, task: &Task) -> Option<Block> {
         let (ask, _) = self.task_answer(task)?;
-        let near = ask == Ask::Place && self.setup.same_disk && !self.is_foreign();
+        let near = self.known(task).is_some_and(|known| known.same_disk);
         let care = content::settings().question(ask)?.care.as_ref();
-        let care = care.filter(|_| near)?.pick(self.ui_lang().id());
+        let care = care.filter(|_| near && !self.is_foreign())?;
+        let care = care.pick(self.ui_lang().id());
         Some(Block::Fact {
             label: String::new(),
             mark: None,
@@ -402,7 +403,7 @@ impl App {
 
     /// Kullanıcının kendi bilgisayarında çalıştıracağı komutlar.
     fn own_commands(&self, own: &[String]) -> Vec<String> {
-        let ground = self.ground(None);
+        let ground = self.ground();
         let fill = |command: &String| ground.map_or(command.clone(), |ground| ground.own(command));
         own.iter().map(fill).collect()
     }
@@ -614,11 +615,32 @@ impl App {
 
     /// Bu işin gösterdiği, daha yapılmamış öbür işler.
     pub(super) fn fix_rows(&self, task: &'static Task) -> Vec<Row> {
-        let fixes = self.tasks_here(&task.fix);
-        fixes
-            .filter(|fix| !self.is_done(fix))
-            .map(|fix| self.task_row(fix, None))
-            .collect()
+        let fixes = self.fixes(task);
+        fixes.map(|fix| self.fix_row(task, fix)).collect()
+    }
+
+    /// Ayar olduysa sıradakiler, olmadıysa nedenine bakılacak yerler.
+    pub(super) fn next_rows(&self, task: &'static Task, good: bool) -> Vec<Row> {
+        let fixes = self.fixes(task).filter(|fix| fix.looks_only() != good);
+        fixes.map(|fix| self.fix_row(task, fix)).collect()
+    }
+
+    fn fixes(&self, task: &'static Task) -> impl Iterator<Item = &'static Task> + '_ {
+        self.tasks_here(&task.fix).filter(|fix| !self.is_done(fix))
+    }
+
+    /// Aynı soruyu soran iş, verilmiş yanıtla açılır.
+    fn fix_row(&self, task: &'static Task, fix: &'static Task) -> Row {
+        let mut row = self.task_row(fix, None);
+        let answer = self.task_answer(task);
+        if let Some((ask, answer)) = answer.filter(|(ask, _)| fix.ask == Some(*ask)) {
+            row.action = Action::Answer {
+                task: fix.id.clone(),
+                value: answer.into(),
+            };
+            row = row.note(self.answer_name(ask, answer));
+        }
+        row
     }
 
     /// Uygulanmış ayarı geri alacak adımlar. Nova'nın yapmış olmadığı bir hâl

@@ -4,6 +4,7 @@ use super::pages::{page_app, wait};
 use super::*;
 use crate::app::pages::{Action, Block, PageId, Tone};
 use crate::app::work::{Goal, Problem, State, Step};
+use crate::config::state::Backup;
 use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
@@ -576,15 +577,60 @@ fn a_finished_backup_is_remembered() {
     app.run_action(start(Goal::Apply, "backup"));
     app.begin_work();
     finish(&mut app);
-    assert_eq!(app.state.file.backup, None, "olmayan yedek yazılmaz");
+    let (text, good) = app.work_result();
+    assert!(!good, "{text}");
+    let state = app.task_state("backup").unwrap();
+    assert_eq!(state.key, "none", "olmayan yedek alınmış sayılmaz");
+    log(&server);
     server.lock().unwrap().fail = "";
     app.run_action(start(Goal::Apply, "backup"));
     app.begin_work();
     finish(&mut app);
+    // Yedeğin parolası ilk denemede belirlendi; ikinci kez sorulmaz.
+    let again = log(&server).join("\n");
+    assert!(
+        again.contains(" backup ") && !again.contains(" init"),
+        "{again}"
+    );
     let backup = app.state.file.backup.clone().unwrap();
     assert_eq!(backup.place, "/mnt/yedek");
     let (text, good) = app.work_result();
     assert!(good && text.contains("bugün"), "{text}");
+}
+
+/// Yeni klasörde açılıp alınamayan yedek, eskisini unutturmaz.
+#[test]
+fn a_started_backup_does_not_replace_the_last_one() {
+    let last = Backup {
+        place: "/mnt/eski".into(),
+        at: now_secs(),
+    };
+    for (fails, opened) in [(" backup ", true), (" init", false)] {
+        for known in [None, Some(last.clone())] {
+            let (mut app, server) = server_app(fresh());
+            app.state.file.backup = known.clone();
+            let place = "/mnt/yeni".to_string();
+            app.setup.answers.insert("backup".into(), place.clone());
+            server.lock().unwrap().fail = fails;
+            app.run_action(start(Goal::Apply, "backup"));
+            app.begin_work();
+            finish(&mut app);
+            let kept = app.state.file.backup.clone();
+            match (&known, opened) {
+                (Some(_), _) => assert_eq!(kept, known),
+                (None, true) => assert_eq!(kept, Some(Backup { place, at: 0 })),
+                (None, false) => assert_eq!(kept, None),
+            }
+            // Aynı yanıtla yeniden denenince parola yeniden belirlenmez.
+            log(&server);
+            server.lock().unwrap().fail = "";
+            app.run_action(start(Goal::Apply, "backup"));
+            app.begin_work();
+            finish(&mut app);
+            let again = log(&server).join("\n");
+            assert_eq!(again.contains(" init"), !opened, "{again}");
+        }
+    }
 }
 
 #[test]

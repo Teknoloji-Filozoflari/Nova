@@ -4,6 +4,7 @@
 //! sözcüklerine ayrılır, yerler sonra dolar: yanıtın içindeki boşluk ya da
 //! `;` komutu bölemez.
 
+use super::choices::Known;
 use super::fill::{fill, places};
 use super::seen::{Clock, Seen, Wall};
 use crate::command_line::split;
@@ -19,6 +20,8 @@ const FLAGS: &[&str] = &[
     "@no-password",
     // Verilen klasörde daha önce açılmış bir yedek var.
     "@backed-up",
+    // Seçilen servis işini bitirince kapanıyor.
+    "@once",
     // Saati ayarlayacak program yok.
     "@no-ntp",
     // Açık olan güvenlik duvarı.
@@ -40,8 +43,8 @@ pub struct Ground<'a> {
     /// Son yedeğin yeri.
     pub backup: Option<&'a str>,
     pub answer: Option<(Ask, &'a str)>,
-    /// Yanıttaki klasörde daha önce açılmış bir yedek var mı?
-    pub repository: bool,
+    /// Yanıtın bu makinedeki hâli.
+    pub known: Known,
     /// Paket listesi eski; kurmadan önce yenilenir.
     pub old_lists: bool,
     pub lang: &'a str,
@@ -288,7 +291,7 @@ impl Ground<'_> {
                 "@no-password" => true,
                 "@ufw" => self.family == Family::Apt,
                 "@firewalld" => self.family == Family::Dnf,
-                "@no-ntp" | "@resolved" => false,
+                "@no-ntp" | "@resolved" | "@once" => false,
                 name => task.looks_only() || EXPECTED.contains(&name),
             };
         };
@@ -306,8 +309,9 @@ impl Ground<'_> {
             "@backed-up" => {
                 let place = self.values("place");
                 let same = |known: &str| place.is_some_and(|place| place == [known]);
-                self.repository || self.backup.is_some_and(same)
+                self.known.repository || self.backup.is_some_and(same)
             }
+            "@once" => self.known.once,
             "@no-ntp" => seen.clock == Some(Clock::NoProgram),
             "@ufw" => seen.wall == Some(Wall::Ufw),
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
@@ -381,7 +385,7 @@ mod tests {
             seen: Some(seen),
             backup: None,
             answer: None,
-            repository: false,
+            known: Known::default(),
             old_lists: false,
             lang: "tr",
         }
@@ -407,6 +411,20 @@ mod tests {
 
     fn undo(ground: &Ground, id: &str) -> Vec<String> {
         said(&ground.plan(task(id)).unwrap().undo)
+    }
+
+    /// İşini yapıp kapanan servis "çalışıyor mu?" diye sorulunca hatalı
+    /// görünür; başarısını `restart` söyler.
+    #[test]
+    fn a_service_that_closes_by_itself_is_not_checked() {
+        let seen = server();
+        let mut ground = ground(&seen, Family::Apt);
+        ground.answer = Some((Ask::Service, "certbot"));
+        let restart = "sudo systemctl restart certbot";
+        let check = "systemctl is-active certbot";
+        assert_eq!(run(&ground, "restart-service"), [restart, check]);
+        ground.known.once = true;
+        assert_eq!(run(&ground, "restart-service"), [restart]);
     }
 
     #[test]
@@ -666,7 +684,7 @@ mod tests {
         ground.answer = Some((Ask::Place, "/mnt/yeni"));
         let steps = run(&ground, "backup");
         assert_eq!(steps[1], "sudo restic --repo /mnt/yeni init");
-        ground.repository = true;
+        ground.known.repository = true;
         assert!(!run(&ground, "backup")[1].contains(" init"));
     }
 
@@ -732,7 +750,7 @@ mod tests {
                 seen: None,
                 backup: None,
                 answer: None,
-                repository: false,
+                known: Known::default(),
                 old_lists: false,
                 lang: "tr",
             };
@@ -751,7 +769,7 @@ mod tests {
                 seen: None,
                 backup: None,
                 answer,
-                repository: false,
+                known: Known::default(),
                 old_lists: false,
                 lang: "tr",
             };

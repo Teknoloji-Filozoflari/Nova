@@ -46,6 +46,17 @@ pub struct Mount {
     pub apart: Option<bool>,
 }
 
+/// Verilen yanıt hakkında makineden öğrenilenler.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Known {
+    /// Klasörde daha önce açılmış bir yedek var.
+    pub repository: bool,
+    /// Klasör, dosyaların asıl durduğu diskte.
+    pub same_disk: bool,
+    /// Servis işini yapıp kapanıyor; açık kalmıyor.
+    pub once: bool,
+}
+
 /// Kendi diskinde olması yedeği ayırmayan klasörler: sistem ve yedeklenenler.
 const OWN: [&str; 9] = [
     "/", "/boot", "/etc", "/home", "/opt", "/root", "/srv", "/usr", "/var",
@@ -100,6 +111,20 @@ impl Choices {
         }
         found.sort();
         found.into_iter().map(|(_, _, zone)| zone).collect()
+    }
+
+    /// Yanıtın bu makinedeki hâli.
+    pub fn known(&self, eyes: &dyn Eyes, ask: Ask, answer: &str) -> Known {
+        let mut known = Known::default();
+        match ask {
+            Ask::Place => {
+                known.repository = eyes.changed(&format!("{answer}/config")).is_some();
+                known.same_disk = self.is_apart(answer) == Some(false);
+            }
+            Ask::Service => known.once = closes_by_itself(eyes, answer),
+            Ask::User | Ask::Person | Ask::Name | Ask::Zone | Ask::Port | Ask::Key => {}
+        }
+        known
     }
 
     /// Bu klasör dosyaların asıl durduğu diskten başka bir yerde mi?
@@ -192,6 +217,20 @@ fn services(eyes: &dyn Eyes) -> Option<Vec<Service>> {
     Some(services)
 }
 
+/// Servis işini bitirince kapanıyor mu? Zamanlanmış görevler böyledir.
+fn closes_by_itself(eyes: &dyn Eyes, name: &str) -> bool {
+    let unit = format!("{name}.service");
+    let asked = [
+        "systemctl",
+        "show",
+        "--property=Type,RemainAfterExit",
+        &unit,
+    ];
+    let text = eyes.run(&asked).map(|(_, text)| text).unwrap_or_default();
+    let has = |wanted: &str| text.lines().any(|line| line == wanted);
+    has("Type=oneshot") && has("RemainAfterExit=no")
+}
+
 /// "ssh.service" → "ssh". Kalıplar (`getty@`) kendi başına çalışmaz.
 fn name_of(unit: &str) -> Option<&str> {
     let name = unit.strip_suffix(".service")?;
@@ -274,7 +313,7 @@ fn unescaped(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::super::eyes::fake::Fake;
+    use super::super::eyes::fake::{Fake, NOW};
     use super::*;
 
     const UNITS: &str = "systemctl list-units --all --type=service --plain --no-legend";
@@ -553,6 +592,53 @@ mod tests {
         ] {
             assert_eq!(choices.free(place), free, "{place}");
         }
+    }
+
+    #[test]
+    fn an_answer_is_looked_up_on_the_machine() {
+        let mut eyes = server();
+        eyes.changed = vec![("/mnt/usb disk/yedek/config", NOW)];
+        eyes.answers.extend([
+            (
+                "systemctl show --property=Type,RemainAfterExit certbot.service",
+                0,
+                "Type=oneshot\nRemainAfterExit=no\n",
+            ),
+            (
+                "systemctl show --property=Type,RemainAfterExit ufw.service",
+                0,
+                "Type=oneshot\nRemainAfterExit=yes\n",
+            ),
+            (
+                "systemctl show --property=Type,RemainAfterExit ssh.service",
+                0,
+                "Type=notify\nRemainAfterExit=no\n",
+            ),
+        ]);
+        let choices = Choices::find(&eyes, Ask::Place);
+        let known = |ask, answer| choices.known(&eyes, ask, answer);
+        let nothing = Known::default();
+        let repository = Known {
+            repository: true,
+            ..nothing
+        };
+        let same_disk = Known {
+            same_disk: true,
+            ..nothing
+        };
+        assert_eq!(known(Ask::Place, "/mnt/usb disk/yedek"), repository);
+        assert_eq!(known(Ask::Place, "/yedek"), same_disk);
+        assert_eq!(known(Ask::Place, "/mnt/nas/yedek"), nothing);
+        for (service, once) in [
+            ("certbot", true),
+            // Kuralları kurar, kapanınca da açık sayılır.
+            ("ufw", false),
+            ("ssh", false),
+            ("yok", false),
+        ] {
+            assert_eq!(known(Ask::Service, service), Known { once, ..nothing });
+        }
+        assert_eq!(known(Ask::Name, "certbot"), nothing);
     }
 
     /// Kapta kök bir diskte görünmez; hangi diskin başka olduğu bilinemez.

@@ -12,7 +12,7 @@ use crate::content;
 use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
-use crate::settings::choices::Choices;
+use crate::settings::choices::{Choices, Known};
 use crate::settings::seen::{Door, Wall};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
@@ -541,6 +541,15 @@ fn failed_services_come_first() {
     assert_eq!(names, ["ssh", "user@1000", "bozuk"]);
     assert_eq!(typed(&mut app, "restart-service", "Secure")[0].0, "ssh");
 
+    // İşini yapıp kapanan serviste "çalışıyor mu?" diye bakılmaz.
+    app.world.known = |_, _, service| Known {
+        once: service == "nginx",
+        ..Known::default()
+    };
+    let page = answer(&mut app, "restart-service", "ssh");
+    assert_eq!(commands(&page).len(), 2);
+    let page = answer(&mut app, "restart-service", "nginx");
+    assert_eq!(commands(&page), ["sudo systemctl restart nginx"]);
     let page = answer(&mut app, "service-fails", "bozuk");
     assert_eq!(
         commands(&page),
@@ -550,6 +559,51 @@ fn failed_services_come_first() {
         ]
     );
     assert_eq!(titles(&page)[0], "Çalıştır");
+}
+
+/// Açılmayan servisin nedenine bakmak, düzeltince yeniden başlatmak için ad
+/// bir daha seçilmez. Neden, yalnızca olmayınca önerilir.
+#[test]
+fn a_service_is_not_chosen_again_for_the_other_setting() {
+    let (mut app, server) = server_app(fresh());
+    answer(&mut app, "restart-service", "bozuk");
+    server.lock().unwrap().fail = "restart bozuk";
+    app.run_action(start(Goal::Apply, "restart-service"));
+    app.begin_work();
+    finish(&mut app);
+    let page = app.page();
+    let after = [
+        "Servis açılmıyor",
+        "Yeniden dene",
+        "Komutları kopyala",
+        "Listeye dön",
+    ];
+    assert_eq!(titles(&page), after);
+    let look = row(&page, "Servis açılmıyor");
+    assert_eq!(look.note, "bozuk");
+    app.run_action(look.action.clone());
+    let look = PageId::Setting("service-fails".into());
+    assert_eq!(app.nav.current(), &look);
+    let shown = commands(&app.page());
+    assert_eq!(shown[0], "systemctl status bozuk -n 0");
+
+    app.run_action(start(Goal::Look, "service-fails"));
+    app.begin_work();
+    finish(&mut app);
+    let page = app.page();
+    let again = row(&page, "Servisi yeniden başlat");
+    assert_eq!(again.note, "bozuk");
+    app.run_action(again.action.clone());
+    let restart = PageId::Setting("restart-service".into());
+    assert_eq!(app.nav.current(), &restart);
+    let shown = commands(&app.page());
+    assert_eq!(shown[0], "sudo systemctl restart bozuk");
+
+    server.lock().unwrap().fail = "";
+    app.run_action(start(Goal::Apply, "restart-service"));
+    app.begin_work();
+    finish(&mut app);
+    assert_eq!(titles(&app.page()), ["Listeye dön"]);
 }
 
 #[test]
@@ -600,6 +654,10 @@ fn a_backup_is_offered_another_disk() {
 
     // Aynı diskteki yer de olur ama tehlikesi söylenir.
     let care = "Bu klasör dosyalarınla aynı diskte. Disk bozulursa yedek de gider.";
+    app.world.known = |choices, _, place| Known {
+        same_disk: choices.is_apart(place) == Some(false),
+        ..Known::default()
+    };
     let warned = |page: &Page| text_of(&page.text).contains(care);
     assert!(!warned(&page));
     let near = typed(&mut app, "backup", "/yedek/");
@@ -667,7 +725,10 @@ fn an_old_backup_is_continued() {
     let inits = |page: &Page| commands(page).iter().any(|line| line.ends_with(" init"));
     let page = answer(&mut app, "backup", "/mnt/usb/yedek");
     assert!(inits(&page));
-    app.world.has_backup = |place| place == "/mnt/usb/yedek";
+    app.world.known = |_, _, place| Known {
+        repository: place == "/mnt/usb/yedek",
+        ..Known::default()
+    };
     let page = answer(&mut app, "backup", "/mnt/usb/yedek");
     assert!(!inits(&page));
     let page = answer(&mut app, "backup", "/mnt/nas/yedek");

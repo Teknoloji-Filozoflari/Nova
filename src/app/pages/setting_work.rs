@@ -74,7 +74,12 @@ impl App {
             return rows;
         }
         if !work.left().is_empty() {
-            return self.failed_rows(work, start(Msg::WorkRetry, work.goal), to_list);
+            let mut rows = match work.goal {
+                Goal::Apply => self.next_rows(task, false),
+                _ => Vec::new(),
+            };
+            rows.extend(self.failed_rows(work, start(Msg::WorkRetry, work.goal), to_list));
+            return rows;
         }
         let good = self.setting_outcome().1;
         let retry = (!good).then(|| start(Msg::WorkRetry, work.goal));
@@ -86,11 +91,7 @@ impl App {
             let row = start(title, Goal::Undo);
             (!steps.is_empty()).then(|| with_command(row, &steps))
         };
-        let fixes = if good {
-            self.fix_rows(task)
-        } else {
-            Vec::new()
-        };
+        let fixes = self.next_rows(task, good);
         let next = self.step_after(task).filter(|_| good && self.on_the_way());
         if self.may_be_locked_out(task) {
             let (note, action) = match next {

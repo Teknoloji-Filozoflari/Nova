@@ -726,7 +726,10 @@ ask = "service"
 fix = ["service-fails"]
 
 [tasks.any]
-run = ["sudo systemctl restart {service}", "systemctl is-active {service}"]
+run = [
+  "sudo systemctl restart {service}",
+  { run = "systemctl is-active {service}", unless = ["@once"] },
+]
 
 [[tasks]]
 id = "start-service"
