@@ -569,9 +569,11 @@ pub fn is_user_area(dest: &Path) -> bool {
 fn normalize_lexically(path: &Path) -> PathBuf {
     let mut parts: Vec<OsString> = Vec::new();
     let mut rooted = false;
+    // Windows'ta sürücü (`C:`) atılırsa yol, Nova'nın açıldığı sürücüde aranır.
+    let mut out = PathBuf::new();
     for component in path.components() {
         match component {
-            Component::Prefix(_) => {}
+            Component::Prefix(drive) => out.push(drive.as_os_str()),
             Component::RootDir => rooted = true,
             Component::CurDir => {}
             Component::ParentDir => {
@@ -580,7 +582,6 @@ fn normalize_lexically(path: &Path) -> PathBuf {
             Component::Normal(part) => parts.push(part.to_os_string()),
         }
     }
-    let mut out = PathBuf::new();
     if rooted {
         out.push("/");
     }
@@ -1920,6 +1921,12 @@ mod tests {
     }
 
     #[test]
+    fn a_path_keeps_its_drive() {
+        let path = std::env::temp_dir().join("a").join("..").join("b");
+        assert_eq!(normalize_lexically(&path), std::env::temp_dir().join("b"));
+    }
+
+    #[test]
     fn is_user_area_rejects_parent_escape() {
         with_isolated_home(|| {
             let home = std::env::var_os("HOME").expect("HOME ayarlı olmalı");
@@ -1999,7 +2006,8 @@ mod tests {
                 outcome.executable_path.display()
             );
             // Shim hedefi store bin’e işaret etmeli (dangling değil).
-            if outcome.executable_path != store_bin {
+            // Windows'ta bağ yerine dosyanın kendisi kopyalanır.
+            if cfg!(unix) && outcome.executable_path != store_bin {
                 let target = fs::read_link(&outcome.executable_path)
                     .unwrap_or_else(|_| outcome.executable_path.clone());
                 let resolved = if target.is_absolute() {

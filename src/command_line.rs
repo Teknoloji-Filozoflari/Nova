@@ -51,6 +51,8 @@ pub fn join<'a>(words: impl IntoIterator<Item = &'a str>) -> String {
             || is_escape(letter)
             || "'\"".contains(letter)
             || SHELL_SIGNS.contains(letter)
+            // Kabukta `[` de eşleşme arar.
+            || letter == '['
     };
     let words = words.into_iter().map(|word| {
         if !word.is_empty() && !word.contains(special) {

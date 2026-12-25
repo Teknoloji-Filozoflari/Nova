@@ -218,8 +218,7 @@ pub fn merge_with_user(
 /// Dosya varsa ama bozuksa açık bir hata döner ve **uygulama açılmaz** —
 /// kullanıcının yapılandırması sessizce yok sayılmamalıdır.
 pub fn load(user_config_path: Option<&Path>) -> Result<Catalog, String> {
-    let entries = builtin_catalog()?;
-    load_with_builtin(entries, user_config_path)
+    crate::detection::many(|| load_with_builtin(builtin_catalog()?, user_config_path))
 }
 
 /// [`load`] gibi çalışır ama varsayılan katalog dışarıdan verilir.

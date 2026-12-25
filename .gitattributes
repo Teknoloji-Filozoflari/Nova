@@ -1,0 +1,3 @@
+# Windows'ta git satır sonlarını değiştirmesin: listeler ikiliye gömülür,
+# imzaları ve tamamlama betikleri bayt bayt aynı kalmalı.
+* text=auto eol=lf

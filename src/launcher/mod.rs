@@ -572,9 +572,7 @@ mod tests {
     }
 
     fn home() -> PathBuf {
-        let home = std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .expect("testler için HOME gerekli");
+        let home = crate::config::home_dir().expect("testler için ev klasörü gerekli");
         assert!(home.is_dir());
         home
     }

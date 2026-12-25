@@ -381,6 +381,7 @@ fn changes<'a>(
 
 /// root'un açtığı Nova kullanıcının dosyalarına yazmaz, onun klasörlerindeki
 /// programları çalıştırmaz.
+#[cfg(unix)]
 #[test]
 fn the_users_folders_are_not_handed_to_root() {
     let (mut app, _) = on(no_sudo(), "update");

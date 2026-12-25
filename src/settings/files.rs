@@ -295,6 +295,7 @@ mod tests {
     }
 
     /// Okunamayan dosyanın tek satırı değişemez: gerisi silinirdi.
+    #[cfg(unix)]
     #[test]
     fn a_line_is_not_swapped_in_the_dark() {
         let dir = std::env::temp_dir();

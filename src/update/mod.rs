@@ -1455,9 +1455,10 @@ mod tests {
 
     #[test]
     fn parse_cargo_installing_nova_path_extracts_absolute() {
+        let nova = std::env::temp_dir().join("cargo-bin").join("nova");
         assert_eq!(
-            parse_cargo_installing_nova_path("  Installing /home/x/.cargo/bin/nova"),
-            Some(PathBuf::from("/home/x/.cargo/bin/nova"))
+            parse_cargo_installing_nova_path(&format!("  Installing {}", nova.display())),
+            Some(nova)
         );
         assert_eq!(
             parse_cargo_installing_nova_path("   Compiling nova v0.1.0"),

@@ -192,6 +192,7 @@ fn programs_in(folders: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
         for file in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let (name, path) = (file.file_name(), file.path());
             if !found.contains_key(&name)
+                && runs_by_name(&path)
                 && std::fs::metadata(&path).is_ok_and(|meta| is_executable(&meta))
             {
                 found.insert(name, path);
@@ -338,6 +339,14 @@ fn is_executable(meta: &std::fs::Metadata) -> bool {
     meta.is_file()
 }
 
+/// Dosyanın adı bir programın adı mı? Windows çalıştırma izni tutmaz;
+/// `System32`deki binlerce `.dll` de klasörde dosyadır.
+pub(crate) fn runs_by_name(path: &Path) -> bool {
+    let extension = path.extension().unwrap_or_default().to_ascii_lowercase();
+    let runs = ["exe", "cmd", "bat", "com"];
+    cfg!(not(windows)) || runs.iter().any(|known| extension == *known)
+}
+
 /// Verilen komutun kurulu olup olmadığını döner. "Kontrol edilemedi"
 /// durumunu da kesin olumsuz olarak raporlar; kesin ayrım için
 /// `resolve` kullanılmalıdır.
@@ -440,6 +449,13 @@ mod tests {
     }
 
     #[test]
+    fn a_library_is_not_a_program_on_windows() {
+        assert!(runs_by_name(Path::new("Git.EXE")));
+        assert_eq!(runs_by_name(Path::new("kernel32.dll")), cfg!(unix));
+        assert_eq!(runs_by_name(Path::new("htop")), cfg!(unix));
+    }
+
+    #[test]
     fn folders_are_listed_by_both_names() {
         let root = std::env::temp_dir().join(format!("nova-adlar-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
@@ -473,10 +489,8 @@ mod tests {
 
     #[test]
     fn user_local_bin_is_detected_without_path() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let bin = PathBuf::from(home.as_os_str()).join(".local").join("bin");
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
+        let bin = home.join(".local").join("bin");
         std::fs::create_dir_all(&bin).unwrap();
         let exe = bin.join("nova-userbin-probe");
         std::fs::write(&exe, b"x").unwrap();
@@ -565,10 +579,8 @@ mod tests {
 
     #[test]
     fn tilde_expands_to_home() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let test_file = PathBuf::from(home.as_os_str()).join(".nova-tilde-test-file");
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
+        let test_file = home.join(".nova-tilde-test-file");
         std::fs::write(&test_file, "x").unwrap();
         #[cfg(unix)]
         {
@@ -583,10 +595,7 @@ mod tests {
 
     #[test]
     fn npm_placeholder_is_not_reported_installed_when_real_binary_exists() {
-        let home = std::env::var_os("HOME")
-            .filter(|h| !h.is_empty())
-            .expect("HOME gerekli");
-        let home = PathBuf::from(home);
+        let home = crate::config::home_dir().expect("ev klasörü gerekli");
         let npm = home.join(".npm-global").join("bin");
         let local = home.join(".local").join("bin");
         std::fs::create_dir_all(&npm).unwrap();

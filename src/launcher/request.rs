@@ -435,10 +435,9 @@ mod tests {
     /// Gerçek ev dizini: bu testte istek `from_entry` ile üretildiği için
     /// dosya sistemi doğrulaması gerçek dizine ihtiyaç duyar.
     fn real_home() -> PathBuf {
-        std::env::var_os("HOME")
-            .map(PathBuf::from)
+        crate::config::home_dir()
             .filter(|p| p.is_dir())
-            .expect("testler için HOME gerekli")
+            .expect("testler için ev klasörü gerekli")
     }
 
     #[test]
