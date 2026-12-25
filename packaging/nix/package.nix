@@ -7,7 +7,7 @@
 
 rustPlatform.buildRustPackage {
   pname = "nova";
-  version = "0.3.4";
+  version = "0.4.0";
 
   inherit src;
 

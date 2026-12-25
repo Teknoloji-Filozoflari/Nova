@@ -7,7 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-25
+
+Nova artık panelli bir ekranla değil, tek bir soruyla açılıyor: "Ne yapmak
+istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
+üstleniyor. Önceki ekran duruyor: **Ayar değiştir → Eski görünüm**.
+
+### Yükseltirken bil
+- Açılışta yeni görünüm gelir ve tuşları farklıdır: ok tuşları, `Enter`, `Esc`
+  ve yazarak arama. Eski görünümü bir kez seçersen Nova onu hatırlar; tuşları
+  `docs/eski-gorunum.md` içinde.
+- Yeni görünümde uygulamalar aynı pencerede açılır, kapanınca Nova'ya dönülür.
+- Nova `sudo`yu artık yalnızca mağaza kurulumlarında değil, onayladığın sistem
+  ayarlarında da çalıştırır. Parolayı `sudo` ya da `su` sorar; Nova görmez.
+- Bilinmeyen bir argüman artık arayüzü açmıyor (aşağıda "Komut satırı").
+- Kaynaktan derlemek için en az Rust 1.88 gerekir.
+- Aşağıda tek harfle ya da `Ctrl` ile anılan tuşlar eski görünümündür.
+
 ### Eklendi
+- Yeni görünüm. Ana ekranda yapılabilecek işler düz cümlelerle durur;
+  uygulamalar, Mağaza ve Komut Rehberi oradan açılır. Yazmaya başlayınca
+  hepsinde birden arar. Yedi dilde, 80×24'lük bir sunucu ekranında da çalışır;
+  uygulama, komut ve sistem ayarı açıklamaları Türkçe ve İngilizcedir.
+- **Sunucumu kur ve koru.** Yeni bir sunucu için sıralı on adım: güncelleme,
+  kendi kullanıcın, SSH anahtarı, parolayla girişi kapatma, güvenlik duvarı,
+  otomatik güncelleme, fail2ban, saat dilimi ve makine adı, yedek ve geri
+  yükleme denemesi, izleme. Her adım şu anki durumunu gösterir ve atlanabilir.
+  Masaüstü kendi kısa listesini görür.
+- **Ayar değiştir.** Linux ayarları konulara ayrıldı. Bir ayarın sayfası neden
+  gerektiğini, süresini, riskini, yazılacak dosyayı, çalışacak komutları ve
+  nasıl geri alınacağını onaydan önce gösterir. Nova uygular, sonra sonucu
+  makineden okur. Girişini kesebilecek bir adım yarıda kalırsa geri alır.
+  Debian, Ubuntu, Fedora ve akrabalarında çalışır; Windows, macOS ve Android
+  ayarları henüz yok.
+- **Bir şey bozuldu.** Altı yaygın sorun için neye, hangi sırayla bakılacağı ve
+  çıktının ne anlama geldiği. Yalnızca bakar.
+- **Güvenlik kontrolü.** Sunucu için on başlık. Yalnızca bakar, bulduğunu
+  düzelten ayara götürür.
+- `sudo` olmayan Debian'da ya da yönetici olmayan hesapta Nova, `su` ile root
+  olarak yeniden açılır ve kalınan sayfadan sürer.
 - Nova Desktop prototipi (`desktop/`): Nova'yı kendi penceresinde açan ayrı,
   isteğe bağlı uygulama. Nova onun içinde çalışırken başlattığı araçları aynı
   pencerede yeni sekmede açar, seçilen tema pencerenin tamamına uygulanır.
@@ -307,6 +345,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.4.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.4.0
 [0.3.4]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.4
 [0.3.3]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.2

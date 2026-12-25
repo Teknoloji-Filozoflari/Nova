@@ -195,11 +195,11 @@ da özet tutmazsa kurmaz. Elle doğrulama:
 
 | Arch | Asset |
 | --- | --- |
-| x86_64 | `nova-v0.3.4-x86_64-unknown-linux-gnu.tar.gz` |
-| aarch64 | `nova-v0.3.4-aarch64-unknown-linux-gnu.tar.gz` |
+| x86_64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.tar.gz` |
+| aarch64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.tar.gz` |
 
 ```bash
-TAG=v0.3.4
+TAG=v0.4.0
 TARGET=x86_64-unknown-linux-gnu   # veya aarch64-unknown-linux-gnu
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
@@ -219,27 +219,27 @@ zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.
 
 | Arch | Asset |
 | --- | --- |
-| amd64 | `nova-v0.3.4-x86_64-unknown-linux-gnu.deb` |
-| arm64 | `nova-v0.3.4-aarch64-unknown-linux-gnu.deb` |
+| amd64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.deb` |
+| arm64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.deb` |
 
 ```bash
-sudo apt install ./nova-v0.3.4-x86_64-unknown-linux-gnu.deb
+sudo apt install ./nova-v0.4.0-x86_64-unknown-linux-gnu.deb
 ```
 
 ### Fedora / RHEL-like (`.rpm`)
 
 | Arch | Asset |
 | --- | --- |
-| x86_64 | `nova-v0.3.4-x86_64-unknown-linux-gnu.rpm` |
-| aarch64 | `nova-v0.3.4-aarch64-unknown-linux-gnu.rpm` |
+| x86_64 | `nova-v0.4.0-x86_64-unknown-linux-gnu.rpm` |
+| aarch64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.rpm` |
 
 ```bash
-sudo dnf install ./nova-v0.3.4-x86_64-unknown-linux-gnu.rpm
+sudo dnf install ./nova-v0.4.0-x86_64-unknown-linux-gnu.rpm
 ```
 
 ### NixOS / Nix
 
-Release’deki `nova-v0.3.4-nix-expr.tar.gz` veya depodaki `packaging/nix`:
+Release’deki `nova-v0.4.0-nix-expr.tar.gz` veya depodaki `packaging/nix`:
 
 ```bash
 # klon üzerinden
@@ -250,10 +250,10 @@ nix run 'git+https://github.com/Teknoloji-Filozoflari/Nova?dir=packaging/nix'
 
 ### Windows (x86_64)
 
-Asset: `nova-v0.3.4-x86_64-pc-windows-msvc.zip` (`nova.exe`)
+Asset: `nova-v0.4.0-x86_64-pc-windows-msvc.zip` (`nova.exe`)
 
 ```powershell
-Expand-Archive nova-v0.3.4-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCALAPPDATA\Nova
+Expand-Archive nova-v0.4.0-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCALAPPDATA\Nova
 # nova.exe yolunu PATH'e ekleyin veya kısayol oluşturun
 ```
 
@@ -261,12 +261,12 @@ Expand-Archive nova-v0.3.4-x86_64-pc-windows-msvc.zip -DestinationPath $env:LOCA
 
 | Arch | Asset |
 | --- | --- |
-| Intel | `nova-v0.3.4-x86_64-apple-darwin.tar.gz` |
-| Apple Silicon | `nova-v0.3.4-aarch64-apple-darwin.tar.gz` |
+| Intel | `nova-v0.4.0-x86_64-apple-darwin.tar.gz` |
+| Apple Silicon | `nova-v0.4.0-aarch64-apple-darwin.tar.gz` |
 
 ```bash
-tar -xzf nova-v0.3.4-aarch64-apple-darwin.tar.gz
-install -m 755 nova-v0.3.4-aarch64-apple-darwin/nova /usr/local/bin/nova
+tar -xzf nova-v0.4.0-aarch64-apple-darwin.tar.gz
+install -m 755 nova-v0.4.0-aarch64-apple-darwin/nova /usr/local/bin/nova
 ```
 
 `~/.local/bin` (Linux) PATH’te olsun. Sonraki sürümler için **Ayar değiştir →
