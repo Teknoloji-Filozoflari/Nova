@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   klasörlerine baştan bakıyordu; artık klasörleri bir kez okuyor.
 - Windows'ta terminalde açılan uygulamalar `cmd`'nin açamadığı bir klasör
   adıyla başlıyordu; Windows Terminal de dosya adından tanınmıyordu.
+- Bozuk ayar dosyasında çıkan hata tek satıra sıkışmıyor, okunur biçimde
+  yazılıyor.
 - Çıktısı bir dosyaya ya da başka bir programa yönlendirilen Nova, görünmeden
   beklemek yerine terminal gerektiğini söyleyip kapanır.
 - Mac'te kapalı olan root hesabına `su` ile geçmek önerilmiyor.

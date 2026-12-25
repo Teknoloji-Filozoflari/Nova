@@ -889,7 +889,7 @@ word = "port"
 run = ["sudo ss -tulpn"]
 
 [tasks.windows]
-run = ["powershell -NoProfile -Command 'Get-NetTCPConnection -State Listen'"]
+run = ["powershell -NoProfile -Command 'Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess'"]
 read = { tr = "LocalAddress 0.0.0.0 ya da :: olanlar ağdaki herkese açıktır. OwningProcess programın numarasıdır.", en = "Those with LocalAddress 0.0.0.0 or :: are open to the whole network. OwningProcess is the program’s number." }
 
 [tasks.mac]

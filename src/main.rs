@@ -15,6 +15,7 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 use std::io::{stdout, IsTerminal};
 use std::path::Path;
+use std::process::ExitCode;
 
 /// Gerçek terminali ham moda alıp alt ekrana geçer.
 ///
@@ -24,7 +25,7 @@ fn enter_terminal(guard: &mut TerminalGuard<CrosstermState>) -> Result<(), NovaE
     // Yazının bir dosyaya ya da başka bir programa gittiği yerde ekran yoktur;
     // Windows'ta ham moda geçiş yine de başarılı olur ve Nova görünmeden bekler.
     if !stdout().is_terminal() {
-        let no_screen = std::io::Error::from(std::io::ErrorKind::Unsupported);
+        let no_screen = std::io::Error::other("çıktısı başka yere yönlendirilmiş");
         return Err(terminal_guard::raw_mode_error(no_screen));
     }
     guard.mark_raw_mode_attempted();
@@ -145,7 +146,6 @@ fn run() -> Result<(), NovaError> {
     guard.restore();
     if let Some(binary) = restart {
         if let Err(err) = nova::update::restart_into(&binary) {
-            eprintln!("Nova: {err}");
             return Err(NovaError::Internal(err));
         }
     }
@@ -203,7 +203,17 @@ fn run_cli(command: Result<nova::cli::CliCommand, String>) -> ! {
 }
 
 /// Ana giriş noktası.
-fn main() -> Result<(), NovaError> {
+fn main() -> ExitCode {
+    match start() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Nova: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn start() -> Result<(), NovaError> {
     // Başka iş parçacığı yokken: ortam değişkeni ancak şimdi değiştirilir.
     nova::process::find_system_programs();
     nova::process::leave_the_shell_to_others();
