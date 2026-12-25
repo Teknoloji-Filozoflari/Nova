@@ -50,6 +50,13 @@ fn on_step(seen: Seen, id: &str) -> (App, Shared) {
     (app, server)
 }
 
+/// Adımların satırları; en sondaki güvenlik kontrolü olmadan.
+fn steps(page: &Page) -> Vec<&Row> {
+    let mut rows = page.rows();
+    assert_eq!(rows.pop().unwrap().title, "Güvenlik kontrolü yap");
+    rows
+}
+
 /// Testin kendi klasörü.
 fn scratch_dir(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("nova-{name}-{}", std::process::id()));
@@ -118,8 +125,7 @@ fn the_ten_steps_are_numbered_and_tell_how_they_are_now() {
     );
     assert!(page.numbered);
     assert_eq!(page.progress, Some((2, 10)));
-    let said: Vec<(Mark, &str, &str, Tone)> = page
-        .rows()
+    let said: Vec<(Mark, &str, &str, Tone)> = steps(&page)
         .iter()
         .map(|row| (row.mark.unwrap(), &*row.title, &*row.note, row.note_tone))
         .collect();
@@ -264,7 +270,7 @@ fn before_the_first_look_nothing_is_called_done() {
     let mut app = page_app();
     app.run_action(Action::Open(PageId::Setup));
     let page = app.page();
-    assert_eq!(page.rows().len(), 10);
+    assert_eq!(steps(&page).len(), 10);
     assert_eq!(page.progress, None);
     assert_eq!(selected(&app), "Sistemi güncelle");
     assert_eq!(row(&page, "Güvenlik duvarını aç").note, "");
@@ -276,8 +282,8 @@ fn when_everything_is_done_the_list_says_so() {
     with_backup(&mut app);
     let page = app.page();
     assert_eq!(page.progress, Some((10, 10)));
-    assert!(page.rows().iter().all(|row| row.mark == Some(Mark::Done)));
-    assert_eq!(selected(&app), "Sistemi güncelle");
+    assert!(steps(&page).iter().all(|row| row.mark == Some(Mark::Done)));
+    assert_eq!(selected(&app), "Güvenlik kontrolü yap");
     app.nav.home();
     let home = row(&app.page(), "Sunucumu kur ve koru");
     assert_eq!(home.note, "hepsi tamam");
@@ -345,7 +351,7 @@ fn another_systems_steps_are_only_shown() {
         page.subtitle,
         "Bu makine Debian 13. Komutu kopyala, Fedora üzerinde çalıştır."
     );
-    for (at, row) in page.rows().iter().enumerate() {
+    for (at, row) in steps(&page).iter().enumerate() {
         assert_eq!(row.mark, Some(Mark::Number(at + 1)), "{}", row.title);
         assert_eq!(row.note, "", "{}", row.title);
     }
@@ -593,6 +599,7 @@ fn the_list_moves_on_after_a_step_is_done() {
     // Olmayan adım yerinde bekler.
     let (mut app, server) = on_list(fresh());
     press(&mut app, KeyCode::End);
+    press(&mut app, KeyCode::Up);
     press(&mut app, KeyCode::Enter);
     server.lock().unwrap().fail = "btop";
     app.run_action(start(Goal::Apply, "monitor"));

@@ -48,6 +48,7 @@ impl App {
                 .note(self.say_with(Msg::HomeCommandsNote, &[("n", &commands)]))
                 .detail(self.say(Msg::HomeCommandsDetail)),
         );
+        page.items.extend(self.repairs_row().map(Item::from));
         let machine = self.machine_name();
         let foot = match self.opened_as_root {
             true => [Msg::HomeRoot, Msg::HomeRootShort],

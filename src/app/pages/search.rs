@@ -24,8 +24,9 @@ const OWN_SECTION: f32 = 0.3;
 
 /// Satırları aranan sayfalar. Aynı işi yapan satır birkaç sayfada varsa ilki
 /// aranır.
-const PAGES: [PageId; 14] = [
+const PAGES: [PageId; 15] = [
     PageId::Home,
+    PageId::Setup,
     PageId::Settings,
     PageId::NovaTheme,
     PageId::NovaLanguage,
@@ -403,6 +404,8 @@ impl App {
                 true => Msg::FindSetupDesktop,
                 false => Msg::FindSetup,
             },
+            Action::Open(PageId::Checks) => Msg::FindChecks,
+            Action::Open(PageId::Repairs) => Msg::FindRepairs,
             Action::Open(PageId::Settings) => Msg::FindSettings,
             Action::Open(PageId::NovaTheme) => Msg::FindTheme,
             Action::Open(PageId::NovaLanguage) => Msg::FindLanguage,
@@ -474,7 +477,7 @@ fn words_of_job(job: &TaskEntry) -> Vec<&str> {
 fn row_bias(action: &Action) -> f32 {
     match action {
         // Baştan sona yol gösteren liste, içindeki işlerden önce gelir.
-        Action::Open(PageId::Setup) => 14.0,
+        Action::Open(PageId::Setup | PageId::Checks | PageId::Repairs) => 14.0,
         Action::Open(PageId::Job(_)) => 2.0,
         Action::Open(PageId::Lesson(_)) => 1.0,
         Action::Open(PageId::NovaUpdate) | Action::RenewLists => -5.0,

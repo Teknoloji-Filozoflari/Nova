@@ -16,6 +16,7 @@ mod learn;
 pub mod nav;
 mod nova;
 mod own_tool;
+mod repair;
 mod rights;
 mod search;
 mod setting;
@@ -557,6 +558,8 @@ impl App {
             PageId::CommandDetail(id) => self.command_detail_page(id),
             PageId::CheatSheet => self.cheat_sheet_page(),
             PageId::Setup => self.setup_page(),
+            PageId::Checks => self.checks_page(),
+            PageId::Repairs => self.repairs_page(),
             PageId::Settings => self.settings_page(),
             PageId::SettingKind(id) => self.setting_kind_page(id),
             PageId::Setting(id) => self.setting_page(id),
@@ -624,6 +627,8 @@ impl App {
             }
             PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
             PageId::Setup => self.setup_path().into(),
+            PageId::Checks => format!("{}/{}", self.setup_path(), self.say(Msg::ChecksPath)),
+            PageId::Repairs => self.say(Msg::RepairsPath).into(),
             PageId::Settings => self.say(Msg::SettingsPath).into(),
             PageId::SettingKind(id) => {
                 let folder = crate::content::settings().folders.iter();

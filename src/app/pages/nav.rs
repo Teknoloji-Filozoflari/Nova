@@ -31,6 +31,10 @@ pub enum PageId {
     },
     /// Yeni sunucuda ya da bilgisayarda sırayla yapılacaklar.
     Setup,
+    /// Kurulumdan sonraki güvenlik kontrolü.
+    Checks,
+    /// Bir şey bozuldu.
+    Repairs,
     /// Ayarlar.
     Settings,
     /// Aynı konudaki makine ayarları: içerikteki klasörün kimliği.
@@ -152,6 +156,8 @@ impl PageId {
             | Self::Topic(_)
             | Self::TopicExamples(_) => Some(Kind::Topic),
             Self::Setup
+            | Self::Checks
+            | Self::Repairs
             | Self::Settings
             | Self::SettingKind(_)
             | Self::Setting(_)
@@ -184,6 +190,7 @@ impl PageId {
             self,
             Self::Home
                 | Self::Setup
+                | Self::Checks
                 | Self::Settings
                 | Self::SettingKind(_)
                 | Self::Setting(_)

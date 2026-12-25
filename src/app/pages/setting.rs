@@ -17,6 +17,9 @@ use crate::settings::{Plan, State, Verdict};
 
 /// Klasörün açıklamasında adı yazan işler.
 const NAMED: usize = 3;
+/// Silinecek paketlerden adı yazılanlar.
+const PACKAGES: usize = 8;
+
 /// Servis yöneticisi olmayan makinede (kapta) çalışmayan programlar.
 const OF_SYSTEMD: [&str; 5] = [
     "systemctl",
@@ -226,6 +229,7 @@ impl App {
         text.extend(guard.map(|guard| self.fact(Msg::FactCare, &guard, Tone::Warn)));
         text.extend(self.same_disk(task));
         text.extend(self.doors_to_close(task));
+        text.extend(self.packages_to_go(task));
         text.extend(self.rights_fact(rights));
         // Ekranı kaplayan programdan nasıl çıkılacağı önce bilinmelidir.
         let covers =
@@ -399,6 +403,26 @@ impl App {
             value: self.say_with(Msg::SetCloses, &values),
             tone: Tone::Warn,
         })
+    }
+
+    /// Silinecek kullanılmayan paketler.
+    fn packages_to_go(&self, task: &Task) -> Option<Block> {
+        let seen = self.seen().filter(|_| task.id == "unused-packages")?;
+        let unused = seen.unused.as_ref().filter(|_| !self.is_foreign())?;
+        let shown = match unused.len() {
+            // Tek bir adı gizleyen yazı, o ad kadar yer tutar.
+            all if all <= PACKAGES + 1 => all,
+            _ => PACKAGES,
+        };
+        let names = unused[..shown].join(", ");
+        let text = match unused.len() - shown {
+            0 => names,
+            more => {
+                let more = more.to_string();
+                self.say_with(Msg::SetRemovesMore, &[("names", &names), ("n", &more)])
+            }
+        };
+        (!unused.is_empty()).then(|| self.fact(Msg::SetRemoves, &text, Tone::Text))
     }
 
     /// Kullanıcının kendi bilgisayarında çalıştıracağı komutlar.

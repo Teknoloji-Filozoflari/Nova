@@ -98,6 +98,12 @@ impl App {
             row.start = next.is_some_and(|next| next.id == step.id);
             page.row(row);
         }
+        let checks = self.checks_row().filter(|_| !self.is_for_a_computer());
+        if let Some(mut row) = checks {
+            row.start = next.is_none();
+            page.heading(self.say(Msg::ChecksWhen));
+            page.row(row);
+        }
         page
     }
 

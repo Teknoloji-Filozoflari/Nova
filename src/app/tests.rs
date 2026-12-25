@@ -11,6 +11,7 @@ mod page_forms;
 mod page_languages;
 mod page_nova;
 mod page_random;
+mod page_repair;
 mod page_search;
 mod page_setting;
 mod page_setup;

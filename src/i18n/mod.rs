@@ -1071,6 +1071,22 @@ messages! {
     AnswerAtBoot => "answer_at_boot",
     AnswerFree => "answer_free",
     AnswerNoDisk => "answer_no_disk",
+    RepairsPath => "repairs_path",
+    RepairsTitle => "repairs_title",
+    RepairsText => "repairs_text",
+    RepairsNote => "repairs_note",
+    RepairsDetail => "repairs_detail",
+    FindRepairs => "find_repairs",
+    ChecksPath => "checks_path",
+    ChecksTitle => "checks_title",
+    ChecksText => "checks_text",
+    ChecksWhen => "checks_when",
+    ChecksRun => "checks_run",
+    ChecksNote => "checks_note",
+    ChecksDetail => "checks_detail",
+    FindChecks => "find_checks",
+    SetRemoves => "set_removes",
+    SetRemovesMore => "set_removes_more",
 }
 
 #[cfg(test)]

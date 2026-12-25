@@ -606,6 +606,39 @@ fn a_service_is_not_chosen_again_for_the_other_setting() {
     assert_eq!(titles(&app.page()), ["Listeye dön"]);
 }
 
+/// Yanıtı değiştirince seçim "Uygula"ya döner; iki kez basılan Enter ise
+/// onu başlatmaz.
+#[test]
+fn a_changed_answer_goes_back_to_the_first_row_but_starts_nothing() {
+    let mut seen = fresh();
+    seen.zone = Some("UTC".into());
+    let (mut app, server) = server_app(seen);
+    answer(&mut app, "zone", "Europe/Berlin");
+    press(&mut app, KeyCode::Down);
+    assert_eq!(selected(&app), "Hangi şehrin saati?");
+    wait(500);
+    press(&mut app, KeyCode::Enter);
+    wait(500);
+    press(&mut app, KeyCode::Enter);
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.nav.current(), &setting("zone"));
+    assert_eq!(selected(&app), "Uygula");
+    assert!(app.work.is_none() && log(&server).is_empty());
+}
+
+/// Vazgeçilen klasörde yedek bulunmuş olması sonraki örneği değiştirmez.
+#[test]
+fn what_was_known_about_an_answer_goes_with_it() {
+    let (mut app, _) = server_app(fresh());
+    app.world.known = |_, _, _| Known {
+        repository: true,
+        ..Known::default()
+    };
+    let init = |page: &Page| commands(page).iter().any(|line| line.ends_with(" init"));
+    assert!(!init(&answer(&mut app, "backup", "/mnt/usb/yedek")));
+    assert!(init(&open(&mut app, "backup")));
+}
+
 #[test]
 fn a_service_that_already_starts_at_boot_is_ticked() {
     let (mut app, _) = server_app(fresh());

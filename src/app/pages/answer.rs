@@ -58,18 +58,15 @@ impl App {
         page
     }
 
-    /// Sorunun sayfası açılırken makineden seçeneklerini okur. Başka bir
-    /// sisteme bakarken buranın servisleri ve diskleri işe yaramaz.
+    /// Sorunun sayfası açılırken makineden seçeneklerini okur.
     pub(super) fn read_choices(&mut self, task: &str) {
         let ask = content::settings().task(task).and_then(|task| task.ask);
-        let ask = ask.filter(|ask| *ask == Ask::Zone || !self.is_foreign());
         self.setup.choices = ask.map(self.world.choices).unwrap_or_default();
     }
 
     /// Yanıtı saklar ve ayarın sayfasını gösterir.
     pub(super) fn give_answer(&mut self, task: String, value: String) {
         let ask = content::settings().task(&task).and_then(|task| task.ask);
-        let ask = ask.filter(|_| !self.is_foreign());
         let known = ask.map(|ask| (self.world.known)(&self.setup.choices, ask, &value));
         self.setup
             .known
