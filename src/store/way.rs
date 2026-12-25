@@ -190,18 +190,22 @@ fn options(entry: &StoreEntry) -> Vec<InstallPlan> {
         argv: argv.clone(),
     });
     let notes = entry.install_notes.as_deref().unwrap_or_default();
-    // Katalog Windows'u ve Termux'u bilmez; adları Nova'nın kendisindedir.
+    // Katalog Windows'u ve Termux'u bilmez, Homebrew adlarının da bir bölümü
+    // eksiktir; onlar Nova'nın kendisindedir.
     let names = crate::content::packages();
     let winget = names.winget(&entry.id).map(|id| {
         let argv = ["winget", "install", "-e", "--id", id, "-s", "winget"];
         plan(InstallMethod::Winget, &argv)
     });
+    let brew = names.brew(&entry.id);
+    let brew = brew.map(|name| plan(InstallMethod::Brew, &["brew", "install", name]));
     let pkg = names.pkg(&entry.id);
     let pkg = pkg.map(|name| plan(InstallMethod::Pkg, &["pkg", "install", "-y", name]));
     first
         .into_iter()
         .filter(|plan| validate_install_command(plan.method, &plan.argv).is_ok())
         .chain(host::parse_notes_options(notes))
+        .chain(brew)
         .chain(winget)
         .chain(pkg)
         .collect()
@@ -561,7 +565,7 @@ mod tests {
     }
 
     #[test]
-    fn windows_and_termux_use_their_own_packages() {
+    fn every_system_uses_its_own_packages() {
         let windows = host(System::Windows);
         assert_eq!(
             commands("ripgrep", &windows),
@@ -571,17 +575,22 @@ mod tests {
             commands("ripgrep", &host(System::Android)),
             ["pkg install -y ripgrep"]
         );
+        // Katalogda Homebrew adı olmayan uygulama Mac'te elle kurulmaz.
+        assert_eq!(
+            commands("ripgrep", &host(System::MacOs)),
+            ["brew install ripgrep"]
+        );
         // Kendi paketi olmayan ama npm'de olan uygulama için önce Node gelir.
         assert_eq!(
-            commands("prettier", &windows),
+            commands("wrangler", &windows),
             [
                 "winget install -e --id OpenJS.NodeJS.LTS -s winget",
-                "npm install -g prettier"
+                "npm install -g wrangler"
             ]
         );
         assert_eq!(
-            commands("prettier", &host(System::MacOs)),
-            ["brew install node", "npm install -g prettier"]
+            commands("wrangler", &host(System::MacOs)),
+            ["brew install node", "npm install -g wrangler"]
         );
         // cargo ile derlenen programların çoğu Windows'ta derlenmez.
         assert_eq!(install_way(&app("kmon"), &windows), InstallWay::Manual);

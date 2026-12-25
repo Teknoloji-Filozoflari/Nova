@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """assets/content/packages.toml içindeki adları resmî listelerde arar.
 
-winget kimlikleri Microsoft'un kaynağında, Termux paketleri Termux'un ana
-deposunda olmalı. Termux dosya listesi de yayımladığı için paketin mağazadaki
+winget kimlikleri Microsoft'un kaynağında, Homebrew formülleri Homebrew'un,
+Termux paketleri Termux'un ana deposunda olmalı. Formül macOS için hazır
+derlenmiş olmalı ve bırakılmış olmamalı. Termux dosya listesi de yayımladığı için paketin mağazadaki
 programı gerçekten getirdiği de denetlenir.
 
 Kullanım: python3 tools/check_packages.py
-Yalnız standart kitaplık kullanır, iki listeyi indirir, hiçbir şey yazmaz.
+Yalnız standart kitaplık kullanır, listeleri indirir, hiçbir şey yazmaz.
 """
 
 import gzip
 import io
+import json
 import re
 import sqlite3
 import sys
@@ -22,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WINGET = "https://cdn.winget.microsoft.com/cache/source2.msix"
+BREW = "https://formulae.brew.sh/api/formula.json"
 TERMUX = "https://packages.termux.dev/apt/termux-main/dists/stable"
 USR = "data/data/com.termux/files/usr/"
 
@@ -41,6 +44,17 @@ def winget_ids() -> set[str]:
             return {row[0] for row in base.execute("SELECT id FROM packages")}
         finally:
             base.close()
+
+
+def brew_formulae() -> set[str]:
+    """macOS'ta derlemeden kurulan, bırakılmamış formüller."""
+    names = set()
+    for formula in json.loads(download(BREW)):
+        files = formula["bottle"].get("stable", {}).get("files", {})
+        ready = any("linux" not in system for system in files)
+        if ready and not formula["disabled"] and not formula["deprecated"]:
+            names.add(formula["name"])
+    return names
 
 
 def termux_packages() -> set[str]:
@@ -77,8 +91,11 @@ def store_programs() -> dict[str, str]:
     return programs
 
 
-def problems(packages, store, ids, names, programs) -> list[str]:
+def problems(packages, store, formulae, ids, names, programs) -> list[str]:
     found = []
+    for app, name in packages["brew"].items():
+        if name not in formulae:
+            found.append(f"brew: {app}: {name} listede yok")
     for app, name in packages["winget"].items():
         if name not in ids:
             found.append(f"winget: {app}: {name} listede yok")
@@ -96,6 +113,7 @@ def main() -> int:
     found = problems(
         packages,
         store_programs(),
+        brew_formulae(),
         winget_ids(),
         termux_packages(),
         termux_programs(),
@@ -103,7 +121,8 @@ def main() -> int:
     for line in found:
         print(line)
     if not found:
-        print(f"{len(packages['winget'])} winget ve {len(packages['pkg'])} Termux adı yerinde.")
+        counts = {name: len(names) for name, names in packages.items()}
+        print("Hepsi yerinde:", counts)
     return 1 if found else 0
 
 

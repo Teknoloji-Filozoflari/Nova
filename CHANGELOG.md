@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Windows ve macOS ayarları her değişiklikte gerçek makinelerde denenir.
 - **Yönetici olarak aç (Windows).** Yönetici isteyen bir ayarın sayfası Nova'yı
   yönetici olarak açmayı önerir. İzni Windows sorar.
+- Mac'te mağazadaki 146 uygulama daha `brew` ile kurulur; önceden elle ya da
+  derlenerek kuruluyordu.
 - Mağaza Windows'ta `winget`, Android'de Termux'un `pkg` komutuyla kurar,
   günceller ve kaldırır. winget'in koşullarını Nova senin adına kabul etmez,
   terminalde sana sordurur. Mac'te npm'deki uygulamalar için önce Node önerilir.

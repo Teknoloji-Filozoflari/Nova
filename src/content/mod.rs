@@ -48,7 +48,7 @@ pub fn tools() -> &'static tools::ToolText {
     TEXT.get_or_init(|| parse(TOOLS))
 }
 
-/// Mağaza uygulamalarının winget ve Termux paketleri.
+/// Mağaza uygulamalarının katalogda olmayan paket adları.
 pub fn packages() -> &'static packages::Packages {
     static NAMES: OnceLock<packages::Packages> = OnceLock::new();
     NAMES.get_or_init(|| parse(PACKAGES))

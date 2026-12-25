@@ -1,4 +1,4 @@
-//! Mağaza uygulamalarının winget ve Termux paketleri.
+//! Mağaza uygulamalarının katalogda olmayan paket adları.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -6,11 +6,17 @@ use std::collections::BTreeMap;
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Packages {
+    brew: BTreeMap<String, String>,
     winget: BTreeMap<String, String>,
     pkg: BTreeMap<String, String>,
 }
 
 impl Packages {
+    /// Uygulamanın Homebrew formülü; katalogda zaten varsa burada yoktur.
+    pub fn brew(&self, app: &str) -> Option<&str> {
+        self.brew.get(app).map(String::as_str)
+    }
+
     /// Uygulamanın winget kimliği.
     pub fn winget(&self, app: &str) -> Option<&str> {
         self.winget.get(app).map(String::as_str)
@@ -32,7 +38,8 @@ mod tests {
         let store = load_builtin_store().unwrap();
         let packages = packages();
         assert!(!packages.winget.is_empty() && !packages.pkg.is_empty());
-        for id in packages.winget.keys().chain(packages.pkg.keys()) {
+        let ids = packages.winget.keys().chain(packages.pkg.keys());
+        for id in ids.chain(packages.brew.keys()) {
             assert!(store.get_by_id(id).is_some(), "{id} mağazada yok");
         }
     }
@@ -49,7 +56,7 @@ mod tests {
         for name in packages.winget.values() {
             assert!(safe(name) && name.contains('.'), "{name}");
         }
-        for name in packages.pkg.values() {
+        for name in packages.pkg.values().chain(packages.brew.values()) {
             assert!(safe(name) && *name == name.to_lowercase(), "{name}");
         }
     }
