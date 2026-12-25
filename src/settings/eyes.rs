@@ -98,6 +98,69 @@ fn seconds(at: SystemTime) -> u64 {
 }
 
 #[cfg(test)]
+pub(super) mod fake {
+    use super::Eyes;
+
+    pub const NOW: u64 = 1_800_000_000;
+
+    /// Yazılı yanıtlarla bir makine.
+    #[derive(Default)]
+    pub struct Fake {
+        pub answers: Vec<(&'static str, i32, &'static str)>,
+        pub files: Vec<(&'static str, &'static str)>,
+        pub folders: Vec<(&'static str, &'static [&'static str])>,
+        pub changed: Vec<(&'static str, u64)>,
+        pub sizes: Vec<(&'static str, &'static str, u64, u64)>,
+        pub programs: &'static [&'static str],
+        pub env: Vec<(&'static str, &'static str)>,
+        pub uid: u32,
+    }
+
+    impl Eyes for Fake {
+        fn run(&self, argv: &[&str]) -> Option<(i32, String)> {
+            let asked = argv.join(" ");
+            let found = self.answers.iter().find(|(command, ..)| asked == *command);
+            found.map(|(_, code, text)| (*code, text.to_string()))
+        }
+        fn read(&self, path: &str) -> Option<String> {
+            let found = self.files.iter().find(|(name, _)| *name == path);
+            found.map(|(_, text)| text.to_string())
+        }
+        fn names(&self, dir: &str) -> Vec<String> {
+            let found = self.folders.iter().find(|(name, _)| *name == dir);
+            found.map_or_else(Vec::new, |(_, names)| {
+                names.iter().map(|name| name.to_string()).collect()
+            })
+        }
+        fn changed(&self, path: &str) -> Option<u64> {
+            let own = self.changed.iter().find(|(name, _)| *name == path);
+            let file = || self.files.iter().any(|(name, _)| *name == path);
+            own.map(|(_, at)| *at).or_else(|| file().then_some(NOW))
+        }
+        fn weigh(&self, dir: &str, counts: &dyn Fn(&str, u64) -> bool) -> u64 {
+            let inside = self.sizes.iter().filter(|(folder, ..)| *folder == dir);
+            inside
+                .filter(|(_, name, _, at)| counts(name, *at))
+                .map(|(_, _, size, _)| size)
+                .sum()
+        }
+        fn has(&self, program: &str) -> bool {
+            self.programs.contains(&program)
+        }
+        fn env(&self, name: &str) -> Option<String> {
+            let found = self.env.iter().find(|(key, _)| *key == name);
+            found.map(|(_, value)| value.to_string())
+        }
+        fn uid(&self) -> u32 {
+            self.uid
+        }
+        fn now(&self) -> u64 {
+            NOW
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

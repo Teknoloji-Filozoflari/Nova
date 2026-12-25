@@ -21,6 +21,8 @@ const NOTICE_FOR: Duration = Duration::from_secs(6);
 /// Yazı bitince geri tuşu bu kadar bekler: basılı tutarak silen kişi
 /// sayfadan çıkmaz.
 const ERASED: Duration = Duration::from_millis(500);
+/// Yazı satırının en uzunu. En uzun SSH anahtarı buna sığar.
+const LONGEST: usize = 8192;
 
 impl App {
     /// Sayfa görünümünde bir tuş.
@@ -70,6 +72,18 @@ impl App {
             _ => {}
         }
         self.leave_exercise();
+    }
+
+    /// Yapıştırılan, yazılanın sonuna eklenir. Satır sonları boşluk olur;
+    /// hiçbir satır açılmaz.
+    pub(in crate::app) fn paste_on_page(&mut self, text: &str) {
+        self.status_message.clear();
+        self.esc_quit_armed = false;
+        let typed = self.nav.query.clone();
+        let plain = text.chars().map(|c| if c.is_control() { ' ' } else { c });
+        let new = plain.skip_while(|c| typed.is_empty() && c.is_whitespace());
+        let query = typed.chars().chain(new).take(LONGEST).collect();
+        self.nav.search(query);
     }
 
     /// Son harfi siler; yazı yoksa geri döner.
@@ -256,6 +270,7 @@ impl App {
             Action::UpdateNova => self.update_nova(),
             Action::OldView => self.show_old_view(),
             Action::Own(own) => self.change_draft(own),
+            Action::Answer { task, value } => self.give_answer(task, value),
             Action::Type(text) => self.nav.search(text),
             Action::MakeFolder { id, way, folder } => self.make_folder(&id, way, &folder),
             Action::Forget(id) => self.forget_tool(&id),
@@ -281,6 +296,11 @@ impl App {
             // Bu arada yeni bir program kurulmuş, klasör açılmış olabilir.
             self.programs.take();
             self.folders = Folders::default();
+        }
+        match &page {
+            PageId::Setting(id) => self.forget_answer(id),
+            PageId::Answer(id) => self.read_choices(id),
+            _ => {}
         }
         let answer = self.known_answer(&page);
         self.nav.open(page);
@@ -371,6 +391,7 @@ impl Action {
             | Self::OldView
             | Self::Exercise(Deed::Shell)
             | Self::Own(Own::Add)
+            | Self::Answer { .. }
             | Self::MakeFolder { .. }
             | Self::Forget(_) => true,
             Self::Open(_)

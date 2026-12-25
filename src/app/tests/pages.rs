@@ -6,6 +6,7 @@ use crate::app::work::World;
 use crate::clipboard::Copied;
 use crate::i18n::Msg;
 use crate::machine::{Machine, Role, System};
+use crate::settings::choices::Choices;
 use crate::store::host::HostTools;
 use crate::store::way::InstallHost;
 use crate::store::CpuArch;
@@ -69,6 +70,8 @@ pub(super) fn page_app() -> App {
         programs: Vec::new,
         install_nova: |_| panic!("testte Nova kurulmaz"),
         look: Arc::new(|_, _| {}),
+        choices: |_| Choices::default(),
+        has_backup: |_| false,
     };
     app.machine = Machine {
         system: System::Debian,
@@ -438,4 +441,59 @@ fn a_new_notice_starts_its_own_time() {
     wait(5_000);
     app.page_tick();
     assert_eq!(app.status_message, "iki");
+}
+
+/// Yapıştırılan yazının sonundaki satır sonu Enter değildir.
+#[test]
+fn pasted_text_is_typed_not_entered() {
+    let mut app = page_app();
+    app.handle_paste("  güvenlik\nduvarı\r\n").unwrap();
+    assert_eq!(app.nav.query, "güvenlik duvarı ");
+    assert_eq!(app.nav.current(), &PageId::Home, "hiçbir satır açılmaz");
+    assert!(app.page().results.is_some());
+    // Yazılanın sonuna eklenir.
+    app.handle_paste("aç").unwrap();
+    assert_eq!(app.nav.query, "güvenlik duvarı aç");
+}
+
+/// Yanlış yere yapıştırılan gizli anahtar ekranda durmaz.
+#[test]
+fn a_private_key_is_never_shown() {
+    let header = "-----BEGIN OPENSSH PRIVATE KEY-----";
+    let mut app = page_app();
+    app.handle_paste(&format!("{header}\nb3BlbnNzaC1rZXk\n-----END"))
+        .unwrap();
+    assert_eq!(app.nav.query, header);
+    // Tek parça gelmeyen yapıştırma harf harf yazılır.
+    type_text(&mut app, "b3Bl");
+    assert_eq!(app.nav.query, header);
+}
+
+#[test]
+fn a_huge_paste_is_cut() {
+    let mut app = page_app();
+    app.handle_paste(&"a".repeat(1_000_000)).unwrap();
+    let kept = app.nav.query.chars().count();
+    assert!((4096..=16384).contains(&kept), "{kept}");
+}
+
+/// Eski ekranda yapıştırma eskisi gibi tuşlara basmaktır.
+#[test]
+fn the_classic_view_takes_a_paste_as_keys() {
+    let (mut pasted, mut typed) = (sample_app(), sample_app());
+    for app in [&mut pasted, &mut typed] {
+        press(app, KeyCode::Char('/'));
+    }
+    pasted.handle_paste("ht\top\r\n").unwrap();
+    type_text(&mut typed, "ht");
+    press(&mut typed, KeyCode::Tab);
+    type_text(&mut typed, "op");
+    press(&mut typed, KeyCode::Enter);
+    assert_eq!(pasted.search_query, typed.search_query);
+    assert_eq!(pasted.focus, typed.focus);
+    assert!(
+        pasted.search_query.contains("ht"),
+        "{}",
+        pasted.search_query
+    );
 }

@@ -4,8 +4,10 @@ use super::pages::{page_app, wait};
 use super::*;
 use crate::app::pages::{Action, Block, PageId, Tone};
 use crate::app::work::{Goal, Problem, State, Step};
+use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
+use crate::settings::choices::{Choices, Mount, Service, ServiceState};
 use crate::settings::seen::{Person, Ssh, Updates, Wall};
 use crate::settings::Seen;
 use std::sync::atomic::Ordering;
@@ -64,8 +66,68 @@ pub(super) fn fresh() -> Seen {
     }
 }
 
+/// Bu makinede sorulara sunulacaklar.
+pub(super) fn choices(ask: Ask) -> Choices {
+    let mut choices = Choices::default();
+    match ask {
+        Ask::Zone => {
+            choices.zones = [
+                "America/Chicago",
+                "America/New_York",
+                "Asia/Almaty",
+                "Asia/Ashgabat",
+                "Asia/Baku",
+                "Asia/Tashkent",
+                "Asia/Tokyo",
+                "Europe/Berlin",
+                "Europe/Istanbul",
+                "Europe/Moscow",
+            ]
+            .map(str::to_string)
+            .into();
+        }
+        Ask::Service => {
+            let service = |name: &str, about: &str, state, at_boot| Service {
+                name: name.into(),
+                about: about.into(),
+                state,
+                at_boot,
+            };
+            use ServiceState::{Failed, Running, Stopped};
+            choices.services = Some(vec![
+                service("bozuk", "Bozuk deneme servisi", Failed, Some(false)),
+                service("cron", "Zamanlanmış işler", Running, Some(true)),
+                service("ssh", "OpenBSD Secure Shell server", Running, Some(true)),
+                service("user@1000", "User Manager for UID 1000", Running, None),
+                service("nginx", "", Stopped, Some(false)),
+            ]);
+        }
+        Ask::Place => {
+            let mount = |at: &str, free, apart| Mount {
+                at: at.into(),
+                free,
+                apart: Some(apart),
+            };
+            choices.mounts = vec![
+                mount("/", Some(20_000_000_000), false),
+                mount("/mnt/usb", Some(900_000_000_000), true),
+                mount("/mnt/nas", None, true),
+            ];
+        }
+        _ => {}
+    }
+    choices
+}
+
 /// Komutun makinede değiştireceği.
 fn effect(seen: &mut Seen, command: &str) {
+    if let Some(zone) = command.strip_prefix("sudo timedatectl set-timezone ") {
+        seen.zone = Some(zone.into());
+    }
+    if let Some(name) = command.strip_prefix("sudo usermod -aG sudo ") {
+        let person = seen.people.iter_mut().find(|person| person.name == name);
+        person.into_iter().for_each(|person| person.admin = true);
+    }
     match command {
         "sudo ufw --force enable" => seen.wall = Some(Wall::Ufw),
         "sudo ufw disable" => seen.wall = Some(Wall::Off),
@@ -80,15 +142,16 @@ fn effect(seen: &mut Seen, command: &str) {
         }
         "sudo useradd -m -s /bin/bash -G sudo mehmet" => seen.people.push(person("mehmet")),
         "sudo userdel mehmet" => seen.people.retain(|person| person.name != "mehmet"),
+        "+ /home/ayse/.ssh/authorized_keys" => seen.people[0].keys = Some(1),
         _ => {}
     }
 }
 
 /// Adımın kayıtta yazan adı.
 fn name_of(step: &Step) -> String {
-    match step {
-        Step::Place(file) => format!("+ {}", file.path),
-        step => step.shown().unwrap_or_else(|| format!("{step:?}")),
+    match step.writes() {
+        Some(path) => format!("+ {path}"),
+        None => step.shown().unwrap_or_else(|| format!("{step:?}")),
     }
 }
 
@@ -133,6 +196,7 @@ pub(super) fn server_app(seen: Seen) -> (App, Shared) {
         tell(quick(&seen));
         tell(seen);
     });
+    app.world.choices = choices;
     app.look_around();
     settle(&mut app);
     (app, server)
@@ -160,7 +224,7 @@ pub(super) fn start(goal: Goal, id: &str) -> Action {
     }
 }
 
-fn log(server: &Shared) -> Vec<String> {
+pub(super) fn log(server: &Shared) -> Vec<String> {
     std::mem::take(&mut server.lock().unwrap().log)
 }
 

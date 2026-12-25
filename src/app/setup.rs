@@ -12,6 +12,7 @@ use crate::content;
 use crate::content::settings::{Ask, Task};
 use crate::i18n::Msg;
 use crate::settings;
+use crate::settings::choices::Choices;
 use crate::settings::{Ground, Job, Seen};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -22,6 +23,9 @@ use std::time::{Duration, Instant};
 /// İki bakışın en kısa arası. Her bakış sshd'ye bir bağlantı açar; sık
 /// yineleyeni sshd bir süre geri çevirir.
 const LOOK_EVERY: Duration = Duration::from_secs(20);
+
+/// Cockpit'in kapısı. firewalld onu kendiliğinden açık tutar.
+pub(super) const COCKPIT: u16 = 9090;
 
 /// Makinenin son görülen hâli ve sorulara verilen yanıtlar.
 #[derive(Default)]
@@ -36,6 +40,12 @@ pub struct Setup {
     pub(super) page: Option<PageId>,
     /// İşin sorusuna verilen yanıt; işin kimliğine göre.
     pub(super) answers: BTreeMap<String, String>,
+    /// En son açılan sorunun makineden okunan seçenekleri.
+    pub(super) choices: Choices,
+    /// Yanıttaki klasörde daha önce alınmış bir yedek var mı?
+    pub(super) repository: bool,
+    /// Yanıttaki klasör dosyalarla aynı diskte mi?
+    pub(super) same_disk: bool,
     /// Bu oturumda `sudo` ile bir komut çalıştı mı?
     sudo_worked: bool,
 }
@@ -89,6 +99,10 @@ impl About {
     pub(super) fn has_a_state(&self) -> bool {
         self.task.fine.is_none() && !self.task.states.is_empty()
     }
+}
+
+fn asked_place(answer: Option<(Ask, &str)>) -> bool {
+    answer.is_some_and(|(ask, _)| ask == Ask::Place)
 }
 
 fn answer_ref(answer: &Option<Answer>) -> Option<(Ask, &str)> {
@@ -278,11 +292,50 @@ impl App {
             seen,
             backup: backup.map(|backup| backup.place.as_str()),
             answer,
-            repository: false,
+            repository: here && self.setup.repository && asked_place(answer),
             old_lists: here
                 && (self.install_host.old_lists || seen.is_some_and(|seen| seen.old_lists)),
             lang: self.ui_lang().id(),
         })
+    }
+
+    /// Yanıttaki, bu makinede zaten öyle mi? Kapı, servis, anahtar ve yedek
+    /// her seferinde yeniden istenebilir.
+    fn is_already(&self, (ask, text): (Ask, &str)) -> bool {
+        let Some(seen) = self.seen() else {
+            return false;
+        };
+        match ask {
+            Ask::User => {
+                let state = self.state_in(seen, "user", Some((ask, text)));
+                state.is_some_and(|state| state.is_good())
+            }
+            Ask::Person => {
+                let mut people = seen.people.iter();
+                people.any(|person| person.name == text && person.admin)
+            }
+            Ask::Zone => seen.zone.as_deref() == Some(text),
+            Ask::Name => seen.name.as_deref() == Some(text),
+            Ask::Port | Ask::Service | Ask::Place | Ask::Key => false,
+        }
+    }
+
+    /// Ayar bitmiş mi? Yanıtlandıysa istenen, istenmediyse şimdiki hâl
+    /// geçerlidir.
+    pub(super) fn is_settled(&self, task: &Task) -> bool {
+        match self.task_answer(task) {
+            _ if self.is_foreign() => false,
+            Some(answer) => self.is_already(answer),
+            None => self
+                .task_state(&task.id)
+                .is_some_and(|state| state.is_good()),
+        }
+    }
+
+    /// Ayarın sayfasında yazan durum: yeni hesap açılırken onunki.
+    pub(super) fn state_to_show(&self, task: &Task) -> Option<settings::State> {
+        let seen = self.seen().filter(|_| !self.is_foreign())?;
+        self.state_in(seen, &task.id, self.task_answer(task))
     }
 
     /// İşin sorusuna verilmiş yanıt.
@@ -433,12 +486,11 @@ impl App {
             .as_ref()
             .and_then(|state| state.text(task, language))
             .unwrap_or_default();
-        // Seçilen saat dilimi UTC olabilir: istenen oldu, durum "iyi" değil.
-        let as_answered = |state: &settings::State| {
-            about.answer().is_some_and(|(ask, answer)| {
-                let same = |(name, value): &(&str, String)| *name == ask.place() && value == answer;
-                state.values.iter().any(same)
-            })
+        // Sorulan ayarda istenenin kendisi olmuş mu? Başkasının yönetici olması
+        // yetmez; seçilen saat dilimi de UTC olabilir.
+        let as_wanted = |state: &settings::State| match about.answer() {
+            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name, _)) => self.is_already(answer),
+            _ => state.is_good(),
         };
         match (work.goal, state) {
             (Goal::Look, _) => say(Msg::SetLooked, true),
@@ -448,7 +500,7 @@ impl App {
             },
             _ if task.states.is_empty() => say(Msg::SetDone, true),
             (_, None) => say(Msg::SetUnseen, false),
-            (_, Some(state)) if state.is_good() || as_answered(&state) => (text, true),
+            (_, Some(state)) if as_wanted(&state) => (text, true),
             _ => (self.say_with(Msg::SetNotYet, &[("state", &text)]), false),
         }
     }

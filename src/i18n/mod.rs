@@ -1055,6 +1055,22 @@ messages! {
     RootNextLogin => "root_next_login",
     RootRefused => "root_refused",
     RootPassword => "root_password",
+    PageKeyAnswer => "page_key_answer",
+    SetExample => "set_example",
+    SetRootKeys => "set_root_keys",
+    AnswerKeys => "answer_keys",
+    AnswerAllAdmins => "answer_all_admins",
+    AnswerUniversal => "answer_universal",
+    AnswerWebsite => "answer_website",
+    AnswerListening => "answer_listening",
+    AnswerTcp => "answer_tcp",
+    AnswerUdp => "answer_udp",
+    AnswerFailed => "answer_failed",
+    AnswerRunning => "answer_running",
+    AnswerStopped => "answer_stopped",
+    AnswerAtBoot => "answer_at_boot",
+    AnswerFree => "answer_free",
+    AnswerNoDisk => "answer_no_disk",
 }
 
 #[cfg(test)]

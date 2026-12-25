@@ -3,6 +3,8 @@
 //! İşlerin metinleri ve komutları `crate::content::settings`'tedir. Buradaki
 //! kod ekranı bilmez; `app::setup` onu arka planda çalıştırır.
 
+pub mod answer;
+pub mod choices;
 pub mod eyes;
 pub mod files;
 mod fill;

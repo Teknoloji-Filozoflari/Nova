@@ -34,8 +34,10 @@ pub struct Seen {
     pub people: Vec<Person>,
     /// root kadar yetkili öbür hesaplar.
     pub rulers: Vec<String>,
-    /// root hesabına tanımlı SSH anahtarları.
-    pub root_keys: usize,
+    /// Hesapların ve grupların adları; yeni hesap bunları alamaz.
+    pub taken: BTreeSet<String>,
+    /// root hesabına tanımlı SSH anahtarları, dosyadaki satırlarıyla.
+    pub root_keys: Vec<String>,
     /// `sudo` bu oturumda çalışır görünüyor mu?
     pub can_sudo: bool,
     /// Yetki verilmiş ama bir sonraki girişte başlayacak.
@@ -322,6 +324,10 @@ impl Seen {
             .filter(|account| account.uid == 0 && account.name != "root");
         self.rulers = rulers.map(|account| account.name.to_string()).collect();
         let groups = eyes.read("/etc/group").unwrap_or_default();
+        let named = groups.lines().filter_map(|line| line.split_once(':'));
+        let people = accounts.iter().map(|account| account.name);
+        let taken = people.chain(named.map(|(name, _)| name));
+        self.taken = taken.map(str::to_string).collect();
         let admins = groups.lines().find_map(|line| Group::parse(line, family));
         let shadow = eyes.read("/etc/shadow").unwrap_or_default();
         let rules = eyes.names("/etc/sudoers.d").into_iter();
@@ -332,7 +338,7 @@ impl Seen {
             .collect();
         let keys = |account: &Account| {
             let own = self.root || account.uid == uid;
-            own.then(|| keys_in(eyes, account.home))
+            own.then(|| keys_in(eyes, account.home).len())
         };
         let person = |account: &Account| Person {
             name: account.name.to_string(),
@@ -350,7 +356,9 @@ impl Seen {
             .filter(|account| account.is_person())
             .map(person)
             .collect();
-        self.root_keys = if self.root { keys_in(eyes, "/root") } else { 0 };
+        if self.root {
+            self.root_keys = keys_in(eyes, "/root");
+        }
         self.user = if self.root {
             self.behind_root(eyes, &accounts)
         } else {
@@ -865,15 +873,15 @@ fn can_trim(eyes: &dyn Eyes) -> bool {
     })
 }
 
-fn keys_in(eyes: &dyn Eyes, home: &str) -> usize {
+/// Hesaba tanımlı anahtarlar.
+fn keys_in(eyes: &dyn Eyes, home: &str) -> Vec<String> {
     let text = eyes.read(&format!("{home}/.ssh/authorized_keys"));
-    text.map_or(0, |text| count_keys(&text))
+    keys_of(&text.unwrap_or_default())
 }
 
-/// `authorized_keys` içindeki anahtarlar.
-pub fn count_keys(text: &str) -> usize {
+/// `authorized_keys` içindeki anahtarların satırları.
+fn keys_of(text: &str) -> Vec<String> {
     let is_key = |line: &&str| {
-        let line = line.trim();
         let kinds = ["ssh-", "ecdsa-sha2-", "sk-ssh-", "sk-ecdsa-"];
         let mut words = line.split_whitespace();
         !line.starts_with('#')
@@ -881,7 +889,8 @@ pub fn count_keys(text: &str) -> usize {
             && !line.contains("Please login as the user")
             && words.any(|word| kinds.iter().any(|kind| word.starts_with(kind)))
     };
-    text.lines().filter(is_key).count()
+    let lines = text.lines().map(str::trim);
+    lines.filter(is_key).map(str::to_string).collect()
 }
 
 /// `/etc/shadow`'da parola yok ya da kilitli.
@@ -958,65 +967,8 @@ fn is_local(address: &IpAddr) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::eyes::fake::{Fake, NOW};
     use super::*;
-
-    const NOW: u64 = 1_800_000_000;
-
-    /// Yazılı yanıtlarla bir makine.
-    #[derive(Default)]
-    struct Fake {
-        answers: Vec<(&'static str, i32, &'static str)>,
-        files: Vec<(&'static str, &'static str)>,
-        folders: Vec<(&'static str, &'static [&'static str])>,
-        changed: Vec<(&'static str, u64)>,
-        sizes: Vec<(&'static str, &'static str, u64, u64)>,
-        programs: &'static [&'static str],
-        env: Vec<(&'static str, &'static str)>,
-        uid: u32,
-    }
-
-    impl Eyes for Fake {
-        fn run(&self, argv: &[&str]) -> Option<(i32, String)> {
-            let asked = argv.join(" ");
-            let found = self.answers.iter().find(|(command, ..)| asked == *command);
-            found.map(|(_, code, text)| (*code, text.to_string()))
-        }
-        fn read(&self, path: &str) -> Option<String> {
-            let found = self.files.iter().find(|(name, _)| *name == path);
-            found.map(|(_, text)| text.to_string())
-        }
-        fn names(&self, dir: &str) -> Vec<String> {
-            let found = self.folders.iter().find(|(name, _)| *name == dir);
-            found.map_or_else(Vec::new, |(_, names)| {
-                names.iter().map(|name| name.to_string()).collect()
-            })
-        }
-        fn changed(&self, path: &str) -> Option<u64> {
-            let own = self.changed.iter().find(|(name, _)| *name == path);
-            let file = || self.files.iter().any(|(name, _)| *name == path);
-            own.map(|(_, at)| *at).or_else(|| file().then_some(NOW))
-        }
-        fn weigh(&self, dir: &str, counts: &dyn Fn(&str, u64) -> bool) -> u64 {
-            let inside = self.sizes.iter().filter(|(folder, ..)| *folder == dir);
-            inside
-                .filter(|(_, name, _, at)| counts(name, *at))
-                .map(|(_, _, size, _)| size)
-                .sum()
-        }
-        fn has(&self, program: &str) -> bool {
-            self.programs.contains(&program)
-        }
-        fn env(&self, name: &str) -> Option<String> {
-            let found = self.env.iter().find(|(key, _)| *key == name);
-            found.map(|(_, value)| value.to_string())
-        }
-        fn uid(&self) -> u32 {
-            self.uid
-        }
-        fn now(&self) -> u64 {
-            NOW
-        }
-    }
 
     fn look(eyes: &Fake, family: Family) -> Seen {
         let mut seen = Seen::glance(eyes, family);
@@ -1109,6 +1061,10 @@ mod tests {
         );
         let names: Vec<&str> = seen.people.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["ayse", "mehmet"], "sistem hesapları sayılmaz");
+        for name in ["ayse", "yedekci", "daemon", "sudo"] {
+            assert!(seen.taken.contains(name), "{name} adı alınmış");
+        }
+        assert!(!seen.taken.contains("zeynep") && !seen.taken.contains(""));
         assert!(seen.people[0].admin && !seen.people[1].admin);
         assert_eq!(seen.people[0].keys, Some(0), "dosya yoksa anahtar da yok");
         assert_eq!(seen.people[1].keys, None, "başkasının klasörü okunmaz");
@@ -1178,7 +1134,7 @@ mod tests {
         assert!(seen.root && seen.can_sudo);
         assert_eq!((seen.me.as_str(), &seen.user), ("root", &None));
         assert!(seen.people.is_empty());
-        assert_eq!(seen.root_keys, 1);
+        assert_eq!(seen.root_keys, ["ssh-ed25519 AAAAC3Nza ben@ev"]);
     }
 
     /// ayse yönetici grubunda değil.
@@ -1626,11 +1582,11 @@ mod tests {
             ecdsa-sha2-nistp256 AAAA y\nboş satır değil ama anahtar da değil\n\
             no-pty,command=\"echo 'Please login as the user \\\"ubuntu\\\"'\" ssh-rsa AAAA bulut\n";
         assert_eq!(
-            count_keys(text),
+            keys_of(text).len(),
             4,
             "barındırıcının uyarı satırı anahtar değildir"
         );
-        assert_eq!(count_keys(""), 0);
+        assert!(keys_of("").is_empty());
     }
 
     /// Hiçbir şey yanıt vermezse ekran bir şey uydurmaz.

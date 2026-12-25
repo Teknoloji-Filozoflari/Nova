@@ -214,7 +214,7 @@ fn key(seen: &Seen) -> Option<State> {
         None => return None,
     };
     Some(match own {
-        0 if seen.root_keys > 0 => open("root-only"),
+        0 if !seen.root_keys.is_empty() => open("root-only"),
         0 => open("none"),
         own => good("good").with("n", own),
     })
@@ -257,13 +257,17 @@ fn counted(count: usize) -> State {
 }
 
 fn sized(bytes: u64) -> State {
+    either(bytes == 0, "some").with("size", size(bytes))
+}
+
+/// "512 MB", "20 GB".
+pub fn size(bytes: u64) -> String {
     const MB: u64 = 1_000_000;
-    let size = match bytes {
+    match bytes {
         0..MB => format!("{} KB", bytes.div_ceil(1000)),
         _ if bytes < 10_000 * MB => format!("{} MB", bytes / MB),
         _ => format!("{} GB", bytes / MB / 1000),
-    };
-    either(bytes == 0, "some").with("size", size)
+    }
 }
 
 /// Seçilen hesapların adları; hesaplar okunamadıysa yoktur.
@@ -429,7 +433,7 @@ mod tests {
                     seen.root = true;
                     seen.people[0].no_password = true;
                     seen.people[0].keys = Some(0);
-                    seen.root_keys = 1;
+                    seen.root_keys = vec!["ssh-ed25519 AAAA".into()];
                     seen.ssh = Ssh::default();
                 }),
                 None,

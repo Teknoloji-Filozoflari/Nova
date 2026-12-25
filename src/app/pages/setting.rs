@@ -6,12 +6,13 @@
 use super::setting_work::with_command;
 use super::work::goal_verb;
 use super::{Action, App, Block, Mark, Page, PageId, Role, Row, Tone};
-use crate::app::setup::Rights;
+use crate::app::setup::{Rights, COCKPIT};
 use crate::app::work::{Goal, Step};
 use crate::content;
-use crate::content::settings::{Folder, Own, Risk, Task, View};
+use crate::content::settings::{Ask, Folder, Own, Risk, Task, View};
 use crate::i18n::Msg;
 use crate::machine::Family;
+use crate::settings::answer::checked;
 use crate::settings::{Plan, State, Verdict};
 
 /// Klasörün açıklamasında adı yazan işler.
@@ -24,8 +25,6 @@ const OF_SYSTEMD: [&str; 5] = [
     "hostnamectl",
     "resolvectl",
 ];
-/// Cockpit'in kapısı. firewalld onu kendiliğinden açık tutar.
-const COCKPIT: u16 = 9090;
 
 impl App {
     // ----------------------------------------------------------- Klasörler
@@ -152,13 +151,10 @@ impl App {
             return page;
         };
         page.progress = self.setup_progress().filter(|_| self.on_the_way());
-        // Yanıtı bekleyen yerlerde örnek görünür; örnekle bir şey çalışmaz.
-        let ground = self.ground(self.task_answer(task));
-        let plan = ground.map(|ground| ground.plan(task).unwrap_or_else(|| ground.sample(task)));
-        let plan = plan.unwrap_or_default();
-        let offers = self.offers(task);
-        page.text = self.setting_text(task, &plan, offers.rights);
-        for row in self.setting_rows(task, &plan, offers) {
+        let steps = self.steps_to_show(task);
+        let offers = self.offers(task, &steps);
+        page.text = self.setting_text(task, &steps, offers.rights);
+        for row in self.setting_rows(task, &steps, offers) {
             page.row(row);
         }
         if page.items.is_empty() {
@@ -167,8 +163,33 @@ impl App {
         page
     }
 
-    fn setting_text(&self, task: &'static Task, plan: &Plan, rights: Rights) -> Vec<Block> {
+    /// Sayfada yazacak adımlar. Sorusu yanıtlanmamış işinkiler örnektir;
+    /// hiçbiri çalışmaz.
+    fn steps_to_show(&self, task: &'static Task) -> Shown {
+        let answer = self.task_answer(task);
+        let ground = self.ground(answer);
+        let plan = ground.and_then(|ground| ground.plan(task));
+        // Bitmiş işin sorusu yeni bir istektir. Yedeğin yeri bellidir.
+        let again = self.is_settled(task) && task.ask != Some(Ask::Place);
+        let waits = task.ask.is_some() && answer.is_none() && (plan.is_none() || again);
+        let sample = || ground.map(|ground| ground.sample(task));
+        let plan = plan.filter(|_| !waits).or_else(sample);
+        Shown {
+            plan: plan.unwrap_or_default(),
+            waits,
+        }
+    }
+
+    /// Kişinin kendi bilgisayarında yapacakları. Yanıtı verilen işin geri
+    /// kalanını Nova yapar.
+    fn own_part<'a>(&self, task: &'a Task) -> Option<&'a Own> {
+        let left = self.is_foreign() || self.task_answer(task).is_none();
+        task.own.as_ref().filter(|_| left)
+    }
+
+    fn setting_text(&self, task: &'static Task, steps: &Shown, rights: Rights) -> Vec<Block> {
         let language = self.ui_lang().id();
+        let (plan, own) = (&steps.plan, self.own_part(task));
         let mut text = vec![
             Block::Title(task.title.pick(language).into()),
             Block::Para(task.why.pick(language).into(), Tone::Text),
@@ -179,12 +200,12 @@ impl App {
         text.push(Block::Gap);
         let facts = text.len();
         text.extend(self.state_fact(task));
-        if task.own.is_some() {
+        if own.is_some() {
             let where_ = self.say(Msg::SetOwnComputer);
             text.push(self.fact(Msg::FactWhere, where_, Tone::Text));
         }
         text.push(self.cost_fact(task));
-        text.extend(self.how_to_undo(task, plan));
+        text.extend(self.how_to_undo(task, steps));
         let word = task.word.as_ref();
         if let Some(word) = word.and_then(|id| content::settings().word(id)) {
             text.push(Block::Fact {
@@ -196,9 +217,14 @@ impl App {
         }
         // Yeri doldurulamayan uyarı burada geçerli değildir: SSH kurulu
         // olmayan makinede SSH kapısı sorulmaz.
-        let guard = task.guard.as_ref().map(|guard| guard.pick(language));
+        let guard = task
+            .guard
+            .as_ref()
+            .filter(|_| own.is_some() == task.own.is_some());
+        let guard = guard.map(|guard| guard.pick(language));
         let guard = guard.and_then(|guard| self.ground(None)?.text(guard));
         text.extend(guard.map(|guard| self.fact(Msg::FactCare, &guard, Tone::Warn)));
+        text.extend(self.same_disk(task));
         text.extend(self.doors_to_close(task));
         text.extend(self.rights_fact(rights));
         // Ekranı kaplayan programdan nasıl çıkılacağı önce bilinmelidir.
@@ -212,17 +238,21 @@ impl App {
         if text.len() > facts && task.parts.is_empty() {
             text.push(Block::Gap);
         }
-        match &task.own {
+        match own {
             Some(own) => text.extend(self.own_lines(own)),
             None if !task.parts.is_empty() => {}
             // "Docker kurulu değil" diyenin altına başka söz gerekmez.
-            None if plan.steps.is_empty() && self.is_done(task) => {
+            None if plan.steps.is_empty() && self.is_settled(task) => {
                 text.pop();
             }
             None if plan.steps.is_empty() => {
                 text.push(Block::Para(self.say(Msg::WorkNothing).into(), Tone::Dim));
             }
-            None => text.extend(plan.steps.iter().flat_map(|job| step_blocks(&job.step))),
+            None => {
+                let example = || Block::Para(self.say(Msg::SetExample).into(), Tone::Dim);
+                text.extend(steps.waits.then(example));
+                text.extend(plan.steps.iter().flat_map(|job| step_blocks(&job.step)));
+            }
         }
         text
     }
@@ -235,7 +265,7 @@ impl App {
 
     /// "şimdi ! Kapalı". Bilinmeyen durum söylenmez.
     fn state_fact(&self, task: &Task) -> Option<Block> {
-        let Some(state) = self.known_state(task) else {
+        let Some(state) = self.state_to_show(task) else {
             let soon = self.looking() && !self.is_foreign() && !task.states.is_empty();
             let looking = || self.fact(Msg::FactNow, self.say(Msg::SetLookingNow), Tone::Dim);
             return soon.then(looking);
@@ -275,7 +305,7 @@ impl App {
 
     /// Geri almanın yolu. Şimdi geri alınabiliyorsa çalışacak komutların
     /// hepsi yazar.
-    fn how_to_undo(&self, task: &'static Task, plan: &Plan) -> Vec<Block> {
+    fn how_to_undo(&self, task: &'static Task, shown: &Shown) -> Vec<Block> {
         if task.looks_only() {
             return Vec::new();
         }
@@ -283,7 +313,9 @@ impl App {
         if !steps.is_empty() {
             return self.undo_facts(&steps);
         }
-        let steps: Vec<Step> = plan.undo.iter().map(|job| job.step.clone()).collect();
+        let steps = shown.plan.undo.iter().map(|job| job.step.clone());
+        let steps: Vec<Step> = steps.collect();
+        let later = || vec![self.fact(Msg::FactUndo, self.say(Msg::SetUndoLater), Tone::Dim)];
         let language = self.ui_lang().id();
         let said = task.undo_text.as_ref().map(|text| text.pick(language));
         match &steps[..] {
@@ -291,11 +323,12 @@ impl App {
                 let said = said.map(|text| self.fact(Msg::FactUndo, text, Tone::Dim));
                 said.into_iter().collect()
             }
-            // Bu hâle Nova getirmedi; geri alacağı bir şey yok.
-            _ if self.is_done(task) => Vec::new(),
-            [step] if step.shown().is_some() => self.undo_facts(&steps),
             _ if self.is_foreign() => self.undo_facts(&steps),
-            _ => vec![self.fact(Msg::FactUndo, self.say(Msg::SetUndoLater), Tone::Dim)],
+            _ if shown.waits => later(),
+            // Bu hâle Nova getirmedi; geri alacağı bir şey yok.
+            _ if self.is_settled(task) => Vec::new(),
+            [step] if step.shown().is_some() => self.undo_facts(&steps),
+            _ => later(),
         }
     }
 
@@ -317,6 +350,20 @@ impl App {
             tone: Tone::Dim,
         };
         lines.into_iter().enumerate().map(line).collect()
+    }
+
+    /// Seçilen yedek klasörü dosyalarla aynı diskteyse uyarı.
+    fn same_disk(&self, task: &Task) -> Option<Block> {
+        let (ask, _) = self.task_answer(task)?;
+        let near = ask == Ask::Place && self.setup.same_disk && !self.is_foreign();
+        let care = content::settings().question(ask)?.care.as_ref();
+        let care = care.filter(|_| near)?.pick(self.ui_lang().id());
+        Some(Block::Fact {
+            label: String::new(),
+            mark: None,
+            value: care.into(),
+            tone: Tone::Warn,
+        })
     }
 
     /// Duvar açılınca dışarıya kapanacak, şu anda kullanılan kapılar.
@@ -379,29 +426,39 @@ impl App {
 
     // ------------------------------------------------------------ Satırlar
 
-    fn setting_rows(&self, task: &'static Task, plan: &Plan, offers: Offers) -> Vec<Row> {
+    fn setting_rows(&self, task: &'static Task, steps: &Shown, offers: Offers) -> Vec<Row> {
         let skip = || self.skip_row(task);
         if !task.parts.is_empty() {
             let parts = self.tasks_here(&task.parts);
             let parts = parts.map(|part| self.task_row(part, None));
             return parts.chain(skip()).collect();
         }
-        let copy = match &task.own {
+        let own = self.own_part(task);
+        let copy = match own {
             Some(own) => self.own_copy_rows(own),
+            // Örnek komut kopyalanmaz: olduğu gibi çalıştırılır.
+            None if steps.waits => Vec::new(),
             None => {
-                let steps = plan.steps.iter().map(|job| &job.step);
+                let steps = steps.plan.steps.iter().map(|job| &job.step);
                 self.copy_steps_row(steps).into_iter().collect()
             }
         };
+        let question = self.question_row(task, steps.waits);
         if self.is_foreign() {
-            return copy;
+            let question = question.filter(|_| own.is_none());
+            return question.into_iter().chain(copy).collect();
         }
         if let Some(running) = self.running_row(task) {
             return std::iter::once(running).chain(copy).collect();
         }
         let mut rows: Vec<Row> = self.need_row(task).into_iter().collect();
-        if task.own.is_some() {
+        let as_root = self.as_root_row(offers.rights);
+        let may_ask = rows.is_empty() && (offers.rights.may_try() || as_root.is_none());
+        let question = question.filter(|_| may_ask);
+        if own.is_some() {
+            rows.extend(self.root_keys_row(task));
             rows.extend(copy);
+            rows.extend(question);
             rows.extend(
                 self.fix_rows(task)
                     .into_iter()
@@ -410,8 +467,9 @@ impl App {
             rows.extend(skip());
             return rows;
         }
-        rows.extend(self.as_root_row(offers.rights));
+        rows.extend(as_root);
         rows.extend(offers.start);
+        rows.extend(question);
         // Bakılan yerde sorun yoksa düzeltmesi, bitmemiş ayarın da devamı
         // önerilmez.
         let known = self.known_state(task).is_some();
@@ -424,11 +482,57 @@ impl App {
         rows
     }
 
+    /// Ayarın sorusu ve verilmiş yanıtı.
+    fn question_row(&self, task: &'static Task, waits: bool) -> Option<Row> {
+        let ask = task.ask?;
+        let language = self.ui_lang().id();
+        let question = content::settings().question(ask)?;
+        let known = || (ask == Ask::Place && !self.is_foreign()).then(|| self.backup_place())?;
+        let answer = self
+            .task_answer(task)
+            .map(|(_, answer)| answer)
+            .or_else(known);
+        let settled = self.is_settled(task);
+        let answer = answer.filter(|_| !settled || ask == Ask::Place);
+        // Yanıtsız da yapılabilen ya da bitmiş iş bir kez daha istenir.
+        let again = task.again.as_ref();
+        let again = again.filter(|_| answer.is_none() && (settled || !waits));
+        let title = again.unwrap_or(&question.title).pick(language);
+        let row = Row::new(title, Action::Open(PageId::Answer(task.id.clone())));
+        Some(match answer {
+            Some(answer) => row
+                .note(self.answer_name(ask, answer))
+                .verb(Msg::PageKeyChange),
+            None => row.verb(Msg::PageKeyAnswer),
+        })
+    }
+
+    /// Barındırıcının root'a koyduğu anahtarı kişinin hesabına da ekleyen
+    /// yanıt. Seçenekli satırlar (yalnızca bir komuta izin veren) geçmez.
+    fn root_keys_row(&self, task: &Task) -> Option<Row> {
+        let seen = self.seen().filter(|seen| seen.root)?;
+        let person = seen.person().filter(|person| person.keys == Some(0))?;
+        let keys = seen.root_keys.iter();
+        let keys: Vec<String> = keys.filter_map(|key| checked(Ask::Key, key).ok()).collect();
+        let answer = Action::Answer {
+            task: task.id.clone(),
+            value: keys.join("\n"),
+        };
+        let title = self.say_with(Msg::SetRootKeys, &[("user", &person.name)]);
+        let row = Row::new(title, answer).verb(Msg::PageKeySelect);
+        (task.ask == Some(Ask::Key) && !keys.is_empty()).then_some(row)
+    }
+
     /// Ayarın sayfasından başlatılabilecekler. Yetkinin yetmediği iş
     /// önerilmez; yetip yetmediği yine de söylenir.
-    fn offers(&self, task: &'static Task) -> Offers {
+    fn offers(&self, task: &'static Task, steps: &Shown) -> Offers {
         let mut offers = Offers::default();
         if self.is_foreign() || self.running_row(task).is_some() {
+            return offers;
+        }
+        if steps.waits {
+            // Yanıtlanınca çalışacak olanların yetkisi baştan bilinir.
+            offers.rights = self.rights_for(steps.plan.steps.iter().map(|job| &job.step));
             return offers;
         }
         let mut offered = |row: Row, steps: &[Step]| {
@@ -459,11 +563,12 @@ impl App {
             true => (Goal::Look, Msg::SetRun),
             false => (Goal::Apply, Msg::SetApply),
         };
-        // Yanıtlanmış soru, bitmiş işte de yeni bir istektir.
-        let wanted = !self.is_done(task) || task.looks_only() || self.task_answer(task).is_some();
+        let wanted = task.looks_only() || !self.is_settled(task);
+        // Yanıt isteyen işin "bir daha"sı sorusudur; yedeğinki değil, yeri belli.
+        let start_again = matches!(task.ask, None | Some(Ask::Place));
         let title = match (&task.again, wanted) {
             (_, true) => self.say(usual),
-            (Some(again), false) if task.ask.is_none() => again.pick(self.ui_lang().id()),
+            (Some(again), false) if start_again => again.pick(self.ui_lang().id()),
             _ => return None,
         };
         let (_, items) = self.setting_work(goal, std::slice::from_ref(&task.id))?;
@@ -519,7 +624,8 @@ impl App {
     /// Uygulanmış ayarı geri alacak adımlar. Nova'nın yapmış olmadığı bir hâl
     /// geri alınmaz: elle yazılmış duvar, kapalı SSH.
     fn steps_to_undo_here(&self, task: &'static Task) -> Vec<Step> {
-        let applied = match self.known_state(task) {
+        let applied = match self.state_to_show(task) {
+            _ if task.ask == Some(Ask::Person) => self.is_settled(task),
             Some(state) => state.key == "good",
             None => task.states.is_empty(),
         };
@@ -562,6 +668,13 @@ impl App {
 
 /// Komutları aynı olan sistemler.
 const OWN_UNIX: &str = "Linux, macOS";
+
+/// Ayarın sayfasında yazacak adımlar.
+struct Shown {
+    plan: Plan,
+    /// Sorusu yanıtlanmadı; adımlar örnek değerlerle.
+    waits: bool,
+}
 
 /// Ayarın sayfasından başlatılabilecek işler.
 #[derive(Default)]

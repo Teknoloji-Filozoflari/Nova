@@ -6,7 +6,6 @@
 //! ilgili tüm mantık [`nova::terminal_guard`] içindedir; bu dosya yalnızca
 //! onu sıraya koyar.
 
-use crossterm::event::EnableMouseCapture;
 use crossterm::terminal::{enable_raw_mode, EnterAlternateScreen};
 use crossterm::ExecutableCommand;
 use nova::app::{App, AS_ROOT_LANGUAGE};
@@ -28,10 +27,8 @@ fn enter_terminal(guard: &mut TerminalGuard<CrosstermState>) -> Result<(), NovaE
     stdout()
         .execute(EnterAlternateScreen)
         .map_err(terminal_guard::raw_mode_error)?;
-    guard.mark_mouse_capture_attempted();
-    stdout()
-        .execute(EnableMouseCapture)
-        .map_err(terminal_guard::raw_mode_error)?;
+    guard.mark_input_attempted();
+    terminal_guard::take_input(&mut stdout()).map_err(terminal_guard::raw_mode_error)?;
     Ok(())
 }
 

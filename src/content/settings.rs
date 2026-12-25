@@ -25,6 +25,8 @@ pub struct Settings {
     pub folders: Vec<Folder>,
     words: BTreeMap<String, Word>,
     questions: BTreeMap<Ask, Question>,
+    #[serde(default)]
+    zones: BTreeMap<String, String>,
     /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
     examples: BTreeMap<String, Text>,
     tasks: Vec<Task>,
@@ -88,6 +90,8 @@ pub struct Question {
     pub text: Text,
     /// Yanıt olmadığında neyin yanlış olduğu.
     pub wrong: Text,
+    /// Yanıt işe yarasa da söylenmesi gereken tehlike.
+    pub care: Option<Text>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -243,6 +247,12 @@ impl Settings {
         self.questions.get(&ask)
     }
 
+    /// Saat dilimleri ve onları bulduran ülke ve şehir adları, virgülle.
+    pub fn zones(&self) -> impl Iterator<Item = (&str, &str)> {
+        let zones = self.zones.iter();
+        zones.map(|(zone, names)| (zone.as_str(), names.as_str()))
+    }
+
     pub fn example(&self, place: &str) -> Option<&Text> {
         self.examples.get(place)
     }
@@ -292,6 +302,7 @@ mod tests {
     use super::*;
     use crate::command_line::split;
     use crate::content::settings;
+    use crate::settings::answer::checked;
 
     /// Adımlarda ve metinlerde doldurulan yerler.
     const PLACES: &[&str] = &[
@@ -453,6 +464,42 @@ mod tests {
             short("soru", &question.title, 46);
             short("soru", &question.text, 170);
             short("soru", &question.wrong, 140);
+            if let Some(care) = &question.care {
+                short("soru", care, 140);
+                ends("soru", care, true);
+            }
+        }
+        for ask in [Ask::Key, Ask::Place] {
+            let question = settings.question(ask).unwrap();
+            assert!(question.care.is_some(), "{ask:?}: tehlikesi söylenmiyor");
+        }
+    }
+
+    /// Saat dilimlerinin adları İngilizcedir; kendi dilinde yazan da bulsun.
+    #[test]
+    fn cities_are_found_by_their_own_names() {
+        let zones: BTreeMap<&str, &str> = settings().zones().collect();
+        for (zone, names) in &zones {
+            let mut seen = BTreeSet::new();
+            assert_eq!(checked(Ask::Zone, zone).as_deref(), Ok(*zone));
+            for name in names.split(", ") {
+                assert_eq!(name, name.trim().to_lowercase(), "{zone}");
+                assert!(!name.is_empty() && !name.contains(','), "{zone}: {name}");
+                assert!(seen.insert(name), "{zone}: {name} iki kez");
+            }
+        }
+        for (name, zone) in [
+            ("ankara", "Europe/Istanbul"),
+            ("almanya", "Europe/Berlin"),
+            ("londra", "Europe/London"),
+            ("москва", "Europe/Moscow"),
+            ("bakı", "Asia/Baku"),
+            ("toshkent", "Asia/Tashkent"),
+            ("астана", "Asia/Almaty"),
+            ("aşgabat", "Asia/Ashgabat"),
+        ] {
+            let names = zones.get(zone).copied().unwrap_or_default();
+            assert!(names.split(", ").any(|known| known == name), "{name}");
         }
     }
 

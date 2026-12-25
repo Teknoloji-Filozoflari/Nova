@@ -9,6 +9,7 @@ use std::time::Instant;
 use super::{Action, Kind, Row};
 use crate::app::work::Goal;
 use crate::machine::System;
+use crate::settings::answer::without_secret;
 
 /// Bir sayfanın kimliği. İçeriği [`crate::app::App::page`] kurar.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -36,6 +37,8 @@ pub enum PageId {
     SettingKind(String),
     /// Tek ayar, onarım ya da kontrol: içerikteki işin kimliği.
     Setting(String),
+    /// Bu ayarın sorusu.
+    Answer(String),
     /// Mağaza.
     Store,
     /// Mağazada bir tür: katalogdaki adı.
@@ -148,9 +151,11 @@ impl PageId {
             | Self::Topics
             | Self::Topic(_)
             | Self::TopicExamples(_) => Some(Kind::Topic),
-            Self::Setup | Self::Settings | Self::SettingKind(_) | Self::Setting(_) => {
-                Some(Kind::Setting)
-            }
+            Self::Setup
+            | Self::Settings
+            | Self::SettingKind(_)
+            | Self::Setting(_)
+            | Self::Answer(_) => Some(Kind::Setting),
             Self::System
             | Self::NovaTheme
             | Self::NovaLanguage
@@ -164,7 +169,12 @@ impl PageId {
     pub fn asks(&self) -> bool {
         matches!(
             self,
-            Self::AddTool | Self::OwnName | Self::OwnNote | Self::OwnFolder | Self::NovaFolder
+            Self::AddTool
+                | Self::OwnName
+                | Self::OwnNote
+                | Self::OwnFolder
+                | Self::NovaFolder
+                | Self::Answer(_)
         )
     }
 
@@ -172,7 +182,12 @@ impl PageId {
     pub(super) fn shows_the_machine(&self) -> bool {
         matches!(
             self,
-            Self::Home | Self::Setup | Self::Settings | Self::SettingKind(_) | Self::Setting(_)
+            Self::Home
+                | Self::Setup
+                | Self::Settings
+                | Self::SettingKind(_)
+                | Self::Setting(_)
+                | Self::Answer(_)
         )
     }
 
@@ -182,6 +197,7 @@ impl PageId {
             self,
             Self::App(_)
                 | Self::Setting(_)
+                | Self::Answer(_)
                 | Self::Command(_)
                 | Self::CommandDetail(_)
                 | Self::Work
@@ -352,12 +368,13 @@ impl Nav {
         self.searches.clear();
     }
 
-    /// Yazılanı değiştirir; seçim ilk satıra döner.
+    /// Yazılanı değiştirir; seçim ilk satıra döner. Yanlışlıkla yapıştırılan
+    /// gizli anahtar tutulmaz.
     pub fn search(&mut self, query: String) {
         if self.current().asks() {
             self.cursors.remove(&self.current().clone());
         }
-        self.query = query;
+        self.query = without_secret(&query).into();
         self.show_group(None);
     }
 

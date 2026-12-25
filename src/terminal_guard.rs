@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 const RAW_MODE_ATTEMPTED: u8 = 1;
 const ALTERNATE_SCREEN_ATTEMPTED: u8 = 2;
-const MOUSE_CAPTURED: u8 = 4;
+const INPUT_TAKEN: u8 = 4;
 
 /// Terminal hazırlığında geri alınması gereken adımları paylaşır.
 ///
@@ -38,8 +38,8 @@ impl TerminalProgress {
             .fetch_or(ALTERNATE_SCREEN_ATTEMPTED, Ordering::SeqCst);
     }
 
-    fn mark_mouse_capture_attempted(&self) {
-        self.0.fetch_or(MOUSE_CAPTURED, Ordering::SeqCst);
+    fn mark_input_attempted(&self) {
+        self.0.fetch_or(INPUT_TAKEN, Ordering::SeqCst);
     }
 
     fn take(&self) -> u8 {
@@ -60,8 +60,8 @@ pub trait TerminalState {
     fn disable_raw_mode(&mut self) -> std::io::Result<()>;
     /// Alt ekrandan çıkar.
     fn leave_alternate_screen(&mut self) -> std::io::Result<()>;
-    /// Fare yakalamasını kapatır.
-    fn disable_mouse_capture(&mut self) -> std::io::Result<()>;
+    /// [`take_input`] ile istenenlerden vazgeçer.
+    fn release_input(&mut self) -> std::io::Result<()>;
 }
 
 /// Gerçek terminali `stdout` üzerinden geri yükler.
@@ -77,9 +77,27 @@ impl TerminalState for CrosstermState {
         leave_screen(&mut std::io::stdout())
     }
 
-    fn disable_mouse_capture(&mut self) -> std::io::Result<()> {
-        crossterm::execute!(std::io::stdout(), crossterm::event::DisableMouseCapture)
+    fn release_input(&mut self) -> std::io::Result<()> {
+        release_input(&mut std::io::stdout())
     }
+}
+
+/// Terminalden fareyi ve yapıştırılan yazıyı tek parça olarak ister.
+///
+/// Windows'ta crossterm yapıştırmanın işaretlerini tanımaz, onları basılmış
+/// tuş sanır; orada istenmez.
+pub fn take_input(out: &mut impl Write) -> std::io::Result<()> {
+    if cfg!(unix) {
+        let _ = crossterm::execute!(out, crossterm::event::EnableBracketedPaste);
+    }
+    crossterm::execute!(out, crossterm::event::EnableMouseCapture)
+}
+
+fn release_input(out: &mut impl Write) -> std::io::Result<()> {
+    if cfg!(unix) {
+        let _ = crossterm::execute!(out, crossterm::event::DisableBracketedPaste);
+    }
+    crossterm::execute!(out, crossterm::event::DisableMouseCapture)
 }
 
 /// Nova'nın ekranını temizleyip eskisine döner.
@@ -106,9 +124,9 @@ fn leave_screen(out: &mut impl Write) -> std::io::Result<()> {
 /// başarısız olsa bile sıradaki işaretli adım çalıştırılır.
 pub fn restore_terminal<S: TerminalState>(state: &mut S, progress: &TerminalProgress) {
     let attempted = progress.take();
-    // Fare yakalaması önce kapatılır; diğer adımlar etkilenmesin.
-    if attempted & MOUSE_CAPTURED != 0 {
-        let _ = state.disable_mouse_capture();
+    // Fare ve yapıştırma önce bırakılır; diğer adımlar etkilenmesin.
+    if attempted & INPUT_TAKEN != 0 {
+        let _ = state.release_input();
     }
     if attempted & RAW_MODE_ATTEMPTED != 0 {
         let _ = state.disable_raw_mode();
@@ -252,9 +270,9 @@ impl<S: TerminalState> TerminalGuard<S> {
         self.progress.mark_alternate_screen_attempted();
     }
 
-    /// Fare yakalaması açıldığında çağrılır.
-    pub fn mark_mouse_capture_attempted(&self) {
-        self.progress.mark_mouse_capture_attempted();
+    /// [`take_input`] denenmeden hemen önce çağrılır.
+    pub fn mark_input_attempted(&self) {
+        self.progress.mark_input_attempted();
     }
 
     /// Panic hook'un aynı hazırlık durumunu izlemesini sağlar.
@@ -288,16 +306,14 @@ pub fn raw_mode_error(err: std::io::Error) -> NovaError {
 
 /// TUI’yi geçici olarak bırakır (sudo parola / etkileşimli PM için).
 ///
-/// Fare yakalama kapatılır, ham mod ve alt ekran bırakılır. Başarılı olursa
+/// Fare ve yapıştırma, ham mod ve alt ekran bırakılır. Başarılı olursa
 /// çağıran [`resume_tui`] ile geri dönmelidir.
 pub fn suspend_tui() -> Result<(), NovaError> {
-    use crossterm::event::DisableMouseCapture;
     use crossterm::terminal::disable_raw_mode;
-    use crossterm::ExecutableCommand;
     use std::io::stdout;
 
     let mut out = stdout();
-    let _ = out.execute(DisableMouseCapture);
+    let _ = release_input(&mut out);
     disable_raw_mode().map_err(raw_mode_error)?;
     leave_screen(&mut out).map_err(raw_mode_error)?;
     line_settings::save();
@@ -331,7 +347,6 @@ pub mod line_settings {
 
 /// [`suspend_tui`] sonrası TUI’yi yeniden kurar.
 pub fn resume_tui() -> Result<(), NovaError> {
-    use crossterm::event::EnableMouseCapture;
     use crossterm::terminal::{enable_raw_mode, EnterAlternateScreen};
     use crossterm::ExecutableCommand;
     use std::io::stdout;
@@ -340,7 +355,7 @@ pub fn resume_tui() -> Result<(), NovaError> {
     enable_raw_mode().map_err(raw_mode_error)?;
     let mut out = stdout();
     out.execute(EnterAlternateScreen).map_err(raw_mode_error)?;
-    out.execute(EnableMouseCapture).map_err(raw_mode_error)?;
+    take_input(&mut out).map_err(raw_mode_error)?;
     Ok(())
 }
 
@@ -371,6 +386,23 @@ mod tests {
         assert!(at("\x1b[1;1H") < at("\x1b[?1049l"), "{out:?}");
     }
 
+    /// İşaretsiz gelen yapıştırmada satır sonu Enter sanılır.
+    #[cfg(unix)]
+    #[test]
+    fn pasted_text_is_asked_for_in_one_piece() {
+        let (mut taken, mut released) = (Vec::new(), Vec::new());
+        take_input(&mut taken).unwrap();
+        release_input(&mut released).unwrap();
+        let (taken, released) = (
+            String::from_utf8(taken).unwrap(),
+            String::from_utf8(released).unwrap(),
+        );
+        assert!(taken.contains("\x1b[?2004h"), "{taken:?}");
+        assert!(taken.contains("\x1b[?1000h"), "fare: {taken:?}");
+        assert!(released.contains("\x1b[?2004l"), "{released:?}");
+        assert!(released.contains("\x1b[?1000l"), "fare: {released:?}");
+    }
+
     /// Panik hook'ları `Send` olmak zorundadır; testler paylaşılan bir
     /// sayaç için `Arc<Mutex<..>>` kullanır.
     type Shared = std::sync::Arc<std::sync::Mutex<Vec<&'static str>>>;
@@ -390,8 +422,8 @@ mod tests {
             Ok(())
         }
 
-        fn disable_mouse_capture(&mut self) -> std::io::Result<()> {
-            self.log.lock().unwrap().push("mouse-off");
+        fn release_input(&mut self) -> std::io::Result<()> {
+            self.log.lock().unwrap().push("input-off");
             Ok(())
         }
     }
@@ -401,7 +433,7 @@ mod tests {
         log: Rc<RefCell<Vec<&'static str>>>,
         fail_raw: bool,
         fail_alt: bool,
-        fail_mouse: bool,
+        fail_input: bool,
     }
 
     impl FakeState {
@@ -412,7 +444,7 @@ mod tests {
                     log: log.clone(),
                     fail_raw: false,
                     fail_alt: false,
-                    fail_mouse: false,
+                    fail_input: false,
                 },
                 log,
             )
@@ -436,10 +468,10 @@ mod tests {
             Ok(())
         }
 
-        fn disable_mouse_capture(&mut self) -> std::io::Result<()> {
-            self.log.borrow_mut().push("mouse-off");
-            if self.fail_mouse {
-                return Err(std::io::Error::other("mouse"));
+        fn release_input(&mut self) -> std::io::Result<()> {
+            self.log.borrow_mut().push("input-off");
+            if self.fail_input {
+                return Err(std::io::Error::other("input"));
             }
             Ok(())
         }
@@ -485,25 +517,25 @@ mod tests {
     }
 
     #[test]
-    fn drop_restores_mouse_capture_exactly_once() {
+    fn drop_releases_the_input_exactly_once() {
         let (state, log) = FakeState::new();
         {
             let guard = TerminalGuard::new(state);
-            guard.mark_mouse_capture_attempted();
+            guard.mark_input_attempted();
         }
-        assert_eq!(*log.borrow(), vec!["mouse-off"]);
+        assert_eq!(*log.borrow(), vec!["input-off"]);
     }
 
     #[test]
-    fn failing_mouse_step_does_not_skip_raw_and_alt() {
+    fn failing_input_step_does_not_skip_raw_and_alt() {
         let (mut state, log) = FakeState::new();
-        state.fail_mouse = true;
+        state.fail_input = true;
         let progress = TerminalProgress::default();
-        progress.mark_mouse_capture_attempted();
+        progress.mark_input_attempted();
         progress.mark_raw_mode_attempted();
         progress.mark_alternate_screen_attempted();
         restore_terminal(&mut state, &progress);
-        assert_eq!(*log.borrow(), vec!["mouse-off", "raw-off", "alt-off"]);
+        assert_eq!(*log.borrow(), vec!["input-off", "raw-off", "alt-off"]);
     }
 
     #[test]

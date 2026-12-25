@@ -87,7 +87,7 @@ fn rented() -> Seen {
     seen.me = "root".into();
     seen.user = None;
     seen.people = Vec::new();
-    seen.root_keys = 1;
+    seen.root_keys = vec!["ssh-ed25519 AAAAkok ev".into()];
     seen
 }
 
@@ -669,10 +669,13 @@ fn a_step_with_two_parts_goes_to_its_other_part_first() {
     let (mut app, server) = on_step(seen, "clock");
     let page = app.page();
     assert!(titles(&page).contains(&"Bu adımı atla".into()), "{page:?}");
-    app.setup
-        .answers
-        .insert("zone".into(), "Europe/Istanbul".into());
+    let answer = |app: &mut App, task: &str, value: &str| {
+        app.run_action(Action::Open(PageId::Answer(task.into())));
+        let (task, value) = (task.into(), value.into());
+        app.run_action(Action::Answer { task, value });
+    };
     app.run_action(Action::Open(setting("zone")));
+    answer(&mut app, "zone", "Europe/Istanbul");
     server.lock().unwrap().seen.zone = Some("Europe/Istanbul".into());
     app.run_action(start(Goal::Apply, "zone"));
     finish(&mut app);
@@ -680,7 +683,7 @@ fn a_step_with_two_parts_goes_to_its_other_part_first() {
     assert_eq!(next.action, Action::Step("name".into()));
     app.run_action(next.action);
 
-    app.setup.answers.insert("name".into(), "ev".into());
+    answer(&mut app, "name", "ev");
     server.lock().unwrap().seen.name = Some("ev".into());
     app.run_action(start(Goal::Apply, "name"));
     finish(&mut app);

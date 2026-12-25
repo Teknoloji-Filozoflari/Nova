@@ -66,6 +66,10 @@ impl Ground<'_> {
     pub fn plan(&self, task: &'static Task) -> Option<Plan> {
         match task.ask {
             Some(Ask::Key) => return self.key_plan(),
+            // Yetkinin kime verileceği her zaman sorulur.
+            Some(ask @ Ask::Person) => {
+                self.answer.filter(|(asked, _)| *asked == ask)?;
+            }
             Some(ask) => self.values(ask.place()).map(|_| ())?,
             None => {}
         }
@@ -78,6 +82,22 @@ impl Ground<'_> {
 
     /// Aynı adımlar, bilinmeyenlerin yerinde örneklerle. Yalnızca gösterilir.
     pub fn sample(&self, task: &'static Task) -> Plan {
+        let asks_a_name = matches!(task.ask, Some(Ask::User | Ask::Person));
+        if let Some(seen) = self.seen.filter(|_| asks_a_name && self.answer.is_none()) {
+            // Örnek ad, bu makinedeki bir hesap değildir.
+            let mut seen = seen.clone();
+            seen.user = None;
+            seen.people.clear();
+            let ground = Ground {
+                seen: Some(&seen),
+                ..*self
+            };
+            return ground.sampled(task);
+        }
+        self.sampled(task)
+    }
+
+    fn sampled(&self, task: &'static Task) -> Plan {
         let jobs = |lines| self.jobs(task, lines, true).unwrap_or_default();
         task.way(self.family)
             .map(|way| Plan {
@@ -129,7 +149,10 @@ impl Ground<'_> {
             "user" => answered(&[Ask::User, Ask::Person])
                 .or_else(|| self.seen.and_then(|s| s.user.clone())),
             "me" => self.seen.map(|seen| seen.me.clone()),
-            "port" => answered(&[Ask::Port]),
+            "port" => {
+                let ports = answered(&[Ask::Port])?;
+                return Some(ports.split(", ").map(str::to_string).collect());
+            }
             "service" => answered(&[Ask::Service]),
             "zone" => answered(&[Ask::Zone]),
             "name" => answered(&[Ask::Name]),
@@ -424,7 +447,7 @@ mod tests {
         let mut debian = ground(&seen, Family::Apt);
         let off = "sudo systemctl disable --now firewalld";
         assert_eq!(undo(&debian, "firewall"), [off]);
-        debian.answer = Some((Ask::Port, "443"));
+        debian.answer = Some((Ask::Port, "443/tcp"));
         assert_eq!(
             run(&debian, "open-port"),
             [
@@ -434,11 +457,36 @@ mod tests {
         );
         seen.wall = Some(Wall::Ufw);
         let mut fedora = ground(&seen, Family::Dnf);
-        fedora.answer = Some((Ask::Port, "443"));
+        fedora.answer = Some((Ask::Port, "443/tcp"));
         assert_eq!(run(&fedora, "open-port"), ["sudo ufw allow 443/tcp"]);
         assert_eq!(
             undo(&fedora, "open-port"),
             ["sudo ufw delete allow 443/tcp"]
+        );
+    }
+
+    /// Web sitesi iki kapı ister; ikisi tek yanıttır.
+    #[test]
+    fn several_ports_are_opened_and_closed_one_by_one() {
+        let mut seen = server();
+        seen.wall = Some(Wall::Firewalld);
+        let mut fedora = ground(&seen, Family::Dnf);
+        fedora.answer = Some((Ask::Port, "80/tcp, 53/udp"));
+        assert_eq!(
+            run(&fedora, "open-port"),
+            [
+                "sudo firewall-cmd --permanent --add-port=80/tcp",
+                "sudo firewall-cmd --permanent --add-port=53/udp",
+                "sudo firewall-cmd --reload"
+            ]
+        );
+        assert_eq!(
+            undo(&fedora, "open-port"),
+            [
+                "sudo firewall-cmd --permanent --remove-port=80/tcp",
+                "sudo firewall-cmd --permanent --remove-port=53/udp",
+                "sudo firewall-cmd --reload"
+            ]
         );
     }
 
@@ -713,7 +761,7 @@ mod tests {
             on(Family::Apt, "open-port", None),
             ["sudo ufw allow 80/tcp"]
         );
-        let ssh = Some((Ask::Port, "443"));
+        let ssh = Some((Ask::Port, "443/tcp"));
         assert_eq!(
             on(Family::Apt, "open-port", ssh),
             ["sudo ufw allow 443/tcp"]

@@ -106,7 +106,7 @@ means = { tr = "sistemin donanımla konuşan en alt parçası", en = "the core o
 [questions.user]
 title = { tr = "Kullanıcı adın ne olsun?", en = "What should the user name be?" }
 text = { tr = "Küçük harfle başlasın. Harf, rakam ve tire kullanabilirsin. Örnek: ayse", en = "Start with a small letter. Letters, digits and dashes are fine. Example: ayse" }
-wrong = { tr = "Bu ad olmaz: küçük harfle başlamalı, boşluk ve Türkçe harf içermemeli, daha önce alınmamış olmalı.", en = "That name won’t work: start with a small letter, no spaces or accents, and pick one that isn’t taken." }
+wrong = { tr = "Bu ad olmaz: a-z harfiyle başlamalı, boşluk içermemeli, daha önce alınmamış olmalı.", en = "That name won’t work: start it with a letter a-z, use no spaces, and pick one that isn’t taken." }
 
 [questions.person]
 title = { tr = "Kime yetki verilsin?", en = "Who should get the rights?" }
@@ -137,11 +137,117 @@ wrong = { tr = "Bu adla bir servis yok.", en = "There is no service with that na
 title = { tr = "Yedek nereye yazılsın?", en = "Where should the backup go?" }
 text = { tr = "Başka bir diskin klasörünü yaz. Disk bozulursa aynı diskteki yedek de gider. Örnek: /mnt/yedek", en = "Type a folder on another disk. If a disk dies, a backup on the same disk dies too. Example: /mnt/backup" }
 wrong = { tr = "Klasörün tam yolunu yaz; / ile başlar.", en = "Type the folder’s full path; it starts with /." }
+care = { tr = "Bu klasör dosyalarınla aynı diskte. Disk bozulursa yedek de gider.", en = "This folder is on the same disk as your files. If the disk dies, the backup goes with it." }
 
 [questions.key]
 title = { tr = "Açık anahtarını yapıştır", en = "Paste your public key" }
 text = { tr = "Kendi bilgisayarında adı .pub ile biten dosyanın içindeki tek satır. ssh-ed25519 ya da ssh-rsa ile başlar.", en = "It’s the single line inside the file ending in .pub on your own computer. It starts with ssh-ed25519 or ssh-rsa." }
-wrong = { tr = "Bu bir açık anahtar değil. Adı .pub ile biten dosyanın içindeki satırı eksiksiz yapıştır.", en = "That’s not a public key. Paste the whole line from the file ending in .pub." }
+wrong = { tr = "Bu, tek bir açık anahtar değil. Adı .pub ile biten dosyanın içindeki satırı eksiksiz yapıştır.", en = "That’s not one public key. Paste the whole line from the file ending in .pub." }
+care = { tr = "Bu senin gizli anahtarın, kimseye verme. Adı .pub ile biten dosyanın içindekini yapıştır.", en = "That’s your private key; never give it to anyone. Paste what’s inside the file ending in .pub." }
+
+# Saat dilimlerinin adları İngilizcedir. Ülkesini ya da şehrini kendi dilinde
+# yazan da bulsun; sözler küçük harflidir, virgülle ayrılır.
+[zones]
+"Africa/Addis_Ababa" = "etiyopya, ethiopia"
+"Africa/Algiers" = "cezayir, algeria"
+"Africa/Cairo" = "mısır, egypt, kahire, iskenderiye"
+"Africa/Casablanca" = "fas, morocco, kazablanka, rabat"
+"Africa/Johannesburg" = "güney afrika, south africa, cape town"
+"Africa/Khartoum" = "sudan, hartum"
+"Africa/Lagos" = "nijerya, nigeria"
+"Africa/Mogadishu" = "somali, somalia"
+"Africa/Nairobi" = "kenya"
+"Africa/Tripoli" = "libya, trablus"
+"Africa/Tunis" = "tunus, tunisia"
+"America/Argentina/Buenos_Aires" = "arjantin, argentina"
+"America/Bogota" = "kolombiya, colombia"
+"America/Chicago" = "amerika, abd, usa, united states, şikago, dallas, houston, austin"
+"America/Denver" = "amerika, abd, usa, united states, salt lake city"
+"America/Lima" = "peru"
+"America/Los_Angeles" = "amerika, abd, usa, united states, kaliforniya, california, san francisco, seattle, las vegas, san diego"
+"America/Mexico_City" = "meksika, mexico"
+"America/New_York" = "amerika, abd, usa, united states, washington, boston, miami, atlanta, philadelphia"
+"America/Santiago" = "şili, chile"
+"America/Sao_Paulo" = "brezilya, brazil, rio de janeiro"
+"America/Toronto" = "kanada, canada, ottawa, montreal"
+"America/Vancouver" = "kanada, canada"
+"Asia/Almaty" = "kazakistan, kazakhstan, қазақстан, казахстан, алматы, astana, астана, şımkent, шымкент"
+"Asia/Amman" = "ürdün, jordan"
+"Asia/Ashgabat" = "türkmenistan, turkmenistan, туркменистан, aşkabat, aşgabat, ашхабад"
+"Asia/Baghdad" = "irak, iraq, bağdat, erbil, kerkük, musul"
+"Asia/Baku" = "azerbaycan, azerbaijan, azərbaycan, азербайджан, bakü, bakı, баку, gence, gəncə"
+"Asia/Bangkok" = "tayland, thailand"
+"Asia/Beirut" = "lübnan, lebanon, beyrut"
+"Asia/Bishkek" = "kırgızistan, kyrgyzstan, кыргызстан, киргизия, bişkek, бишкек"
+"Asia/Damascus" = "suriye, syria, şam, halep, aleppo"
+"Asia/Dhaka" = "bangladeş, bangladesh, dakka"
+"Asia/Dubai" = "birleşik arap emirlikleri, bae, uae, united arab emirates, abu dabi, umman, oman"
+"Asia/Dushanbe" = "tacikistan, tajikistan, таджикистан, duşanbe, душанбе"
+"Asia/Famagusta" = "kuzey kıbrıs, kktc, northern cyprus, gazimağusa, girne"
+"Asia/Ho_Chi_Minh" = "vietnam, hanoi, saygon"
+"Asia/Jakarta" = "endonezya, indonesia, cakarta"
+"Asia/Jerusalem" = "israil, israel, filistin, palestine, kudüs, tel aviv"
+"Asia/Kabul" = "afganistan, afghanistan, kabil"
+"Asia/Karachi" = "pakistan, karaçi, islamabad, lahor"
+"Asia/Kolkata" = "hindistan, india, delhi, mumbai, bangalore, kalküta"
+"Asia/Kuala_Lumpur" = "malezya, malaysia"
+"Asia/Manila" = "filipinler, philippines"
+"Asia/Nicosia" = "kıbrıs, cyprus, lefkoşa"
+"Asia/Qatar" = "katar, doha, bahreyn, bahrain"
+"Asia/Riyadh" = "suudi arabistan, saudi arabia, riyad, mekke, medine, cidde, kuveyt, kuwait, yemen"
+"Asia/Samarkand" = "semerkant, samarqand, самарканд, buhara, buxoro, бухара"
+"Asia/Seoul" = "güney kore, south korea, kore, korea, seul"
+"Asia/Shanghai" = "çin, china, pekin, beijing, şanghay"
+"Asia/Singapore" = "singapur"
+"Asia/Taipei" = "tayvan, taiwan"
+"Asia/Tashkent" = "özbekistan, uzbekistan, oʻzbekiston, узбекистан, taşkent, toshkent, ташкент"
+"Asia/Tbilisi" = "gürcistan, georgia, грузия, tiflis, тбилиси, batum"
+"Asia/Tehran" = "iran, tahran, tebriz"
+"Asia/Tokyo" = "japonya, japan, osaka"
+"Asia/Yekaterinburg" = "екатеринбург, челябинск, уфа, пермь"
+"Asia/Yerevan" = "ermenistan, armenia, армения, erivan, ереван"
+"Atlantic/Reykjavik" = "izlanda, iceland"
+"Australia/Sydney" = "avustralya, australia, sidney, canberra"
+"Europe/Amsterdam" = "hollanda, netherlands, holland, rotterdam, lahey"
+"Europe/Athens" = "yunanistan, greece, atina, selanik"
+"Europe/Belgrade" = "sırbistan, serbia, belgrad"
+"Europe/Berlin" = "almanya, germany, германия, münih, munich, köln, cologne, hamburg, frankfurt, stuttgart, düsseldorf"
+"Europe/Bratislava" = "slovakya, slovakia"
+"Europe/Brussels" = "belçika, belgium, brüksel, anvers"
+"Europe/Bucharest" = "romanya, romania, bükreş"
+"Europe/Budapest" = "macaristan, hungary, budapeşte"
+"Europe/Chisinau" = "moldova, kişinev, кишинёв"
+"Europe/Copenhagen" = "danimarka, denmark, kopenhag"
+"Europe/Dublin" = "irlanda, ireland"
+"Europe/Helsinki" = "finlandiya, finland"
+"Europe/Istanbul" = "türkiye, turkey, турция, стамбул, ankara, izmir, bursa, antalya, adana, konya, gaziantep, diyarbakır, trabzon"
+"Europe/Kyiv" = "ukrayna, ukraine, украина, киев, kiev, odessa, lviv"
+"Europe/Lisbon" = "portekiz, portugal, lizbon, porto"
+"Europe/Ljubljana" = "slovenya, slovenia"
+"Europe/London" = "ingiltere, england, britanya, united kingdom, birleşik krallık, uk, londra, manchester, iskoçya, scotland"
+"Europe/Luxembourg" = "lüksemburg"
+"Europe/Madrid" = "ispanya, spain, barselona, barcelona, valensiya"
+"Europe/Minsk" = "belarus, беларусь, минск"
+"Europe/Moscow" = "rusya, russia, россия, moskova, москва, petersburg, петербург, kazan, казань"
+"Europe/Oslo" = "norveç, norway"
+"Europe/Paris" = "fransa, france, франция, lyon, marsilya, strazburg"
+"Europe/Podgorica" = "karadağ, montenegro"
+"Europe/Prague" = "çekya, czechia, çek cumhuriyeti, czech republic, prag"
+"Europe/Riga" = "letonya, latvia"
+"Europe/Rome" = "italya, italy, roma, milano, milan, napoli"
+"Europe/Sarajevo" = "bosna hersek, bosnia, saraybosna"
+"Europe/Skopje" = "makedonya, macedonia, üsküp, kosova, kosovo, priştine"
+"Europe/Sofia" = "bulgaristan, bulgaria, sofya, varna, burgaz"
+"Europe/Stockholm" = "isveç, sweden, stokholm, göteborg"
+"Europe/Tallinn" = "estonya, estonia"
+"Europe/Tirane" = "arnavutluk, albania, tiran"
+"Europe/Vienna" = "avusturya, austria, viyana, graz"
+"Europe/Vilnius" = "litvanya, lithuania"
+"Europe/Warsaw" = "polonya, poland, varşova, krakov"
+"Europe/Zagreb" = "hırvatistan, croatia"
+"Europe/Zurich" = "isviçre, switzerland, zürih, cenevre, geneva, basel, bern"
+"Pacific/Auckland" = "yeni zelanda, new zealand, wellington"
+"UTC" = "dünya saati, universal time, gmt, greenwich"
 
 # ---------- örnek değerler ----------
 
@@ -152,7 +258,7 @@ user = { tr = "ayse", en = "ayse" }
 me = { tr = "ayse", en = "ayse" }
 address = { tr = "sunucu-adresi", en = "server-address" }
 place = { tr = "/mnt/yedek", en = "/mnt/backup" }
-port = { tr = "80", en = "80" }
+port = { tr = "80/tcp", en = "80/tcp" }
 ssh_port = { tr = "22", en = "22" }
 service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
@@ -530,6 +636,7 @@ words = "yönetici yap, sudo yetkisi, yetki ver, gruba ekle, make admin, admin r
 minutes = 1
 risk = "medium"
 ask = "person"
+again = { tr = "Başka birine yetki ver", en = "Give someone else the rights" }
 
 [tasks.states]
 good = { tr = "Yetkili: {names}", en = "Admins: {names}" }
@@ -595,13 +702,13 @@ ask = "port"
 
 [tasks.both]
 run = [
-  { run = "sudo ufw allow {port}/tcp", when = ["@ufw"] },
-  { run = "sudo firewall-cmd --permanent --add-port={port}/tcp", when = ["@firewalld"] },
+  { run = "sudo ufw allow {port}", when = ["@ufw"] },
+  { run = "sudo firewall-cmd --permanent --add-port={port}", when = ["@firewalld"] },
   { run = "sudo firewall-cmd --reload", when = ["@firewalld"] },
 ]
 undo = [
-  { run = "sudo ufw delete allow {port}/tcp", when = ["@ufw"] },
-  { run = "sudo firewall-cmd --permanent --remove-port={port}/tcp", when = ["@firewalld"] },
+  { run = "sudo ufw delete allow {port}", when = ["@ufw"] },
+  { run = "sudo firewall-cmd --permanent --remove-port={port}", when = ["@firewalld"] },
   { run = "sudo firewall-cmd --reload", when = ["@firewalld"] },
 ]
 
@@ -628,7 +735,7 @@ why = { tr = "Makine yeniden başlayınca servis de kendiliğinden kalkar.", en 
 words = "servis başlat, servis aç, açılışta başlat, otomatik başlat, start service, start at boot, enable service, systemctl enable"
 minutes = 1
 risk = "low"
-fine = { tr = "Servis çalışıyor, açılışta da başlayacak.", en = "The service is running and will start at boot." }
+fine = { tr = "Servis bundan sonra açılışta kendiliğinden başlar.", en = "From now on the service starts by itself at boot." }
 word = "service"
 ask = "service"
 

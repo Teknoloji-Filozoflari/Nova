@@ -9,11 +9,12 @@ use super::fetch::Lists;
 use super::pages::{Block, PageId};
 use super::setup::{About, Rights};
 use super::App;
-use crate::content::settings::{Line, View};
+use crate::content::settings::{Ask, Line, View};
 use crate::error::NovaError;
 use crate::i18n::Msg;
 use crate::machine::{Family, System};
 use crate::process::{run_in_foreground, watch_interrupts};
+use crate::settings::choices::Choices;
 use crate::settings::{Here, Seen};
 use crate::store::host::HostTools;
 use crate::store::install::InstallOutcome;
@@ -26,7 +27,7 @@ use crate::update::{GitHubRelease, UpdateOutcome};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, Stdout, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
@@ -173,6 +174,10 @@ pub struct World {
     pub install_nova: fn(&GitHubRelease) -> Result<UpdateOutcome, String>,
     /// Makineye bakar: önce hızlı okunanları, sonra hepsini verir.
     pub look: Arc<Look>,
+    /// Bir sorunun makineden okunan seçenekleri.
+    pub choices: fn(Ask) -> Choices,
+    /// Bu klasörde daha önce alınmış bir yedek var mı?
+    pub has_backup: fn(&str) -> bool,
 }
 
 impl World {
@@ -204,6 +209,8 @@ impl World {
                 seen.finish(&Here, family);
                 tell(seen);
             }),
+            choices: |ask| Choices::find(&Here, ask),
+            has_backup: |place| Path::new(place).join("config").is_file(),
         }
     }
 }

@@ -14,7 +14,7 @@ use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
 
-fn setting(id: &str) -> PageId {
+pub(super) fn setting(id: &str) -> PageId {
     PageId::Setting(id.into())
 }
 
@@ -23,7 +23,7 @@ fn folder(id: &str) -> PageId {
 }
 
 /// Ayarın sayfası, kendi klasöründen açılmış olarak.
-fn open(app: &mut App, id: &str) -> Page {
+pub(super) fn open(app: &mut App, id: &str) -> Page {
     let folders = &content::settings().folders;
     let holds = |id: &str| {
         folders
@@ -38,18 +38,18 @@ fn open(app: &mut App, id: &str) -> Page {
     app.page()
 }
 
-fn titles(page: &Page) -> Vec<String> {
+pub(super) fn titles(page: &Page) -> Vec<String> {
     page.rows().iter().map(|row| row.title.clone()).collect()
 }
 
-fn row(page: &Page, title: &str) -> Row {
+pub(super) fn row(page: &Page, title: &str) -> Row {
     let rows = page.rows();
     let row = rows.iter().find(|row| row.title == title);
     (*row.unwrap_or_else(|| panic!("{title} yok: {:?}", titles(page)))).clone()
 }
 
 /// Sayfadaki bilginin değeri; yoksa yoktur.
-fn fact(page: &Page, wanted: &str) -> Option<String> {
+pub(super) fn fact(page: &Page, wanted: &str) -> Option<String> {
     let found = page.text.iter().find_map(|block| match block {
         Block::Fact { label, value, .. } if label == wanted => Some(value.clone()),
         Block::Colored { label, parts } if label == wanted => {
@@ -60,7 +60,7 @@ fn fact(page: &Page, wanted: &str) -> Option<String> {
     found
 }
 
-fn commands(page: &Page) -> Vec<String> {
+pub(super) fn commands(page: &Page) -> Vec<String> {
     let commands = page.text.iter().filter_map(|block| match block {
         Block::Command(text) => Some(text.clone()),
         Block::File(path) => Some(format!("+ {path}")),
@@ -70,7 +70,7 @@ fn commands(page: &Page) -> Vec<String> {
 }
 
 /// Sunucuya başka bir sistemdeymiş gibi bakar.
-fn on(system: System, seen: Seen) -> (App, Shared) {
+pub(super) fn on(system: System, seen: Seen) -> (App, Shared) {
     let (mut app, server) = server_app(seen);
     app.machine.system = system;
     app.machine.name = system.name().into();
@@ -88,13 +88,13 @@ pub(super) fn screen(app: &App, width: u16, height: u16) -> String {
 }
 
 /// Yalnızca root'u olan, anahtarı barındırıcının koyduğu makine.
-fn rented() -> Seen {
+pub(super) fn rented() -> Seen {
     let mut seen = fresh();
     seen.root = true;
     seen.me = "root".into();
     seen.user = None;
     seen.people = Vec::new();
-    seen.root_keys = 1;
+    seen.root_keys = vec!["ssh-ed25519 AAAAkok ev".into()];
     seen
 }
 
@@ -1222,7 +1222,9 @@ fn an_answer_changes_the_commands() {
         !titles(&app.page()).contains(&"Uygula".into()),
         "port daha seçilmedi"
     );
-    app.setup.answers.insert("open-port".into(), "443".into());
+    app.setup
+        .answers
+        .insert("open-port".into(), "443/tcp".into());
     let page = app.page();
     assert_eq!(commands(&page), ["sudo ufw allow 443/tcp"]);
     assert!(titles(&page).contains(&"Uygula".into()));

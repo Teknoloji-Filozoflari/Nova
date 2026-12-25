@@ -5,6 +5,7 @@
 //! Sayfalar durum tutmaz: kurulum bitince, tema değişince ya da başka bir
 //! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
 
+mod answer;
 mod apps;
 mod commands;
 mod exercise;
@@ -198,6 +199,11 @@ pub enum Action {
     OldView,
     /// Mağazada olmayan bir programı listeye ekleme adımı.
     Own(Own),
+    /// Ayarın sorusuna verilen yanıt.
+    Answer {
+        task: String,
+        value: String,
+    },
     /// Kullanıcının eklediği aracı listeden çıkar.
     Forget(String),
     /// Yazı satırına bunu koy.
@@ -554,6 +560,7 @@ impl App {
             PageId::Settings => self.settings_page(),
             PageId::SettingKind(id) => self.setting_kind_page(id),
             PageId::Setting(id) => self.setting_page(id),
+            PageId::Answer(id) => self.answer_page(id),
             PageId::NovaTheme => self.theme_page(),
             PageId::NovaLanguage => self.language_page(),
             PageId::NovaTerminal => self.terminal_page(),
@@ -635,6 +642,7 @@ impl App {
             PageId::Home
             | PageId::App(_)
             | PageId::Setting(_)
+            | PageId::Answer(_)
             | PageId::Work
             | PageId::Confirm { .. }
             | PageId::NoFolder { .. }

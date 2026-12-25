@@ -9,6 +9,8 @@ use crate::app::form::{ToolForm, ValidTool};
 use crate::app::state::without_dots;
 use crate::command_line::{join, split};
 use crate::config::LaunchKind;
+use crate::content;
+use crate::content::settings::Ask;
 use crate::detection::{resolve, InstalledStatus};
 use crate::i18n::Msg;
 use std::path::{absolute, is_separator, Path, PathBuf};
@@ -238,6 +240,13 @@ impl App {
             PageId::OwnNote => draft.map(|draft| draft.note.clone()),
             PageId::OwnFolder => Some(self.list_with(&self.draft_folder())),
             PageId::NovaFolder => Some(self.list_with(&self.start_folder())),
+            // Yazılan ad düzeltilmek istenir; öbürleri listeden seçilir.
+            PageId::Answer(id) => {
+                let task = content::settings().task(id);
+                let answer = task.and_then(|task| self.task_answer(task));
+                let typed = answer.filter(|(ask, _)| matches!(ask, Ask::User | Ask::Name));
+                typed.map(|(_, answer)| answer.to_string())
+            }
             _ => None,
         }
         .unwrap_or_default()
