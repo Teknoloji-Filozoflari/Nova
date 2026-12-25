@@ -21,6 +21,8 @@ const NOTICE_FOR: Duration = Duration::from_secs(6);
 /// Yazı bitince geri tuşu bu kadar bekler: basılı tutarak silen kişi
 /// sayfadan çıkmaz.
 const ERASED: Duration = Duration::from_millis(500);
+/// Yazı satırının en uzunu. En uzun SSH anahtarı buna sığar.
+const LONGEST: usize = 8192;
 
 impl App {
     /// Sayfa görünümünde bir tuş.
@@ -70,6 +72,18 @@ impl App {
             _ => {}
         }
         self.leave_exercise();
+    }
+
+    /// Yapıştırılan, yazılanın sonuna eklenir. Satır sonları boşluk olur;
+    /// hiçbir satır açılmaz.
+    pub(in crate::app) fn paste_on_page(&mut self, text: &str) {
+        self.status_message.clear();
+        self.esc_quit_armed = false;
+        let typed = self.nav.query.clone();
+        let plain = text.chars().map(|c| if c.is_control() { ' ' } else { c });
+        let new = plain.skip_while(|c| typed.is_empty() && c.is_whitespace());
+        let query = typed.chars().chain(new).take(LONGEST).collect();
+        self.nav.search(query);
     }
 
     /// Son harfi siler; yazı yoksa geri döner.
@@ -181,6 +195,20 @@ impl App {
         }
     }
 
+    /// `change` sayfanın satırlarını değiştirirse, tam o sırada basılan Enter
+    /// daha görülmemiş bir işi başlatmaz.
+    pub(in crate::app) fn change_rows(&mut self, change: impl FnOnce(&mut Self)) {
+        let actions = |app: &Self| -> Vec<Action> {
+            let page = app.page();
+            page.rows().iter().map(|row| row.action.clone()).collect()
+        };
+        let before = actions(self);
+        change(self);
+        if actions(self) != before {
+            self.nav.pressed = Some((self.now)());
+        }
+    }
+
     /// Önceki basıştan bu yana yeterince zaman geçti mi?
     pub(in crate::app) fn settled(&mut self) -> bool {
         let now = (self.now)();
@@ -227,6 +255,10 @@ impl App {
             Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Stop => self.stop_work(),
+            Action::Skip(id) => self.skip_step(&id),
+            Action::Unskip(id) => self.unskip_step(&id),
+            Action::Step(id) => self.go_to_step(id),
+            Action::AsRoot => self.open_as_root(),
             Action::Practice(id) => self.start_exercise(&id),
             Action::Exercise(deed) => self.do_exercise(deed),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
@@ -238,6 +270,7 @@ impl App {
             Action::UpdateNova => self.update_nova(),
             Action::OldView => self.show_old_view(),
             Action::Own(own) => self.change_draft(own),
+            Action::Answer { task, value } => self.give_answer(task, value),
             Action::Type(text) => self.nav.search(text),
             Action::MakeFolder { id, way, folder } => self.make_folder(&id, way, &folder),
             Action::Forget(id) => self.forget_tool(&id),
@@ -263,6 +296,11 @@ impl App {
             // Bu arada yeni bir program kurulmuş, klasör açılmış olabilir.
             self.programs.take();
             self.folders = Folders::default();
+        }
+        match &page {
+            PageId::Setting(id) => self.forget_answer(id),
+            PageId::Answer(id) => self.read_choices(id),
+            _ => {}
         }
         let answer = self.known_answer(&page);
         self.nav.open(page);
@@ -308,10 +346,18 @@ impl App {
         self.status_message = text.into();
     }
 
-    /// Her karede: ölçümleri tazeler, süresi dolan iletiyi siler.
+    /// Her karede: ölçümleri tazeler, süresi dolan iletiyi siler, durumların
+    /// yazdığı sayfaya gelindiyse makineye bakar.
     pub(in crate::app) fn page_tick(&mut self) {
         let now = (self.now)();
         self.meter.tick(now);
+        if self.setup.page.as_ref() != Some(self.nav.current()) {
+            let page = self.nav.current().clone();
+            if page.shows_the_machine() {
+                self.look_around();
+            }
+            self.setup.page = Some(page);
+        }
         let message = &self.status_message;
         if message.is_empty() || Language::is_error_message(message) {
             self.nav.shown = None;
@@ -338,13 +384,18 @@ impl Action {
             Self::Launch { .. }
             | Self::Start { .. }
             | Self::Stop
+            | Self::Skip(_)
+            | Self::Unskip(_)
+            | Self::AsRoot
             | Self::UpdateNova
             | Self::OldView
             | Self::Exercise(Deed::Shell)
             | Self::Own(Own::Add)
+            | Self::Answer { .. }
             | Self::MakeFolder { .. }
             | Self::Forget(_) => true,
             Self::Open(_)
+            | Self::Step(_)
             | Self::Home
             | Self::Back
             | Self::List

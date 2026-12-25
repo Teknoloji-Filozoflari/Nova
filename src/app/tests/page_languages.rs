@@ -2,12 +2,20 @@
 
 use super::page_apps::{install, names, row_of};
 use super::page_nova::{add_tool, release};
+use super::page_setup::{finish, fresh, person, server_app, start};
+use super::page_setup_root::no_sudo;
 use super::pages::page_app;
 use super::*;
 use crate::app::fetch::NovaCheck;
 use crate::app::pages::{Action, Block, PageId, Setting};
+use crate::app::work::Goal;
 use crate::config::state::StateWarning;
+use crate::content;
+use crate::content::settings::Ask;
 use crate::i18n::Language;
+use crate::machine::Role;
+use crate::settings::seen::{Clock, Daemon, Door, Person, Trim, Updates, Wall};
+use crate::settings::Seen;
 use crate::ui::UiTheme;
 use ratatui::{backend::TestBackend, Terminal};
 use std::collections::HashSet;
@@ -23,11 +31,18 @@ fn words(app: &App) -> Vec<String> {
     fn of(blocks: &[Block], all: &mut Vec<String>) {
         for block in blocks {
             match block {
-                Block::Title(text) | Block::Para(text, _) | Block::Raw(text, _) => {
+                Block::Title(text)
+                | Block::Para(text, _)
+                | Block::Outcome(text, _)
+                | Block::Raw(text, _) => {
                     all.push(text.clone());
                 }
                 Block::Fact { label, value, .. } => all.extend([label.clone(), value.clone()]),
                 Block::Rich { parts, .. } => {
+                    all.push(parts.iter().map(|(text, _)| text.as_str()).collect());
+                }
+                Block::Colored { label, parts } => {
+                    all.push(label.clone());
                     all.push(parts.iter().map(|(text, _)| text.as_str()).collect());
                 }
                 Block::Pair { name, note, .. } => all.extend([name.clone(), note.clone()]),
@@ -36,7 +51,12 @@ fn words(app: &App) -> Vec<String> {
                     let cells = rows.iter().flatten();
                     all.extend(cells.map(|parts| parts.iter().map(|(text, _)| &**text).collect()));
                 }
-                Block::Command(_) | Block::Done(_) | Block::Failed(_) | Block::Gap => {}
+                Block::Command(_)
+                | Block::Done(_)
+                | Block::Failed(_)
+                | Block::File(_)
+                | Block::Output(_)
+                | Block::Gap => {}
             }
         }
     }
@@ -87,6 +107,12 @@ fn everything_installed(app: &mut App) {
 /// Yalnızca Türkçede (ve ona yakın dillerde) bulunan harfler.
 fn turkish(text: &str) -> bool {
     text.contains(['ğ', 'Ğ', 'ş', 'Ş', 'ı', 'İ'])
+}
+
+fn lines(app: &App, width: u16, height: u16) -> Vec<String> {
+    let screen: Vec<char> = screen(app, width, height).chars().collect();
+    let lines = screen.chunks(width.into());
+    lines.map(|line| line.iter().collect()).collect()
 }
 
 fn screen(app: &App, width: u16, height: u16) -> String {
@@ -165,6 +191,177 @@ fn every_kind_of_page_is_drawn_in_every_language() {
         assert!(kinds > 30, "{}: yalnızca {kinds} tür", language.id());
         assert!(left.is_empty(), "{}", left.join("\n"));
     }
+}
+
+/// Yolunda giden, eksiği ve hatası olan sunucular.
+fn machines() -> [Seen; 3] {
+    let names = |names: &[&str]| {
+        names
+            .iter()
+            .map(|name| name.to_string())
+            .collect::<Vec<_>>()
+    };
+    let mut good = fresh();
+    good.updates = Some(Updates::default());
+    good.ssh.password = Some(false);
+    good.wall = Some(Wall::Ufw);
+    good.doors = vec![Door {
+        port: 443,
+        udp: false,
+    }];
+    good.auto_update = Some(true);
+    good.fail2ban = Some(Daemon::Running);
+    good.zone = Some("Europe/Istanbul".into());
+    good.clock = Some(Clock::Synced);
+    good.failed = Some(Vec::new());
+    good.disk = Some(31);
+    good.unused = Some(Vec::new());
+    good.cache = Some(0);
+    good.old_logs = Some(0);
+    good.trim = Some(Trim::On);
+    good.monitor = Some("btop");
+    good.flathub = true;
+    good.dns = Some(names(&["1.1.1.1", "9.9.9.9"]));
+    let mut bad = fresh();
+    bad.people.push(Person {
+        admin: false,
+        keys: None,
+        ..person("misafir")
+    });
+    bad.rulers = names(&["toor"]);
+    bad.root_keys = names(&["ssh-ed25519 AAAAkok ev"]);
+    bad.people[0].keys = Some(0);
+    bad.reboot = true;
+    bad.doors = good.doors.clone();
+    bad.auto_update = Some(false);
+    bad.fail2ban = Some(Daemon::Stopped);
+    bad.zone = Some("UTC".into());
+    bad.name = Some("localhost".into());
+    bad.clock = Some(Clock::ByHand);
+    bad.failed = Some(names(&["nginx.service"]));
+    bad.disk = Some(97);
+    bad.unused = Some((0..20).map(|n| format!("libeski{n}")).collect());
+    bad.cache = Some(3 << 30);
+    bad.old_logs = Some(2 << 30);
+    bad.trim = Some(Trim::Off);
+    bad.docker = true;
+    bad.web = vec!["nginx"];
+    bad.dns = Some(Vec::new());
+    // sudo'su olmayan makine; yarısına daha bakılmadı.
+    let mut bare = no_sudo();
+    bare.whole = false;
+    [good, bad, bare]
+}
+
+/// Sunucuyu ve bilgisayarı anlatan her sayfayı bu dilde gösterir. İşler
+/// bitmiş ve bitememiş hâlleriyle de açılır.
+fn around_the_machine(language: &str, mut look: impl FnMut(&App, &str)) {
+    for (at, seen) in machines().into_iter().enumerate() {
+        // Bilgisayarın farkı listelerindedir; bir makinede görülür.
+        let roles = [Role::Server, Role::Desktop];
+        for role in roles.into_iter().take(2 - at.min(1)) {
+            let (mut app, server) = server_app(seen.clone());
+            app.state.file.prefs.language = Some(language.into());
+            app.machine.role = role;
+            let mut pages = vec![PageId::Home, PageId::Setup, PageId::Checks, PageId::Repairs];
+            pages.push(PageId::Settings);
+            for folder in &content::settings().folders {
+                pages.push(PageId::SettingKind(folder.id.clone()));
+            }
+            for page in pages {
+                app.nav.home();
+                app.run_action(Action::Open(page.clone()));
+                look(&app, &format!("{at} {role:?} {page:?}"));
+            }
+            for task in content::settings().tasks() {
+                app.nav.home();
+                app.run_action(Action::Open(PageId::Setting(task.id.clone())));
+                look(&app, &format!("{at} {role:?} {}", task.id));
+                if let Some(ask) = task.ask {
+                    app.run_action(Action::Open(PageId::Answer(task.id.clone())));
+                    look(&app, &format!("{at} {role:?} {} sorusu", task.id));
+                    let answer = match ask {
+                        Ask::User => "deniz",
+                        Ask::Person => "misafir",
+                        Ask::Zone => "Asia/Baku",
+                        Ask::Name => "ev",
+                        Ask::Port => "8080/tcp",
+                        Ask::Service => "nginx.service",
+                        Ask::Place => "/mnt/yedek",
+                        Ask::Key => "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGFh ev",
+                    };
+                    app.run_action(Action::Answer {
+                        task: task.id.clone(),
+                        value: answer.into(),
+                    });
+                    look(&app, &format!("{at} {role:?} {} yanıtlı", task.id));
+                }
+                for fail in ["", " "] {
+                    server.lock().unwrap().fail = fail;
+                    let goal = match task.looks_only() {
+                        true => Goal::Look,
+                        false => Goal::Apply,
+                    };
+                    app.run_action(start(goal, &task.id));
+                    if app.work.is_some() {
+                        finish(&mut app);
+                        let how = if fail.is_empty() { "bitti" } else { "olmadı" };
+                        look(&app, &format!("{at} {role:?} {} {how}", task.id));
+                    }
+                    app.run_action(Action::List);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_english_reader_meets_no_turkish_on_the_machines_pages() {
+    let mut left = HashSet::new();
+    let mut pages = 0;
+    around_the_machine("en", |app, at| {
+        pages += 1;
+        // Komutların çıktısı ve servisin kendi adı makinenin dilindedir.
+        let own = |text: &str| text.contains("çıktı: ") || text == "Zamanlanmış işler";
+        let words = words(app)
+            .into_iter()
+            .filter(|text| turkish(text) && !own(text));
+        left.extend(words.map(|text| format!("{at}: {text}")));
+    });
+    assert!(pages > 400, "yalnızca {pages} sayfa gezildi");
+    let left: Vec<String> = left.into_iter().take(40).collect();
+    assert!(left.is_empty(), "{}", left.join("\n"));
+}
+
+/// Kesilen ad ve başlık, o dilde satıra sığmıyor demektir.
+#[test]
+fn the_machines_pages_fit_in_every_language() {
+    let mut cut = HashSet::new();
+    for language in Language::all() {
+        around_the_machine(language.id(), |app, at| {
+            let page = app.page();
+            for (width, height) in [(80, 24), (44, 34)] {
+                let screen = lines(app, width, height);
+                let whole = |text: &str| screen.iter().any(|line| line.contains(text));
+                let mut names = vec![&page.title];
+                names.extend(page.rows().iter().map(|row| &row.title));
+                let shown = |name: &str| {
+                    let start: String = name.chars().take(6).collect();
+                    screen
+                        .iter()
+                        .any(|line| line.contains(&start) && line.contains('…'))
+                };
+                for name in names {
+                    if !whole(name) && shown(name) {
+                        cut.insert(format!("{} {width}: {name} ({at})", language.id()));
+                    }
+                }
+            }
+        });
+    }
+    let mut cut: Vec<String> = cut.into_iter().collect();
+    cut.sort();
+    assert!(cut.is_empty(), "{} yazı:\n{}", cut.len(), cut.join("\n"));
 }
 
 /// Yazılamayan bir ayar dosyası.

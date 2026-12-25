@@ -1,0 +1,823 @@
+//! Bir işin bu makinede çalışacak adımları.
+//!
+//! İçerikteki satırın koşullarına bakılır ve yerleri doldurulur. Komut önce
+//! sözcüklerine ayrılır, yerler sonra dolar: yanıtın içindeki boşluk ya da
+//! `;` komutu bölemez.
+
+use super::choices::Known;
+use super::fill::{fill, places};
+use super::seen::{Clock, Seen, Wall};
+use crate::command_line::split;
+use crate::content::settings;
+use crate::content::settings::{Ask, Line, Task};
+use crate::machine::Family;
+use crate::settings::files::{KeyFile, RootFile};
+use crate::store::step::{Order, Step};
+
+/// Koşullarda geçen işaretler.
+const FLAGS: &[&str] = &[
+    // Hesabın parolası yok: yeni açılacak ya da parolası kilitli.
+    "@no-password",
+    // Verilen klasörde daha önce açılmış bir yedek var.
+    "@backed-up",
+    // Seçilen servis işini bitirince kapanıyor.
+    "@once",
+    // Saati ayarlayacak program yok.
+    "@no-ntp",
+    // Açık olan güvenlik duvarı.
+    "@ufw",
+    "@firewalld",
+    // Adları systemd-resolved çözüyor.
+    "@resolved",
+];
+
+/// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
+const EXPECTED: &[&str] = &["sudo", "dnf5"];
+
+/// Adımların kurulduğu makine ve verilen yanıt.
+#[derive(Debug, Clone, Copy)]
+pub struct Ground<'a> {
+    pub family: Family,
+    /// Başka bir sisteme bakarken yoktur.
+    pub seen: Option<&'a Seen>,
+    /// Son yedeğin yeri.
+    pub backup: Option<&'a str>,
+    pub answer: Option<(Ask, &'a str)>,
+    /// Yanıtın bu makinedeki hâli.
+    pub known: Known,
+    /// Paket listesi eski; kurmadan önce yenilenir.
+    pub old_lists: bool,
+    pub lang: &'a str,
+}
+
+/// Bir adım ve içerikteki satırı. Nova'nın eklediği adımın satırı yoktur.
+#[derive(Debug, Clone)]
+pub struct Job {
+    pub step: Step,
+    pub line: Option<&'static Line>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Plan {
+    pub steps: Vec<Job>,
+    /// Şimdiki duruma dönmek için yapılacaklar.
+    pub undo: Vec<Job>,
+}
+
+impl Ground<'_> {
+    /// Çalışacak adımlar; bilinmeyen bir şey varsa yoktur.
+    pub fn plan(&self, task: &'static Task) -> Option<Plan> {
+        match task.ask {
+            Some(Ask::Key) => return self.key_plan(),
+            // Yetkinin kime verileceği her zaman sorulur.
+            Some(ask @ Ask::Person) => {
+                self.answer.filter(|(asked, _)| *asked == ask)?;
+            }
+            Some(ask) => self.values(ask.place()).map(|_| ())?,
+            None => {}
+        }
+        let way = task.way(self.family)?;
+        Some(Plan {
+            steps: self.jobs(task, &way.run, false)?,
+            undo: self.jobs(task, &way.undo, false)?,
+        })
+    }
+
+    /// Aynı adımlar, bilinmeyenlerin yerinde örneklerle. Yalnızca gösterilir.
+    pub fn sample(&self, task: &'static Task) -> Plan {
+        let asks_a_name = matches!(task.ask, Some(Ask::User | Ask::Person));
+        if let Some(seen) = self.seen.filter(|_| asks_a_name && self.answer.is_none()) {
+            // Örnek ad, bu makinedeki bir hesap değildir.
+            let mut seen = seen.clone();
+            seen.user = None;
+            seen.people.clear();
+            let ground = Ground {
+                seen: Some(&seen),
+                ..*self
+            };
+            return ground.sampled(task);
+        }
+        self.sampled(task)
+    }
+
+    fn sampled(&self, task: &'static Task) -> Plan {
+        let jobs = |lines| self.jobs(task, lines, true).unwrap_or_default();
+        task.way(self.family)
+            .map(|way| Plan {
+                steps: jobs(&way.run),
+                undo: jobs(&way.undo),
+            })
+            .unwrap_or_default()
+    }
+
+    /// Metnin yerleri dolu hâli; bilinmeyen varsa yoktur.
+    pub fn text(&self, text: &str) -> Option<String> {
+        fill(text, &|name| {
+            let values = self.values(name)?;
+            (!values.is_empty()).then(|| values.join(", "))
+        })
+    }
+
+    /// Kullanıcının kendi bilgisayarında çalıştıracağı komut.
+    pub fn own(&self, command: &str) -> String {
+        let value = |name: &str| self.values_shown(name).into_iter().next();
+        fill(command, &value).unwrap_or_else(|| command.to_string())
+    }
+
+    fn key_plan(&self) -> Option<Plan> {
+        let (_, keys) = self.answer.filter(|(ask, _)| *ask == Ask::Key)?;
+        let keys = keys.lines().map(str::trim).filter(|key| !key.is_empty());
+        let file = KeyFile {
+            home: self.seen?.person()?.home.clone().into(),
+            keys: keys.map(str::to_string).collect(),
+        };
+        Some(Plan {
+            steps: vec![Job {
+                step: Step::Keys(file),
+                line: None,
+            }],
+            undo: Vec::new(),
+        })
+    }
+
+    /// Yerin değerleri; bilinmiyorsa yoktur. Birden çok değer komutu
+    /// çoğaltır, hiç değer yoksa komut gerekmez.
+    fn values(&self, name: &str) -> Option<Vec<String>> {
+        let answered = |asks: &[Ask]| {
+            let answer = self.answer.filter(|(ask, _)| asks.contains(ask));
+            answer.map(|(_, text)| text.to_string())
+        };
+        let value = match name {
+            "group" => Some(self.family.admins().to_string()),
+            "user" => answered(&[Ask::User, Ask::Person])
+                .or_else(|| self.seen.and_then(|s| s.user.clone())),
+            "me" => self.seen.map(|seen| seen.me.clone()),
+            "port" => {
+                let ports = answered(&[Ask::Port])?;
+                return Some(ports.split(", ").map(str::to_string).collect());
+            }
+            "service" => answered(&[Ask::Service]),
+            "zone" => answered(&[Ask::Zone]),
+            "name" => answered(&[Ask::Name]),
+            "place" => answered(&[Ask::Place]).or_else(|| self.backup.map(str::to_string)),
+            "address" => self.seen.and_then(|seen| seen.address.clone()),
+            "ssh" => Some(self.other_port()),
+            "ssh_port" => {
+                let ssh = &self.seen?.ssh;
+                let ports = ssh.ports.iter().filter(|_| ssh.installed);
+                return Some(ports.map(u16::to_string).collect());
+            }
+            _ => None,
+        };
+        value.map(|value| vec![value])
+    }
+
+    /// Bilinmeyenin yerine örneği geçer.
+    fn values_shown(&self, name: &str) -> Vec<String> {
+        self.values(name).unwrap_or_else(|| {
+            let example = settings().example(name);
+            let example = example.map(|text| text.pick(self.lang).to_string());
+            example.into_iter().collect()
+        })
+    }
+
+    /// SSH 22'den başka bir kapıdaysa komuta yazılacak seçenek.
+    fn other_port(&self) -> String {
+        match self.seen.map(|seen| &seen.ssh) {
+            Some(ssh) if ssh.installed && !ssh.ports.contains(&22) => {
+                let port = ssh.ports.first();
+                port.map(|port| format!("-p {port} ")).unwrap_or_default()
+            }
+            _ => String::new(),
+        }
+    }
+
+    /// Komutlarda `sudo` yazmaz mı? root'a gerekmez; kurulu olmadığı makinede
+    /// de onları root çalıştıracaktır.
+    fn is_bare(&self) -> bool {
+        self.seen.is_some_and(|seen| seen.root || !seen.has("sudo"))
+    }
+
+    /// Satırların bu makinedeki karşılığı. `examples` yoksa bilinmeyen bir yer
+    /// bütün işi yok sayar.
+    fn jobs(&self, task: &Task, lines: &'static [Line], examples: bool) -> Option<Vec<Job>> {
+        let values = |name: &str| match examples {
+            true => Some(self.values_shown(name)),
+            false => self.values(name),
+        };
+        let filled = |text: &str| fill(text, &|name| values(name)?.into_iter().next());
+        let mut jobs = Vec::new();
+        for line in lines {
+            let holds = |names: &[String], all: bool| {
+                let mut met = Vec::new();
+                for name in names {
+                    met.push(self.holds(task, &filled(name)?));
+                }
+                Some(if all {
+                    met.iter().all(|met| *met)
+                } else {
+                    met.contains(&true)
+                })
+            };
+            if !holds(&line.when, true)? || holds(&line.unless, false)? {
+                continue;
+            }
+            let mut push = |step| {
+                jobs.push(Job {
+                    step,
+                    line: Some(line),
+                });
+            };
+            if let Some(path) = &line.file {
+                let lines: Option<Vec<String>> =
+                    line.lines.iter().map(|text| filled(text)).collect();
+                push(Step::Place(RootFile {
+                    path: path.clone(),
+                    lines: lines?,
+                    swap: line.swap.clone(),
+                    sudo: !self.is_bare(),
+                }));
+            }
+            let words = split(line.run.as_deref().unwrap_or_default()).ok()?;
+            for argv in repeated(&words, &values)? {
+                push(Step::Order(self.order(task, line, argv)));
+            }
+        }
+        let installs = |job: &Job| match &job.step {
+            Step::Order(order) => {
+                let mut words = order.argv.iter().filter(|word| *word != "sudo");
+                words.next().is_some_and(|word| word == "apt")
+                    && words.any(|word| word == "install")
+            }
+            _ => false,
+        };
+        if let Some(first) = jobs.iter().position(installs).filter(|_| self.old_lists) {
+            let argv = ["sudo", "apt", "update"].map(str::to_string).into();
+            let step = Step::Order(self.order(task, &Line::default(), argv));
+            jobs.insert(first, Job { step, line: None });
+        }
+        Some(jobs)
+    }
+
+    fn order(&self, task: &Task, line: &Line, mut argv: Vec<String>) -> Order {
+        let root = argv.first().is_some_and(|word| word == "sudo");
+        if root && self.is_bare() {
+            argv.remove(0);
+        }
+        // Başka bir hesapla çalışan komutu Nova durduramaz.
+        let own = argv.first().is_none_or(|word| word != "sudo");
+        Order {
+            argv,
+            fine: line.fine.clone(),
+            keep: line.keep.clone(),
+            view: line.view,
+            cut: own && task.looks_only(),
+            root,
+        }
+    }
+
+    /// Koşul bu makinede tutuyor mu?
+    fn holds(&self, task: &Task, condition: &str) -> bool {
+        debug_assert!(
+            !condition.starts_with('@') || FLAGS.contains(&condition),
+            "{condition} bilinmiyor"
+        );
+        if let Some(name) = condition.strip_prefix("user:") {
+            return self.seen.is_some_and(|seen| seen.has_person(name));
+        }
+        let Some(seen) = self.seen else {
+            // Bakan işin araçları var, kuran işinkiler yok sayılır.
+            return match condition {
+                "@no-password" => true,
+                "@ufw" => self.family == Family::Apt,
+                "@firewalld" => self.family == Family::Dnf,
+                "@no-ntp" | "@resolved" | "@once" => false,
+                name => task.looks_only() || EXPECTED.contains(&name),
+            };
+        };
+        match condition {
+            "@no-password" => {
+                let user = self
+                    .values("user")
+                    .and_then(|names| names.into_iter().next());
+                let person = seen
+                    .people
+                    .iter()
+                    .find(|person| Some(&person.name) == user.as_ref());
+                person.is_none_or(|person| person.no_password)
+            }
+            "@backed-up" => {
+                let place = self.values("place");
+                let same = |known: &str| place.is_some_and(|place| place == [known]);
+                self.known.repository || self.backup.is_some_and(same)
+            }
+            "@once" => self.known.once,
+            "@no-ntp" => seen.clock == Some(Clock::NoProgram),
+            "@ufw" => seen.wall == Some(Wall::Ufw),
+            "@firewalld" => seen.wall == Some(Wall::Firewalld),
+            "@resolved" => seen.resolved,
+            name => seen.has(name),
+        }
+    }
+}
+
+/// Komutun yerleri dolu hâlleri. Bir yerin birden çok değeri varsa her biri
+/// için bir tane, hiç değeri yoksa hiç.
+fn repeated(
+    words: &[String],
+    values: &dyn Fn(&str) -> Option<Vec<String>>,
+) -> Option<Vec<Vec<String>>> {
+    if words.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut count = 1;
+    for place in words.iter().flat_map(|word| places(word)) {
+        match values(place)?.len() {
+            0 => return Some(Vec::new()),
+            many => count = count.max(many),
+        }
+    }
+    let command = |n: usize| -> Option<Vec<String>> {
+        let value = |name: &str| {
+            let values = values(name)?;
+            values.get(n).or(values.first()).cloned()
+        };
+        words.iter().map(|word| fill(word, &value)).collect()
+    };
+    (0..count).map(command).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::seen::{Person, Ssh};
+    use super::*;
+    use crate::command_line::join;
+
+    /// SSH'ı açık, duvarı kapalı, `ayse` ile girilmiş bir sunucu.
+    fn server() -> Seen {
+        Seen {
+            systemd: true,
+            me: "ayse".into(),
+            user: Some("ayse".into()),
+            people: vec![Person {
+                name: "ayse".into(),
+                home: "/home/ayse".into(),
+                admin: true,
+                keys: Some(1),
+                no_password: false,
+            }],
+            can_sudo: true,
+            ssh: Ssh {
+                installed: true,
+                active: true,
+                ports: vec![22, 2222],
+                password: Some(true),
+            },
+            wall: Some(Wall::Off),
+            present: ["sudo", "sshd", "/run/sshd"].map(str::to_string).into(),
+            ..Seen::default()
+        }
+    }
+
+    fn ground(seen: &Seen, family: Family) -> Ground<'_> {
+        Ground {
+            family,
+            seen: Some(seen),
+            backup: None,
+            answer: None,
+            known: Known::default(),
+            old_lists: false,
+            lang: "tr",
+        }
+    }
+
+    fn task(id: &str) -> &'static Task {
+        settings().task(id).unwrap()
+    }
+
+    fn said(jobs: &[Job]) -> Vec<String> {
+        let say = |job: &Job| match &job.step {
+            Step::Order(order) => join(order.argv.iter().map(String::as_str)),
+            Step::Place(file) => format!("+ {}: {}", file.path, file.lines.join(" / ")),
+            Step::Keys(file) => format!("{}: {}", file.home.display(), file.keys.join(" / ")),
+            step => panic!("{step:?}"),
+        };
+        jobs.iter().map(say).collect()
+    }
+
+    fn run(ground: &Ground, id: &str) -> Vec<String> {
+        said(&ground.plan(task(id)).unwrap().steps)
+    }
+
+    fn undo(ground: &Ground, id: &str) -> Vec<String> {
+        said(&ground.plan(task(id)).unwrap().undo)
+    }
+
+    /// İşini yapıp kapanan servis "çalışıyor mu?" diye sorulunca hatalı
+    /// görünür; başarısını `restart` söyler.
+    #[test]
+    fn a_service_that_closes_by_itself_is_not_checked() {
+        let seen = server();
+        let mut ground = ground(&seen, Family::Apt);
+        ground.answer = Some((Ask::Service, "certbot"));
+        let restart = "sudo systemctl restart certbot";
+        let check = "systemctl is-active certbot";
+        assert_eq!(run(&ground, "restart-service"), [restart, check]);
+        ground.known.once = true;
+        assert_eq!(run(&ground, "restart-service"), [restart]);
+    }
+
+    #[test]
+    fn every_ssh_port_is_allowed_before_the_wall_goes_up() {
+        let mut seen = server();
+        assert_eq!(
+            run(&ground(&seen, Family::Apt), "firewall"),
+            [
+                "sudo apt install -y ufw",
+                "sudo ufw allow 22/tcp",
+                "sudo ufw allow 2222/tcp",
+                "sudo ufw --force enable",
+            ]
+        );
+        assert_eq!(
+            run(&ground(&seen, Family::Dnf), "firewall"),
+            [
+                "sudo dnf install -y firewalld",
+                "sudo firewall-offline-cmd --add-port=22/tcp",
+                "sudo firewall-offline-cmd --add-port=2222/tcp",
+                "sudo systemctl enable --now firewalld",
+            ]
+        );
+        seen.present.insert("ufw".into());
+        seen.ssh = Ssh::default();
+        let steps = run(&ground(&seen, Family::Apt), "firewall");
+        assert_eq!(steps, ["sudo ufw --force enable"], "SSH yoksa izin de yok");
+    }
+
+    #[test]
+    fn the_wall_that_is_up_is_the_one_changed() {
+        let mut seen = server();
+        assert_eq!(
+            undo(&ground(&seen, Family::Apt), "firewall"),
+            ["sudo ufw disable"]
+        );
+        seen.wall = Some(Wall::Firewalld);
+        let mut debian = ground(&seen, Family::Apt);
+        let off = "sudo systemctl disable --now firewalld";
+        assert_eq!(undo(&debian, "firewall"), [off]);
+        debian.answer = Some((Ask::Port, "443/tcp"));
+        assert_eq!(
+            run(&debian, "open-port"),
+            [
+                "sudo firewall-cmd --permanent --add-port=443/tcp",
+                "sudo firewall-cmd --reload"
+            ]
+        );
+        seen.wall = Some(Wall::Ufw);
+        let mut fedora = ground(&seen, Family::Dnf);
+        fedora.answer = Some((Ask::Port, "443/tcp"));
+        assert_eq!(run(&fedora, "open-port"), ["sudo ufw allow 443/tcp"]);
+        assert_eq!(
+            undo(&fedora, "open-port"),
+            ["sudo ufw delete allow 443/tcp"]
+        );
+    }
+
+    /// Web sitesi iki kapı ister; ikisi tek yanıttır.
+    #[test]
+    fn several_ports_are_opened_and_closed_one_by_one() {
+        let mut seen = server();
+        seen.wall = Some(Wall::Firewalld);
+        let mut fedora = ground(&seen, Family::Dnf);
+        fedora.answer = Some((Ask::Port, "80/tcp, 53/udp"));
+        assert_eq!(
+            run(&fedora, "open-port"),
+            [
+                "sudo firewall-cmd --permanent --add-port=80/tcp",
+                "sudo firewall-cmd --permanent --add-port=53/udp",
+                "sudo firewall-cmd --reload"
+            ]
+        );
+        assert_eq!(
+            undo(&fedora, "open-port"),
+            [
+                "sudo firewall-cmd --permanent --remove-port=80/tcp",
+                "sudo firewall-cmd --permanent --remove-port=53/udp",
+                "sudo firewall-cmd --reload"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_old_list_is_renewed_just_before_installing() {
+        let seen = server();
+        let mut ground = ground(&seen, Family::Apt);
+        ground.old_lists = true;
+        assert_eq!(
+            run(&ground, "monitor"),
+            ["sudo apt update", "sudo apt install -y btop"]
+        );
+        let steps = run(&ground, "fail2ban");
+        assert!(steps[0].starts_with("+ /etc/fail2ban"), "{steps:?}");
+        assert_eq!(
+            steps[1..3],
+            ["sudo apt update", "sudo apt install -y fail2ban"]
+        );
+        assert_eq!(run(&ground, "package-cache"), ["sudo apt clean"]);
+        assert_eq!(run(&ground, "update").len(), 2, "zaten yeniliyor");
+    }
+
+    /// `sudo` olmayan makinede de komutları root çalıştıracaktır; hangisinin
+    /// onu istediği yine bilinir.
+    #[test]
+    fn without_sudo_the_commands_are_what_root_types() {
+        let mut seen = server();
+        let with: Vec<bool> = needs(&ground(&seen, Family::Apt));
+        seen.present.remove("sudo");
+        let ground = ground(&seen, Family::Apt);
+        assert_eq!(needs(&ground), with);
+        assert_eq!(
+            run(&ground, "update"),
+            [
+                "apt update",
+                "apt upgrade -y -o Dpkg::Options::=--force-confold"
+            ]
+        );
+        let kinds = |id: &str| -> Vec<bool> {
+            let steps = ground.sample(task(id)).steps;
+            steps.iter().map(|job| job.step.needs_root()).collect()
+        };
+        assert_eq!(kinds("update"), [true, true]);
+        assert_eq!(kinds("disk"), [false], "yalnızca bakar");
+        assert!(kinds("ssh-password").into_iter().all(|root| root));
+    }
+
+    /// Bütün işlerin adımlarından hangileri root ister? `sudo`yu kuran iş
+    /// dışında adımlar aynıdır.
+    fn needs(ground: &Ground) -> Vec<bool> {
+        let tasks = settings().tasks().iter().filter(|task| task.id != "user");
+        let plans = tasks.map(|task| ground.sample(task));
+        let jobs = plans.flat_map(|plan| plan.steps.into_iter().chain(plan.undo));
+        jobs.map(|job| job.step.needs_root()).collect()
+    }
+
+    #[test]
+    fn root_needs_no_sudo() {
+        let mut count = 0;
+        let mut seen = server();
+        seen.root = true;
+        seen.me = "root".into();
+        for family in [Family::Apt, Family::Dnf] {
+            let ground = ground(&seen, family);
+            for task in settings().tasks() {
+                let plan = ground.sample(task);
+                for line in said(&plan.steps).iter().chain(&said(&plan.undo)) {
+                    assert!(!line.starts_with("sudo "), "{}: {line}", task.id);
+                    count += 1;
+                }
+                for job in plan.steps.iter().chain(&plan.undo) {
+                    assert!(!job.step.uses_sudo(), "{}", task.id);
+                }
+            }
+        }
+        assert!(count > 100, "{count} komuta bakıldı");
+    }
+
+    #[test]
+    fn a_new_account_gets_a_password_and_an_old_one_only_the_right() {
+        let mut seen = server();
+        let mut debian = ground(&seen, Family::Apt);
+        debian.answer = Some((Ask::User, "mehmet"));
+        assert_eq!(
+            run(&debian, "user"),
+            [
+                "sudo useradd -m -s /bin/bash -G sudo mehmet",
+                "sudo passwd mehmet"
+            ]
+        );
+        assert_eq!(undo(&debian, "user"), ["sudo userdel mehmet"]);
+        let view: Vec<bool> = debian
+            .plan(task("user"))
+            .unwrap()
+            .steps
+            .iter()
+            .map(|job| job.step.needs_view())
+            .collect();
+        assert_eq!(view, [false, true], "parolayı passwd sorar");
+
+        // Yanıt verilmeden kişinin kendi hesabı alınır.
+        let fedora = ground(&seen, Family::Dnf);
+        assert_eq!(run(&fedora, "user"), ["sudo usermod -aG wheel ayse"]);
+        assert!(undo(&fedora, "user").is_empty(), "var olan hesap silinmez");
+        seen.people[0].no_password = true;
+        assert_eq!(
+            run(&ground(&seen, Family::Apt), "user"),
+            ["sudo usermod -aG sudo ayse", "sudo passwd ayse"]
+        );
+        seen.user = None;
+        assert!(ground(&seen, Family::Apt).plan(task("user")).is_none());
+    }
+
+    #[test]
+    fn the_ssh_file_is_tested_before_it_counts() {
+        let mut seen = server();
+        let file = "+ /etc/ssh/sshd_config.d/00-nova.conf: PasswordAuthentication no / \
+                    KbdInteractiveAuthentication no / PermitRootLogin no";
+        assert_eq!(
+            run(&ground(&seen, Family::Apt), "ssh-password"),
+            [
+                file,
+                "sudo sshd -t",
+                "sudo systemctl try-reload-or-restart ssh"
+            ]
+        );
+        // Ubuntu'da soket beklerken klasör yoktur; sshd onsuz denetlemez.
+        seen.present.remove("/run/sshd");
+        let steps = run(&ground(&seen, Family::Apt), "ssh-password");
+        assert_eq!(steps[1], "sudo install -d -m 755 /run/sshd");
+        let plan = ground(&seen, Family::Apt)
+            .plan(task("ssh-password"))
+            .unwrap();
+        let Step::Place(file) = &plan.steps[0].step else {
+            panic!("{plan:?}")
+        };
+        assert!(file.sudo && file.swap.is_none());
+    }
+
+    #[test]
+    fn an_answer_stays_one_word() {
+        let seen = server();
+        for answer in ["a; rm -rf /", "$(reboot) x", "-rf /", "{user}"] {
+            let mut ground = ground(&seen, Family::Apt);
+            ground.answer = Some((Ask::Place, answer));
+            let plan = ground.plan(task("backup")).unwrap();
+            for job in &plan.steps[1..] {
+                let Step::Order(order) = &job.step else {
+                    panic!("{job:?}")
+                };
+                assert_eq!(order.argv[2..4], ["--repo", answer]);
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_is_planned_without_the_answer() {
+        let seen = server();
+        let mut ground = ground(&seen, Family::Apt);
+        for id in [
+            "open-port",
+            "zone",
+            "name",
+            "backup",
+            "service-fails",
+            "ssh-key",
+        ] {
+            assert!(ground.plan(task(id)).is_none(), "{id}");
+        }
+        // Yedek bir kez alındıysa yeri bilinir; yeniden açılmaz.
+        ground.backup = Some("/mnt/yedek");
+        let steps = run(&ground, "backup");
+        assert!(
+            !steps.iter().any(|step| step.contains(" init")),
+            "{steps:?}"
+        );
+        ground.answer = Some((Ask::Place, "/mnt/yeni"));
+        let steps = run(&ground, "backup");
+        assert_eq!(steps[1], "sudo restic --repo /mnt/yeni init");
+        ground.known.repository = true;
+        assert!(!run(&ground, "backup")[1].contains(" init"));
+    }
+
+    #[test]
+    fn a_pasted_key_goes_to_the_persons_account() {
+        let seen = server();
+        let mut ground = ground(&seen, Family::Apt);
+        ground.answer = Some((Ask::Key, "ssh-ed25519 AAAAbir ev\n\nssh-rsa AAAAiki is\n"));
+        assert_eq!(
+            run(&ground, "ssh-key"),
+            ["/home/ayse: ssh-ed25519 AAAAbir ev / ssh-rsa AAAAiki is"]
+        );
+    }
+
+    #[test]
+    fn what_a_line_says_reaches_the_command() {
+        let mut seen = server();
+        seen.wall = Some(Wall::Ufw);
+        let ground = ground(&seen, Family::Dnf);
+        let order = |id: &str, n: usize| match &ground.plan(task(id)).unwrap().steps[n].step {
+            Step::Order(order) => order.clone(),
+            step => panic!("{step:?}"),
+        };
+        let updates = order("check-updates", 0);
+        assert_eq!((updates.fine.as_slice(), updates.cut), (&[100][..], true));
+        assert!(order("check-ssh", 0).keep.contains(&"port ".to_string()));
+        assert!(
+            !order("check-ssh", 0).cut,
+            "sudo ile çalışanı Nova durduramaz"
+        );
+        assert!(!order("update", 0).cut);
+        let line = ground.plan(task("check-updates")).unwrap().steps[0].line;
+        assert!(line.unwrap().empty.is_some());
+    }
+
+    #[test]
+    fn texts_and_own_commands_are_filled() {
+        let mut seen = server();
+        let guard = "Kapı ({ssh_port}) açık kalır";
+        assert_eq!(
+            ground(&seen, Family::Apt).text(guard).as_deref(),
+            Some("Kapı (22, 2222) açık kalır")
+        );
+        let own = |seen: &Seen| ground(seen, Family::Apt).own("ssh {ssh}{user}@{address}");
+        assert_eq!(own(&seen), "ssh ayse@sunucu-adresi");
+        seen.address = Some("192.168.1.20".into());
+        seen.ssh.ports = vec![2222];
+        assert_eq!(own(&seen), "ssh -p 2222 ayse@192.168.1.20");
+        seen.ssh = Ssh::default();
+        assert_eq!(
+            ground(&seen, Family::Apt).text(guard),
+            None,
+            "SSH yoksa kapısı da yok"
+        );
+    }
+
+    /// Başka bir sisteme bakarken komutlar eksiksiz ve örnek değerlidir.
+    #[test]
+    fn another_system_shows_whole_commands() {
+        for family in Family::ALL {
+            let ground = Ground {
+                family,
+                seen: None,
+                backup: None,
+                answer: None,
+                known: Known::default(),
+                old_lists: false,
+                lang: "tr",
+            };
+            for task in settings().tasks() {
+                let plan = ground.sample(task);
+                let has_steps = task.way(family).is_some();
+                assert_eq!(!plan.steps.is_empty(), has_steps, "{}: {family:?}", task.id);
+                for line in said(&plan.steps).iter().chain(&said(&plan.undo)) {
+                    assert!(!line.replace("{{", "").contains('{'), "{}: {line}", task.id);
+                }
+            }
+        }
+        let on = |family, id, answer| {
+            let ground = Ground {
+                family,
+                seen: None,
+                backup: None,
+                answer,
+                known: Known::default(),
+                old_lists: false,
+                lang: "tr",
+            };
+            said(&ground.sample(task(id)).steps)
+        };
+        assert_eq!(
+            on(Family::Apt, "open-port", None),
+            ["sudo ufw allow 80/tcp"]
+        );
+        let ssh = Some((Ask::Port, "443/tcp"));
+        assert_eq!(
+            on(Family::Apt, "open-port", ssh),
+            ["sudo ufw allow 443/tcp"]
+        );
+        assert_eq!(
+            on(Family::Dnf, "firewall", None),
+            [
+                "sudo dnf install -y firewalld",
+                "sudo firewall-offline-cmd --add-port=22/tcp",
+                "sudo systemctl enable --now firewalld"
+            ]
+        );
+        let automatic = on(Family::Dnf, "auto-update", None);
+        assert!(
+            automatic[0].contains("dnf5-plugin-automatic"),
+            "{automatic:?}"
+        );
+        assert_eq!(on(Family::Apt, "check-ssh", None), ["sudo sshd -T"]);
+    }
+
+    #[test]
+    fn every_flag_in_the_content_is_known() {
+        for task in settings().tasks() {
+            for family in Family::ALL {
+                let Some(way) = task.way(family) else {
+                    continue;
+                };
+                for line in way.run.iter().chain(&way.undo) {
+                    for name in line.when.iter().chain(&line.unless) {
+                        let flag = name.starts_with('@');
+                        assert!(
+                            !flag || FLAGS.contains(&name.as_str()),
+                            "{}: {name}",
+                            task.id
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

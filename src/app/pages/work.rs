@@ -1,7 +1,8 @@
 //! Süren iş, sonucu ve işten önceki onay sorusu.
 
-use super::{Action, App, Block, Mark, Page, PageId, Row, Tone};
+use super::{Action, App, Block, Item, Mark, Page, PageId, Row, Tone};
 use crate::app::work::{reason, Goal, Problem, State, Step, Work, WorkItem};
+use crate::content::settings::Task;
 use crate::i18n::Msg;
 
 /// Komut sürerken çıktısının görünen son satırları.
@@ -14,11 +15,16 @@ impl App {
         let mut page = Page::new(self.path_above(), "");
         page.reading = true;
         let Some(work) = &self.work else {
-            page.row(Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo));
+            page.row(self.to_list_row());
             return page;
         };
-        page.text = self.work_text(work);
-        page.progress = work_progress(work);
+        page.text = match &work.about {
+            Some(about) => self.setting_work_text(work, about),
+            None => self.work_text(work),
+        };
+        // Kurulumun bir adımıysa komutlar değil adımlar sayılır.
+        let steps = self.setup_progress().filter(|_| self.on_the_way());
+        page.progress = steps.or_else(|| work_progress(work));
         for row in self.work_rows(work) {
             page.row(row);
         }
@@ -70,19 +76,8 @@ impl App {
     }
 
     /// Tek uygulamanın komutları ve çıktısı.
-    fn item_text(&self, work: &Work, item: &WorkItem) -> Vec<Block> {
-        let mut text: Vec<Block> = item
-            .steps
-            .iter()
-            .filter_map(|(step, state)| {
-                let command = step.shown()?;
-                Some(match state {
-                    State::Done => Block::Done(command),
-                    State::Failed => Block::Failed(command),
-                    State::Waiting | State::Running => Block::Command(command),
-                })
-            })
-            .collect();
+    pub(super) fn item_text(&self, work: &Work, item: &WorkItem) -> Vec<Block> {
+        let mut text = step_lines(&item.steps);
         let by_nova = item
             .steps
             .iter()
@@ -124,7 +119,7 @@ impl App {
     }
 
     /// Neden olmadı ve ne yapılabilir?
-    fn explain(&self, problem: &Problem, item: &WorkItem) -> String {
+    pub(super) fn explain(&self, problem: &Problem, item: &WorkItem) -> String {
         let why = reason(problem, &item.log);
         match problem {
             Problem::Other(text) if why == Msg::WhyUnknown && !text.is_empty() => text.clone(),
@@ -141,28 +136,35 @@ impl App {
         let Some(work) = &self.work else {
             return String::new();
         };
-        if !work.running() && !self.waits_for_password() {
+        if !work.running() && !self.waits_for_terminal() {
             return self.work_result().0;
         }
         let key = match work.goal {
             Goal::Install => Msg::WorkInstalling,
             Goal::Update => Msg::WorkUpdating,
             Goal::Remove => Msg::WorkRemoving,
+            Goal::Apply => Msg::SetApplying,
+            Goal::Undo => Msg::SetUndoing,
+            Goal::Look => Msg::SetLooking,
         };
         self.say_with(key, &[("name", &self.work_name())])
     }
 
+    pub(super) fn to_list_row(&self) -> Row {
+        Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo)
+    }
+
     fn work_rows(&self, work: &Work) -> Vec<Row> {
-        if self.waits_for_password() {
+        if self.waits_for_terminal() {
             return Vec::new();
         }
-        let to_list = Row::new(self.say(Msg::WorkToList), Action::List).verb(Msg::PageKeyGo);
+        let to_list = self.to_list_row();
         if work.running() {
             // İlk satır zararsızdır: alışkanlıkla basılan Enter işi durdurmaz.
             let mut rows = vec![Row::new(self.say(Msg::WorkBackground), Action::List)
                 .note(self.say(Msg::WorkBackgroundNote))
                 .verb(Msg::PageKeyGo)];
-            if !work.stopping() {
+            if !work.stopping() && !work.checking() {
                 let note = match work.can_be_cut() {
                     true => Msg::WorkStopNote,
                     false => Msg::WorkStopLater,
@@ -174,6 +176,9 @@ impl App {
                 );
             }
             return rows;
+        }
+        if let Some(about) = &work.about {
+            return self.setting_work_rows(work, about);
         }
         let mut rows = Vec::new();
         let left = work.left();
@@ -212,13 +217,21 @@ impl App {
 
     /// Bu uygulamalarda süren ya da olmamış iş; ikinci değer sürüyor mu?
     pub(super) fn work_row_for(&self, ids: &[&str]) -> Option<(Row, bool)> {
-        let work = self.work.as_ref()?;
+        // Ayarın adı bir uygulamanınkiyle aynı olabilir.
+        let work = self.work.as_ref().filter(|work| work.about.is_none())?;
         let running = work.running();
         let ours = |item: &WorkItem| {
             ids.contains(&item.id.as_str()) && (running || item.state != State::Done)
         };
         work.items.iter().any(ours).then_some(())?;
         Some((self.work_row()?, running))
+    }
+
+    /// Bu ayar şu anda uygulanıyor mu?
+    pub(super) fn is_worked_on(&self, task: &Task) -> bool {
+        let work = self.work.as_ref().filter(|work| work.running());
+        let about = work.and_then(|work| work.about.as_ref());
+        about.is_some_and(|about| about.task.id == task.id)
     }
 
     /// Süren ya da sonucu görülmemiş iş, ana ekranın ilk satırı.
@@ -249,7 +262,7 @@ impl App {
         let (question, yes) = match goal {
             Goal::Install => (Msg::ConfirmInstall, Msg::AppInstall),
             Goal::Update => (Msg::ConfirmUpdate, Msg::AppUpdate),
-            Goal::Remove => (Msg::ConfirmRemove, Msg::AppUninstall),
+            _ => (Msg::ConfirmRemove, Msg::AppUninstall),
         };
         page.text = vec![Block::Title(self.say_with(question, &[("name", &name)]))];
         if entries.len() > 1 {
@@ -263,16 +276,18 @@ impl App {
         }
         page.text.push(Block::Gap);
 
+        let steps = entries
+            .iter()
+            .flat_map(|entry| self.work_steps(goal, entry));
+        let rights = self.rights_for(&steps.collect::<Vec<Step>>());
         let mut commands: Vec<String> = Vec::new();
         let mut downloads = Vec::new();
         let mut discards = Vec::new();
-        let mut sudo = false;
         let mut compiles = false;
         for entry in &entries {
             for step in self.work_steps(goal, entry) {
-                sudo |= step.uses_sudo();
                 compiles |= step.compiles();
-                let command = step.shown();
+                let command = step.shown().map(|command| rights.command(command));
                 match (step, command) {
                     // Ortak komut bir kez çalışır.
                     (_, Some(command)) if !commands.contains(&command) => commands.push(command),
@@ -282,7 +297,8 @@ impl App {
                 }
             }
         }
-        page.text.extend(commands.into_iter().map(Block::Command));
+        page.text
+            .extend(commands.iter().cloned().map(Block::Command));
         for (key, names) in [
             (Msg::ConfirmByNova, downloads),
             (Msg::ConfirmDiscard, discards),
@@ -292,9 +308,11 @@ impl App {
                 page.text.push(Block::Para(text, Tone::Text));
             }
         }
+        page.text.extend(self.rights_fact(rights));
+        let asks = commands.iter().any(|command| command.starts_with("sudo "));
         let notes = [
             (compiles, Msg::StoreCompiles),
-            (sudo, Msg::WorkPasswordNote),
+            (asks && rights.may_try(), Msg::WorkPasswordNote),
         ];
         for (i, (_, note)) in notes.into_iter().filter(|(on, _)| *on).enumerate() {
             if i == 0 {
@@ -313,16 +331,31 @@ impl App {
             },
         )
         .verb(goal_verb(goal));
+        let yes = rights.may_try().then_some(yes);
         // Silen eylem kendiliğinden seçili gelmez.
         let rows = match goal {
-            Goal::Remove => [cancel, yes],
-            Goal::Install | Goal::Update => [yes, cancel],
+            Goal::Remove => [Some(cancel), yes],
+            _ => [yes, Some(cancel)],
         };
-        for row in rows {
-            page.row(row);
-        }
+        let rows = std::iter::once(self.as_root_row(rights)).chain(rows);
+        page.items.extend(rows.flatten().map(Item::from));
         page
     }
+}
+
+/// Adımların ekrandaki hâli; Nova'nın kendi içinde yaptığı görünmez.
+pub(super) fn step_lines(steps: &[(Step, State)]) -> Vec<Block> {
+    let line = |(step, state): &(Step, State)| {
+        let command = step.shown();
+        let text = command.clone().or_else(|| step.writes())?;
+        Some(match state {
+            State::Done => Block::Done(text),
+            State::Failed => Block::Failed(text),
+            _ if command.is_some() => Block::Command(text),
+            _ => Block::File(text),
+        })
+    };
+    steps.iter().filter_map(line).collect()
 }
 
 pub(super) fn goal_verb(goal: Goal) -> Msg {
@@ -330,6 +363,9 @@ pub(super) fn goal_verb(goal: Goal) -> Msg {
         Goal::Install => Msg::PageKeyInstall,
         Goal::Update => Msg::PageKeyUpdate,
         Goal::Remove => Msg::PageKeyRemove,
+        Goal::Apply => Msg::PageKeyApply,
+        Goal::Undo => Msg::PageKeyUndo,
+        Goal::Look => Msg::PageKeyRun,
     }
 }
 
@@ -344,7 +380,7 @@ fn work_progress(work: &Work) -> Option<(usize, usize)> {
         [item] => count(
             item.steps
                 .iter()
-                .filter(|(step, _)| step.shown().is_some())
+                .filter(|(step, _)| step.shown().or_else(|| step.writes()).is_some())
                 .map(|(_, state)| *state)
                 .collect(),
         ),

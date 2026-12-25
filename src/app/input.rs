@@ -16,11 +16,33 @@ impl App {
             }
             Event::Key(key) => self.handle_key(key)?,
             Event::Mouse(mouse) => self.handle_mouse(mouse)?,
+            Event::Paste(text) => self.handle_paste(&text)?,
             Event::Resize(w, h) => {
                 self.apply_resize(w, h);
                 terminal.resize(ratatui::layout::Rect::new(0, 0, w, h))?;
             }
             Event::Ignored => {}
+        }
+        Ok(())
+    }
+
+    /// Terminale yapıştırılan yazı. Eski ekranda tuşlara basılmış sayılır.
+    pub(super) fn handle_paste(&mut self, text: &str) -> Result<(), NovaError> {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+        let text = text.replace("\r\n", "\n");
+        if self.view == pages::View::Pages && !self.modal.is_open() {
+            self.paste_on_page(&text);
+            return Ok(());
+        }
+        for c in text.chars() {
+            let code = match c {
+                '\n' | '\r' => KeyCode::Enter,
+                '\t' => KeyCode::Tab,
+                c if c.is_control() => continue,
+                c => KeyCode::Char(c),
+            };
+            self.handle_key(KeyEvent::new(code, KeyModifiers::NONE))?;
         }
         Ok(())
     }

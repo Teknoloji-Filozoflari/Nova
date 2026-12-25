@@ -654,6 +654,9 @@ impl Word {
     }
 }
 
+/// Sorgunun en çok bu kadar sözcüğüne bakılır.
+const ASKED: usize = 16;
+
 /// Sorgunun aranacak sözcükleri.
 fn asked_words(query: &str) -> Vec<String> {
     let folded = fold(query);
@@ -668,7 +671,7 @@ fn asked_words(query: &str) -> Vec<String> {
     if let Some(at) = wall.filter(|at| *at > 0 && kept[at - 1] == "guvenlik") {
         kept.remove(at - 1);
     }
-    kept.into_iter().map(str::to_string).collect()
+    kept.into_iter().take(ASKED).map(str::to_string).collect()
 }
 
 /// `word`, `stem` sözcüğünün ek almış hâli mi?
@@ -698,7 +701,9 @@ fn is_long_ended(word: &str, stem: &str) -> bool {
         return false;
     }
     if let Some(ending) = word.strip_prefix(stem) {
+        // "fail2ban", "fail" sözcüğünün ek almışı değildir.
         return ending.chars().count() <= ENDING_MAX
+            && ending.chars().all(char::is_alphabetic)
             && (ending.contains(is_vowel)
                 || matches!(ending, "m" | "n" | "r" | "t" | "k" | "l" | "s"));
     }
@@ -794,6 +799,7 @@ mod tests {
             ("systemd", "system"),
             ("findmnt", "find"),
             ("login", "log"),
+            ("fail2ban", "fail"),
             ("disk", "diskini"),
             ("disk", "dis"),
             ("agac", "ag"),
@@ -809,6 +815,8 @@ mod tests {
         assert_eq!(asked_words(" … "), [""; 0]);
         assert_eq!(asked_words("güvenlik duvarı"), ["duvari"]);
         assert_eq!(asked_words("güvenlik açığı"), ["guvenlik", "acigi"]);
+        // Yapıştırılan uzun metnin başına bakılır; ekran beklemez.
+        assert_eq!(asked_words(&"disk ".repeat(2000)).len(), 16);
     }
 
     #[test]
@@ -909,6 +917,14 @@ mod tests {
             "iki yanlış tahmin edilmez"
         );
         assert_eq!(found(&index, "ofw"), [0; 0], "üç harf başka bir addır");
+    }
+
+    /// Yanlışlıkla yapıştırılan sayfalarca yazı aramayı bekletmez.
+    #[test]
+    fn only_the_first_words_of_a_long_text_are_looked_for() {
+        let text: Vec<String> = (0..500).map(|n| format!("htop{n}")).collect();
+        let asked = asked_words(&text.join(" "));
+        assert_eq!(asked, text[..ASKED]);
     }
 
     #[test]

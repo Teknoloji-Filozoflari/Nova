@@ -24,6 +24,17 @@ pub enum System {
     Android,
 }
 
+/// Ayar komutları aynı olan sistemler.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Family {
+    /// Debian ve Ubuntu.
+    Apt,
+    /// Fedora ve akrabaları.
+    Dnf,
+    /// Yalnızca her Linux'ta aynı olan işler gösterilir.
+    Other,
+}
+
 /// Makinenin işi. Önerileri ve sıralamayı belirler.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
@@ -132,6 +143,28 @@ impl System {
 
     pub fn uses_apt(self) -> bool {
         matches!(self, Self::Debian | Self::Ubuntu)
+    }
+
+    /// Ayar komutları hangi aileden? Linux olmayanda yoktur.
+    pub fn family(self) -> Option<Family> {
+        match self {
+            Self::Debian | Self::Ubuntu => Some(Family::Apt),
+            Self::Fedora => Some(Family::Dnf),
+            Self::Arch | Self::OpenSuse | Self::Linux => Some(Family::Other),
+            Self::MacOs | Self::Windows | Self::Android => None,
+        }
+    }
+}
+
+impl Family {
+    pub const ALL: [Self; 3] = [Self::Apt, Self::Dnf, Self::Other];
+
+    /// Üyelerinin `sudo` kullanabildiği grup.
+    pub fn admins(self) -> &'static str {
+        match self {
+            Self::Apt => "sudo",
+            Self::Dnf | Self::Other => "wheel",
+        }
     }
 }
 

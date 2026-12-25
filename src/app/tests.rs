@@ -4,13 +4,19 @@ use super::*;
 use crate::detection::InstalledStatus;
 
 mod modal_mouse;
+mod page_answer;
 mod page_apps;
 mod page_commands;
 mod page_forms;
 mod page_languages;
 mod page_nova;
 mod page_random;
+mod page_repair;
 mod page_search;
+mod page_setting;
+mod page_setup;
+mod page_setup_list;
+mod page_setup_root;
 mod page_store;
 mod page_work;
 mod pages;
@@ -86,6 +92,14 @@ fn update_summary_names_apps_and_points_to_update_center() {
     assert!(msg.contains("güncel"), "{msg}");
 }
 
+/// Testin kendi koyduğu dosyalardan başka program bulunmayan makine.
+fn nothing_installed(program: &str) -> (InstalledStatus, Option<PathBuf>) {
+    match program.contains('/') {
+        true => crate::detection::resolve(program),
+        false => (InstalledStatus::Missing, None),
+    }
+}
+
 fn sample_app() -> App {
     sample_app_with_category("Sistem ve Kaynak Kullanımı")
 }
@@ -93,7 +107,11 @@ fn sample_app() -> App {
 fn sample_app_with_category(category: &str) -> App {
     let catalog = crate::catalog::loader::builtin_catalog().expect("gömülü katalog okunmalı");
     let catalog = Catalog::from_entries(catalog).expect("katalog oluşturulamadı");
-    let mut app = App::new(catalog);
+    let mut app = App::new(catalog.clone());
+    // Testin koştuğu makinede kurulu olanlar sonucu değiştirmesin.
+    app.catalog = catalog;
+    app.world.detect = nothing_installed;
+    app.refresh_detection();
     app.category_index = category_index(category);
     app.update_provider = fake_nova_provider_no_release();
     app

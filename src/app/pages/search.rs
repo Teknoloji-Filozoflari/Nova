@@ -6,6 +6,7 @@ use super::store::capitalized;
 use super::{Action, App, Block, Item, Kind, Mark, Page, PageId, Row, Tone};
 use crate::commands::{CommandEntry, CommandExample, LocalizedString, RiskLevel, TaskEntry};
 use crate::content;
+use crate::content::settings::Task;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
 use crate::search::words::{Found, Index, Texts};
@@ -23,8 +24,9 @@ const OWN_SECTION: f32 = 0.3;
 
 /// Satırları aranan sayfalar. Aynı işi yapan satır birkaç sayfada varsa ilki
 /// aranır.
-const PAGES: [PageId; 14] = [
+const PAGES: [PageId; 15] = [
     PageId::Home,
+    PageId::Setup,
     PageId::Settings,
     PageId::NovaTheme,
     PageId::NovaLanguage,
@@ -44,8 +46,9 @@ const PAGES: [PageId; 14] = [
 #[derive(Default)]
 pub struct Finder(RefCell<Known>);
 
-/// Neye göre hazırlandı: dil, sistem, makinenin işi, kurulu uygulama sayısı.
-type State = (Language, System, Role, usize);
+/// Neye göre hazırlandı: dil, sistem, makinenin işi, kurulu uygulama ve
+/// yapılabilen ayar sayısı.
+type State = (Language, System, Role, usize, usize);
 
 #[derive(Default)]
 struct Known {
@@ -73,6 +76,8 @@ enum What {
     /// Mağazada olmayan kurulu araç.
     Tool(String),
     Command(String),
+    /// Makine ayarı, onarım ya da kontrol.
+    Task(&'static Task),
     /// Bir sayfanın satırı; güncel hâli gösterilirken o sayfadan alınır.
     Row(PageId, Action),
     Help,
@@ -149,9 +154,17 @@ impl App {
     /// Sonuçlar türlerine göre; en iyi sonucun türü başta, bulunulan bölüm
     /// ondan da önce.
     fn groups_found(&self, mine: &[MyApp]) -> Vec<Group> {
-        let state = (self.ui_lang(), self.system(), self.role(), mine.len());
+        let tasks = content::settings().tasks().iter();
+        let tasks: Vec<&Task> = tasks.filter(|task| self.has_task(task)).collect();
+        let state = (
+            self.ui_lang(),
+            self.system(),
+            self.role(),
+            mine.len(),
+            tasks.len(),
+        );
         if self.finder.0.borrow().state != Some(state) {
-            let mut fresh = self.searchable(mine);
+            let mut fresh = self.searchable(mine, &tasks);
             fresh.state = Some(state);
             self.finder.0.replace(fresh);
         }
@@ -187,6 +200,7 @@ impl App {
         match what {
             What::App(id) => my_row(id).or_else(|| Some(self.store_row(self.store.get_by_id(id)?))),
             What::Tool(id) => my_row(id),
+            What::Task(task) => Some(self.task_row(task, None)),
             What::Command(id) => {
                 let command = self.command(id)?;
                 let mut row = self.command_row(command);
@@ -225,7 +239,7 @@ impl App {
     // --------------------------------------------------------------- Dizin
 
     /// Bakılan sistemde bulunabilecek her şey.
-    fn searchable(&self, mine: &[MyApp]) -> Known {
+    fn searchable(&self, mine: &[MyApp], tasks: &[&'static Task]) -> Known {
         let mut known = Known::default();
         for entry in self.listed_apps() {
             let installed = mine.iter().any(|app| app.id() == entry.id);
@@ -240,6 +254,16 @@ impl App {
             let texts =
                 Texts::new([self.app_name(app), app.executable()]).brief(&self.app_note(app));
             known.add(What::Tool(app.id().into()), Kind::App, 3.0, texts);
+        }
+        for task in tasks {
+            let texts = Texts::new([task.title.pick(self.ui_lang().id())])
+                .phrases(both(&task.title))
+                .phrases(task.words.split(", "));
+            let texts = in_both(texts, &task.why);
+            // Yalnızca bakan kontrol, ayarın kendisinden sonra gelir.
+            let checks = content::settings().checks.contains(&task.id);
+            let bias = if checks { 2.0 } else { 12.0 };
+            known.add(What::Task(task), Kind::Setting, bias, texts);
         }
         let jobs: Vec<&TaskEntry> = self.jobs().into_iter().flat_map(|(_, jobs)| jobs).collect();
         for command in &self.commands_bank.commands {
@@ -376,6 +400,12 @@ impl App {
     /// İngilizce.
     fn other_words<'a>(&'a self, action: &'a Action) -> Vec<&'a str> {
         let key = match action {
+            Action::Open(PageId::Setup) => match self.is_for_a_computer() {
+                true => Msg::FindSetupDesktop,
+                false => Msg::FindSetup,
+            },
+            Action::Open(PageId::Checks) => Msg::FindChecks,
+            Action::Open(PageId::Repairs) => Msg::FindRepairs,
             Action::Open(PageId::Settings) => Msg::FindSettings,
             Action::Open(PageId::NovaTheme) => Msg::FindTheme,
             Action::Open(PageId::NovaLanguage) => Msg::FindLanguage,
@@ -446,10 +476,16 @@ fn words_of_job(job: &TaskEntry) -> Vec<&str> {
 /// "Güncelle" yazan da Nova'dan önce makinesini düşünür.
 fn row_bias(action: &Action) -> f32 {
     match action {
+        // Baştan sona yol gösteren liste, içindeki işlerden önce gelir.
+        Action::Open(PageId::Setup | PageId::Checks | PageId::Repairs) => 14.0,
         Action::Open(PageId::Job(_)) => 2.0,
         Action::Open(PageId::Lesson(_)) => 1.0,
         Action::Open(PageId::NovaUpdate) | Action::RenewLists => -5.0,
-        Action::Open(PageId::StoreKind(_) | PageId::CommandKind(_)) => -3.0,
+        // "Dil" yazan, saat dilimini aramıyor.
+        Action::Open(PageId::NovaTheme | PageId::NovaLanguage) => 11.0,
+        Action::Open(PageId::StoreKind(_) | PageId::CommandKind(_) | PageId::SettingKind(_)) => {
+            -3.0
+        }
         _ => 0.0,
     }
 }

@@ -380,7 +380,7 @@ fn a_locked_sudo_asks_before_anything_runs() {
     let mut app = store_app(&log, "");
     app.world.unlocked = || false;
     app.run_action(start(Goal::Install, &["htop"]));
-    assert!(app.waits_for_password());
+    assert!(app.waits_for_terminal());
     assert!(log.lock().unwrap().is_empty());
     assert_eq!(commands_on(&app), ["sudo apt install -y htop"]);
     // Yönetici istemeyen iş sormaz.
@@ -388,7 +388,7 @@ fn a_locked_sudo_asks_before_anything_runs() {
     app.world.unlocked = || false;
     app.install_host.tools.cargo = true;
     app.run_action(start(Goal::Install, &["aichat"]));
-    assert!(!app.waits_for_password());
+    assert!(!app.waits_for_terminal());
     finish(&mut app);
 }
 
@@ -398,10 +398,15 @@ fn without_sudo_nova_explains_instead_of_failing() {
     let mut app = store_app(&log, "");
     app.install_host.sudo = false;
     app.nav.open(PageId::App("htop".into()));
-    assert_eq!(row_of(&app, "Kur").note, app.say(Msg::StoreNeedsRoot));
+    // Çalışmayacak iş önerilmez; nedeni ve root'un yazacağı komut durur.
+    assert!(!names(&app).contains(&"Kur".into()), "{:?}", names(&app));
+    let told = super::page_commands::text_of(&app.page().text);
+    assert!(told.contains(app.say(Msg::WorkNeedsRoot)), "{told}");
+    let copy = row_of(&app, "Komutu kopyala").action;
+    assert_eq!(copy, Action::Copy(vec!["apt install -y htop".into()]));
     app.run_action(start(Goal::Install, &["htop"]));
     assert!(app.work.is_none());
-    assert!(!app.status_message.is_empty());
+    assert_eq!(app.status_message, app.say(Msg::WorkNeedsRoot));
 }
 
 #[test]
@@ -507,7 +512,7 @@ fn an_archive_app_needs_no_password() {
     assert!(commands_on(&app).is_empty());
     assert!(text_on(&app).contains("github.com"), "{}", text_on(&app));
     app.run_action(start(Goal::Install, &["lazygit"]));
-    assert!(!app.waits_for_password());
+    assert!(!app.waits_for_terminal());
     finish(&mut app);
     assert_eq!(app.work.as_ref().unwrap().items[0].state, State::Done);
 }

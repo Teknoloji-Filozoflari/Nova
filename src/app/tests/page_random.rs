@@ -1,6 +1,8 @@
 //! Rastgele tuş, fare ve pencere boyutu: Nova kapanmaz, takılmaz, seçili
 //! satırı kaybetmez.
 
+use super::page_setup::{fresh, settle};
+use super::page_setup_root::{no_sudo, not_admin};
 use super::page_work::finish;
 use super::pages::{mouse, wait};
 use super::*;
@@ -8,6 +10,7 @@ use crate::app::fetch::Lists;
 use crate::app::modal::Modal;
 use crate::app::pages::{Action, PageId, View};
 use crate::app::work::World;
+use crate::settings::Seen;
 use crate::store::channel::SignedRefreshError;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEventKind};
 use ratatui::backend::TestBackend;
@@ -25,9 +28,9 @@ impl Dice {
     }
 }
 
-/// Her programı bulan, hiçbir şeye dokunmayan Nova.
-fn page_app() -> App {
-    let mut app = super::pages::page_app();
+/// Her programı bulan, hiçbir şeye dokunmayan Nova; makinesine bakılmış.
+fn page_app(seen: Seen) -> App {
+    let (mut app, _) = super::page_setup::server_app(seen);
     app.world = World {
         run: Arc::new(|_, line, _| {
             line("Reading package lists...");
@@ -109,8 +112,8 @@ fn draw(app: &App, (width, height): (u16, u16), what: &str) {
     );
 }
 
-fn play(seed: u64, keys: usize) {
-    let mut app = page_app();
+fn play(seed: u64, keys: usize, seen: Seen) {
+    let mut app = page_app(seen);
     let mut dice = Dice(seed);
     let mut size = (80, 24);
     let mut seen = std::collections::HashSet::new();
@@ -144,6 +147,7 @@ fn play(seed: u64, keys: usize) {
         app.running = true;
         app.poll_fetch();
         app.poll_work();
+        app.poll_look();
         if app.view == View::Classic {
             app.show_pages();
         }
@@ -152,6 +156,7 @@ fn play(seed: u64, keys: usize) {
         seen.insert(std::mem::discriminant(app.nav.current()));
         if turn % 250 == 249 {
             finish(&mut app);
+            settle(&mut app);
             for _ in 0..80 {
                 if app.nav.current() == &PageId::Home && app.nav.query.is_empty() {
                     break;
@@ -170,20 +175,21 @@ fn play(seed: u64, keys: usize) {
 
 #[test]
 fn random_keys_do_not_break_nova_1() {
-    play(0x5eed_0001, 5000);
+    play(0x5eed_0001, 5000, fresh());
 }
 
 #[test]
 fn random_keys_do_not_break_nova_2() {
-    play(0x5eed_0002, 5000);
+    play(0x5eed_0002, 5000, no_sudo());
 }
 
 #[test]
 fn random_keys_do_not_break_nova_3() {
-    play(0x5eed_0003, 5000);
+    play(0x5eed_0003, 5000, not_admin());
 }
 
+/// Daha hiçbir şey bilinmeyen makine.
 #[test]
 fn random_keys_do_not_break_nova_4() {
-    play(0x5eed_0004, 5000);
+    play(0x5eed_0004, 5000, Seen::default());
 }

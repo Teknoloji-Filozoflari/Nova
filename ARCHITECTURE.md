@@ -17,7 +17,9 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::form` | Özel araç formu: alanlar, doğrulama, gözden geçirme satırları, kimlik üretimi — yan etkisiz | `catalog`, `config` |
 | `app::modal` | Modal durumları, ayar/form ekranları ve onay eylemleri (saf veri) | `app::form` |
 | `app::pages` | Sayfa görünümü: sayfaların içeriği, gezinme (`nav`), tuş ve fare, arama sonuçları. Yazı ve satır üretir, çizmez | `app`, `content`, `commands`, `store`, `search::words` |
-| `app::work` | Onaylanmış işi (kur, güncelle, kaldır) sırayla yürütür; sudo isteyeni terminalde, ötekini arka planda | `store::install`, `process` |
+| `app::work` | Onaylanmış işi (kur, güncelle, kaldır, ayar uygula) sırayla yürütür; sudo isteyeni terminalde, ötekini arka planda | `store::install`, `settings::plan`, `process` |
+| `app::setup` | Makinede son görülenler, sorulara verilen yanıtlar, bu hesabın ne yapabileceği | `settings`, `content` |
+| `settings` | Makineye bakar (`Seen`), ayarın durumunu söyler (`state`), çalışacak adımları kurar (`plan`), yanıtları denetler (`answer`). Hiçbir şey çalıştırmaz, arayüzü bilmez | `content`, `machine`, `process` |
 | `app::fetch` | Listelerin ve Nova sürümünün arka planda denetlenmesi, listelerin yenilenmesi | `store`, `commands`, `update` |
 | `app::open_here` | Uygulamayı Nova'nın penceresinde açar, kapanınca Nova'ya döner | `terminal_guard`, `launcher::request` |
 | `content` | Nova'nın kendi sade metinleri (`assets/content/*.toml`): uygulama, komut, örnek, ders ve araç açıklamaları | `serde`, `commands::bank`, `machine` |
@@ -127,6 +129,7 @@ açıklamasıyla görünür; yenilenen listeyle gelen kayıt bu yüzden kaybolma
 | `store.toml` | Uygulamaların ve türlerin metni, öne çıkanlar, hazır setler |
 | `commands.toml` | Komutların metni, türler, işler, örneklerin adı ve açıklaması, bankada olmayan örnekler, hangi komutun hangi dağıtımda listelendiği |
 | `lessons.toml` | Dokuz ders |
+| `settings.toml` | Makinenin ayarları, kurulum listesi, sık çıkan sorunlar ve güvenlik kontrolleri: metinleri, komutları, hâlleri |
 | `tools.toml` | `assets/catalog/` içindeki Türkçe metinlerin İngilizcesi |
 
 Testler gömülü listedeki her uygulamanın ve komutun metni olduğunu, metnin iki
@@ -152,6 +155,40 @@ Enter'dan sonra işler sırayla yürür:
 
 `Enter` basılı tutulsa da ikinci bir işi başlatmaz: bir sayfa açıldıktan hemen
 sonra gelen Enter yok sayılır.
+
+### Makinenin ayarları (`settings`, `app::setup`)
+
+Kurulum adımı, ayar, onarım ve güvenlik kontrolü aynı şeydir: `settings.toml`
+içinde bir iş (`Task`). Farkları hangi listede durduklarıdır (`setup`,
+`desktop`, `repairs`, `checks`, `folders`). Yeni bir ayar eklemek için çoğu
+zaman yalnızca bu dosya değişir; durumu da olacaksa `settings::state` içine bir
+kol eklenir.
+
+Akış dört parçadır:
+
+1. **Bakış.** `Seen`, `Eyes` üzerinden makineyi okur. Parola istemez, bir şey
+   değiştirmez. Okuyamadığı alan `None` kalır; sayfa o durumda bir şey söylemez.
+   Yavaş okunanlar arkadan gelir. Testler `Eyes` yerine sahte bir makine verir.
+2. **Durum.** `settings::state` görülenden bir hâl (`states` içindeki anahtar)
+   ve yargı çıkarır: iyi, yapılabilir, acele. Ana ekranın önerileri yalnızca
+   acele olanlardan gelir.
+3. **Plan.** `Plan` işin satırlarını bu makineye göre seçer (`when`, `unless`),
+   yer tutucuları doldurur ve programla argümanları ayrı tutar. Ekranda gösterilen
+   ile çalışan aynı plandır.
+4. **Uygulama.** `app::work` adımları sırayla çalıştırır, biri başarısız olursa
+   durur. Sonra makineye yeniden bakılır. Komutların hatasız bitmesi yetmez:
+   beklenen hâl görülmediyse iş “uygulanamadı” der.
+
+root'un dosyası önce kullanıcının geçici klasörüne yazılır, sonra
+`sudo install` ile yerine konur. Dışarıda bırakabilecek işler (`lock`) bitince
+kişiye girip giremediği sorulur; giremediyse geri alma satırları çalışır.
+
+`sudo` olmayan makinede (root parolasıyla kurulan Debian) Nova kendini `su` ile
+yeniden açmayı önerir. root olarak açılan Nova ortamdan yalnızca dil, tema ve
+bulunulan sayfayı alır; PATH sabittir.
+
+Bir işin sorusu (`ask`) kendi sayfasında sorulur, yazılan metin
+`settings::answer::checked` denetiminden geçmeden komuta giremez.
 
 ### Uygulama açma
 
@@ -1134,12 +1171,15 @@ Bu nedenle:
 ## Güvenlik İlkeleri
 
 - Program ve argümanlar her zaman `std::process::Command` ile ayrı ayrı geçirilir; kabuk (`sh -c`) kullanılmaz.
-- `sudo` / root istenmez, otomatik sistem değişikliği yapılmaz.
+- `sudo` yalnızca kullanıcının komutun tamamını görüp onayladığı işte çalışır: paket yöneticisiyle kurulum ve makinenin ayarları (`settings.toml`). Kendiliğinden sistem değişikliği yapılmaz; makineye bakan kod hiçbir şeyi değiştirmez ve parola istemez.
+- Parolayı `sudo`, `su` ya da `passwd` kendi terminalinde sorar; Nova okumaz, saklamaz.
+- Soruya yazılan yanıt komuta girmeden önce denetlenir (`settings::answer::checked`); özel anahtar metni ekrandan ve bellekteki aramadan silinir.
+- Ayar komutları yalnızca ikiliye gömülü `settings.toml` dosyasından gelir. Uzaktan yenilenen listeler ayar komutu taşıyamaz.
 - Kurulu olmayan araçlar açıkça "kurulu değil" olarak işaretlenir; sessiz kurulum yoktur.
 - Arama metni hiçbir zaman komuta dönüşmez; yalnızca filtreleme için kullanılır.
 - Başlatma isteği (program, argümanlar, çalışma dizini) kullanıcı girdisinden kabuk komutu olarak birleştirilmez; `Command::new(program).args(args)` kullanılır.
 - Terminal emülatörü ve araç yolları `which` ve `canonicalize` ile çözülür; aracın kendi argümanları `-e`'den sonra olduğu gibi geçirilir, emülatör tarafından yorumlanmaz.
-- Başlatıcı hiçbir zaman kurulum yapmaz, `sudo` istemez veya dosya sistemi değiştirmez.
+- Uygulama başlatıcısı (`launcher`, `app::open_here`) kurulum yapmaz ve dosya sistemini değiştirmez. Tek `su` çağrısı kişinin seçtiği “Nova’yı root olarak aç” satırıdır.
 - Kullanıcı yapılandırması bozuksa **sessizce yok sayılmaz**: uygulama açılmaz, hata dosya ve satır bilgisiyle bildirilir. Böylece kullanıcı yazdığı bir aracın "neden görünmediğini" tahmin etmek zorunda kalmaz.
 - `command_help`/`shell_integration_info` türlerinde araç **çalıştırılmaz**; `--help` dahi çağrılmaz. Metin katalogdan gelir.
 - Mağaza kurulumu yalnızca kullanıcı alanına yapılır; hedef `$HOME` ya da Nova'nın veri dizini altında değilse güvenlik hatasıyla reddedilir.

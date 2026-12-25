@@ -82,6 +82,9 @@ def main() -> int:
     out_dir = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/screenshots")
     mapping = {
         "page-home.json": "home.png",
+        "page-setup.json": "setup.png",
+        "page-setting.json": "setting.png",
+        "page-repairs.json": "repairs.png",
         "page-my-apps.json": "my-apps.png",
         "page-app.json": "app.png",
         "page-store.json": "store-kinds.png",

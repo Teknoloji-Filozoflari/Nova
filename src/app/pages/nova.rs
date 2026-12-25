@@ -22,6 +22,13 @@ impl App {
     pub(super) fn settings_page(&self) -> Page {
         let title = self.say(Msg::HomeSettings);
         let mut page = Page::new(self.path_of(&PageId::Settings), title);
+        let machine = self.setting_kind_rows();
+        if !machine.is_empty() {
+            page.subtitle = self.say(Msg::SettingsText).into();
+        }
+        for row in machine {
+            page.row(row);
+        }
         page.heading(self.say(Msg::SettingsNova));
         let system = match self.is_foreign() {
             true => self.system_label(self.system()),
@@ -437,7 +444,7 @@ impl App {
     /// Bir iş sürerken başka bir iş ya da ekran değişimi başlamaz.
     pub(in crate::app) fn busy(&mut self) -> bool {
         let busy = self.work_running()
-            || self.waits_for_password()
+            || self.waits_for_terminal()
             || self.install_job.is_some()
             || self.pending_tty_pm.is_some()
             || self.installing_nova()

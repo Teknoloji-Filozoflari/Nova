@@ -1,18 +1,28 @@
 //! Ana ekran ve yardım.
 
-use super::{Action, App, Block, Page, PageId, Role, Row, Tone};
+use super::{Action, App, Block, Item, Page, PageId, Role, Row, Tone};
 use crate::i18n::Msg;
 
 impl App {
     pub(super) fn home_page(&self) -> Page {
         let mut page = Page::new("", self.say(Msg::HomeTitle));
-        if let Some(row) = self.work_row() {
-            page.row(row);
+        page.items.extend(self.work_row().map(Item::from));
+        if let Some((heading, rows)) = self.suggestion_rows() {
+            page.heading(heading);
+            page.items.extend(rows.into_iter().map(Item::from));
+            page.heading(self.say(Msg::HomeChoose));
         }
+        page.items.extend(self.setup_row().map(Item::from));
+        // Makinenin ayarları yoksa orada yalnızca Nova'nınkiler vardır.
+        let (note, detail) = match (self.system().family(), self.role()) {
+            (None, _) => (Msg::HomeSettingsNote, Msg::HomeSettingsDetail),
+            (_, Role::Server) => (Msg::HomeSettingsServer, Msg::HomeSettingsWhy),
+            (_, Role::Desktop) => (Msg::HomeSettingsDesktop, Msg::HomeSettingsWhy),
+        };
         page.row(
             Row::new(self.say(Msg::HomeSettings), Action::Open(PageId::Settings))
-                .note(self.say(Msg::HomeSettingsNote))
-                .detail(self.say(Msg::HomeSettingsDetail)),
+                .note(self.say(note))
+                .detail(self.say(detail)),
         );
         if !self.is_foreign() {
             let installed = self.my_apps().len().to_string();
@@ -38,8 +48,13 @@ impl App {
                 .note(self.say_with(Msg::HomeCommandsNote, &[("n", &commands)]))
                 .detail(self.say(Msg::HomeCommandsDetail)),
         );
+        page.items.extend(self.repairs_row().map(Item::from));
         let machine = self.machine_name();
-        page.foot = [Msg::HomeMachine, Msg::HomeMachineShort]
+        let foot = match self.opened_as_root {
+            true => [Msg::HomeRoot, Msg::HomeRootShort],
+            false => [Msg::HomeMachine, Msg::HomeMachineShort],
+        };
+        page.foot = foot
             .map(|key| self.say_with(key, &[("machine", &machine)]))
             .into();
         page

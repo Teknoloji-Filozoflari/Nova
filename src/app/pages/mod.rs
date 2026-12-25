@@ -5,6 +5,7 @@
 //! Sayfalar durum tutmaz: kurulum bitince, tema değişince ya da başka bir
 //! sistem seçilince bir sonraki çizimde kendiliğinden doğru görünür.
 
+mod answer;
 mod apps;
 mod commands;
 mod exercise;
@@ -15,7 +16,12 @@ mod learn;
 pub mod nav;
 mod nova;
 mod own_tool;
+mod repair;
+mod rights;
 mod search;
+mod setting;
+mod setting_work;
+mod setup;
 mod store;
 mod topic;
 mod updates;
@@ -66,6 +72,8 @@ pub enum Mark {
     Done,
     Warn,
     Number(usize),
+    /// Bekletilmemesi gereken adımın sırası.
+    Urgent(usize),
 }
 
 /// Bir satırın türü. Arama sonuçları buna göre gruplanır.
@@ -92,12 +100,24 @@ pub enum Block {
         value: String,
         tone: Tone,
     },
+    /// Değeri renkli parçalardan oluşan bilgi satırı.
+    Colored {
+        label: String,
+        parts: Parts,
+    },
     /// Çalışacak komut.
     Command(String),
     /// Tamamlanmış komut.
     Done(String),
     /// Olmayan komut.
     Failed(String),
+    /// Yazılacak dosya.
+    File(String),
+    /// İşin sonucu; ikinci değer iyi mi?
+    Outcome(String, bool),
+    /// Bakmak için çalıştırılan komutun yazdığı satır. Sütunları bozulmaz,
+    /// sığmayan satır bölünür.
+    Output(String),
     /// İki sütunlu liste satırı.
     Pair {
         mark: Option<Mark>,
@@ -148,6 +168,14 @@ pub enum Action {
     },
     /// Süren işi durdur.
     Stop,
+    /// Kurulumun bu adımını atla.
+    Skip(String),
+    /// Atlanan adımı listeye geri al.
+    Unskip(String),
+    /// Kurulumun bu adımına geç.
+    Step(String),
+    /// Nova'yı root olarak aç.
+    AsRoot,
     /// Komutun alıştırmasını aç.
     Practice(String),
     /// Açık alıştırmada bir şey yap.
@@ -172,6 +200,11 @@ pub enum Action {
     OldView,
     /// Mağazada olmayan bir programı listeye ekleme adımı.
     Own(Own),
+    /// Ayarın sorusuna verilen yanıt.
+    Answer {
+        task: String,
+        value: String,
+    },
     /// Kullanıcının eklediği aracı listeden çıkar.
     Forget(String),
     /// Yazı satırına bunu koy.
@@ -218,6 +251,8 @@ pub struct Row {
     pub info: Option<Action>,
     /// Tuş satırında Enter'ın yaptığı.
     pub verb: Msg,
+    /// Sayfa açılınca bu satır seçili gelir.
+    pub start: bool,
 }
 
 /// Sayfanın bir öğesi.
@@ -265,6 +300,7 @@ impl Row {
             action,
             info: None,
             verb: Msg::PageKeyOpen,
+            start: false,
         }
     }
 
@@ -398,6 +434,7 @@ impl Page {
 /// "AI" gibi kısaltmalar olduğu gibi kalır.
 fn path_word(title: &str, language: &str) -> String {
     let word = title.split_whitespace().next().unwrap_or_default();
+    let word = word.trim_end_matches(',');
     if word.chars().count() > 1 && word.chars().take(2).all(char::is_uppercase) {
         return word.into();
     }
@@ -520,7 +557,13 @@ impl App {
             PageId::Command(id) => self.command_page(id),
             PageId::CommandDetail(id) => self.command_detail_page(id),
             PageId::CheatSheet => self.cheat_sheet_page(),
+            PageId::Setup => self.setup_page(),
+            PageId::Checks => self.checks_page(),
+            PageId::Repairs => self.repairs_page(),
             PageId::Settings => self.settings_page(),
+            PageId::SettingKind(id) => self.setting_kind_page(id),
+            PageId::Setting(id) => self.setting_page(id),
+            PageId::Answer(id) => self.answer_page(id),
             PageId::NovaTheme => self.theme_page(),
             PageId::NovaLanguage => self.language_page(),
             PageId::NovaTerminal => self.terminal_page(),
@@ -583,7 +626,18 @@ impl App {
                 command(self.command(id).map_or(id.as_str(), |c| &c.name))
             }
             PageId::CheatSheet => command(self.say(Msg::CmdPathSheet)),
+            PageId::Setup => self.setup_path().into(),
+            PageId::Checks => format!("{}/{}", self.setup_path(), self.say(Msg::ChecksPath)),
+            PageId::Repairs => self.say(Msg::RepairsPath).into(),
             PageId::Settings => self.say(Msg::SettingsPath).into(),
+            PageId::SettingKind(id) => {
+                let folder = crate::content::settings().folders.iter();
+                let folder = folder.clone().find(|folder| folder.id == *id);
+                let language = self.ui_lang().id();
+                let title = folder.map_or(id.as_str(), |folder| folder.title.pick(language));
+                let word = path_word(title, language);
+                format!("{}/{word}", self.say(Msg::SettingsPath))
+            }
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),
@@ -592,6 +646,8 @@ impl App {
             PageId::System => self.say(Msg::SystemPath).into(),
             PageId::Home
             | PageId::App(_)
+            | PageId::Setting(_)
+            | PageId::Answer(_)
             | PageId::Work
             | PageId::Confirm { .. }
             | PageId::NoFolder { .. }

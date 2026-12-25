@@ -8,9 +8,15 @@ use super::http::HttpDownloader;
 use super::install::{self, InstallError, InstallOutcome};
 use super::manifest::{ConditionalRelease, ReleaseProvider, ReleaseSource, ResolvedRelease};
 use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
+use crate::command_line::join;
+use crate::content::settings::View;
 use crate::detection::resolve;
+use crate::process::{resolve_program, run_in_foreground, spawn_error_message};
+use crate::settings::files::{KeyFile, Ready, RootFile};
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 /// Bir işin tek adımı.
 #[derive(Debug, Clone, PartialEq)]
@@ -27,6 +33,30 @@ pub enum Step {
     Check(Box<StoreEntry>),
     /// Kaldırılan programa verilmiş bağı siler.
     Forget(Box<StoreEntry>),
+    /// Ayarların komutu.
+    Order(Order),
+    /// Sistemin klasörüne ayar dosyası koyar.
+    Place(RootFile),
+    /// Hesaba SSH anahtarı ekler.
+    Keys(KeyFile),
+}
+
+/// Ayarların komutu: hangi çıkış kodunun sorun olduğu ve çıktının nesinin
+/// gösterileceği işe göre değişir.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Order {
+    pub argv: Vec<String>,
+    /// Sıfırdan başka sorun sayılmayan çıkış kodları.
+    pub fine: Vec<i32>,
+    /// Çıktının yalnızca bunlarla başlayan satırları alınır; boşsa hepsi.
+    pub keep: Vec<String>,
+    /// Terminalde mi çalışır?
+    pub view: Option<View>,
+    /// Yarıda kesilebilir.
+    pub cut: bool,
+    /// Yalnızca root çalıştırabilir. root'un ve `sudo` olmayan makinenin
+    /// komutunda `sudo` yazmaz.
+    pub root: bool,
 }
 
 /// Adım neden bitmedi?
@@ -44,11 +74,38 @@ pub enum Problem {
 impl Step {
     /// Ekranda yazan komut. Nova'nın kendi yaptığı işin komutu yoktur.
     pub fn shown(&self) -> Option<String> {
-        self.plan().map(InstallPlan::rendered)
+        match self {
+            Self::Run(plan) => Some(plan.rendered()),
+            Self::Order(order) => Some(join(order.argv.iter().map(String::as_str))),
+            _ => None,
+        }
+    }
+
+    /// Adımın yazdığı dosya.
+    pub fn writes(&self) -> Option<String> {
+        match self {
+            Self::Place(file) => Some(file.path.clone()),
+            Self::Keys(file) => Some(file.home.join(".ssh/authorized_keys").display().to_string()),
+            _ => None,
+        }
     }
 
     pub fn uses_sudo(&self) -> bool {
-        self.plan().is_some_and(InstallPlan::uses_sudo)
+        match self {
+            Self::Place(file) => file.sudo,
+            _ => self
+                .argv()
+                .is_some_and(|argv| argv.starts_with(&["sudo".into()])),
+        }
+    }
+
+    /// Bu adımı yalnızca root mu yapabilir?
+    pub fn needs_root(&self) -> bool {
+        match self {
+            Self::Order(order) => order.root,
+            Self::Place(_) => true,
+            _ => self.uses_sudo(),
+        }
     }
 
     /// Uygulama bu makinede kaynak koddan mı derlenir?
@@ -60,17 +117,55 @@ impl Step {
     }
 
     /// Yarıda kesilebilir mi? Sistemin paket yöneticisi kesilirse paketler
-    /// yarım kalır; onun bitmesi beklenir.
+    /// yarım kalır; onun bitmesi beklenir. Ayarın yarısı da uygulanmaz.
     pub fn can_be_cut(&self) -> bool {
-        self.plan()
-            .is_none_or(|plan| !plan.uses_sudo() && !plan.method.needs_elevated_tty())
+        match self {
+            Self::Run(plan) => !plan.uses_sudo() && !plan.method.needs_elevated_tty(),
+            Self::Order(order) => order.cut,
+            Self::Place(_) | Self::Keys(_) => false,
+            _ => true,
+        }
     }
 
     /// Bu adım olmasa da sonrakiler denenir mi? Başka bir deponun bozuk
     /// olması `apt update`i hatayla bitirir; eldeki liste yine de yetebilir.
     pub fn may_fail(&self) -> bool {
-        self.plan()
-            .is_some_and(|plan| plan.argv.ends_with(&["apt".into(), "update".into()]))
+        self.argv()
+            .is_some_and(|argv| argv.ends_with(&["apt".into(), "update".into()]))
+    }
+
+    /// Yalnızca paketlerle mi ilgili? Ayarın kendisi henüz değişmemiştir.
+    pub fn is_about_packages(&self) -> bool {
+        let words = self.argv().unwrap_or_default().iter();
+        let mut words = words.map(String::as_str).skip_while(|word| *word == "sudo");
+        matches!(words.next(), Some("apt" | "dnf"))
+    }
+
+    /// Terminalde soru sorar ya da ekranı kaplar mı?
+    pub fn needs_view(&self) -> bool {
+        matches!(self, Self::Order(order) if order.view.is_some())
+    }
+
+    /// Komut bu kodla bitince iş olmuş sayılır mı? Ekranı kaplayan programdan
+    /// Ctrl+C ile çıkmak hata değildir.
+    fn ended_well(&self, code: Option<i32>) -> bool {
+        let Self::Order(order) = self else {
+            return code == Some(0);
+        };
+        match code {
+            Some(0) => true,
+            None | Some(130) if order.view == Some(View::Full) => true,
+            Some(code) => order.fine.contains(&code),
+            None => false,
+        }
+    }
+
+    fn argv(&self) -> Option<&[String]> {
+        match self {
+            Self::Run(plan) => Some(&plan.argv),
+            Self::Order(order) => Some(&order.argv),
+            _ => None,
+        }
     }
 
     fn plan(&self) -> Option<&InstallPlan> {
@@ -79,6 +174,43 @@ impl Step {
             _ => None,
         }
     }
+}
+
+/// Adımın komutunu doğrudan terminalde çalıştırır: soru sorabilir, ekranı
+/// kaplayabilir. Nova'nın ekranı o sırada kapalıdır.
+pub fn run_in_view(step: &Step) -> Result<(), Problem> {
+    // Hazırlanan dosya, komut bitene kadar yerinde durmalıdır.
+    let ready;
+    let (argv, method) = match step {
+        Step::Place(file) => {
+            ready = prepare(file)?;
+            match &ready {
+                Some(ready) => (&ready.argv[..], InstallMethod::Manual),
+                None => return Ok(()),
+            }
+        }
+        Step::Run(plan) => (&plan.argv[..], plan.method),
+        _ => (step.argv().unwrap_or_default(), InstallMethod::Manual),
+    };
+    let Some((program, args)) = argv.split_first() else {
+        return Ok(());
+    };
+    let status = run_in_foreground(
+        Command::new(resolve_program(program))
+            .args(args)
+            .envs(environment(method)),
+    );
+    match status {
+        Ok(status) if step.ended_well(status.code()) => Ok(()),
+        Ok(status) => Err(Problem::Exit(status.code())),
+        Err(error) => Err(Problem::Other(spawn_error_message(program, &error))),
+    }
+}
+
+/// Dosyanın hazır hâli; yerindeki zaten böyleyse yoktur.
+fn prepare(file: &RootFile) -> Result<Option<Ready>, Problem> {
+    let failed = |error| Problem::Other(format!("{}: {error}", file.path));
+    file.prepare().map_err(failed)
 }
 
 /// Adımı yapar; komutun yazdıklarını satır satır verir.
@@ -102,6 +234,44 @@ pub fn run(
         Step::Release(entry, release) => own(renew(entry, release.as_deref())),
         Step::Discard(entry) => own(install::uninstall_archive_app(entry)),
         Step::Check(entry) => check(entry).map(|()| None),
+        Step::Order(order) => {
+            let wanted = |line: &str| {
+                order.keep.is_empty() || order.keep.iter().any(|start| line.starts_with(start))
+            };
+            let mut on_line = |line: &str| {
+                if wanted(line) {
+                    on_line(line);
+                }
+            };
+            let envs = environment(InstallMethod::Manual);
+            let never = AtomicBool::new(false);
+            let stop = if order.cut { stop } else { &never };
+            match run_argv(&order.argv, &envs, &mut on_line, stop) {
+                Err(Problem::Exit(code)) if step.ended_well(code) => Ok(None),
+                ended => ended.map(|()| None),
+            }
+        }
+        Step::Place(file) => {
+            if let Some(ready) = prepare(file)? {
+                let never = AtomicBool::new(false);
+                run_argv(
+                    &ready.argv,
+                    &environment(InstallMethod::Manual),
+                    on_line,
+                    &never,
+                )?;
+            }
+            Ok(None)
+        }
+        Step::Keys(file) => {
+            let folder = file.home.join(".ssh");
+            let failed = |error| Problem::Other(format!("{}: {error}", folder.display()));
+            file.add().map_err(failed)?;
+            // Fedora'da SELinux, etiketi yanlış dosyayı sshd'ye okutmaz.
+            let folder = folder.display().to_string();
+            let _ = crate::progress::capture("restorecon", &["-R", &folder], &[], LABEL_LIMIT);
+            Ok(None)
+        }
         Step::Forget(entry) => {
             // Bağ yoksa ya da silinemezse kaldırma yine de olmuştur.
             let _ = path::remove_path_shim(&entry.executable);
@@ -109,6 +279,9 @@ pub fn run(
         }
     }
 }
+
+/// Etiketleri düzelten komut bundan uzun sürerse beklenmez.
+const LABEL_LIMIT: Duration = Duration::from_secs(10);
 
 /// apt, çıktısı bir programa gidince bunu yazar; okuyana bir şey söylemez.
 const APT_WARNING: &str = "WARNING: apt does not have a stable CLI interface";
@@ -118,7 +291,16 @@ fn run_command(
     on_line: &mut dyn FnMut(&str),
     stop: &AtomicBool,
 ) -> Result<(), Problem> {
-    let Some((program, args)) = plan.argv.split_first() else {
+    run_argv(&plan.argv, &environment(plan.method), on_line, stop)
+}
+
+fn run_argv(
+    argv: &[String],
+    envs: &[(&str, &str)],
+    on_line: &mut dyn FnMut(&str),
+    stop: &AtomicBool,
+) -> Result<(), Problem> {
+    let Some((program, args)) = argv.split_first() else {
         return Err(Problem::Other("komut boş".into()));
     };
     let mut useful = |line: &str| {
@@ -126,9 +308,8 @@ fn run_command(
             on_line(line);
         }
     };
-    let status =
-        crate::progress::run_until(program, args, &environment(plan.method), stop, &mut useful)
-            .map_err(Problem::Other)?;
+    let status = crate::progress::run_until(program, args, envs, stop, &mut useful)
+        .map_err(Problem::Other)?;
     if status.success() {
         Ok(())
     } else {
@@ -219,6 +400,54 @@ fn check(entry: &StoreEntry) -> Result<(), Problem> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn leaving_a_full_screen_program_is_not_a_failure() {
+        let order = |view, fine: &[i32]| {
+            Step::Order(Order {
+                view,
+                fine: fine.into(),
+                ..Order::default()
+            })
+        };
+        let log = order(Some(View::Full), &[]);
+        // Ctrl+C programı sinyalle ya da 130 koduyla bitirir.
+        assert!(log.ended_well(None) && log.ended_well(Some(130)) && log.ended_well(Some(0)));
+        assert!(!log.ended_well(Some(1)));
+        // Yarıda kesilen soru yanıtlanmamıştır.
+        let asks = order(Some(View::Ask), &[1]);
+        assert!(!asks.ended_well(None) && !asks.ended_well(Some(130)));
+        assert!(asks.ended_well(Some(1)) && !asks.ended_well(Some(2)));
+    }
+
+    #[test]
+    fn a_step_runs_in_the_terminal_with_its_own_rules() {
+        let order = |script: &str, fine: &[i32]| {
+            Step::Order(Order {
+                argv: ["sh", "-c", script].map(String::from).into(),
+                fine: fine.into(),
+                ..Order::default()
+            })
+        };
+        assert_eq!(run_in_view(&order("exit 0", &[])), Ok(()));
+        assert_eq!(run_in_view(&order("exit 3", &[3])), Ok(()));
+        let failed = Err(Problem::Exit(Some(4)));
+        assert_eq!(run_in_view(&order("exit 4", &[3])), failed);
+        // Dosya, onu yerine koyacak komut bitene kadar silinmez.
+        let folder = std::env::temp_dir().join(format!("nova-view-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("ayar.conf");
+        let file = RootFile {
+            path: path.display().to_string(),
+            lines: vec!["bir = 1".into()],
+            swap: None,
+            sudo: false,
+        };
+        assert_eq!(run_in_view(&Step::Place(file)), Ok(()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "bir = 1\n");
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(folder).unwrap();
+    }
+
     fn command(method: InstallMethod, argv: &[&str]) -> Step {
         Step::Run(InstallPlan {
             method,
@@ -238,6 +467,96 @@ mod tests {
         )
         .unwrap();
         assert_eq!(lines, ["E: olmadı"]);
+    }
+
+    fn order(argv: &[&str]) -> Order {
+        Order {
+            argv: argv.iter().map(|arg| arg.to_string()).collect(),
+            ..Order::default()
+        }
+    }
+
+    fn output(step: &Step) -> (Result<(), Problem>, Vec<String>) {
+        let mut lines = Vec::new();
+        let stop = AtomicBool::new(false);
+        let ended = run(step, &mut |line| lines.push(line.to_string()), &stop);
+        (ended.map(|_| ()), lines)
+    }
+
+    #[test]
+    fn an_order_knows_which_code_and_which_lines_matter() {
+        let mut look = order(&["printf", "port 22\nx11 yes\nusedns no\n"]);
+        assert_eq!(output(&Step::Order(look.clone())).1.len(), 3);
+        look.keep = vec!["port ".into(), "usedns ".into()];
+        assert_eq!(output(&Step::Order(look)).1, ["port 22", "usedns no"]);
+
+        let mut fails = order(&["false"]);
+        assert_eq!(
+            output(&Step::Order(fails.clone())).0,
+            Err(Problem::Exit(Some(1)))
+        );
+        fails.fine = vec![1];
+        assert_eq!(output(&Step::Order(fails)).0, Ok(()));
+    }
+
+    #[test]
+    fn an_order_is_shown_as_it_runs() {
+        let step = Step::Order(order(&["sudo", "useradd", "-c", "Ayşe Y", "ayse"]));
+        assert_eq!(
+            step.shown().as_deref(),
+            Some("sudo useradd -c 'Ayşe Y' ayse")
+        );
+        assert!(step.uses_sudo() && !step.can_be_cut() && !step.may_fail());
+        assert!(Step::Order(order(&["apt", "update"])).may_fail());
+        let mut look = order(&["ping", "1.1.1.1"]);
+        assert!(!Step::Order(look.clone()).can_be_cut());
+        look.cut = true;
+        assert!(Step::Order(look).can_be_cut());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_step_puts_the_file_and_says_so() {
+        let dir = std::env::temp_dir().join(format!("nova-step-{}", std::process::id()));
+        let path = dir.join("a/00-nova.conf");
+        let mut file = RootFile {
+            path: path.display().to_string(),
+            lines: vec!["a no".into()],
+            swap: None,
+            sudo: false,
+        };
+        let step = Step::Place(file.clone());
+        assert_eq!(step.shown(), None);
+        assert!(!step.uses_sudo() && !step.can_be_cut());
+        assert_eq!(output(&step), (Ok(()), vec![]));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a no\n");
+        file.sudo = true;
+        assert!(Step::Place(file.clone()).uses_sudo());
+        // Klasörün yerinde dosya varsa konamaz; nedeni yazılır.
+        file.sudo = false;
+        file.path = format!("{}/altinda", path.display());
+        let (ended, lines) = output(&Step::Place(file));
+        assert_eq!(ended, Err(Problem::Exit(Some(1))));
+        assert!(!lines.is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn keys_are_added_by_a_step() {
+        let home = std::env::temp_dir().join(format!("nova-step-ev-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        let file = KeyFile {
+            home: home.clone(),
+            keys: vec!["ssh-ed25519 AAAAbir ben".into()],
+        };
+        let step = Step::Keys(file.clone());
+        assert!(!step.uses_sudo() && !step.can_be_cut() && step.shown().is_none());
+        assert_eq!(output(&step).0, Ok(()));
+        let text = std::fs::read_to_string(home.join(".ssh/authorized_keys"));
+        assert_eq!(text.unwrap(), "ssh-ed25519 AAAAbir ben\n");
+        std::fs::remove_dir_all(&home).unwrap();
+        let ended = output(&Step::Keys(file)).0;
+        assert!(matches!(ended, Err(Problem::Other(why)) if why.contains(".ssh")));
     }
 
     #[test]

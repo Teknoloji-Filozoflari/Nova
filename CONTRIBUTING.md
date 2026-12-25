@@ -48,8 +48,11 @@ cargo test --locked
   `catalog` modülü `ratatui`/`crossterm` tanımaz.
 - Program ve argümanlar `std::process::Command` ile **ayrı ayrı** geçirilir;
   kullanıcı girdisinden kabuk komutu birleştirilmez. `sudo` yalnızca komutun
-  tamamı gösterilip onay alındıktan sonra, sistemin paket yöneticisi için
-  çalışır.
+  tamamı gösterilip onay alındıktan sonra, sistemin paket yöneticisi ya da
+  `assets/content/settings.toml` içindeki bir ayar için çalışır.
+- Yeni bir ayar `assets/content/settings.toml` dosyasına eklenir: Türkçe ve
+  İngilizce metin, çalışacak komutlar ve varsa geri alması. Komut gerçek bir
+  Debian ve Fedora makinesinde denenmeden “doğrulandı” denmez.
 - Testler gerçek terminal sekmesi açmaz, gerçek Konsole başlatmaz, kullanıcının
   gerçek yapılandırma ve durum dosyalarına yazmaz. Davranış testleri `handle_key`
   ve enjekte edilen adapterler üzerinden yapılır.

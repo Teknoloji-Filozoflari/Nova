@@ -3,23 +3,57 @@
 //! Sunucuda başka pencere yoktur. Nova ekranı bırakır, uygulama aynı
 //! terminalde çalışır, kapanınca Nova kaldığı sayfayla geri gelir.
 
-use super::pages::{PageId, View};
+use super::pages::{Action, PageId, View};
 use super::App;
 use crate::catalog::CatalogEntry;
 use crate::command_line;
 use crate::config::state::AttemptStatus;
 use crate::detection::InstalledStatus;
 use crate::error::NovaError;
-use crate::i18n::Msg;
+use crate::i18n::{Language, Msg};
 use crate::launcher::{LaunchAction, Prepared};
-use crate::process::run_in_foreground;
+use crate::process::{nova_file, run_in_foreground};
+use crate::ui::UiTheme;
 use ratatui::{backend::CrosstermBackend, Terminal};
+use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, ErrorKind, Stdout, Write};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
 /// Bundan kısa süren program ekrana bir şey yazıp bitmiş sayılır.
 const SHORT: Duration = Duration::from_secs(1);
+
+/// root'un programları. Açan kişinin kendi klasörleri aralarında değildir.
+const ROOT_PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+/// root olarak açılan Nova'nın dili, teması ve sayfaları bu değişkenlerle
+/// gelir.
+pub const AS_ROOT_LANGUAGE: &str = "NOVA_LANGUAGE";
+const AS_ROOT_THEME: &str = "NOVA_THEME";
+const AS_ROOT_PAGES: &str = "NOVA_PAGES";
+/// root'un Nova'sına geçen değişkenler: terminal, dil, bağlantı ve vekil
+/// sunucu. Gerisi açan kişinindir; root onun klasörlerine yazmamalıdır.
+const SHARED: [&str; 13] = [
+    "TERM",
+    "COLORTERM",
+    "TERM_PROGRAM",
+    "TMUX",
+    "STY",
+    "NOVA_SAFE_GLYPHS",
+    "LANG",
+    "LANGUAGE",
+    "TZ",
+    "SSH_CONNECTION",
+    "SSH_CLIENT",
+    "SSH_TTY",
+    "WSL_DISTRO_NAME",
+];
+
+fn is_shared(name: &OsStr) -> bool {
+    let name = name.to_string_lossy();
+    SHARED.contains(&name.as_ref())
+        || name.starts_with("LC_")
+        || name.to_lowercase().ends_with("_proxy")
+}
 
 /// Bu pencerede açılmayı bekleyen uygulama.
 #[derive(Debug)]
@@ -28,6 +62,8 @@ pub(crate) struct HereRun {
     /// Ekrana yazılan komut; araç çalıştırılmıyorsa boş.
     pub shown: String,
     pub prepared: Prepared,
+    /// Açılan, root yetkisiyle çalışacak yeni bir Nova mı?
+    pub as_root: bool,
 }
 
 /// Biten programdan geriye kalan bilgi.
@@ -118,7 +154,9 @@ impl App {
             return Some(entry.clone());
         }
         let tool = crate::store::sync::tool_entry_from_store(self.store.get_by_id(id)?);
-        crate::catalog::catalog_entry_from_tool(&tool).ok()
+        let mut entry = crate::catalog::catalog_entry_from_tool(&tool).ok()?;
+        (entry.status, entry.resolved_path) = (self.world.detect)(&entry.executable);
+        Some(entry)
     }
 
     /// İsteği sıraya koyar; ana döngü ekranı bırakıp çalıştırır.
@@ -135,6 +173,7 @@ impl App {
             name: self.tool_name(entry).into(),
             shown,
             prepared,
+            as_root: false,
         });
     }
 
@@ -147,11 +186,121 @@ impl App {
             return Ok(());
         };
         let ended = self.off_screen(terminal, |app| app.run_here(&run))?;
+        if run.as_root {
+            self.back_from_root();
+        }
         if let Err(error) = ended {
             run.prepared.discard();
             self.report(&self.not_started(&run.name, &error));
         }
         Ok(())
+    }
+
+    // ---------------------------------------------------- Nova, root olarak
+
+    /// Nova'yı root olarak açan komut; `su` yoksa yoktur.
+    pub(crate) fn as_root_command(&self) -> Option<String> {
+        let args = self.as_root_args()?;
+        let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
+        let args = args.iter().map(|arg| arg.as_ref());
+        Some(command_line::join(std::iter::once("su").chain(args)))
+    }
+
+    /// root'un kabuğu yerine Nova başlar; arada başka bir kabuk çalışmaz.
+    fn as_root_args(&self) -> Option<Vec<OsString>> {
+        self.seen().filter(|seen| seen.has("su"))?;
+        let nova = nova_file()?;
+        Some(vec!["--shell".into(), nova.into(), "root".into()])
+    }
+
+    /// Nova'yı bu pencerede root olarak açar; parolasını `su` sorar.
+    pub(crate) fn open_as_root(&mut self) {
+        let (Some(args), Some(shown)) = (self.as_root_args(), self.as_root_command()) else {
+            self.notice(self.say(Msg::WorkNeedsRoot));
+            return;
+        };
+        if self.busy() {
+            return;
+        }
+        // Parolayı soran program sistemin kendi `su`su olmalıdır.
+        let su = which::which_in("su", Some(ROOT_PATH), "/").unwrap_or_else(|_| "su".into());
+        self.pending_here = Some(HereRun {
+            name: "Nova".into(),
+            shown,
+            prepared: Prepared::program(su, args, "/".into()),
+            as_root: true,
+        });
+    }
+
+    /// Sıradan hesabın satırından açılan Nova, onun kaldığı yerden ve onun
+    /// dili ve temasıyla sürer. Öyle açılmadıysa `false`.
+    pub fn opened_as_root(&mut self, given: impl Fn(&str) -> Option<String>) -> bool {
+        let look = (given(AS_ROOT_LANGUAGE), given(AS_ROOT_THEME));
+        let (true, (Some(language), Some(theme))) = (self.install_host.root, look) else {
+            return false;
+        };
+        let prefs = &mut self.state.file.prefs;
+        prefs.language = Some(Language::parse(&language).id().into());
+        prefs.theme = Some(UiTheme::parse(&theme).id().into());
+        self.opened_as_root = true;
+        let pages = given(AS_ROOT_PAGES).unwrap_or_default();
+        let pages = serde_json::from_str::<Vec<PageId>>(&pages).unwrap_or_default();
+        for page in pages {
+            self.run_action(Action::Open(page));
+        }
+        true
+    }
+
+    /// root'un Nova'sı kapandı; orada yapılanlar burada da görünür.
+    pub(crate) fn back_from_root(&mut self) {
+        self.install_host = (self.world.host)(self.machine.system);
+        self.refresh_detection();
+        self.look_after_change();
+    }
+
+    // ------------------------------------------------------------ Çalıştırma
+
+    /// Bekleyenin komutu. `names`, Nova'nın ortam değişkenlerinin adları.
+    pub(crate) fn here_command(
+        &self,
+        run: &HereRun,
+        names: impl IntoIterator<Item = OsString>,
+    ) -> Command {
+        let request = &run.prepared.request;
+        let mut command = Command::new(&request.program);
+        command
+            .args(&request.args)
+            .current_dir(&request.working_directory);
+        if run.as_root {
+            for name in names.into_iter().filter(|name| !is_shared(name)) {
+                command.env_remove(name);
+            }
+            command
+                .env("PATH", ROOT_PATH)
+                .env("USER", "root")
+                .env("LOGNAME", "root")
+                .env("SUDO_USER", self.seen().map_or("", |seen| &seen.me))
+                .env(AS_ROOT_LANGUAGE, self.ui_lang().id())
+                .env(AS_ROOT_THEME, self.ui_theme().id());
+            if let Ok(pages) = serde_json::to_string(&self.nav.way_here()) {
+                command.env(AS_ROOT_PAGES, pages);
+            }
+        }
+        command
+    }
+
+    /// Program başlamadan terminale yazılan: ne çalışıyor, ne sorulacak?
+    pub(crate) fn here_introduction(&self, run: &HereRun) -> String {
+        if run.shown.is_empty() {
+            return String::new();
+        }
+        let why = match run.as_root {
+            true => format!("{}\n", self.in_lines(self.say(Msg::RootPassword))),
+            false => String::new(),
+        };
+        // Alttaki boş satırlar, yazan programın imleci her durumda aşağı
+        // itmesini sağlar.
+        format!("\n{why}$ {}\n\n\n\x1b[2A", run.shown)
     }
 
     /// Uygulama neden başlamadı?
@@ -186,20 +335,12 @@ impl App {
 
     fn run_here(&self, run: &HereRun) -> std::io::Result<()> {
         let mut out = std::io::stdout();
-        if !run.shown.is_empty() {
-            // Alttaki boş satırlar, yazan programın imleci her durumda
-            // aşağı itmesini sağlar.
-            write!(out, "\n$ {}\n\n\n\x1b[2A", run.shown)?;
-            out.flush()?;
-        }
+        write!(out, "{}", self.here_introduction(run))?;
+        out.flush()?;
         let before = crossterm::cursor::position().ok();
         let started = Instant::now();
-        let request = &run.prepared.request;
-        let status = run_in_foreground(
-            Command::new(&request.program)
-                .args(&request.args)
-                .current_dir(&request.working_directory),
-        );
+        let names = std::env::vars_os().map(|(name, _)| name);
+        let status = run_in_foreground(&mut self.here_command(run, names));
         crate::terminal_guard::line_settings::restore();
         let status = status?;
         let ended = Ended {
@@ -211,9 +352,18 @@ impl App {
             }),
             ran: started.elapsed(),
         };
-        if ended.needs_pause() {
+        let failed = status.code().filter(|code| *code != 0);
+        // root'un Nova'sından geriye okunacak bir şey kalmaz; açılmadıysa
+        // `su`nun hatası kalır. Parola yazmaktan vazgeçen bekletilmez.
+        let pause = match run.as_root {
+            true => failed.is_some(),
+            false => ended.needs_pause(),
+        };
+        if pause {
             writeln!(out)?;
-            if let Some(code) = status.code().filter(|code| *code != 0) {
+            if run.as_root {
+                writeln!(out, "{}", self.in_lines(self.say(Msg::RootRefused)))?;
+            } else if let Some(code) = failed {
                 let code = code.to_string();
                 let values = [("name", run.name.as_str()), ("code", &code)];
                 writeln!(out, "{}", self.say_with(Msg::HereEnded, &values))?;

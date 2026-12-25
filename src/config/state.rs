@@ -109,6 +109,12 @@ pub struct StateFile {
     /// geçildi mi? Bir kez gösterilir.
     #[serde(default)]
     pub onboarding_done: bool,
+    /// Nova ile alınan son yedek.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backup: Option<Backup>,
+    /// Kurulum listesinde atlanan adımlar.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub skipped_steps: BTreeSet<String>,
     /// Seviye sorusunun yanıtı: 0 yeni, 1 orta, 2 ileri. Komutlar ilk
     /// açıldığında bu seviyeye göre başlar; soru bir daha sorulmaz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -125,6 +131,14 @@ pub struct ChecklistTarget {
     pub id: String,
     /// Kullanıcının verdiği görünen ad (“Bu cihaz”, “Staging”, …).
     pub name: String,
+}
+
+/// Bir yedeğin yeri ve zamanı. Yedeğin parolası **yazılmaz**.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Backup {
+    pub place: String,
+    /// Alındığı an (UNIX saniye). Klasörü açılmış ama yedek daha alınmamışsa 0.
+    pub at: u64,
 }
 
 /// Kalıcı tercihler.

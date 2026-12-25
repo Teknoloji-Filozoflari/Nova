@@ -61,11 +61,14 @@ pub(crate) mod open_here;
 pub mod pages;
 pub mod palette;
 mod settings_tab;
+pub(crate) mod setup;
 pub mod state;
 mod store_jobs;
 mod store_tab;
 mod tools_tab;
 pub mod work;
+
+pub use open_here::AS_ROOT_LANGUAGE;
 
 /// Başlatma eyleminin imzası. Testler gerçek terminal açmadan bastırabilir.
 pub type LaunchFn = fn(
@@ -264,6 +267,8 @@ pub struct App {
     finder: pages::Finder,
     /// Süren ya da son biten iş.
     pub work: Option<work::Work>,
+    /// Makinenin görülen hâli ve ayar sorularının yanıtları.
+    setup: setup::Setup,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -276,6 +281,8 @@ pub struct App {
     pub copier: fn(&str) -> crate::clipboard::Copied,
     /// Terminalin yazı tipinde olmayan simgelerin karşılıkları.
     pub safe_marks: Option<crate::ui::glyphs::Twin>,
+    /// Sıradan hesabın "Nova'yı root olarak aç" satırından mı açıldı?
+    opened_as_root: bool,
     /// Kök panelde ilk `Esc` basıldı; ikinci `Esc` uygulamadan çıkar.
     pub esc_quit_armed: bool,
     /// Mağaza kartında teknik ayrıntılar (`i`) açık mı?
@@ -579,6 +586,7 @@ impl App {
             ways: pages::Ways::default(),
             finder: pages::Finder::default(),
             work: None,
+            setup: setup::Setup::default(),
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),
@@ -588,6 +596,7 @@ impl App {
             now: std::time::Instant::now,
             copier: crate::clipboard::copy,
             safe_marks: None,
+            opened_as_root: false,
             esc_quit_armed: false,
             store_details_expanded: false,
             store_sort_popular: false,
@@ -715,7 +724,7 @@ impl App {
             }
             // Arka plandaki kurulum ve sürüm denetimi işlerini kontrol et.
             self.poll_work();
-            self.run_pending_password(terminal)?;
+            self.run_pending_terminal(terminal)?;
             self.poll_install();
             self.advance_store_install_queue();
             self.poll_store_check();
@@ -768,7 +777,7 @@ impl App {
     pub fn refresh_detection(&mut self) {
         self.programs.take();
         for entry in self.catalog.entries_mut().iter_mut() {
-            entry.refresh_status();
+            (entry.status, entry.resolved_path) = (self.world.detect)(&entry.executable);
         }
         self.refresh_store_status();
     }

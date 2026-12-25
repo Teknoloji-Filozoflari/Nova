@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Terminalde ne yapmak istediğini sorar, yolunu gösterir.</strong><br>
-  <em>Uygulamalarını aç, yenisini kur, komutları öğren ya da hatırla.</em>
+  <em>Sunucunu kur ve koru, ayarlarını değiştir, uygulamalarını aç, komutları öğren ya da hatırla.</em>
 </p>
 
 <p align="center">
@@ -19,11 +19,14 @@
 
 Nova’yı terminalde `nova` yazarak açarsın. Kurulu terminal uygulamalarını
 listeler ve açar, 768 uygulamalık Mağaza’dan yenisini kurar, komutları sıfırdan
-öğretir ya da unuttuğunu buldurur. Listeler makinene göre gelir: Debian’da
-`apt`, Fedora’da `dnf`, Windows’ta PowerShell komutlarını görürsün.
+öğretir ya da unuttuğunu buldurur. Yeni bir Debian ya da Fedora sunucusunda
+yapılacakları sırayla gösterir: güncelleme, SSH anahtarı, güvenlik duvarı,
+yedek. Listeler makinene göre gelir: Debian’da `apt`, Fedora’da `dnf`,
+Windows’ta PowerShell komutlarını görürsün.
 
-Paket yöneticinin ya da terminalinin yerine geçmez, onları kullanır. Kurmadan
-önce çalışacak komutun tamamını gösterir ve onayını bekler.
+Paket yöneticinin ya da terminalinin yerine geçmez, onları kullanır. Bir şey
+kurmadan ya da değiştirmeden önce çalışacak komutun tamamını gösterir ve onayını
+bekler.
 
 ## Dört şey yeter
 
@@ -47,6 +50,45 @@ kaplıyor”, “makinenin adını değiştir”. Uygulamalar, komutlar, konular
 birlikte gelir.
 
 ## Neler var?
+
+### Sunucumu kur ve koru
+
+<p align="center">
+  <img alt="Nova’da yeni sunucunun on adımı" src="docs/screenshots/setup.png" width="820">
+</p>
+
+Yeni sunucuda yapılacak on iş, sırasıyla. Nova her adımın yanına makinende
+gördüğünü yazar: “14 güncelleme, 13 tanesi güvenlik”, “Parolayla
+girilebiliyor”. Yarıda bırakırsan kaldığın yerden sürer, istemediğin adımı
+atlarsın. Bilgisayarda liste masaüstü için altı adımdır.
+
+<p align="center">
+  <img alt="Nova’da bir ayarın sayfası" src="docs/screenshots/setting.png" width="820">
+</p>
+
+Her adım önce neden gerektiğini, ne değiştireceğini ve çalışacak komutları
+gösterir. **Uygula** deyince komutlar gözünün önünde sırayla çalışır, parolayı
+`sudo` sorar, Nova görmez. Sonunda sonuç makineden yeniden okunur; olmadıysa
+“tamam” demez, neden olmadığını ve nereye bakacağını söyler. Geri alınabilen
+ayarın **Geri al** satırı vardır.
+
+Seni dışarıda bırakabilecek iki işte (parolayla girişi kapatmak, güvenlik
+duvarını açmak) ikinci bir pencereden girmeni ister. Giremediysen **Giremedim,
+geri al** eski hâline döndürür.
+
+Kurulum bitince **Güvenlik kontrolü yap** on yere bakar: hesaplar,
+güncellemeler, SSH, portlar, yönetici yetkileri, Docker, sertifika, DNS, yedek,
+günlükler. Yalnızca bakar, düzeltmesi yanında durur.
+
+### Bir şey bozuldu
+
+<p align="center">
+  <img alt="Nova’da sık çıkan altı sorun" src="docs/screenshots/repairs.png" width="820">
+</p>
+
+İnternet yok, SSH ile giremiyorum, servis açılmıyor, disk doldu, paket kurulumu
+yarım kaldı, saat yanlış. Sorununu seçersin, Nova bakılacak komutları sırayla
+çalıştırır ve çıkan yazının ne dediğini açıklar.
 
 ### Uygulamalarımı aç
 
@@ -95,8 +137,27 @@ değiştir**.
 ### Ayar değiştir
 
 <p align="center">
-  <img alt="Nova’nın ayarları" src="docs/screenshots/nova-settings.png" width="820">
+  <img alt="Nova’da değiştirilebilen ayarlar" src="docs/screenshots/nova-settings.png" width="820">
 </p>
+
+Makinenin terminalden değişen ayarları altı başlıkta durur; her birinin yanında
+şu anki hâli yazar.
+
+| Başlık | İçindekiler |
+| --- | --- |
+| **Güncelleme ve temizlik** | güncelleme, otomatik güncelleme, kullanılmayan paketler, eski günlükler |
+| **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma |
+| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, açık portlar, adresin |
+| **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
+| **Disk ve yedek** | doluluk, büyük dosyalar, yedek alma |
+| **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
+
+Bunlar şimdilik Debian, Ubuntu, Fedora ve akrabalarında çalışır. Öbür
+Linux’larda dağıtıma bağlı olmayan birkaçı görünür. Windows, macOS ve Android
+ayarları henüz yok. Başka bir sistemin komutlarına **Sistem değiştir** ile
+bakabilirsin; orada komutlar çalışmaz, kopyalanır.
+
+Nova’nın kendi ayarları listenin sonundadır:
 
 | Satır | Ne yapar |
 | --- | --- |
@@ -465,7 +526,10 @@ kapalı tut: açık bir oturum kapanırken kendi durumunu yazar.
 - Tespit için program çalıştırılmaz.
 - Mağaza arşivleri: indir → SHA-256 → yol geçişi korumalı çıkarma → kullanıcı alanı.
 - İmzası doğrulanmayan uzak Releases kataloğu uygulanmaz.
-- Sistem dizinlerine yazmaz; `sudo` yalnızca kullanıcı onaylı sistem PM kurulumlarında (apt/dnf/pacman), kabuksuz argv ile.
+- `sudo` yalnızca komutun tamamını görüp onayladığın işte çalışır: paket yöneticisiyle kurulumda ve ayarlarda. Kabuk yoktur; program ve argümanları ayrı geçirilir.
+- Parolayı `sudo` ya da `su` kendisi sorar; Nova görmez, saklamaz. Makineye bakarken parola istenmez, bir şey değişmez.
+- root’un dosyasına yazılacak satırlar önce ekranda gösterilir, geçici dosyaya yazılır ve `sudo install` ile yerine konur. Var olan SSH ayar dosyan değiştirilmez, Nova yanına kendi dosyasını koyar.
+- Yapıştırılan metin özel (gizli) anahtarsa ekrandan silinir, saklanmaz ve kullanılmaz.
 - Özel araçlar mevcut kullanıcı yetkileriyle çalışır; Nova onların güvenliğini garanti etmez.
 
 ## Ekran görüntüleri
@@ -474,6 +538,13 @@ README’deki görseller `ratatui` `TestBackend` ile gerçek `ui::draw`
 çıktısından üretilir (mock değil). Yeniden üretmek için:
 
 [`docs/screenshots/README.md`](docs/screenshots/README.md)
+
+## Teşekkür
+
+Hangi ayarların bir araya gelmesi gerektiğini seçerken
+[winutil](https://github.com/ChrisTitusTech/winutil) ve
+[linutil](https://github.com/ChrisTitusTech/linutil) (Chris Titus Tech, MIT)
+incelendi. Metinler, komutlar ve tasarım Nova’nındır.
 
 ## Katkı ve lisans
 

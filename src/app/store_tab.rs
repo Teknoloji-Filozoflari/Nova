@@ -625,7 +625,7 @@ impl App {
     pub fn refresh_store_status(&mut self) {
         self.store_status.clear();
         for entry in self.store.entries() {
-            let status = crate::detection::resolve(&entry.executable).0;
+            let status = (self.world.detect)(&entry.executable).0;
             self.store_status.insert(entry.id.clone(), status);
         }
     }

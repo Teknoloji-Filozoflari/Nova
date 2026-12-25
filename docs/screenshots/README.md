@@ -24,6 +24,9 @@ Yeni görünüm (Debian 13 sunucu, 100 sütun):
 | PNG | Sahne |
 | --- | --- |
 | `home.png` | İlk sayfa · Ne yapmak istiyorsun? |
+| `setup.png` | Yeni sunucunun on adımı |
+| `setting.png` | Bir ayarın sayfası (güvenlik duvarı) |
+| `repairs.png` | Bir şey bozuldu |
 | `search.png` | Arama · hangi klasör yer kaplıyor |
 | `my-apps.png` | Uygulamalarım |
 | `store-kinds.png` | Mağaza’nın türleri |
