@@ -73,7 +73,7 @@ The binary and the library are still called `nova`. The AUR packages
 placeholders. Render them for a published tag:
 
 ```bash
-./packaging/scripts/render-recipes.sh v0.3.5 /tmp/recipes
+./packaging/scripts/render-recipes.sh v0.4.0 /tmp/recipes
 ```
 
 The release workflow does the same after publishing and attaches the result

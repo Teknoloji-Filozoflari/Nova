@@ -149,6 +149,9 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   yola geri düşmüyor. Durum satırı hangisinin olduğunu söylüyor.
 
 ### Düzeltildi
+- Linux paketleri Debian 12, Ubuntu 22.04, RHEL 9 ailesi ve Amazon Linux
+  2023'te de açılıyor. Önceki sürümler oralarda kuruluyor ama glibc 2.39 istediği için çalışmıyordu. `.deb` ve `.rpm` artık
+  gereken glibc sürümünü bildirir; eskisinde kurulmak yerine nedenini söyler.
 - Onay, form ve menü pencereleri her temada camgöbeği kalıyordu; artık seçilen
   temanın vurgu rengini kullanır.
 - Mağaza aramasında Türkçe büyük harf: "SİSTEM" hiçbir şey bulamıyordu

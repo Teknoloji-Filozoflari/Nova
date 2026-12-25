@@ -186,6 +186,10 @@ x86_64/aarch64, Debian/Fedora paketleri, Nix ifadesi, Windows zip ve macOS
 arşivleri yayımlanır. Windows/macOS’ta Linux paket yöneticisi yolları
 (pacman/dnf/apt) yok; brew/cargo/npm ve arşiv kurulumu kullanılabilir.
 
+Linux paketleri glibc 2.34 ve sonrasını ister: Debian 12+, Ubuntu 22.04+,
+güncel Fedora, RHEL 9 ailesi, Amazon Linux 2023. Daha eskisinde
+[kaynaktan derle](#kaynaktan--repo-main).
+
 Tüm varlıklar için `SHA256SUMS.txt` vardır. Nova’nın kendi güncellemesi
 (Releases ikilisi) arşivi kurmadan önce bu dosyayla doğrular; dosya yoksa ya
 da özet tutmazsa kurmaz. Elle doğrulama:
@@ -203,7 +207,7 @@ TAG=v0.4.0
 TARGET=x86_64-unknown-linux-gnu   # veya aarch64-unknown-linux-gnu
 curl -sL "https://github.com/Teknoloji-Filozoflari/Nova/releases/download/${TAG}/nova-${TAG}-${TARGET}.tar.gz" -o nova.tgz
 tar -xzf nova.tgz
-install -m 755 "nova-${TAG}-${TARGET}/nova" ~/.local/bin/nova
+install -Dm755 "nova-${TAG}-${TARGET}/nova" ~/.local/bin/nova
 # isteğe bağlı: man sayfası ve kabuk tamamlamaları
 D="nova-${TAG}-${TARGET}"; S="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -Dm644 "$D/man/nova.1"              "$S/man/man1/nova.1"
@@ -223,8 +227,12 @@ zsh için `fpath` satırı [aşağıda](#man-sayfası-ve-kabuk-tamamlaması). `.
 | arm64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.deb` |
 
 ```bash
+curl -LO https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.4.0/nova-v0.4.0-x86_64-unknown-linux-gnu.deb
 sudo apt install ./nova-v0.4.0-x86_64-unknown-linux-gnu.deb
 ```
+
+Yeni kurulmuş bir Debian’da `curl` yoksa `wget` ile indir; `sudo` yoksa önce
+`su -` ile root ol, ikinci satırı `sudo`suz yaz.
 
 ### Fedora / RHEL-like (`.rpm`)
 
@@ -234,7 +242,7 @@ sudo apt install ./nova-v0.4.0-x86_64-unknown-linux-gnu.deb
 | aarch64 | `nova-v0.4.0-aarch64-unknown-linux-gnu.rpm` |
 
 ```bash
-sudo dnf install ./nova-v0.4.0-x86_64-unknown-linux-gnu.rpm
+sudo dnf install https://github.com/Teknoloji-Filozoflari/Nova/releases/download/v0.4.0/nova-v0.4.0-x86_64-unknown-linux-gnu.rpm
 ```
 
 ### NixOS / Nix
