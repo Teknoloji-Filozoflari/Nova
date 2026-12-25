@@ -69,7 +69,7 @@ fn broken_xdg_config_fails_with_the_actual_path_before_terminal_setup() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains(&config_path.display().to_string()));
     assert!(
-        !stderr.contains(r"\n"),
+        stderr.lines().count() > 3,
         "ileti satır satır okunmalı: {stderr}"
     );
     assert!(stderr.contains("geçerli TOML değil"));
