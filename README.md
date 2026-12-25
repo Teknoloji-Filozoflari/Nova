@@ -153,6 +153,10 @@ Makinenin terminalden değişen ayarları altı başlıkta durur; her birinin ya
 | **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm (Windows, macOS) |
 
+<p align="center">
+  <img alt="Nova’da Windows’u hazırlama adımları" src="docs/screenshots/windows.png" width="820">
+</p>
+
 Her makine kendi ayarlarını görür. En çoğu Debian, Ubuntu, Fedora ve
 akrabalarındadır; öbür Linux’larda dağıtıma bağlı olmayan birkaçı çıkar.
 Windows’ta geri yükleme noktası, güvenlik duvarı, sistem dosyalarını onarma,
@@ -190,7 +194,8 @@ Nova **Linux-first** bir TUI’dir. GitHub Releases `v0.2.0+` ile Linux
 x86_64/aarch64, Debian/Fedora paketleri, Nix ifadesi, Windows zip ve macOS
 arşivleri yayımlanır. Mağaza her sistemde onun kendi paket yöneticisini
 kullanır: Windows’ta `winget`, macOS’ta `brew`, Android’de Termux’un `pkg`si.
-Orada yalnızca kurulabilen uygulamalar listelenir.
+Orada yalnızca kurulabilen uygulamalar listelenir. Mac’inde Homebrew yoksa
+Nova önce onu kurmayı anlatır.
 
 Linux paketleri glibc 2.34 ve sonrasını ister: Debian 12+, Ubuntu 22.04+,
 güncel Fedora, RHEL 9 ailesi, Amazon Linux 2023. Alpine’da ve daha eski

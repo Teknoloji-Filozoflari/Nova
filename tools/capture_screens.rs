@@ -179,6 +179,61 @@ fn capture_pages(out: &Path) {
         key(&mut app, KeyCode::Char(letter));
     }
     dump(&mut app, 100, 20, out.join("page-search.json"));
+    capture_other_systems(out);
+}
+
+/// Windows, macOS ve Android'in "Hazırla" listeleri, kendi makinelerinde.
+fn capture_other_systems(out: &Path) {
+    for (system, name, row, done) in [
+        (
+            System::Windows,
+            "Windows 11",
+            "Güvenlik duvarını aç",
+            "remote-login",
+        ),
+        (
+            System::MacOs,
+            "macOS 26",
+            "Uygulamaları güncelle",
+            "homebrew",
+        ),
+        (
+            System::Android,
+            "Termux",
+            "Telefonunun dosyalarına eriş",
+            "ssh-client",
+        ),
+    ] {
+        let mut app = page_app();
+        app.machine = Machine {
+            system,
+            name: name.into(),
+            role: Role::Desktop,
+        };
+        app.install_host = InstallHost::elsewhere(system);
+        let ids = [
+            "homebrew",
+            "system-firewall",
+            "file-extensions",
+            "hidden-files",
+            "phone-files",
+            "ssh-client",
+        ];
+        app.saw(Seen {
+            whole: true,
+            me: "ayse".into(),
+            user: Some("ayse".into()),
+            can_sudo: true,
+            present: ["winget", "brew", "pkg"].map(String::from).into(),
+            switches: ids.map(|id| (id, id == done)).into(),
+            apps: Some(9),
+            ..Seen::default()
+        });
+        app.run_action(Action::Open(PageId::Setup));
+        select(&mut app, row);
+        let name = format!("page-{}.json", system.id());
+        dump(&mut app, 100, 18, out.join(name));
+    }
 }
 
 /// Adı bu olan satıra iner.

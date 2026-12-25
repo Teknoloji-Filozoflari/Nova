@@ -33,6 +33,7 @@ Yeni görünüm (Debian 13 sunucu, 100 sütun):
 | `app.png` | Mağaza’da bir uygulamanın sayfası |
 | `command.png` | Bir komutun sayfası |
 | `nova-settings.png` | Ayar değiştir |
+| `windows.png`, `mac.png`, `android.png` | Öbür sistemlerin hazırlık listeleri |
 
 Eski görünüm (`docs/eski-gorunum.md`):
 
