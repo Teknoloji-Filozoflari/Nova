@@ -11,6 +11,7 @@ use crate::config::state::Backup;
 use crate::content;
 use crate::content::settings::{Ask, Task};
 use crate::i18n::Msg;
+use crate::machine::System;
 use crate::settings;
 use crate::settings::choices::{Choices, Known};
 use crate::settings::{Ground, Job, Seen};
@@ -59,6 +60,8 @@ pub(crate) enum Rights {
     NextLogin,
     /// Makinede `sudo` yok.
     NoSudo,
+    /// Windows'ta Nova yönetici olarak açılmadı.
+    NotElevated,
 }
 
 impl Rights {
@@ -217,6 +220,12 @@ impl App {
     /// root isteyen işi bu hesap yapabilir mi? Bakılamayan sistemde yalnızca
     /// `sudo`nun kurulu olup olmadığı bilinir.
     pub(crate) fn rights(&self) -> Rights {
+        if self.machine.system == System::Windows {
+            return match self.seen().is_none_or(|seen| seen.root) {
+                true => Rights::Enough,
+                false => Rights::NotElevated,
+            };
+        }
         let Some(seen) = self.seen() else {
             return match self.install_host.sudo || self.install_host.root {
                 true => Rights::Enough,
@@ -237,6 +246,10 @@ impl App {
         let user = [("user", me)];
         Some(match rights {
             Rights::Enough => return None,
+            Rights::NotElevated => self.say(Msg::RootWindows).into(),
+            Rights::Doubtful if self.machine.system == System::MacOs => {
+                self.say_with(Msg::RootMac, &user)
+            }
             Rights::Doubtful => self.say_with(Msg::RootNotAdmin, &user),
             Rights::NextLogin => self.say(Msg::RootNextLogin).into(),
             Rights::NoSudo if self.as_root_command().is_some() => self.say(Msg::RootNoSudo).into(),
