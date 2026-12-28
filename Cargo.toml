@@ -74,7 +74,7 @@ minisign-verify = "0.3"
 base64 = { version = "0.23", default-features = false, features = ["alloc"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 # Aynı pencerede çalışan uygulamaya basılan Ctrl+C Nova'yı kapatmasın.
-signal-hook = { version = "0.3", default-features = false }
+signal-hook = { version = "0.4", default-features = false }
 
 [target.'cfg(unix)'.dependencies]
 # Disk doluluğu (`statvfs`) ve terminalin satır ayarları. crossterm zaten
