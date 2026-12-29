@@ -3,7 +3,7 @@
 use super::page_apps::{install, names, row_of};
 use super::pages::{copied, press};
 use super::*;
-use crate::app::pages::{Action, Block, Mark, Page, PageId, Row, Tone};
+use crate::app::pages::{Action, Block, Item, Mark, Page, PageId, Row, Tone};
 use crate::i18n::Msg;
 use crate::machine::System;
 use crossterm::event::KeyCode;
@@ -965,4 +965,16 @@ fn a_wide_window_shows_the_examples_beside_the_command() {
     let shown = screen(&app, 120, 32);
     assert!(shown.contains("$ df -h"), "{shown}");
     assert!(shown.contains("Güvenli, yalnızca gösterir"), "{shown}");
+}
+
+#[test]
+fn nothing_to_learn_leaves_no_empty_heading() {
+    let mut app = page_app();
+    app.commands_bank.concepts.clear();
+    app.nav.viewing = Some(System::Windows);
+    open(&mut app, PageId::Commands);
+    let page = app.page();
+    let learn = Item::Heading(app.say(Msg::CmdLearn).into());
+    assert!(!page.items.contains(&learn), "{:?}", page.items[0]);
+    assert!(!page.rows().iter().any(|row| row.note.starts_with("0 ")));
 }

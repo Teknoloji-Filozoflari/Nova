@@ -201,19 +201,25 @@ pub fn embedded_content_sha256() -> Option<String> {
     load_manifest().ok().map(|m| m.content_sha256)
 }
 
-/// Açılış yüklemesi: imzalı güvenilen → imzasız önbellek → gömülü.
+/// Açılış yüklemesi: indirilmiş banka (imzalı güvenilen, yoksa imzasız
+/// önbellek), ama Nova ile gelen daha yeniyse o. Yoksa Nova güncellendiği
+/// hâlde eski bir kopya kullanılır ve yeni konular görünmez.
 ///
 /// Ağ çağrısı **yapmaz**. Uzak yenileme için [`crate::commands::remote`] /
 /// [`crate::commands::repo_sync`].
 pub fn load_bank_preferring_cache() -> Result<(CommandBank, SearchIndex, String), String> {
-    if let Some(trusted) = crate::commands::remote::load_trusted_bank() {
+    let built_in = load_manifest()?.generated_at;
+    let is_current = |bank: &CommandBank| !is_older(&bank.generated_at, &built_in);
+    let trusted = crate::commands::remote::load_trusted_bank();
+    if let Some(trusted) = trusted.filter(|trusted| is_current(&trusted.bank)) {
         return Ok((
             trusted.bank,
             trusted.search_index,
             format!("imzalı güvenilen ({})", trusted.source),
         ));
     }
-    if let Ok(cached) = crate::commands::repo_sync::load_cached_commands_bank() {
+    let cached = crate::commands::repo_sync::load_cached_commands_bank().ok();
+    if let Some(cached) = cached.filter(|cached| is_current(&cached.bank)) {
         return Ok((
             cached.bank,
             cached.search_index,
@@ -225,10 +231,50 @@ pub fn load_bank_preferring_cache() -> Result<(CommandBank, SearchIndex, String)
     Ok((bank, idx, "gömülü assets/commands".into()))
 }
 
+/// Bankanın tarihi (`2026-12-09T13:17:27Z`) öbürününkinden eski mi? Tarihi
+/// yazmayan banka, yazanlardan eskidir.
+fn is_older(saved: &Option<String>, built_in: &Option<String>) -> bool {
+    saved < built_in
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::commands::bank::BANK_KIND;
+
+    /// İndirilmiş bankayı bu tarihle saklar, açılışta seçilenin tarihini döner.
+    fn chosen_over(date: &str) -> (String, String) {
+        let _guard = crate::test_env::lock();
+        let dir = std::env::temp_dir().join(format!("nova-banka-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let built_in = load_manifest().unwrap().generated_at.unwrap();
+        for (name, text) in [
+            ("catalog.json", EMBEDDED_CATALOG),
+            ("manifest.json", EMBEDDED_MANIFEST),
+            ("search-index.json", EMBEDDED_SEARCH_INDEX),
+        ] {
+            let text = text.replace(&built_in, date);
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        let before = std::env::var_os("NOVA_COMMANDS_DIR");
+        std::env::set_var("NOVA_COMMANDS_DIR", &dir);
+        let chosen = load_bank_preferring_cache();
+        match before {
+            Some(before) => std::env::set_var("NOVA_COMMANDS_DIR", before),
+            None => std::env::remove_var("NOVA_COMMANDS_DIR"),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        (chosen.unwrap().0.generated_at.unwrap(), built_in)
+    }
+
+    #[test]
+    fn an_old_download_does_not_hide_the_bank_that_came_with_nova() {
+        let (chosen, built_in) = chosen_over("2026-01-01T00:00:00Z");
+        assert_eq!(chosen, built_in);
+        let (chosen, _) = chosen_over("2099-01-01T00:00:00Z");
+        assert_eq!(chosen, "2099-01-01T00:00:00Z", "yeni indirilen geçerlidir");
+    }
 
     #[test]
     fn embedded_bank_loads_and_matches_manifest() {

@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `~/.cargo/bin` gibi başka bir yerden açıldıysa artık o kopya da yenilenir.
   Paket yöneticisinin kurduğu kopyaya dokunulmaz; terminal onu açıyorsa Nova
   yerini söyler.
+- Komut rehberinde eski listelerin kalması. Eskiden indirilmiş bir kopya, yeni
+  Nova ile gelen listenin yerine geçiyordu; Windows’ta “0 konu” yazıyordu.
+  Artık hangisi yeniyse o kullanılır.
 
 ## [0.7.0] — 2026-12-29
 
