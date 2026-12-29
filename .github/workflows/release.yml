@@ -29,8 +29,8 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       publish: ${{ steps.meta.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: Teknoloji-Filozoflari/Nova-Store
           ref: main
@@ -130,7 +130,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -234,7 +234,7 @@ jobs:
             dist
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nova-${{ needs.meta.outputs.tag }}-${{ matrix.target }}
           path: dist/*
@@ -244,7 +244,7 @@ jobs:
     needs: meta
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pack Nix expression
         run: |
           set -euo pipefail
@@ -256,7 +256,7 @@ jobs:
           sed -i 's|ref=main|ref=${{ needs.meta.outputs.tag }}|g' "dist/$STAGE/flake.nix"
           tar -C dist -czf "dist/${STAGE}.tar.gz" "$STAGE"
           ls -la dist/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nova-${{ needs.meta.outputs.tag }}-nix-expr
           path: dist/*.tar.gz
@@ -264,13 +264,14 @@ jobs:
   release:
     needs: [meta, build, nix-expr]
     # Publish whatever matrix cells succeeded (macOS may be continue-on-error).
-    if: always() && needs.meta.result == 'success' && needs.meta.outputs.publish == 'true' && needs.nix-expr.result == 'success'
+    # A trial run collects and sums the files too; only the last step publishes.
+    if: always() && needs.meta.result == 'success' && needs.nix-expr.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -303,6 +304,7 @@ jobs:
           ls -la
 
       - name: GitHub Release yayımla
+        if: needs.meta.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -362,10 +364,10 @@ jobs:
     # AUR PKGBUILD'leri ve Homebrew formülü, bu yayının sağlama toplamlarıyla.
     # Yalnızca dosya üretir; AUR'a ya da tap deposuna kendisi göndermez.
     needs: [meta, release]
-    if: always() && needs.release.result == 'success'
+    if: always() && needs.release.result == 'success' && needs.meta.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: AUR / Homebrew tariflerini üret
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -376,7 +378,7 @@ jobs:
           gh release download "$TAG" --pattern SHA256SUMS.txt --dir dist
           ./packaging/scripts/render-recipes.sh "$TAG" dist/recipes dist/SHA256SUMS.txt
           find dist/recipes -type f | sort
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nova-${{ needs.meta.outputs.tag }}-recipes
           path: dist/recipes/
