@@ -110,16 +110,18 @@ fn settings_are_listed_by_subject() {
     let page = app.page();
     assert_eq!(page.path, "ayar");
     assert_eq!(page.subtitle, app.say(Msg::SettingsText));
-    let first: Vec<&str> = content::settings()
+    let mut first: Vec<&str> = content::settings()
         .folders
         .iter()
         .map(|folder| folder.title.tr.as_deref().unwrap())
         .collect();
     // Masaüstü klasörü sunucuda yoktur.
-    assert_eq!(titles(&page)[..8], first[..8]);
+    let space = first.iter().position(|title| *title == "Yer aç").unwrap();
+    first.insert(space + 1, app.say(Msg::StartTitle));
+    assert_eq!(titles(&page)[..9], first[..9]);
     // Nova'nın kendi ayarları en altta, kendi başlığıyla durur.
-    let Item::Heading(own) = &page.items[8] else {
-        panic!("{:?}", page.items[8]);
+    let Item::Heading(own) = &page.items[9] else {
+        panic!("{:?}", page.items[9]);
     };
     assert_eq!(own, app.say(Msg::SettingsNova));
     assert!(titles(&page).contains(&"Sistem değiştir".to_string()));

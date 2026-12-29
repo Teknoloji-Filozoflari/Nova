@@ -119,6 +119,9 @@ fn everything_installed(app: &mut App) {
             program(Source::Apt, "simple-scan", None),
         ]
     });
+    app.world.startup = Arc::new(|_, _| super::page_startup::computer());
+    app.look_at_startup();
+    super::page_startup::settle(app);
     app.look_for_programs();
     while app.looking_for_programs() {
         app.poll_programs();

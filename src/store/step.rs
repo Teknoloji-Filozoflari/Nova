@@ -15,6 +15,7 @@ use crate::detection::resolve;
 use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
 use crate::settings::sweep::Folder;
+use crate::startup::autostart::Autostart;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -43,6 +44,8 @@ pub enum Step {
     Keys(KeyFile),
     /// Bir klasörün içini boşaltır.
     Sweep(Folder),
+    /// Oturumla başlayan programı açar ya da kapatır.
+    Autostart(Autostart),
     /// Masaüstü uygulamasının paketini indirir ve doğrular.
     Fetch(Download),
     /// İndirilen paketi siler.
@@ -95,6 +98,7 @@ impl Step {
     pub fn writes(&self) -> Option<String> {
         match self {
             Self::Place(file) => Some(file.path.clone()),
+            Self::Autostart(file) => Some(file.path.clone()),
             Self::Keys(file) => Some(format!("{}/.ssh/authorized_keys", file.home.display())),
             _ => None,
         }
@@ -144,7 +148,7 @@ impl Step {
         match self {
             Self::Run(plan) => !plan.uses_sudo() && !plan.method.needs_elevated_tty(),
             Self::Order(order) => order.cut,
-            Self::Place(_) | Self::Keys(_) => false,
+            Self::Place(_) | Self::Keys(_) | Self::Autostart(_) => false,
             _ => true,
         }
     }
@@ -314,6 +318,11 @@ pub fn run(
         Step::Sweep(folder) => {
             let failed = |error| Problem::Other(format!("{}: {error}", folder.path.display()));
             folder.sweep().map_err(failed)?;
+            Ok(None)
+        }
+        Step::Autostart(file) => {
+            let failed = |error| Problem::Other(format!("{}: {error}", file.path));
+            file.write().map_err(failed)?;
             Ok(None)
         }
         Step::Fetch(download) => {

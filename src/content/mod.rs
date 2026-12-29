@@ -11,6 +11,7 @@ pub mod desktop;
 pub mod lessons;
 pub mod packages;
 pub mod settings;
+pub mod startup;
 pub mod store;
 pub mod tools;
 
@@ -25,6 +26,7 @@ const TOOLS: &str = include_str!("../../assets/content/tools.toml");
 const PACKAGES: &str = include_str!("../../assets/content/packages.toml");
 const SETTINGS: &str = include_str!("../../assets/content/settings.toml");
 const DESKTOP: &str = include_str!("../../assets/content/desktop.toml");
+const STARTUP: &str = include_str!("../../assets/content/startup.toml");
 
 /// Mağaza metinleri.
 pub fn store() -> &'static store::StoreText {
@@ -54,6 +56,12 @@ pub fn tools() -> &'static tools::ToolText {
 pub fn packages() -> &'static packages::Packages {
     static NAMES: OnceLock<packages::Packages> = OnceLock::new();
     NAMES.get_or_init(|| parse(PACKAGES))
+}
+
+/// Açılışta başlayanların açıklamaları.
+pub fn startup() -> &'static startup::Startup {
+    static TEXT: OnceLock<startup::Startup> = OnceLock::new();
+    TEXT.get_or_init(|| parse(STARTUP))
 }
 
 /// Sunucu kurulumu, makine ayarları, onarım ve güvenlik kontrolü.

@@ -63,6 +63,7 @@ pub mod pages;
 pub mod palette;
 mod settings_tab;
 pub(crate) mod setup;
+mod startup;
 pub mod state;
 mod store_jobs;
 mod store_tab;
@@ -272,6 +273,7 @@ pub struct App {
     setup: setup::Setup,
     /// Kurulu masaüstü uygulamaları.
     desktop: desktop::Programs,
+    startup: startup::Found,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -591,6 +593,7 @@ impl App {
             work: None,
             setup: setup::Setup::default(),
             desktop: desktop::Programs::default(),
+            startup: startup::Found::default(),
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),

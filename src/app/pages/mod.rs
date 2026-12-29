@@ -23,6 +23,7 @@ mod search;
 mod setting;
 mod setting_work;
 mod setup;
+mod startup;
 mod store;
 mod topic;
 mod updates;
@@ -169,6 +170,10 @@ pub enum Action {
         goal: Goal,
         ids: Vec<String>,
     },
+    /// Açılışta başlayanı kapat ya da aç.
+    Switch(String),
+    /// Sistemin kendi açılış ayarlarını aç.
+    StartupSettings,
     /// Süren işi durdur.
     Stop,
     /// Kurulumun bu adımını atla.
@@ -579,6 +584,8 @@ impl App {
             PageId::Repairs => self.repairs_page(),
             PageId::Settings => self.settings_page(),
             PageId::SettingKind(id) => self.setting_kind_page(id),
+            PageId::Startup => self.startup_page(),
+            PageId::StartupParts => self.startup_parts_page(),
             PageId::Setting(id) => self.setting_page(id),
             PageId::Answer(id) => self.answer_page(id),
             PageId::NovaTheme => self.theme_page(),
@@ -664,6 +671,7 @@ impl App {
                 let word = path_word(title, language);
                 format!("{}/{word}", self.say(Msg::SettingsPath))
             }
+            PageId::Startup | PageId::StartupParts => setting(Msg::StartPath),
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),

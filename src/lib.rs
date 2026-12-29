@@ -38,6 +38,7 @@ pub mod process;
 pub mod progress;
 pub mod search;
 pub mod settings;
+pub mod startup;
 pub mod store;
 pub mod terminal_guard;
 #[cfg(test)]

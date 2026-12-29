@@ -37,6 +37,9 @@ impl App {
             if let Some(problem) = &item.problem {
                 text.push(Block::Para(self.explain(problem, item), Tone::Warn));
             }
+            if let Some(note) = self.what_it_does_now(work, item) {
+                text.push(Block::Para(note.into(), Tone::Text));
+            }
             if let Some(where_) = self.where_it_is(work, item) {
                 text.push(Block::Para(where_.into(), Tone::Text));
             }
@@ -149,6 +152,8 @@ impl App {
             Goal::Apply => Msg::SetApplying,
             Goal::Undo => Msg::SetUndoing,
             Goal::Look => Msg::SetLooking,
+            Goal::TurnOn => Msg::StartTurningOn,
+            Goal::TurnOff => Msg::StartTurningOff,
         };
         self.say_with(key, &[("name", &self.work_name())])
     }
@@ -205,7 +210,7 @@ impl App {
                     .collect();
                 rows.extend(self.copy_row(commands));
             }
-        } else if work.goal != Goal::Remove {
+        } else if matches!(work.goal, Goal::Install | Goal::Update) {
             match &work.items[..] {
                 [item] => {
                     if let Some(app) = self.my_app(&item.id) {
@@ -374,6 +379,8 @@ pub(super) fn goal_verb(goal: Goal) -> Msg {
         Goal::Apply => Msg::PageKeyApply,
         Goal::Undo => Msg::PageKeyUndo,
         Goal::Look => Msg::PageKeyRun,
+        Goal::TurnOn => Msg::PageKeyTurnOn,
+        Goal::TurnOff => Msg::PageKeyTurnOff,
     }
 }
 

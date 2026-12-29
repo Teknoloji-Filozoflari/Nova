@@ -39,6 +39,10 @@ pub enum PageId {
     Settings,
     /// Aynı konudaki makine ayarları: içerikteki klasörün kimliği.
     SettingKind(String),
+    /// Bilgisayarla birlikte başlayan programlar ve servisler.
+    Startup,
+    /// Sistemin başlattıkları.
+    StartupParts,
     /// Tek ayar, onarım ya da kontrol: içerikteki işin kimliği.
     Setting(String),
     /// Bu ayarın sorusu.
@@ -175,6 +179,8 @@ impl PageId {
             | Self::Repairs
             | Self::Settings
             | Self::SettingKind(_)
+            | Self::Startup
+            | Self::StartupParts
             | Self::Setting(_)
             | Self::Answer(_) => Some(Kind::Setting),
             Self::System

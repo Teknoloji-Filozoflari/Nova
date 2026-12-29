@@ -21,6 +21,9 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked
+      # Deneme servisi koyar, kapatır, açar; makine sonra atılır.
+      - name: Açılışta başlayanları dene
+        run: cargo test --locked --test startup_test -- --ignored --nocapture
 
   # Ayarlar ve Mağaza orada da gerçek komutlar çalıştırır; tür denetimi yetmez.
   others:
@@ -42,7 +45,7 @@ jobs:
       - name: Ayarları dene
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: cargo test --locked --test real_machine_test -- --ignored --nocapture --test-threads 1
+        run: cargo test --locked --test real_machine_test --test startup_test -- --ignored --nocapture --test-threads 1
 
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.

@@ -18,6 +18,7 @@ use crate::machine::{Family, System};
 use crate::process::{run_in_foreground, watch_interrupts};
 use crate::settings::choices::{Choices, Known};
 use crate::settings::{Here, Seen};
+use crate::startup::{startup, Startup};
 use crate::store::host::HostTools;
 use crate::store::install::InstallOutcome;
 use crate::store::step::run_in_view;
@@ -61,6 +62,10 @@ pub enum Goal {
     Undo,
     /// Hiçbir şeyi değiştirmeyen komutları çalıştır.
     Look,
+    /// Açılışta başlat.
+    TurnOn,
+    /// Açılışta başlatma.
+    TurnOff,
 }
 
 impl Goal {
@@ -157,6 +162,8 @@ pub type RunStep = dyn Fn(&Step, &mut dyn FnMut(&str), &AtomicBool) -> Result<Op
 
 pub type FindPrograms = dyn Fn(System, &str) -> Vec<Program> + Send + Sync;
 
+pub type FindStartup = dyn Fn(System, &str) -> Startup + Send + Sync;
+
 pub type Look = dyn Fn(Family, &mut dyn FnMut(Seen)) + Send + Sync;
 
 /// İşin Nova'nın dışına dokunduğu yerler; testler sahtesini verir.
@@ -186,6 +193,8 @@ pub struct World {
     pub known: fn(&Choices, Ask, &str) -> Known,
     /// Kurulu masaüstü uygulamaları; adları verilen dildedir.
     pub desktop: Arc<FindPrograms>,
+    /// Makineyle birlikte başlayanlar; adları verilen dildedir.
+    pub startup: Arc<FindStartup>,
 }
 
 impl World {
@@ -222,6 +231,7 @@ impl World {
             choices: |ask| Choices::find(&Here, ask),
             known: |choices, ask, answer| choices.known(&Here, ask, answer),
             desktop: Arc::new(|system, language| desktop::programs(&Here, system, language)),
+            startup: Arc::new(|system, language| startup(&Here, system, language)),
         }
     }
 }
@@ -517,7 +527,9 @@ impl App {
         let program = || (self.world.find)(&entry.executable);
         let host = &self.install_host;
         let (commands, last) = match goal {
-            Goal::Apply | Goal::Undo | Goal::Look => return Vec::new(),
+            Goal::Apply | Goal::Undo | Goal::Look | Goal::TurnOn | Goal::TurnOff => {
+                return Vec::new();
+            }
             Goal::Install => match self.way_of(entry) {
                 InstallWay::Archive => return vec![Step::Unpack(own())],
                 InstallWay::Steps(commands) => (Some(commands), Step::Check(own())),
@@ -547,6 +559,9 @@ impl App {
 
     /// Mağaza ya da masaüstü uygulamasının adı ve bu işteki adımları.
     pub(crate) fn job(&self, goal: Goal, id: &str) -> Option<(String, Vec<Step>)> {
+        if matches!(goal, Goal::TurnOn | Goal::TurnOff) {
+            return self.startup_job(goal, id);
+        }
         if let Some(entry) = self.store.get_by_id(id) {
             return Some((entry.name.clone(), self.work_steps(goal, entry)));
         }
@@ -700,6 +715,7 @@ impl App {
     pub(crate) fn poll_work(&mut self) {
         self.poll_look();
         self.poll_programs();
+        self.poll_startup();
         loop {
             let Some(Work {
                 phase: Phase::Running(events),
@@ -749,6 +765,9 @@ impl App {
                         let (goal, id) = (work.goal, item.id.clone());
                         let version = outcome.map(|outcome| outcome.version);
                         match goal {
+                            Goal::TurnOn | Goal::TurnOff => {
+                                self.starter_changed(&id, goal == Goal::TurnOn);
+                            }
                             _ if desktop::owns(&id) => self.desktop_changed(goal, &id),
                             Goal::Remove => self.record_removed(&id),
                             Goal::Install | Goal::Update => {
@@ -823,6 +842,7 @@ impl App {
         self.install_host.old_lists |= old_lists;
         self.refresh_detection();
         self.look_at_programs_again();
+        self.look_at_startup_again();
         if !self.looking() {
             self.forget_look();
         }
@@ -890,6 +910,8 @@ impl App {
         let (yes, no) = match work.goal {
             Goal::Install => (Msg::WorkInstalled, Msg::WorkNotInstalled),
             Goal::Update => (Msg::WorkUpdated, Msg::WorkNotUpdated),
+            Goal::TurnOn => (Msg::StartIsOn, Msg::StartNotChanged),
+            Goal::TurnOff => (Msg::StartIsOff, Msg::StartNotChanged),
             _ => (Msg::WorkRemoved, Msg::WorkNotRemoved),
         };
         let (done, left): (Vec<_>, Vec<_>) = work

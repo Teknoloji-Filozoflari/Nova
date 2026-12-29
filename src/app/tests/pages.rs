@@ -81,6 +81,7 @@ pub(super) fn page_app() -> App {
         choices: |_| Choices::default(),
         known: |_, _, _| Known::default(),
         desktop: Arc::new(|_, _| Vec::new()),
+        startup: Arc::new(|_, _| Default::default()),
     };
     app.machine = Machine {
         system: System::Debian,
