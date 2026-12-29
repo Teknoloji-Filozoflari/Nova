@@ -48,6 +48,7 @@ fn turn_off_and_on(name: &str) {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 fn order(words: &[&str]) {
     let done = Command::new(words[0]).args(&words[1..]).status();
     assert!(done.is_ok_and(|status| status.success()), "{words:?}");

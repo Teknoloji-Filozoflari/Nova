@@ -1469,7 +1469,9 @@ mod tests {
     use std::io::Write;
     use std::rc::Rc;
     /// PATH shim `HOME/.local/bin` yazar; paralel testler aynı `rg` adına
-    /// yarışmasın diye HOME değiştiren testler paylaşılan kilidi alır.
+    /// yarışmasın diye HOME değiştiren testler paylaşılan kilidi alır. Kurulum
+    /// yapan testler de alır: başka testin silinen evini görürlerse hedef
+    /// "kullanıcı alanı değil" diye reddedilir.
     fn with_isolated_home<F: FnOnce()>(f: F) {
         let _guard = crate::test_env::lock();
         let dir = temp_dir("shim-home");
@@ -1958,27 +1960,32 @@ mod tests {
 
     #[test]
     fn install_app_reports_network_failure() {
-        let entry = installable_entry(&"0".repeat(64));
-        let dest = crate::store::test_store_dir().join("test-download-fail");
-        let downloader = FakeDownloader::failing();
-        let err = install_app(&entry, &dest, &downloader).unwrap_err();
-        assert!(matches!(err, InstallError::Network(_)), "hata: {err}");
-        let _ = fs::remove_dir_all(&dest);
+        with_isolated_home(|| {
+            let entry = installable_entry(&"0".repeat(64));
+            let dest = crate::store::test_store_dir().join("test-download-fail");
+            let downloader = FakeDownloader::failing();
+            let err = install_app(&entry, &dest, &downloader).unwrap_err();
+            assert!(matches!(err, InstallError::Network(_)), "hata: {err}");
+            let _ = fs::remove_dir_all(&dest);
+        });
     }
 
     #[test]
     fn install_app_rejects_checksum_mismatch_and_installs_nothing() {
-        let payload = make_tar_gz(&[(&format!("paket/{TEST_EXE}"), b"#!/bin/sh\n" as &[u8], true)]);
-        let entry = installable_entry(&"0".repeat(64));
-        let dest = crate::store::test_store_dir().join("test-checksum");
-        let downloader = FakeDownloader::with_payload(payload);
-        let err = install_app(&entry, &dest, &downloader).unwrap_err();
-        assert!(matches!(err, InstallError::Download(_)), "hata: {err}");
-        assert!(
-            !dest.join("bin").join(TEST_EXE).exists(),
-            "checksum uyuşmazlığında hiçbir dosya kurulmamalı"
-        );
-        let _ = fs::remove_dir_all(&dest);
+        with_isolated_home(|| {
+            let payload =
+                make_tar_gz(&[(&format!("paket/{TEST_EXE}"), b"#!/bin/sh\n" as &[u8], true)]);
+            let entry = installable_entry(&"0".repeat(64));
+            let dest = crate::store::test_store_dir().join("test-checksum");
+            let downloader = FakeDownloader::with_payload(payload);
+            let err = install_app(&entry, &dest, &downloader).unwrap_err();
+            assert!(matches!(err, InstallError::Download(_)), "hata: {err}");
+            assert!(
+                !dest.join("bin").join(TEST_EXE).exists(),
+                "checksum uyuşmazlığında hiçbir dosya kurulmamalı"
+            );
+            let _ = fs::remove_dir_all(&dest);
+        });
     }
 
     #[test]
@@ -2037,14 +2044,16 @@ mod tests {
 
     #[test]
     fn install_app_reports_missing_executable_in_archive() {
-        let payload = make_tar_gz(&[("paket/okubeni", b"aciklama", false)]);
-        let sum = hex(&Sha256::digest(&payload));
-        let entry = installable_entry(&sum);
-        let dest = crate::store::test_store_dir().join("test-missing-exe");
-        let downloader = FakeDownloader::with_payload(payload);
-        let err = install_app(&entry, &dest, &downloader).unwrap_err();
-        assert!(matches!(err, InstallError::Archive(_)), "hata: {err}");
-        let _ = fs::remove_dir_all(&dest);
+        with_isolated_home(|| {
+            let payload = make_tar_gz(&[("paket/okubeni", b"aciklama", false)]);
+            let sum = hex(&Sha256::digest(&payload));
+            let entry = installable_entry(&sum);
+            let dest = crate::store::test_store_dir().join("test-missing-exe");
+            let downloader = FakeDownloader::with_payload(payload);
+            let err = install_app(&entry, &dest, &downloader).unwrap_err();
+            assert!(matches!(err, InstallError::Archive(_)), "hata: {err}");
+            let _ = fs::remove_dir_all(&dest);
+        });
     }
 
     #[test]
@@ -2401,19 +2410,22 @@ mod tests {
 
     #[test]
     fn install_release_rejects_a_mismatched_checksum() {
-        let payload = make_tar_gz(&[(&format!("paket/{TEST_EXE}"), b"#!/bin/sh\n" as &[u8], true)]);
-        let release = crate::store::manifest::ResolvedRelease {
-            version: "2.0.0".into(),
-            download_url: "https://example.org/yeni.tar.gz".into(),
-            checksum: "0".repeat(64),
-            checksum_url: "https://example.org/yeni.sha256".into(),
-        };
-        let entry = installable_entry(&"0".repeat(64));
-        let dest = crate::store::test_store_dir().join("test-release-bad");
-        let downloader = FakeDownloader::with_payload(payload);
-        let err = install_release(&entry, &dest, &release, &downloader).unwrap_err();
-        assert!(matches!(err, InstallError::Download(_)), "hata: {err}");
-        assert!(!dest.join("bin").join(TEST_EXE).exists());
-        let _ = fs::remove_dir_all(&dest);
+        with_isolated_home(|| {
+            let payload =
+                make_tar_gz(&[(&format!("paket/{TEST_EXE}"), b"#!/bin/sh\n" as &[u8], true)]);
+            let release = crate::store::manifest::ResolvedRelease {
+                version: "2.0.0".into(),
+                download_url: "https://example.org/yeni.tar.gz".into(),
+                checksum: "0".repeat(64),
+                checksum_url: "https://example.org/yeni.sha256".into(),
+            };
+            let entry = installable_entry(&"0".repeat(64));
+            let dest = crate::store::test_store_dir().join("test-release-bad");
+            let downloader = FakeDownloader::with_payload(payload);
+            let err = install_release(&entry, &dest, &release, &downloader).unwrap_err();
+            assert!(matches!(err, InstallError::Download(_)), "hata: {err}");
+            assert!(!dest.join("bin").join(TEST_EXE).exists());
+            let _ = fs::remove_dir_all(&dest);
+        });
     }
 }
