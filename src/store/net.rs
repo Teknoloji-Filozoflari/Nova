@@ -52,6 +52,23 @@ mod tests {
     }
 
     #[test]
+    fn an_agent_can_open_an_encrypted_connection() {
+        // Şifreleme kütüphanesi seçilmemiş ajan hiçbir siteye bağlanamaz ve
+        // `Tls` hatası verir. Burada hatanın nedeni kapanan bağlantıdır.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || drop(listener.accept()));
+        let answer = secure_agent()
+            .get(format!("https://127.0.0.1:{port}/"))
+            .config()
+            .proxy(None)
+            .build()
+            .call();
+        assert!(matches!(answer, Err(ureq::Error::Io(_))), "{answer:?}");
+        server.join().unwrap();
+    }
+
+    #[test]
     fn redirect_and_size_caps_are_finite() {
         const {
             assert!(MAX_REDIRECTS > 0 && MAX_REDIRECTS <= 10);
