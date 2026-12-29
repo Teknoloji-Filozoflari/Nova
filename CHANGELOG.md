@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-29
+
+Nova artık pencereli uygulamaları da kurup kaldırıyor, sunucuna kendi
+uygulamalarını kuruyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Masaüstü uygulamaları.** Mağazada pencereli 78 uygulama daha: tarayıcı,
   ofis, müzik, oyun ve diğerleri. Linux’ta dağıtımın paketi, yoksa Flathub;
@@ -398,6 +403,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.6.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.4.0
 [0.3.4]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.3.4
