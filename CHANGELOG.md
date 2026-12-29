@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-29
+
+Nova artık bilgisayarında yer açıyor ve açılışta nelerin başladığını
+gösteriyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Yer aç.** Neyin ne kadar yer kapladığını gösterir; güvenle silinebilecekleri
   tek işte ya da tek tek temizler, bitince boşalan yeri söyler. Paket önbelleği,
@@ -419,6 +424,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.7.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.4.0
