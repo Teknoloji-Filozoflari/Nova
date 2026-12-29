@@ -56,6 +56,7 @@ fn words(app: &App) -> Vec<String> {
                 | Block::Done(_)
                 | Block::Failed(_)
                 | Block::File(_)
+                | Block::Sweep(_)
                 | Block::Output(_)
                 | Block::Gap => {}
             }
@@ -242,8 +243,8 @@ fn machines() -> [Seen; 3] {
     good.failed = Some(Vec::new());
     good.disk = Some(31);
     good.unused = Some(Vec::new());
-    good.cache = Some(0);
-    good.old_logs = Some(0);
+    good.sizes.insert("package-cache", 0);
+    good.sizes.insert("old-logs", 0);
     good.trim = Some(Trim::On);
     good.monitor = Some("btop");
     good.flathub = true;
@@ -267,8 +268,8 @@ fn machines() -> [Seen; 3] {
     bad.failed = Some(names(&["nginx.service"]));
     bad.disk = Some(97);
     bad.unused = Some((0..20).map(|n| format!("libeski{n}")).collect());
-    bad.cache = Some(3 << 30);
-    bad.old_logs = Some(2 << 30);
+    bad.sizes.insert("package-cache", 3 << 30);
+    bad.sizes.insert("old-logs", 2 << 30);
     bad.trim = Some(Trim::Off);
     bad.docker = true;
     bad.web = vec!["nginx"];

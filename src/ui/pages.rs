@@ -528,8 +528,8 @@ fn draw_list(pen: &mut Pen, screen: &Screen) {
         names: rows_of(widest.min(limit)),
         counts: rows
             .iter()
-            .filter_map(|row| row.count)
-            .map(|count| rows_of(count.to_string().len()))
+            .filter_map(|row| amount_of(row))
+            .map(|(text, _)| rows_of(cells(&text)))
             .max()
             .unwrap_or(0),
     };
@@ -576,6 +576,12 @@ struct Columns {
     counts: u16,
 }
 
+/// Adın sağındaki sayı ya da boyut.
+fn amount_of(row: &Row) -> Option<(String, Tone)> {
+    let count = row.count.map(|count| (count.to_string(), Tone::Text));
+    count.or_else(|| row.amount.clone())
+}
+
 fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row, on: bool) {
     let (left, end) = (screen.left, screen.list_right);
     if on {
@@ -595,7 +601,10 @@ fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row
     }
     // Sağda bir hücre boş kalır; yazı seçili satırın ucuna yapışmaz.
     let edge = end.saturating_sub(1);
-    let count = row.count.map(|count| count.to_string());
+    let amount = amount_of(row).map(|(text, tone)| match (on, tone) {
+        (true, Tone::Text) => (text, Tone::Bright),
+        _ => (text, tone),
+    });
     let name_tone = if on { Tone::Bright } else { row.title_tone };
     let name = |pen: &mut Pen, room: u16| {
         let text = cut(&row.title, usize::from(room));
@@ -607,22 +616,23 @@ fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row
         };
         pen.styled(x, y, &text, edge, style);
     };
-    let count_tone = if on { Tone::Bright } else { Tone::Text };
     if screen.narrow {
-        let taken = count.as_ref().map_or(0, |count| rows_of(cells(count)) + 1);
+        let taken = amount
+            .as_ref()
+            .map_or(0, |(text, _)| rows_of(cells(text)) + 1);
         name(pen, edge.saturating_sub(x + taken));
-        if let Some(count) = count {
-            let at = edge.saturating_sub(rows_of(cells(&count)));
-            pen.put(at.max(x), y, &count, edge, count_tone);
+        if let Some((text, tone)) = amount {
+            let at = edge.saturating_sub(rows_of(cells(&text)));
+            pen.put(at.max(x), y, &text, edge, tone);
         }
         return;
     }
     name(pen, columns.names);
     let mut x = x + columns.names + COLUMN_GAP;
     if columns.counts > 0 {
-        if let Some(count) = count {
-            let at = x + columns.counts - rows_of(count.len());
-            pen.put(at, y, &count, edge, count_tone);
+        if let Some((text, tone)) = amount {
+            let at = x + columns.counts - rows_of(cells(&text));
+            pen.put(at, y, &text, edge, tone);
         }
         x += columns.counts + COLUMN_GAP;
     }
@@ -905,6 +915,7 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
             Block::Table { head, rows } => out.extend(table_lines(head, rows, width, colors)),
             Block::Command(text)
             | Block::File(text)
+            | Block::Sweep(text)
             | Block::Done(text)
             | Block::Failed(text)
             | Block::Outcome(text, _) => {
@@ -915,6 +926,7 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                     Block::Outcome(_, true) => ("✓ ", Tone::Good, bold(Tone::Good)),
                     Block::Outcome(_, false) => ("! ", Tone::Warn, bold(Tone::Warn)),
                     Block::File(_) => ("+ ", Tone::Accent, code),
+                    Block::Sweep(_) => ("- ", Tone::Accent, code),
                     _ => ("$ ", Tone::Accent, code),
                 };
                 for (i, line) in wrap(text, width.saturating_sub(2)).into_iter().enumerate() {
@@ -1479,12 +1491,13 @@ mod tests {
     fn results_and_files_have_their_own_signs() {
         let blocks = [
             Block::File("/etc/hosts".into()),
+            Block::Sweep(r"C:\Temp\*".into()),
             Block::Outcome("Açık.".into(), true),
             Block::Outcome("Hâlâ kapalı.".into(), false),
         ];
         assert_eq!(
             shown(&blocks, 40),
-            ["+ /etc/hosts", "✓ Açık.", "! Hâlâ kapalı."]
+            ["+ /etc/hosts", r"- C:\Temp\*", "✓ Açık.", "! Hâlâ kapalı."]
         );
     }
 

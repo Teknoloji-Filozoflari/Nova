@@ -33,7 +33,9 @@ impl App {
             return text;
         }
         let problem = |item: &WorkItem| Some(self.setting_problem(item.problem.as_ref()?, item));
-        let problem = work.items.iter().find_map(problem);
+        // Biri olmadıysa öbürleri sürer; sonuç hepsi bitince söylenir.
+        let known = ended || work.items.len() == 1;
+        let problem = work.items.iter().filter(|_| known).find_map(problem);
         text.extend(problem.clone().map(|why| Block::Outcome(why, false)));
         text.push(Block::Gap);
         for item in &work.items {

@@ -10,7 +10,7 @@ use crate::machine::Family;
 use crate::search::words::fold;
 use crate::settings::answer::{checked, Wrong};
 use crate::settings::choices::{city_of, Service, ServiceState};
-use crate::settings::state::size;
+use crate::settings::state::{in_words, size};
 use crate::settings::Seen;
 
 /// Yazılınca listelenen en çok şehir ve servis.
@@ -411,7 +411,10 @@ impl App {
         let here = !self.is_foreign();
         let row = |place: String| {
             let free = choices.free(&place).filter(|_| here);
-            let free = free.map(|free| self.say_with(Msg::AnswerFree, &[("size", &size(free))]));
+            let free = free.map(|free| {
+                let size = in_words(&size(free), self.ui_lang().id());
+                self.say_with(Msg::AnswerFree, &[("size", &size)])
+            });
             self.choice(task, place.clone(), place)
                 .note(free.unwrap_or_default())
         };

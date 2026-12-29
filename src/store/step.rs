@@ -14,6 +14,7 @@ use crate::desktop::download::Download;
 use crate::detection::resolve;
 use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
+use crate::settings::sweep::Folder;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -40,6 +41,8 @@ pub enum Step {
     Place(RootFile),
     /// Hesaba SSH anahtarı ekler.
     Keys(KeyFile),
+    /// Bir klasörün içini boşaltır.
+    Sweep(Folder),
     /// Masaüstü uygulamasının paketini indirir ve doğrular.
     Fetch(Download),
     /// İndirilen paketi siler.
@@ -93,6 +96,18 @@ impl Step {
         match self {
             Self::Place(file) => Some(file.path.clone()),
             Self::Keys(file) => Some(format!("{}/.ssh/authorized_keys", file.home.display())),
+            _ => None,
+        }
+    }
+
+    /// Adımın içini boşalttığı klasör.
+    pub fn empties(&self) -> Option<String> {
+        match self {
+            Self::Sweep(folder) => {
+                let path = folder.path.display().to_string();
+                let line = if path.contains('\\') { '\\' } else { '/' };
+                Some(format!("{path}{line}*"))
+            }
             _ => None,
         }
     }
@@ -294,6 +309,11 @@ pub fn run(
             // Fedora'da SELinux, etiketi yanlış dosyayı sshd'ye okutmaz.
             let folder = folder.display().to_string();
             let _ = crate::progress::capture("restorecon", &["-R", &folder], &[], LABEL_LIMIT);
+            Ok(None)
+        }
+        Step::Sweep(folder) => {
+            let failed = |error| Problem::Other(format!("{}: {error}", folder.path.display()));
+            folder.sweep().map_err(failed)?;
             Ok(None)
         }
         Step::Fetch(download) => {

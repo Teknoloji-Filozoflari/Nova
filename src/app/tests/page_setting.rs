@@ -25,11 +25,7 @@ fn folder(id: &str) -> PageId {
 /// Ayarın sayfası, kendi klasöründen açılmış olarak.
 pub(super) fn open(app: &mut App, id: &str) -> Page {
     let folders = &content::settings().folders;
-    let holds = |id: &str| {
-        folders
-            .iter()
-            .find(|f| f.tasks.iter().any(|task| task == id))
-    };
+    let holds = |id: &str| folders.iter().find(|f| f.all().any(|task| task == id));
     app.nav.home();
     if let Some(home) = holds(id) {
         app.nav.open(folder(&home.id));
@@ -64,6 +60,7 @@ pub(super) fn commands(page: &Page) -> Vec<String> {
     let commands = page.text.iter().filter_map(|block| match block {
         Block::Command(text) => Some(text.clone()),
         Block::File(path) => Some(format!("+ {path}")),
+        Block::Sweep(path) => Some(format!("- {path}")),
         _ => None,
     });
     commands.collect()
@@ -119,20 +116,25 @@ fn settings_are_listed_by_subject() {
         .map(|folder| folder.title.tr.as_deref().unwrap())
         .collect();
     // Masaüstü klasörü sunucuda yoktur.
-    assert_eq!(titles(&page)[..7], first[..7]);
+    assert_eq!(titles(&page)[..8], first[..8]);
     // Nova'nın kendi ayarları en altta, kendi başlığıyla durur.
-    let Item::Heading(own) = &page.items[7] else {
-        panic!("{:?}", page.items[7]);
+    let Item::Heading(own) = &page.items[8] else {
+        panic!("{:?}", page.items[8]);
     };
     assert_eq!(own, app.say(Msg::SettingsNova));
     assert!(titles(&page).contains(&"Sistem değiştir".to_string()));
 
-    let updates = row(&page, "Güncelleme ve temizlik");
-    assert_eq!(updates.note, "Güncel kal, gereksiz dosyaları sil.");
+    let updates = row(&page, "Güncelleme");
+    assert_eq!(updates.note, "Sistemin ve uygulamaların güncel kalsın.");
     assert_eq!(updates.action, Action::Open(folder("updates")));
     assert_eq!(
         text_of(&updates.detail),
-        "İçinde: sistemi güncelle, otomatik güncellemeyi aç, kullanılmayan paketleri sil ve 2 iş daha."
+        "İçinde: sistemi güncelle, otomatik güncellemeyi aç."
+    );
+    let space = row(&page, "Yer aç");
+    assert_eq!(
+        text_of(&space.detail),
+        "İçinde: güvenli olanların hepsini temizle, paket önbelleğini boşalt, eski günlükleri sil ve 2 iş daha."
     );
     // Kısaltmanın harfleri küçülmez.
     let people = row(&page, "Kullanıcılar ve SSH");
@@ -157,8 +159,8 @@ fn each_setting_shows_how_it_is_now() {
     app.nav.open(folder("updates"));
     let page = app.page();
     assert_eq!(page.path, "ayar/güncelleme");
-    assert_eq!(page.title, "Güncelleme ve temizlik");
-    assert_eq!(page.subtitle, "Güncel kal, gereksiz dosyaları sil.");
+    assert_eq!(page.title, "Güncelleme");
+    assert_eq!(page.subtitle, "Sistemin ve uygulamaların güncel kalsın.");
     let update = row(&page, "Sistemi güncelle");
     assert_eq!(update.note, "14 güncelleme, 13 tanesi güvenlik");
     assert_eq!(
@@ -644,18 +646,15 @@ fn a_known_problem_leads_to_its_fixes() {
     let mut seen = fresh();
     seen.disk = Some(95);
     seen.unused = Some(vec!["libeski".into()]);
-    seen.cache = Some(0);
+    seen.sizes.insert("package-cache", 0);
+    seen.sizes.insert("unused-packages", 300_000_000);
     let (mut app, _) = server_app(seen.clone());
     let page = open(&mut app, "disk");
     let rows = titles(&page);
     assert_eq!(rows[0], "Çalıştır");
     assert!(rows.contains(&"En çok ne yer kaplıyor?".into()), "{rows:?}");
-    let unused = row(&page, "Kullanılmayan paketleri sil");
-    assert_eq!(unused.note, "1 paket kullanılmıyor");
-    assert!(
-        !rows.contains(&"Paket önbelleğini boşalt".into()),
-        "zaten boş"
-    );
+    let clean = row(&page, "Güvenli olanların hepsini temizle");
+    assert_eq!(clean.note, "300 MB yer açılır");
     seen.disk = Some(20);
     let (mut app, _) = server_app(seen);
     assert_eq!(

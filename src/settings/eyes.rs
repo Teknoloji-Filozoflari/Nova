@@ -5,8 +5,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Takılan komut bu sürede bırakılır.
 const LIMIT: Duration = Duration::from_secs(20);
-/// Boyut toplanırken inilen en derin klasör.
-const DEPTH: usize = 4;
+/// Boyut toplanırken inilen en derin klasör: çöp kutusundaki bir proje bile
+/// bundan sığdır, dönüp duran bir ağaç ise sonsuza gitmez.
+const DEPTH: usize = 64;
 
 /// Bakışın makineye uzanan yanı; testler sahtesini verir.
 pub trait Eyes {

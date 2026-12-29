@@ -9,6 +9,9 @@
 #   need      önce bitmesi gereken işler
 #   states    durumların metinleri; anahtarı `src/settings/state.rs` seçer
 #   apt, dnf  Debian/Ubuntu ve Fedora ailesinin adımları
+#   sums      kendi komutu yoktur, bu işlerin hepsini birden yapar
+#   short     klasöründeki kısa adı, brief yanındaki söz
+#   rare      silinecek bir şey yoksa hiç gösterilmez
 #   both, any iki ailede de ya da her Linux'ta aynı olan adımlar
 #   windows, mac, termux
 #             öbür sistemlerin adımları; kendi `read` ve `guard` metinleri olabilir.
@@ -20,7 +23,8 @@
 # `view`: "ask" soru soran, "read" bir de sonunda okunacak bir şey yazan (parola
 # gibi), "full" bütün ekranı kaplayan komut.
 #
-# Bir adım düz yazı ya da tablodur. `when` ve `unless` bir program adı, `/yol`,
+# Bir adım düz yazı ya da tablodur. `clear` bir klasörün içini boşaltır; bunu
+# Nova kendisi yapar ve içindeki bağları izlemez. `when` ve `unless` bir program adı, `/yol`,
 # `user:ad` ya da `@işaret` alır (işaretler: `src/settings/plan.rs`). Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
 
 setup = [
@@ -43,12 +47,20 @@ checks = [
 
 [[folders]]
 id = "updates"
-title = { tr = "Güncelleme ve temizlik", en = "Updates and clean-up" }
-note = { tr = "Güncel kal, gereksiz dosyaları sil.", en = "Stay up to date, clear out the clutter." }
+title = { tr = "Güncelleme", en = "Updates" }
+note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
+tasks = ["update", "auto-update", "homebrew", "apps-update", "system-updates"]
+
+[[folders]]
+id = "space"
+title = { tr = "Yer aç", en = "Free up space" }
+note = { tr = "Neyi silmek güvenli, ne kadar yer açar?", en = "What’s safe to delete, and how much it frees." }
 tasks = [
-  "update", "auto-update", "homebrew", "apps-update", "system-updates", "unused-packages",
-  "package-cache", "old-logs",
+  "clean-all", "package-cache", "temp-files", "flatpak-unused", "old-logs",
+  "unused-packages", "thumbnails", "error-reports", "xcode-leftovers",
 ]
+# Silinen geri gelmez ya da neyin silineceğine kullanıcı karar verir.
+apart = ["trash", "docker-unused", "old-update-files", "big-files"]
 
 [[folders]]
 id = "people"
@@ -283,6 +295,9 @@ care = { tr = "Bu senin gizli anahtarın, kimseye verme. Adı .pub ile biten dos
 # Yanıt verilmeden ya da başka bir sisteme bakarken komutlarda görünenler.
 # Bunlarla hiçbir şey çalışmaz.
 [examples]
+home = { tr = "/home/ayse", en = "/home/ayse" }
+temp = { tr = 'C:\Users\ayse\AppData\Local\Temp', en = 'C:\Users\ayse\AppData\Local\Temp' }
+local = { tr = 'C:\Users\ayse\AppData\Local', en = 'C:\Users\ayse\AppData\Local' }
 user = { tr = "ayse", en = "ayse" }
 me = { tr = "ayse", en = "ayse" }
 address = { tr = "sunucu-adresi", en = "server-address" }
@@ -603,8 +618,30 @@ undo = ["sudo dnf remove -y btop"]
 # ---------- öbür ayarlar ----------
 
 [[tasks]]
+id = "clean-all"
+title = { tr = "Güvenli olanların hepsini temizle", en = "Clean everything that’s safe" }
+short = { tr = "Güvenli olanların hepsi", en = "Everything that’s safe" }
+brief = { tr = "gerekirse yeniden iner ya da oluşur", en = "comes back if it’s ever needed" }
+why = { tr = "Silinenler gerektiğinde yeniden indirilir ya da kendiliğinden oluşur.", en = "Whatever goes is downloaded or made again when it’s needed." }
+words = "yer aç, temizle, disk doldu, bilgisayarı temizle, hepsini temizle, gereksiz dosyalar, free up space, clean, clean up, cleanup, junk files"
+minutes = 3
+risk = "low"
+undo_text = { tr = "Silinenler geri gelmez ama gerektiğinde yenisi oluşur.", en = "What’s deleted stays deleted, but new copies are made when needed." }
+fix = ["trash", "docker-unused"]
+sums = [
+  "package-cache", "temp-files", "flatpak-unused", "old-logs", "unused-packages",
+  "thumbnails", "error-reports", "xcode-leftovers",
+]
+
+[tasks.states]
+good = { tr = "Temiz", en = "Clean" }
+some = { tr = "{size} yer açılır", en = "Frees {size}" }
+
+[[tasks]]
 id = "unused-packages"
 title = { tr = "Kullanılmayan paketleri sil", en = "Remove unused packages" }
+short = { tr = "Kullanılmayan paketler", en = "Unused packages" }
+brief = { tr = "başka paketlerle gelmiş, sahipsiz kalmış", en = "came with others, no longer needed" }
 why = { tr = "Başka paketlerle gelip artık kimsenin kullanmadığı paketleri kaldırır, yer açar.", en = "Removes packages that came along with others and nobody needs any more. Frees up space." }
 words = "gereksiz paketler, paketleri temizle, sistemi temizle, yer aç, temizle, remove unused, free up space, clean, autoremove, orphan"
 minutes = 1
@@ -614,6 +651,7 @@ undo_text = { tr = "Silinen paket gerekirse yeniden kurabilirsin.", en = "If you
 [tasks.states]
 good = { tr = "Temiz", en = "Clean" }
 some = { tr = "{n} paket kullanılmıyor", en = "Unused packages: {n}" }
+weighed = { tr = "{n} paket, {size}", en = "Unused packages: {n}, {size}" }
 
 [tasks.apt]
 run = ["sudo apt autoremove --purge -y"]
@@ -624,6 +662,8 @@ run = ["sudo dnf autoremove -y"]
 [[tasks]]
 id = "package-cache"
 title = { tr = "Paket önbelleğini boşalt", en = "Empty the package cache" }
+short = { tr = "Paket önbelleği", en = "Package cache" }
+brief = { tr = "indirilmiş kurulum dosyaları", en = "installers already downloaded" }
 why = { tr = "İndirilmiş kurulum dosyalarını siler. Kurulu programlara dokunmaz.", en = "Deletes downloaded installer files. Installed programs are not touched." }
 words = "önbellek, önbelleği temizle, yer aç, temizle, clear cache, free up space, clean, apt clean, dnf clean"
 minutes = 1
@@ -640,9 +680,18 @@ run = ["sudo apt clean"]
 [tasks.dnf]
 run = ["sudo dnf clean packages"]
 
+[tasks.mac]
+tool = "brew"
+run = ["brew cleanup --prune=all -s"]
+
+[tasks.termux]
+run = ["apt clean"]
+
 [[tasks]]
 id = "old-logs"
 title = { tr = "Eski günlükleri sil", en = "Delete old logs" }
+short = { tr = "Eski günlükler", en = "Old logs" }
+brief = { tr = "iki haftadan eskiler", en = "older than two weeks" }
 why = { tr = "İki haftadan eski sistem günlüklerini siler.", en = "Deletes system logs older than two weeks." }
 words = "günlükleri sil, günlükleri temizle, logları sil, yer aç, temizle, delete logs, free up space, clean, vacuum, journalctl"
 minutes = 1
@@ -1114,12 +1163,179 @@ word = "log"
 run = [{ run = "sudo journalctl -f", view = "full" }]
 
 [[tasks]]
+id = "flatpak-unused"
+title = { tr = "Flatpak artıklarını sil", en = "Remove unused Flatpak parts" }
+short = { tr = "Flatpak artıkları", en = "Flatpak leftovers" }
+brief = { tr = "hiçbir uygulama kullanmıyor", en = "no app uses them" }
+why = { tr = "Artık hiçbir uygulamanın kullanmadığı ortak parçaları kaldırır. Uygulamalarına dokunmaz.", en = "Removes shared parts no app uses any more. Your apps are not touched." }
+words = "flatpak temizle, yer aç, temizle, flatpak runtime, unused, free up space, clean"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Bir uygulama isterse yeniden indirilir.", en = "They are downloaded again if an app needs them." }
+
+[tasks.states]
+good = { tr = "Temiz", en = "Clean" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+tool = "flatpak"
+run = [
+  "flatpak uninstall --user --unused -y",
+  { run = "sudo flatpak uninstall --system --unused -y", when = ["/var/lib/flatpak/repo/config"] },
+]
+
+[[tasks]]
+id = "thumbnails"
+title = { tr = "Küçük resimleri sil", en = "Delete thumbnails" }
+short = { tr = "Küçük resimler", en = "Thumbnails" }
+brief = { tr = "gerektikçe yeniden oluşur", en = "made again when needed" }
+why = { tr = "Dosya yöneticisinin fotoğraf ve videolar için sakladığı küçük resimleri siler. Fotoğraflarına dokunmaz.", en = "Deletes the small previews your file manager keeps. Your photos and videos are not touched." }
+words = "küçük resimler, küçük resim önbelleği, yer aç, temizle, thumbnails, thumbnail cache, free up space, clean"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Klasörü açınca yeniden oluşur.", en = "They are made again when you open the folder." }
+desktop = true
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+run = ["rm -rf {home}/.cache/thumbnails"]
+
+[[tasks]]
+id = "temp-files"
+title = { tr = "Geçici dosyaları sil", en = "Delete temporary files" }
+short = { tr = "Geçici dosyalar", en = "Temporary files" }
+brief = { tr = "programların bırakıp gittikleri", en = "left behind by programs" }
+why = { tr = "Programların bırakıp gittiği geçici dosyaları siler. Son bir günün dosyalarına dokunmaz.", en = "Deletes temporary files that programs left behind. Anything from the last day stays." }
+words = "geçici dosyalar, temp temizle, yer aç, temizle, temporary files, temp files, free up space, clean, disk cleanup"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Silinen geçici dosya geri gelmez, programlar yenisini oluşturur.", en = "They don’t come back; programs make new ones when needed." }
+
+[tasks.states]
+good = { tr = "Temiz", en = "Clean" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.windows]
+run = [{ clear = "{temp}", older = 1 }]
+
+[[tasks]]
+id = "error-reports"
+title = { tr = "Hata kayıtlarını sil", en = "Delete error reports" }
+short = { tr = "Hata kayıtları", en = "Error reports" }
+brief = { tr = "çöken programlardan kalanlar", en = "left by programs that crashed" }
+why = { tr = "Çöken programların bıraktığı kayıtları siler.", en = "Deletes the reports that crashed programs left behind." }
+words = "hata raporları, çökme kayıtları, yer aç, temizle, error reports, crash dumps, free up space, clean"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Silinen kayıt geri gelmez.", en = "Deleted reports don’t come back." }
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.windows]
+run = [{ clear = '{local}\CrashDumps' }, { clear = '{local}\Microsoft\Windows\WER' }]
+
+[[tasks]]
+id = "xcode-leftovers"
+title = { tr = "Xcode’un artıklarını sil", en = "Delete Xcode leftovers" }
+short = { tr = "Xcode artıkları", en = "Xcode leftovers" }
+brief = { tr = "derleyince yeniden oluşur", en = "made again when you build" }
+why = { tr = "Xcode’un derlerken ürettiği ara dosyaları siler. Projelerine dokunmaz.", en = "Deletes the files Xcode makes while building. Your projects are not touched." }
+words = "xcode temizle, derived data, yer aç, temizle, xcode, free up space, clean"
+minutes = 1
+risk = "low"
+undo_text = { tr = "Projeyi bir daha derleyince yeniden oluşur.", en = "They are made again the next time you build." }
+rare = true
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.mac]
+run = ["rm -rf {home}/Library/Developer/Xcode/DerivedData"]
+
+[[tasks]]
+id = "trash"
+title = { tr = "Çöp kutusunu boşalt", en = "Empty the trash" }
+short = { tr = "Çöp kutusu", en = "Trash" }
+brief = { tr = "boşaltınca geri gelmez", en = "gone for good once emptied" }
+why = { tr = "Sildiğin dosyalar boşaltana kadar burada durur ve yer kaplar.", en = "Files you deleted stay here, taking up space, until you empty it." }
+words = "çöp kutusu, çöpü boşalt, geri dönüşüm kutusu, yer aç, trash, recycle bin, empty trash, free up space"
+minutes = 1
+risk = "medium"
+guard = { tr = "Boşaltınca geri gelmez. Önce içine bir bak.", en = "There’s no way back. Have a look inside first." }
+undo_text = { tr = "Geri alınamaz.", en = "This can’t be undone." }
+desktop = true
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+run = ["rm -rf {home}/.local/share/Trash/files {home}/.local/share/Trash/info"]
+
+[tasks.windows]
+run = [{ run = 'powershell -NoProfile -Command "Clear-RecycleBin -Force -ErrorAction SilentlyContinue"', fine = [1] }]
+
+[tasks.mac]
+run = ["osascript -e 'tell application \"Finder\" to empty trash'"]
+guard = { tr = "Boşaltınca geri gelmez. Mac, Finder’ı yönetmek için izin isterse ver.", en = "There’s no way back. If your Mac asks to let the terminal control Finder, allow it." }
+
+[[tasks]]
+id = "docker-unused"
+title = { tr = "Docker’ın kullanmadıklarını sil", en = "Remove what Docker doesn’t use" }
+short = { tr = "Docker’ın kullanmadıkları", en = "Unused by Docker" }
+brief = { tr = "sahipsiz imajlar, derleme artıkları", en = "images with no container, build leftovers" }
+why = { tr = "Hiçbir kabın kullanmadığı imajları ve derleme artıklarını siler. Kapların ve verilerin kalır.", en = "Deletes images no container uses and leftovers from builds. Your containers and data stay." }
+words = "docker temizle, docker imajları, yer aç, docker prune, docker images, docker cleanup, free up space"
+minutes = 2
+risk = "medium"
+guard = { tr = "Kendi derlediğin ama hiçbir kabın kullanmadığı imajlar da gider.", en = "Images you built yourself go too, if no container uses them." }
+undo_text = { tr = "İndirilmiş imaj yeniden indirilir, kendi derlediğini yeniden derlemen gerekir.", en = "Downloaded images can be fetched again; ones you built must be built again." }
+fine = { tr = "Docker’ın kullanmadıkları silindi.", en = "Docker’s unused parts are gone." }
+
+[tasks.states]
+good = { tr = "Temiz", en = "Clean" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+tool = "docker"
+run = ["sudo docker image prune -a -f", "sudo docker builder prune -a -f"]
+
+[tasks.mac]
+tool = "docker"
+run = ["docker image prune -a -f", "docker builder prune -a -f"]
+
+[tasks.windows]
+tool = "docker"
+run = ["docker image prune -a -f", "docker builder prune -a -f"]
+
+[[tasks]]
+id = "old-update-files"
+title = { tr = "Eski güncelleme dosyalarını sil", en = "Delete old update files" }
+short = { tr = "Eski güncelleme dosyaları", en = "Old update files" }
+brief = { tr = "uzun sürer, boyutu baştan bilinmez", en = "takes a while, size not known ahead" }
+why = { tr = "Windows’un yerine yenisini kurduğu eski parçaları siler. Ne kadar yer açacağı baştan bilinmez.", en = "Deletes old Windows parts that newer ones replaced. There’s no telling beforehand how much it frees." }
+words = "windows temizle, winsxs, güncelleme dosyaları, yer aç, component store, dism, update cleanup, free up space"
+minutes = 15
+risk = "low"
+undo_text = { tr = "Silinen eski parçalar geri gelmez, Windows’un onlara ihtiyacı yoktur.", en = "The old parts don’t come back; Windows doesn’t need them." }
+fine = { tr = "Eski güncelleme dosyaları silindi.", en = "The old update files are gone." }
+
+[tasks.windows]
+run = ["sudo Dism /Online /Cleanup-Image /StartComponentCleanup"]
+
+[[tasks]]
 id = "disk"
 title = { tr = "Disk ne kadar dolu?", en = "How full is the disk?" }
 why = { tr = "Disklerin doluluğunu okunur boyutlarla gösterir.", en = "Shows how full the disks are, in readable sizes." }
 words = "disk dolu, disk doldu, ne kadar yer kaldı, disk alanı, disk full, free space, disk space, df"
 read = { tr = "Kullanım %90’ı geçtiyse yer açma zamanı gelmiştir.", en = "Above 90% it’s time to make room." }
-fix = ["big-files", "unused-packages", "package-cache", "old-logs", "hibernation"]
+fix = ["clean-all", "trash", "docker-unused", "big-files", "hibernation"]
 
 [tasks.states]
 good = { tr = "%{n} dolu", en = "{n}% full" }
@@ -1143,6 +1359,8 @@ read = { tr = "Avail telefonunda kalan boş yerdir.", en = "Avail is the free sp
 [[tasks]]
 id = "big-files"
 title = { tr = "En çok ne yer kaplıyor?", en = "What takes up the most space?" }
+short = { tr = "En çok ne yer kaplıyor?", en = "What takes the most space?" }
+brief = { tr = "klasörleri boyutuna göre gez", en = "browse folders by size" }
 why = { tr = "Klasörleri boyutuna göre sıralar, içine girip bakabilirsin.", en = "Sorts folders by size; you can walk into them." }
 words = "disk doldu, büyük dosyalar, ne yer kaplıyor, yer aç, large files, disk usage, du, ncdu"
 guard = { tr = "ncdu kurulu değilse önce onu kurar.", en = "Installs ncdu first if it’s missing." }
@@ -1159,6 +1377,21 @@ run = [
   { run = "sudo dnf install -y ncdu", unless = ["ncdu"] },
   { run = "sudo ncdu -x /", view = "full" },
 ]
+
+[tasks.mac]
+tool = "brew"
+run = [
+  { run = "brew install ncdu", unless = ["ncdu"] },
+  { run = "ncdu -x {home}", view = "full" },
+]
+read = { tr = "Ok tuşlarıyla gez, q ile çık. Emin olmadığın dosyayı silme.", en = "Move with the arrow keys, leave with q. Don’t delete a file you’re not sure about." }
+
+[tasks.termux]
+run = [
+  { run = "apt install -y ncdu", unless = ["ncdu"] },
+  { run = "ncdu {home}", view = "full" },
+]
+read = { tr = "Ok tuşlarıyla gez, q ile çık. Emin olmadığın dosyayı silme.", en = "Move with the arrow keys, leave with q. Don’t delete a file you’re not sure about." }
 
 # ---------- bir şey bozuldu ----------
 

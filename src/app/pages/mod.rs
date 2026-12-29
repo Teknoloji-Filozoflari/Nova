@@ -114,6 +114,8 @@ pub enum Block {
     Failed(String),
     /// Yazılacak dosya.
     File(String),
+    /// İçi boşaltılacak klasör.
+    Sweep(String),
     /// İşin sonucu; ikinci değer iyi mi?
     Outcome(String, bool),
     /// Bakmak için çalıştırılan komutun yazdığı satır. Sütunları bozulmaz,
@@ -242,6 +244,8 @@ pub struct Row {
     pub note_tone: Tone,
     /// Kaç kayıt var?
     pub count: Option<usize>,
+    /// Adla notun arasında, sağa yaslı kısa yazı: "3,2 GB".
+    pub amount: Option<(String, Tone)>,
     /// Not yerine sığdığı kadar bütün ad (komut adları).
     pub names: Vec<String>,
     pub mark: Option<Mark>,
@@ -295,6 +299,7 @@ impl Row {
             note: String::new(),
             note_tone: Tone::Dim,
             count: None,
+            amount: None,
             names: Vec::new(),
             mark: None,
             detail: Vec::new(),
@@ -317,6 +322,11 @@ impl Row {
 
     pub fn count(mut self, count: usize) -> Self {
         self.count = Some(count);
+        self
+    }
+
+    pub fn amount(mut self, amount: Option<(String, Tone)>) -> Self {
+        self.amount = amount;
         self
     }
 
@@ -401,9 +411,10 @@ impl Page {
                 Item::Row(row) => blocks.push(Block::Pair {
                     mark: row.mark,
                     name: row.title.clone(),
-                    note: match row.count {
-                        Some(count) => count.to_string(),
-                        None => row.note.clone(),
+                    note: match (row.count, &row.amount) {
+                        (Some(count), _) => count.to_string(),
+                        (_, Some((amount, _))) => amount.clone(),
+                        _ => row.note.clone(),
                     },
                     tone: row.title_tone,
                 }),

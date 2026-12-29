@@ -11,6 +11,7 @@ use super::Eyes;
 use crate::machine::Family;
 
 mod mac;
+mod space;
 mod termux;
 mod windows;
 
@@ -66,8 +67,12 @@ pub struct Seen {
     pub disk: Option<u8>,
     /// Artık kullanılmayan paketler.
     pub unused: Option<Vec<String>>,
-    pub cache: Option<u64>,
-    pub old_logs: Option<u64>,
+    /// Boşaltılabilecek yer, onu boşaltan işin kimliğiyle. Ölçülemeyen burada
+    /// yoktur.
+    pub sizes: BTreeMap<&'static str, u64>,
+    /// Windows'un geçici dosyaları (`temp`) ve programların bu hesapta
+    /// tuttukları (`local`) nerede?
+    pub places: BTreeMap<&'static str, String>,
     pub trim: Option<Trim>,
     pub monitor: Option<&'static str>,
     pub flathub: bool,
@@ -255,15 +260,7 @@ impl Seen {
                 Trim::Unneeded
             }
         });
-        let (cache, package) = match family {
-            Family::Dnf => ("/var/cache/libdnf5", ".rpm"),
-            _ => ("/var/cache/apt/archives", ".deb"),
-        };
-        seen.cache = Some(eyes.weigh(cache, &|name, _| name.ends_with(package)));
-        let kept_from = eyes.now().saturating_sub(LOGS_KEPT);
-        // Açık günlüğün adında `@` yoktur; journalctl onu silmez.
-        let is_old = |name: &str, at| name.contains('@') && at < kept_from;
-        seen.old_logs = Some(eyes.weigh("/var/log/journal", &is_old));
+        seen.weigh_system_files(eyes, family);
         seen.monitor = [
             ("btop", "btop"),
             ("htop", "htop"),
@@ -317,6 +314,7 @@ impl Seen {
             Family::Windows => self.apps = windows::outdated(eyes),
             Family::Termux => self.apps = termux::outdated(eyes),
         }
+        self.weigh_the_rest(eyes, family);
         if !family.is_linux() {
             self.whole = true;
             return;
@@ -340,6 +338,9 @@ impl Seen {
         self.apps = old.apps;
         self.ssh.password = old.ssh.password;
         self.whole = old.whole;
+        for (task, size) in old.sizes {
+            self.sizes.entry(task).or_insert(size);
+        }
     }
 
     fn see_people(&mut self, eyes: &dyn Eyes, family: Family) {
@@ -1144,8 +1145,12 @@ mod tests {
         assert_eq!(seen.failed, Some(vec![]));
         assert_eq!(seen.disk, Some(64));
         assert_eq!(seen.unused, Some(vec!["libfoo1".into(), "libbar2".into()]));
-        assert_eq!(seen.cache, Some(600));
-        assert_eq!(seen.old_logs, Some(4000), "açık günlük ve yeniler sayılmaz");
+        assert_eq!(seen.size_of("package-cache"), Some(600));
+        assert_eq!(
+            seen.size_of("old-logs"),
+            Some(4000),
+            "açık günlük ve yeniler sayılmaz"
+        );
         assert_eq!(seen.trim, Some(Trim::Unneeded));
         assert_eq!(seen.monitor, Some("htop"));
         assert_eq!(seen.dns, Some(vec!["192.168.1.1".into(), "1.1.1.1".into()]));

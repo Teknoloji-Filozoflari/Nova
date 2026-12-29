@@ -352,12 +352,15 @@ impl App {
 pub(super) fn step_lines(steps: &[(Step, State)]) -> Vec<Block> {
     let line = |(step, state): &(Step, State)| {
         let command = step.shown();
-        let text = command.clone().or_else(|| step.writes())?;
+        let written = step.writes();
+        let text = command.clone().or_else(|| written.clone());
+        let text = text.or_else(|| step.empties())?;
         Some(match state {
             State::Done => Block::Done(text),
             State::Failed => Block::Failed(text),
             _ if command.is_some() => Block::Command(text),
-            _ => Block::File(text),
+            _ if written.is_some() => Block::File(text),
+            _ => Block::Sweep(text),
         })
     };
     steps.iter().filter_map(line).collect()
@@ -385,7 +388,7 @@ fn work_progress(work: &Work) -> Option<(usize, usize)> {
         [item] => count(
             item.steps
                 .iter()
-                .filter(|(step, _)| step.shown().or_else(|| step.writes()).is_some())
+                .filter(|(step, _)| step.shown().or(step.writes()).or(step.empties()).is_some())
                 .map(|(_, state)| *state)
                 .collect(),
         ),

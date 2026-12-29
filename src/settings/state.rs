@@ -42,6 +42,10 @@ impl State {
             let found = self.values.iter().find(|(key, _)| *key == name);
             found.map(|(_, value)| value.clone())
         };
+        let value = |name: &str| match value(name) {
+            Some(size) if name == "size" => Some(in_words(&size, lang)),
+            value => value,
+        };
         fill(task.state(self.key)?.pick(lang), &value)
     }
 
@@ -118,10 +122,17 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             Some(app) => good("other").with("app", app),
             None => open("none"),
         },
-        "unused-packages" => counted(seen.unused.as_ref()?.len()),
+        "unused-packages" => {
+            let state = counted(seen.unused.as_ref()?.len());
+            match seen.size_of(id).filter(|size| *size > 0) {
+                Some(bytes) if !state.is_good() => State {
+                    key: "weighed",
+                    ..state.with("size", size(bytes))
+                },
+                _ => state,
+            }
+        }
         "failed-services" | "check-logs" => counted(seen.failed.as_ref()?.len()),
-        "package-cache" => sized(seen.cache?),
-        "old-logs" => sized(seen.old_logs?),
         "admin" | "check-admins" => {
             let admins = names(seen, |person| person.admin)?;
             match admins.is_empty() {
@@ -184,6 +195,7 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         }
         // Kapalı duvar öbürlerinden farklı: makine korunmasızdır.
         "system-firewall" if !*seen.switches.get(id)? => urgent("off"),
+        _ if seen.size_of(id).is_some() => sized(seen.size_of(id)?),
         _ => either(*seen.switches.get(id)?, "off"),
     };
     Some(state)
@@ -263,6 +275,21 @@ fn backed_up(backup: Option<&Backup>, now: u64) -> State {
     }
 }
 
+/// Bu işler yapılınca açılacak yer, bayt. Ölçülemeyen sayılmaz.
+pub fn weight(seen: &Seen, tasks: &[&String]) -> Option<u64> {
+    let sizes = tasks.iter().filter_map(|id| seen.size_of(id));
+    sizes.fold(None, |sum, size| Some(sum.unwrap_or(0) + size))
+}
+
+/// Birkaç temizlik işinin ortak durumu. Boyutların yarısı yavaş ölçülür; hepsi
+/// gelmeden toplam söylenmez.
+pub fn cleaned(seen: &Seen, tasks: &[&String]) -> Option<State> {
+    let bytes = weight(seen, tasks).filter(|_| seen.whole)?;
+    let left = |id: &&String| state(id, seen, None, 0).is_some_and(|state| !state.is_good());
+    // Boyutu bilinmeyen bir iş kaldıysa ne "temiz" ne de "0 KB" denir.
+    (bytes > 0 || !tasks.iter().any(left)).then(|| sized(bytes))
+}
+
 fn counted(count: usize) -> State {
     either(count == 0, "some").with("n", count)
 }
@@ -271,13 +298,25 @@ fn sized(bytes: u64) -> State {
     either(bytes == 0, "some").with("size", size(bytes))
 }
 
-/// "512 MB", "20 GB".
+/// "512 MB", "3.2 GB", "20 GB". Ayracı [`in_words`] dile çevirir.
 pub fn size(bytes: u64) -> String {
     const MB: u64 = 1_000_000;
     match bytes {
         0..MB => format!("{} KB", bytes.div_ceil(1000)),
-        _ if bytes < 10_000 * MB => format!("{} MB", bytes / MB),
+        _ if bytes < 1000 * MB => format!("{} MB", bytes / MB),
+        _ if bytes < 10_000 * MB => {
+            let tenths = bytes / (100 * MB);
+            format!("{}.{} GB", tenths / 10, tenths % 10)
+        }
         _ => format!("{} GB", bytes / MB / 1000),
+    }
+}
+
+/// Boyutun o dildeki yazılışı: İngilizceden başka dillerde "3,2 GB".
+pub fn in_words(size: &str, lang: &str) -> String {
+    match lang {
+        "en" => size.into(),
+        _ => size.replace('.', ","),
     }
 }
 
@@ -339,8 +378,7 @@ mod tests {
             failed: Some(vec![]),
             disk: Some(30),
             unused: Some(vec![]),
-            cache: Some(0),
-            old_logs: Some(0),
+            sizes: [("package-cache", 0), ("old-logs", 0)].into(),
             trim: Some(Trim::On),
             monitor: Some("btop"),
             flathub: true,
@@ -376,8 +414,7 @@ mod tests {
             failed: Some(vec!["nginx".into(), "foo.mount".into()]),
             disk: Some(93),
             unused: Some(vec!["a".into(), "b".into()]),
-            cache: Some(24_337_082),
-            old_logs: Some(104_000_000),
+            sizes: [("package-cache", 24_337_082), ("old-logs", 104_000_000)].into(),
             trim: Some(Trim::Off),
             monitor: None,
             flathub: false,
@@ -398,13 +435,22 @@ mod tests {
     /// Durumun yazısı ve ağırlığı.
     fn said(id: &str, seen: &Seen, days: Option<u64>) -> Option<(String, Verdict)> {
         let backup = days.map(backup);
-        let state = state(id, seen, backup.as_ref(), NOW)?;
+        let state = state_of(id, seen, backup.as_ref())?;
         let task = settings().task(id).unwrap();
         let text = state.text(task, "tr");
         Some((
             text.unwrap_or_else(|| panic!("{id}: {state:?}")),
             state.verdict,
         ))
+    }
+
+    /// Birkaç işi birden yapanın durumu parçalarından çıkar.
+    fn state_of(id: &str, seen: &Seen, backup: Option<&Backup>) -> Option<State> {
+        let sums: Vec<&String> = settings().task(id)?.sums.iter().collect();
+        match sums.is_empty() {
+            true => state(id, seen, backup, NOW),
+            false => cleaned(seen, &sums),
+        }
     }
 
     /// Linux olmayan bir sistem: bütün ayarları yapılmış ya da yapılmamış.
@@ -447,6 +493,19 @@ mod tests {
         ("server-dilhane", "/opt/dilhane/.env"),
         ("server-izlek", "/opt/izlek/server/.env"),
         ("server-sahife", "/opt/sahife/.env"),
+    ];
+
+    const EVERY_SIZE: [&str; 10] = [
+        "package-cache",
+        "flatpak-unused",
+        "old-logs",
+        "unused-packages",
+        "thumbnails",
+        "temp-files",
+        "error-reports",
+        "xcode-leftovers",
+        "trash",
+        "docker-unused",
     ];
 
     /// Durumları birbirinden ayrı makineler.
@@ -505,6 +564,17 @@ mod tests {
                 }),
                 None,
             ),
+            (
+                change(&|seen| {
+                    seen.unused = Some(vec!["a".into(), "b".into()]);
+                    seen.sizes = EVERY_SIZE.map(|id| (id, 2_500_000_000)).into();
+                }),
+                None,
+            ),
+            (
+                change(&|seen| seen.sizes = EVERY_SIZE.map(|id| (id, 0)).into()),
+                None,
+            ),
             (another(true), None),
             (another(false), None),
         ]
@@ -516,7 +586,7 @@ mod tests {
         for (seen, days) in samples() {
             let backup = days.map(backup);
             for task in settings().tasks() {
-                let Some(state) = state(&task.id, &seen, backup.as_ref(), NOW) else {
+                let Some(state) = state_of(&task.id, &seen, backup.as_ref()) else {
                     continue;
                 };
                 for lang in ["tr", "en"] {
@@ -532,6 +602,41 @@ mod tests {
                 let known = (task.id.clone(), key.clone());
                 assert!(met.contains(&known), "{}: {key} hiç söylenmiyor", task.id);
             }
+        }
+    }
+
+    #[test]
+    fn everything_safe_is_added_up() {
+        let mut seen = cared_for();
+        seen.sizes = [("package-cache", 3_000_000_000), ("trash", 9_000_000_000)].into();
+        seen.sizes.insert("thumbnails", 250_000_000);
+        let said = |seen: &Seen| said("clean-all", seen, None);
+        let text = |text: &str, verdict| Some((text.to_string(), verdict));
+        assert_eq!(said(&seen), text("3,2 GB yer açılır", Verdict::Open));
+        seen.whole = false;
+        assert_eq!(said(&seen), None, "yarısı ölçülmedi");
+        seen.whole = true;
+        seen.sizes = [("package-cache", 0), ("trash", 5)].into();
+        assert_eq!(said(&seen), text("Temiz", Verdict::Good));
+        seen.unused = Some(vec!["a".into()]);
+        assert_eq!(said(&seen), None, "paketin boyutu bilinmiyor");
+        seen.sizes.clear();
+        assert_eq!(said(&seen), None);
+    }
+
+    #[test]
+    fn a_size_is_written_the_way_people_say_it() {
+        for (bytes, tr, en) in [
+            (0, "0 KB", "0 KB"),
+            (1, "1 KB", "1 KB"),
+            (999_999_999, "999 MB", "999 MB"),
+            (1_000_000_000, "1,0 GB", "1.0 GB"),
+            (3_290_000_000, "3,2 GB", "3.2 GB"),
+            (20_900_000_000, "20 GB", "20 GB"),
+        ] {
+            let written = size(bytes);
+            assert_eq!(in_words(&written, "tr"), tr);
+            assert_eq!(in_words(&written, "en"), en);
         }
     }
 

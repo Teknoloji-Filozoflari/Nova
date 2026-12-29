@@ -12,6 +12,7 @@ use crate::content::settings;
 use crate::content::settings::{Ask, Line, Task};
 use crate::machine::Family;
 use crate::settings::files::{KeyFile, RootFile};
+use crate::settings::sweep::Folder;
 use crate::store::step::{Order, Step};
 
 /// Koşullarda geçen işaretler.
@@ -162,6 +163,11 @@ impl Ground<'_> {
             "zone" => answered(&[Ask::Zone]),
             "name" => answered(&[Ask::Name]),
             "place" => answered(&[Ask::Place]).or_else(|| self.backup.map(str::to_string)),
+            "home" => {
+                let home = self.seen.and_then(Seen::home);
+                home.map(str::to_string)
+            }
+            "temp" | "local" => self.seen.and_then(|seen| seen.places.get(name).cloned()),
             "address" => self.seen.and_then(|seen| seen.address.clone()),
             "ssh" => Some(self.other_port()),
             "ssh_port" => {
@@ -177,6 +183,13 @@ impl Ground<'_> {
     /// Bilinmeyenin yerine örneği geçer.
     fn values_shown(&self, name: &str) -> Vec<String> {
         self.values(name).unwrap_or_else(|| {
+            match (name, self.family) {
+                ("home", Family::Mac) => return vec!["/Users/ayse".into()],
+                ("home", Family::Termux) => {
+                    return vec!["/data/data/com.termux/files/home".into()];
+                }
+                _ => {}
+            }
             let example = settings().example(name);
             let example = example.map(|text| text.pick(self.lang).to_string());
             example.into_iter().collect()
@@ -240,6 +253,12 @@ impl Ground<'_> {
                     lines: lines?,
                     swap: line.swap.clone(),
                     sudo: !self.is_bare(),
+                }));
+            }
+            if let Some(path) = &line.clear {
+                push(Step::Sweep(Folder {
+                    path: filled(path)?.into(),
+                    older: line.older,
                 }));
             }
             let words = split(line.run.as_deref().unwrap_or_default()).ok()?;
@@ -405,6 +424,7 @@ mod tests {
         let say = |job: &Job| match &job.step {
             Step::Order(order) => join(order.argv.iter().map(String::as_str)),
             Step::Place(file) => format!("+ {}: {}", file.path, file.lines.join(" / ")),
+            Step::Sweep(folder) => format!("- {} {}", folder.path.display(), folder.older),
             Step::Keys(file) => format!("{}: {}", file.home.display(), file.keys.join(" / ")),
             step => panic!("{step:?}"),
         };
@@ -417,6 +437,39 @@ mod tests {
 
     fn undo(ground: &Ground, id: &str) -> Vec<String> {
         said(&ground.plan(task(id)).unwrap().undo)
+    }
+
+    /// Boş bir ev yolu, `rm -rf /.cache` demek olurdu.
+    #[test]
+    fn nothing_is_deleted_when_the_home_is_not_known() {
+        let mut seen = server();
+        for home in ["", "/", "//"] {
+            for person in &mut seen.people {
+                person.home = home.into();
+            }
+            for id in ["trash", "thumbnails"] {
+                assert!(
+                    ground(&seen, Family::Apt).plan(task(id)).is_none(),
+                    "{home}"
+                );
+            }
+        }
+        seen.people[0].home = "/home/a b/".into();
+        let trash = "'/home/a b/.local/share/Trash/";
+        assert_eq!(
+            run(&ground(&seen, Family::Apt), "trash"),
+            [format!("rm -rf {trash}files' {trash}info'")]
+        );
+        assert!(ground(&seen, Family::Windows)
+            .plan(task("temp-files"))
+            .is_none());
+        seen.places = [("temp", r"C:\T".to_string()), ("local", r"C:\L".into())].into();
+        let windows = ground(&seen, Family::Windows);
+        assert_eq!(run(&windows, "temp-files"), [r"- C:\T 1"]);
+        assert_eq!(
+            run(&windows, "error-reports"),
+            [r"- C:\L\CrashDumps 0", r"- C:\L\Microsoft\Windows\WER 0"]
+        );
     }
 
     /// İşini yapıp kapanan servis "çalışıyor mu?" diye sorulunca hatalı

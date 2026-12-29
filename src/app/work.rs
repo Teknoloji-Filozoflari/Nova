@@ -776,7 +776,9 @@ impl App {
         }
         let done = work.items.iter().all(|item| item.state == State::Done);
         let tells = work.about.as_ref().is_some_and(About::has_a_state);
-        let waits = done && tells && !work.leaving;
+        // Birkaç temizlikten biri olmasa da öbürlerinin boşalttığı ölçülür.
+        let some = work.items.len() > 1 && work.in_state(State::Done).next().is_some();
+        let waits = (done || some) && tells && !work.leaving;
         if waits {
             work.phase = Phase::Checking;
         }
@@ -992,6 +994,7 @@ impl App {
                 // Komut kopyalanabilir; satırlarına Nova karışmaz.
                 Block::Command(command) if locked => told += &format!("  $ {command}\n"),
                 Block::File(path) if locked => told += &format!("  + {path}\n"),
+                Block::Sweep(path) if locked => told += &format!("  - {path}\n"),
                 _ => {}
             }
         }
@@ -1024,6 +1027,8 @@ impl App {
                 println!("\n$ {command}");
             } else if let Some(path) = step.writes() {
                 println!("\n+ {path}");
+            } else if let Some(path) = step.empties() {
+                println!("\n- {path}");
             }
             // Arkada parola sorulamaz; sorulacaksa komut öne alınır.
             if step.needs_view() || step.uses_sudo() && !unlocked() {
