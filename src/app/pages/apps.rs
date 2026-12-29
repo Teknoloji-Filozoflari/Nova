@@ -138,6 +138,7 @@ impl App {
                 .note(self.say_with(Msg::AppsCount, &[("n", &count)]))
                 .detail(self.say(Msg::HomeStoreDetail)),
         );
+        page.items.extend(self.programs_row().map(Item::from));
         page.row(
             Row::new(self.say(Msg::AppsAddOwn), Action::Open(PageId::AddTool))
                 .note(self.say(Msg::AppsAddOwnNote)),

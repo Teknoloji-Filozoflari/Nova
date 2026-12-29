@@ -217,7 +217,7 @@ impl App {
     }
 
     /// Bu makinenin işi: kullanıcı düzelttiyse onunki.
-    pub(super) fn own_role(&self) -> Role {
+    pub(in crate::app) fn own_role(&self) -> Role {
         let chosen = self.state.file.prefs.machine_role.as_deref();
         chosen
             .filter(|_| self.has_role())

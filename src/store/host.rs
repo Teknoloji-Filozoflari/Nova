@@ -45,6 +45,8 @@ pub struct HostTools {
     pub winget: bool,
     /// Termux'un `pkg`si; FreeBSD'dekiyle ilgisi yoktur.
     pub pkg: bool,
+    pub flatpak: bool,
+    pub snap: bool,
 }
 
 impl HostTools {
@@ -70,6 +72,8 @@ impl HostTools {
             go: has("go"),
             winget: has("winget"),
             pkg: termux && has("pkg"),
+            flatpak: has("flatpak"),
+            snap: has("snap"),
         }
     }
 
@@ -623,7 +627,15 @@ pub fn uninstall_argv(method: InstallMethod, install_argv: &[String]) -> Option<
         }
         InstallMethod::Winget => {
             let id = winget_id(install_argv)?;
-            Some(argv(&["winget", "uninstall", "-e", "--id", &id]))
+            Some(argv(&[
+                "winget",
+                "uninstall",
+                "-e",
+                "--id",
+                &id,
+                "-s",
+                "winget",
+            ]))
         }
         InstallMethod::Pkg => {
             let package = sys_package_name(install_argv)?;

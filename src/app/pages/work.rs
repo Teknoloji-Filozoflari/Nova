@@ -37,6 +37,9 @@ impl App {
             if let Some(problem) = &item.problem {
                 text.push(Block::Para(self.explain(problem, item), Tone::Warn));
             }
+            if let Some(where_) = self.where_it_is(work, item) {
+                text.push(Block::Para(where_.into(), Tone::Text));
+            }
             text.push(Block::Gap);
             text.extend(self.item_text(work, item));
             return text;
@@ -81,7 +84,7 @@ impl App {
         let by_nova = item
             .steps
             .iter()
-            .any(|(step, _)| matches!(step, Step::Unpack(_) | Step::Release(..)));
+            .any(|(step, _)| matches!(step, Step::Unpack(_) | Step::Release(..) | Step::Fetch(_)));
         if by_nova && item.state == State::Running {
             text.push(Block::Para(self.say(Msg::WorkUnpacking).into(), Tone::Text));
         }
@@ -188,11 +191,16 @@ impl App {
                 ids: left,
             };
             rows.push(Row::new(self.say(Msg::WorkRetry), again).verb(goal_verb(work.goal)));
+            // İnen dosya silindi; onu kuran komut tek başına çalışmaz.
+            let fetched = |item: &WorkItem| {
+                let mut steps = item.steps.iter();
+                steps.any(|(step, _)| matches!(step, Step::Fetch(_)))
+            };
             if let [item] = &work.items[..] {
                 let commands: Vec<String> = item
                     .steps
                     .iter()
-                    .filter(|(_, state)| *state != State::Done)
+                    .filter(|(_, state)| *state != State::Done && !fetched(item))
                     .filter_map(|(step, _)| step.shown())
                     .collect();
                 rows.extend(self.copy_row(commands));
@@ -254,19 +262,17 @@ impl App {
     pub(super) fn confirm_page(&self, goal: Goal, ids: &[String]) -> Page {
         let mut page = Page::new(self.path_above(), "");
         page.reading = true;
-        let entries: Vec<_> = ids
-            .iter()
-            .filter_map(|id| self.store.get_by_id(id))
-            .collect();
-        let name = self.names_or_count(entries.iter().map(|entry| entry.name.as_str()));
+        let jobs = ids.iter().filter_map(|id| self.job(goal, id));
+        let jobs: Vec<(String, Vec<Step>)> = jobs.collect();
+        let names: Vec<&str> = jobs.iter().map(|(name, _)| name.as_str()).collect();
+        let name = self.names_or_count(names.iter().copied());
         let (question, yes) = match goal {
             Goal::Install => (Msg::ConfirmInstall, Msg::AppInstall),
             Goal::Update => (Msg::ConfirmUpdate, Msg::AppUpdate),
             _ => (Msg::ConfirmRemove, Msg::AppUninstall),
         };
         page.text = vec![Block::Title(self.say_with(question, &[("name", &name)]))];
-        if entries.len() > 1 {
-            let names: Vec<&str> = entries.iter().map(|entry| entry.name.as_str()).collect();
+        if names.len() > 1 {
             page.text.push(Block::Para(names.join(", "), Tone::Text));
         }
         if goal == Goal::Remove && !self.also_removed.is_empty() {
@@ -276,23 +282,22 @@ impl App {
         }
         page.text.push(Block::Gap);
 
-        let steps = entries
-            .iter()
-            .flat_map(|entry| self.work_steps(goal, entry));
-        let rights = self.rights_for(&steps.collect::<Vec<Step>>());
+        let rights = self.rights_for(jobs.iter().flat_map(|(_, steps)| steps));
         let mut commands: Vec<String> = Vec::new();
         let mut downloads = Vec::new();
         let mut discards = Vec::new();
         let mut compiles = false;
-        for entry in &entries {
-            for step in self.work_steps(goal, entry) {
+        for (name, steps) in &jobs {
+            for step in steps {
                 compiles |= step.compiles();
                 let command = step.shown().map(|command| rights.command(command));
                 match (step, command) {
                     // Ortak komut bir kez çalışır.
                     (_, Some(command)) if !commands.contains(&command) => commands.push(command),
-                    (Step::Unpack(_) | Step::Release(..), _) => downloads.push(entry.name.as_str()),
-                    (Step::Discard(_), _) => discards.push(entry.name.as_str()),
+                    (Step::Unpack(_) | Step::Release(..) | Step::Fetch(_), _) => {
+                        downloads.push(name.as_str());
+                    }
+                    (Step::Discard(_), _) => discards.push(name.as_str()),
                     _ => {}
                 }
             }

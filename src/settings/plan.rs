@@ -277,6 +277,7 @@ impl Ground<'_> {
             view: line.view,
             cut: own && task.looks_only(),
             root,
+            tidies: false,
         }
     }
 

@@ -175,6 +175,11 @@ fn capture_pages(out: &Path) {
         dump(&mut app, 100, height, out.join(format!("page-{name}.json")));
     }
     let mut app = page_app();
+    app.machine.role = Role::Desktop;
+    app.run_action(Action::Open(PageId::Desktop));
+    select(&mut app, "Belge ve not");
+    dump(&mut app, 100, 24, out.join("page-desktop.json"));
+    let mut app = page_app();
     for letter in "hangi klasör yer kaplıyor".chars() {
         key(&mut app, KeyCode::Char(letter));
     }

@@ -98,7 +98,7 @@ fn seconds(at: SystemTime) -> u64 {
 }
 
 #[cfg(test)]
-pub(super) mod fake {
+pub(crate) mod fake {
     use super::Eyes;
 
     pub const NOW: u64 = 1_800_000_000;

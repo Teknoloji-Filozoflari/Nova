@@ -8,6 +8,7 @@
 mod answer;
 mod apps;
 mod commands;
+mod desktop;
 mod exercise;
 mod folder;
 mod home;
@@ -538,6 +539,11 @@ impl App {
             PageId::StoreSets => self.store_sets_page(),
             PageId::StoreSet(id) => self.store_set_page(id),
             PageId::Similar(id) => self.similar_page(id),
+            PageId::Desktop => self.desktop_page(),
+            PageId::DesktopKind(id) => self.desktop_kind_page(id),
+            PageId::DesktopApp(id) => self.desktop_app_page(id),
+            PageId::Programs => self.programs_page(),
+            PageId::Program(id) => self.program_page(id),
             PageId::Work => self.work_page(),
             PageId::Confirm { goal, ids } => self.confirm_page(*goal, ids),
             PageId::Commands => self.commands_page(),
@@ -606,6 +612,15 @@ impl App {
             PageId::StoreTop => store(self.say(Msg::StorePathTop)),
             PageId::StoreSets | PageId::StoreSet(_) => store(self.say(Msg::StorePathSets)),
             PageId::Similar(_) => store(self.say(Msg::StorePathSimilar)),
+            PageId::Desktop => store(self.say(Msg::DeskPath)),
+            PageId::DesktopKind(id) => {
+                let mut kinds = crate::content::desktop().kinds().iter();
+                let language = self.ui_lang().id();
+                let kind = kinds.find(|kind| kind.id == *id);
+                let title = kind.map_or(id.as_str(), |kind| kind.title.pick(language));
+                store(&path_word(title, language))
+            }
+            PageId::Programs => store(self.say(Msg::DeskPathHere)),
             PageId::Help => self.say(Msg::HelpPath).into(),
             PageId::Commands => self.say(Msg::CmdPath).into(),
             PageId::Lessons | PageId::Lesson(_) => command(self.say(Msg::CmdPathLessons)),
@@ -646,6 +661,8 @@ impl App {
             PageId::System => self.say(Msg::SystemPath).into(),
             PageId::Home
             | PageId::App(_)
+            | PageId::DesktopApp(_)
+            | PageId::Program(_)
             | PageId::Setting(_)
             | PageId::Answer(_)
             | PageId::Work

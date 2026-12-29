@@ -166,6 +166,10 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             true => open("some"),
             false => good("none"),
         },
+        "docker" => either(seen.docker, "none"),
+        "server-dilhane" => either(seen.has("/opt/dilhane/.env"), "none"),
+        "server-izlek" => either(seen.has("/opt/izlek/server/.env"), "none"),
+        "server-sahife" => either(seen.has("/opt/sahife/.env"), "none"),
         "check-web" => match seen.web.is_empty() {
             true => good("none"),
             false => open("some").with("names", seen.web.join(", ")),
@@ -438,6 +442,13 @@ mod tests {
         assert_eq!(apps, ("9 uygulamanın yenisi var".into(), Verdict::Open));
     }
 
+    /// Sunucuya kurulan uygulamalar ve kurucularının en son yazdığı dosya.
+    const SERVER_APPS: [(&str, &str); 3] = [
+        ("server-dilhane", "/opt/dilhane/.env"),
+        ("server-izlek", "/opt/izlek/server/.env"),
+        ("server-sahife", "/opt/sahife/.env"),
+    ];
+
     /// Durumları birbirinden ayrı makineler.
     fn samples() -> Vec<(Seen, Option<u64>)> {
         let change = |change: &dyn Fn(&mut Seen)| {
@@ -484,6 +495,13 @@ mod tests {
                 change(&|seen| {
                     seen.updates = None;
                     seen.old_lists = true;
+                }),
+                None,
+            ),
+            (
+                change(&|seen| {
+                    let files = SERVER_APPS.map(|(_, file)| file.to_string());
+                    seen.present.extend(files);
                 }),
                 None,
             ),
@@ -583,6 +601,20 @@ mod tests {
     }
 
     #[test]
+    fn a_server_app_is_there_once_it_is_set_up() {
+        let mut seen = cared_for();
+        let is_good = |id: &str, seen: &Seen| said(id, seen, None).unwrap().1 == Verdict::Good;
+        assert!(!is_good("docker", &seen) && is_good("docker", &fresh()));
+        for (id, file) in SERVER_APPS {
+            // Klasör inmiş ama kurulum yarım kalmış olabilir.
+            seen.present.insert(file.rsplit_once('/').unwrap().0.into());
+            assert!(!is_good(id, &seen), "{id}");
+            seen.present.insert(file.into());
+            assert!(is_good(id, &seen), "{id}");
+        }
+    }
+
+    #[test]
     fn a_backup_gets_old() {
         let on = |days| said("backup", &cared_for(), Some(days)).unwrap();
         assert_eq!(on(0), ("Son yedek bugün".into(), Verdict::Good));
@@ -612,6 +644,10 @@ mod tests {
             "reboot",
             "check-docker",
             "check-web",
+            "docker",
+            "server-dilhane",
+            "server-izlek",
+            "server-sahife",
         ];
         for task in settings().tasks() {
             let found = state(&task.id, &Seen::default(), None, NOW);

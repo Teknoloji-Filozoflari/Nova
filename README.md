@@ -116,6 +116,32 @@ web, Python, bulut ve diğerleri) birkaç uygulamayı bir kerede kurar.
   <img alt="Nova Mağaza’da lazydocker’ın sayfası" src="docs/screenshots/app.png" width="820">
 </p>
 
+### Masaüstü uygulamaları
+
+<p align="center">
+  <img alt="Nova’da masaüstü uygulamalarının türleri" src="docs/screenshots/desktop.png" width="820">
+</p>
+
+Tarayıcı, ofis, müzik, oyun: pencereli 78 uygulama da **Mağazadan uygulama kur →
+Masaüstü uygulamaları** altındadır; bilgisayarında kurulabilenler görünür. Debian, Ubuntu, Fedora ve Arch’ta dağıtımın
+kendi paketiyle, orada yoksa Flathub’dan; Windows’ta `winget`, macOS’ta `brew`
+ile kurulur.
+
+**Bu bilgisayarda kurulu olanlar** yalnızca bu listedekileri değil, bilgisayarda
+kurulu bütün pencereli uygulamaları gösterir; istemediğini oradan kaldırırsın.
+Nova önce sorar, çalışacak komutu ve birlikte gidecek paketleri yazar. Ayarlar,
+dosya yöneticisi gibi sistemin kendi parçaları listede yoktur: yanlışlıkla
+kaldırılırsa masaüstü bozulur.
+
+**Teknoloji Filozofları** satırında Nova’yı yapanların öbür uygulamaları durur:
+Dilhane, İzlek ve Piksel Atölyesi. Bunlar depolarda olmadığından Nova GitHub’daki
+son sürümü indirir, `SHA256SUMS` ile doğrular ve paket yöneticine kurdurur.
+Dilhane ile İzlek’in sunucuları ve Sahife (BookOrbit’in değiştirilmiş, resmî
+olmayan bir sürümü) Debian ya da Fedora sunucuna da kurulur; bunun için önce
+**Docker’ı kur** ayarı gerekir.
+
+Sunucuda ve Android’de pencereli uygulamalar gösterilmez.
+
 ### Komut öğren ya da hatırla
 
 <p align="center">
@@ -140,7 +166,7 @@ değiştir**.
   <img alt="Nova’da değiştirilebilen ayarlar" src="docs/screenshots/nova-settings.png" width="820">
 </p>
 
-Makinenin terminalden değişen ayarları altı başlıkta durur; her birinin yanında
+Makinenin terminalden değişen ayarları başlık başlık durur; her birinin yanında
 şu anki hâli yazar.
 
 | Başlık | İçindekiler |
@@ -150,6 +176,7 @@ Makinenin terminalden değişen ayarları altı başlıkta durur; her birinin ya
 | **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, açık portlar, adresin |
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
 | **Disk ve yedek** | doluluk, büyük dosyalar, yedek alma |
+| **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm (Windows, macOS) |
 

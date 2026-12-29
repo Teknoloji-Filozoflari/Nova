@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Masaüstü uygulamaları.** Mağazada pencereli 78 uygulama daha: tarayıcı,
+  ofis, müzik, oyun ve diğerleri. Linux’ta dağıtımın paketi, yoksa Flathub;
+  Windows’ta `winget`, macOS’ta `brew` ile kurulur.
+- **Bu bilgisayarda kurulu olanlar.** Linux, Windows ve macOS’ta kurulu bütün
+  pencereli uygulamalar listelenir ve onay sorusundan sonra kaldırılır.
+  Sistemin kendi parçaları listelenmez.
+- **Teknoloji Filozofları.** Dilhane, İzlek ve Piksel Atölyesi GitHub’daki son
+  sürümlerinden, `SHA256SUMS` ile doğrulanarak kurulur ve güncellenir.
+- **Sunucunda uygulamalar.** Debian, Ubuntu ve Fedora’da Docker’ı kurar;
+  Dilhane, İzlek ve Sahife sunucularını kendi kurucularıyla kurar, sonra yeni
+  sürüme geçirir.
+
+### Düzeltildi
+- Windows’ta uygulama kaldırırken `winget` artık gereksiz yere Microsoft Store
+  koşullarını sormaz.
+
 ## [0.5.0] — 2026-12-25
 
 Nova artık Windows, macOS ve Android'de de o sistemin kendi ayarları ve

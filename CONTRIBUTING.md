@@ -50,6 +50,8 @@ cargo test --locked
   kullanıcı girdisinden kabuk komutu birleştirilmez. `sudo` yalnızca komutun
   tamamı gösterilip onay alındıktan sonra, sistemin paket yöneticisi ya da
   `assets/content/settings.toml` içindeki bir ayar için çalışır.
+- Yeni bir pencereli uygulama `assets/content/desktop.toml` dosyasına eklenir.
+  Paket adları `python3 tools/check_packages.py` ile resmî listelerde aranır.
 - Yeni bir ayar `assets/content/settings.toml` dosyasına eklenir: Türkçe ve
   İngilizce metin, çalışacak komutlar ve varsa geri alması. Komut gerçek bir
   Debian ve Fedora makinesinde denenmeden “doğrulandı” denmez.

@@ -6,17 +6,17 @@
 
 #![cfg(any(windows, target_os = "macos"))]
 
-use nova::content::settings;
 use nova::content::settings::Task;
-use nova::machine::Family;
+use nova::content::{desktop as listed, settings};
+use nova::desktop::{install, programs, removal, Program};
+use nova::machine::{Family, System};
 use nova::settings::choices::Known;
 use nova::settings::{state, Ground, Here, Seen};
-use nova::store::step::{run, Step};
+use nova::store::host::HostTools;
+use nova::store::step::{run, run_in_view, Step};
+use nova::store::way::InstallHost;
 #[cfg(windows)]
-use nova::store::{
-    step::run_in_view,
-    way::{install_way, InstallHost, InstallWay},
-};
+use nova::store::way::{install_way, InstallWay};
 use std::sync::atomic::AtomicBool;
 
 const FAMILY: Family = if cfg!(windows) {
@@ -179,4 +179,95 @@ fn what_winget_installs_is_found() {
         }
     }
     assert_eq!(lost, [""; 0]);
+}
+
+const SYSTEM: System = if cfg!(windows) {
+    System::Windows
+} else {
+    System::MacOs
+};
+
+/// Bilgisayarda bulunan bu uygulama.
+fn copy_of(id: &str) -> Option<Program> {
+    let found = programs(&Here, SYSTEM, "tr");
+    found
+        .into_iter()
+        .find(|program| program.app.as_deref() == Some(id))
+}
+
+fn all_done(steps: &[Step]) -> bool {
+    let never = AtomicBool::new(false);
+    steps.iter().all(|step| {
+        println!("$ {:?}", step.shown());
+        let result = match step.needs_view() {
+            true => run_in_view(step),
+            false => run(step, &mut |line| println!("    {line}"), &never).map(|_| ()),
+        };
+        println!("  → {result:?}");
+        result.is_ok()
+    })
+}
+
+/// Kaldırma listesine, kaldırıcısı kendi kaydını silen bir program yazılır.
+#[cfg(windows)]
+fn a_program_winget_never_heard_of_goes(host: &InstallHost) -> bool {
+    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\NovaDeneme";
+    let remover = format!(r"C:\Windows\System32\reg.exe delete {KEY} /f");
+    for (name, value) in [
+        ("DisplayName", "Nova Deneme"),
+        ("DisplayVersion", "1.0"),
+        ("Publisher", "Nova"),
+        ("UninstallString", &remover),
+    ] {
+        let mut reg = std::process::Command::new("reg");
+        reg.args(["add", KEY, "/v", name, "/d", value, "/f"]);
+        assert!(reg.status().unwrap().success());
+    }
+    let find = || {
+        let found = programs(&Here, SYSTEM, "tr");
+        found.into_iter().find(|p| p.package == "NovaDeneme")
+    };
+    let program = find().expect("listede yok");
+    println!("  {program:?}");
+    all_done(&removal(&program, host).unwrap()) && find().is_none()
+}
+
+/// Pencereli uygulama kurulur, listede tanınır ve kaldırılınca gider.
+#[test]
+#[ignore = "makineye program kurar"]
+fn desktop_apps_are_installed_found_and_removed() {
+    let host = InstallHost::here(SYSTEM, HostTools::detect());
+    println!("{:#?}", programs(&Here, SYSTEM, "tr"));
+    let ids: &[&str] = match FAMILY {
+        Family::Windows => &["7zip", "notepad-plus-plus"],
+        _ => &["rectangle", "izlek"],
+    };
+    let mut wrong = Vec::new();
+    #[cfg(windows)]
+    if !a_program_winget_never_heard_of_goes(&host) {
+        wrong.push("winget'in tanımadığı program kaldırılamadı".into());
+    }
+    for id in ids {
+        println!("== {id}");
+        let before = copy_of(id);
+        if before.is_none() {
+            let (_, steps) = install(listed().app(id).unwrap(), &host).unwrap();
+            if !all_done(&steps) {
+                wrong.push(format!("{id}: kurulamadı"));
+                continue;
+            }
+        }
+        let Some(program) = copy_of(id) else {
+            wrong.push(format!("{id}: kuruldu ama tanınmadı"));
+            continue;
+        };
+        println!("  {program:?}");
+        let gone = all_done(&removal(&program, &host).unwrap()) && copy_of(id).is_none();
+        // Klasöre konmuş uygulamayı Finder taşır; o da izin sorar, CI'da
+        // yanıt verecek kimse yoktur.
+        if !gone && *id != "izlek" {
+            wrong.push(format!("{id}: kaldırılamadı"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

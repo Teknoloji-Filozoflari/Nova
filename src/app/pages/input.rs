@@ -356,7 +356,13 @@ impl App {
             if page.shows_the_machine() {
                 self.look_around();
             }
+            if page.shows_programs() {
+                self.look_for_programs();
+            }
             self.setup.page = Some(page);
+        }
+        if self.nav.searching() {
+            self.look_for_programs();
         }
         let message = &self.status_message;
         if message.is_empty() || Language::is_error_message(message) {

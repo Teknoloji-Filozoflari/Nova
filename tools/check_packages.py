@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""assets/content/packages.toml içindeki adları resmî listelerde arar.
+"""assets/content/packages.toml ve desktop.toml içindeki adları resmî
+listelerde arar.
 
 winget kimlikleri Microsoft'un kaynağında, Homebrew formülleri Homebrew'un,
 Termux paketleri Termux'un ana deposunda olmalı. Formül macOS için hazır
 derlenmiş olmalı ve bırakılmış olmamalı. Termux dosya listesi de yayımladığı için paketin mağazadaki
-programı gerçekten getirdiği de denetlenir.
+programı gerçekten getirdiği de denetlenir. Masaüstü uygulamalarında Homebrew
+cask'ları, winget, Flathub, Arch ve Snap adlarına bakılır.
 
 Kullanım: python3 tools/check_packages.py
 Yalnız standart kitaplık kullanır, listeleri indirir, hiçbir şey yazmaz.
@@ -16,8 +18,10 @@ import json
 import re
 import sqlite3
 import sys
+import tarfile
 import tempfile
 import tomllib
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -25,6 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WINGET = "https://cdn.winget.microsoft.com/cache/source2.msix"
 BREW = "https://formulae.brew.sh/api/formula.json"
+CASK = "https://formulae.brew.sh/api/cask.json"
+FLATHUB = "https://dl.flathub.org/repo/appstream/{}/appstream.xml.gz"
+ARCH = "https://geo.mirror.pkgbuild.com"
+SNAP = "https://api.snapcraft.io/v2/snaps/info"
 TERMUX = "https://packages.termux.dev/apt/termux-main/dists/stable"
 USR = "data/data/com.termux/files/usr/"
 
@@ -91,6 +99,74 @@ def store_programs() -> dict[str, str]:
     return programs
 
 
+def brew_casks() -> dict[str, set[str]]:
+    """Bırakılmamış cask'lar ve Uygulamalar klasörüne koydukları."""
+    casks = {}
+    for cask in json.loads(download(CASK)):
+        if cask["disabled"] or cask["deprecated"]:
+            continue
+        apps = set()
+        for artifact in cask["artifacts"]:
+            for app in artifact.get("app") or []:
+                name = app.get("target", "") if isinstance(app, dict) else app
+                apps.add(name.rsplit("/", 1)[-1])
+        casks[cask["token"]] = apps
+    return casks
+
+
+def flathub_ids(arch: str) -> set[str]:
+    text = gzip.decompress(download(FLATHUB.format(arch))).decode()
+    bundles = re.findall(r"<bundle type=\"flatpak\"[^>]*>app/([^/<]+)/", text)
+    return set(bundles)
+
+
+def arch_packages() -> set[str]:
+    names = set()
+    for repo in ("core", "extra", "multilib"):
+        base = download(f"{ARCH}/{repo}/os/x86_64/{repo}.db")
+        with tarfile.open(fileobj=io.BytesIO(base)) as folder:
+            names |= {name.rsplit("-", 2)[0] for name in folder.getnames() if "/" not in name}
+    return names
+
+
+def has_snap(name: str) -> bool:
+    request = urllib.request.Request(f"{SNAP}/{name}", headers={"Snap-Device-Series": "16"})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as answer:
+            return answer.status == 200
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+
+
+def desktop_problems(apps, casks, winget, flathub, flathub_arm, arch) -> list[str]:
+    found = []
+    for app in apps:
+        name = app["id"]
+        cask = app.get("cask")
+        if cask and cask not in casks:
+            found.append(f"cask: {name}: {cask} listede yok")
+        # Kendi kurucusuyla gelen cask uygulamasının adını söylemez.
+        elif cask and casks[cask] and f"{app['app']}.app" not in casks[cask]:
+            found.append(f"cask: {name}: {app['app']} değil {casks[cask]}")
+        package = app.get("arch")
+        package = package["install"] if isinstance(package, dict) else package
+        for list_name, wanted, names in (
+            ("winget", app.get("winget"), winget),
+            ("flathub", app.get("flatpak"), flathub),
+            ("arch", package, arch),
+        ):
+            if wanted and wanted not in names:
+                found.append(f"{list_name}: {name}: {wanted} listede yok")
+        flatpak = app.get("flatpak")
+        if flatpak and (flatpak in flathub_arm) == app.get("no_arm", False):
+            found.append(f"flathub: {name}: no_arm yanlış")
+        if app.get("snap") and not has_snap(app["snap"]):
+            found.append(f"snap: {name}: {app['snap']} listede yok")
+    return found
+
+
 def problems(packages, store, formulae, ids, names, programs) -> list[str]:
     found = []
     for app, name in packages["brew"].items():
@@ -110,18 +186,26 @@ def problems(packages, store, formulae, ids, names, programs) -> list[str]:
 def main() -> int:
     text = (ROOT / "assets/content/packages.toml").read_text(encoding="utf-8")
     packages = tomllib.loads(text)
+    winget = winget_ids()
     found = problems(
         packages,
         store_programs(),
         brew_formulae(),
-        winget_ids(),
+        winget,
         termux_packages(),
         termux_programs(),
+    )
+    text = (ROOT / "assets/content/desktop.toml").read_text(encoding="utf-8")
+    apps = tomllib.loads(text)["apps"]
+    flathub, flathub_arm = flathub_ids("x86_64"), flathub_ids("aarch64")
+    found += desktop_problems(
+        apps, brew_casks(), winget, flathub, flathub_arm, arch_packages()
     )
     for line in found:
         print(line)
     if not found:
         counts = {name: len(names) for name, names in packages.items()}
+        counts["masaüstü"] = len(apps)
         print("Hepsi yerinde:", counts)
     return 1 if found else 0
 

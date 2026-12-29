@@ -210,6 +210,8 @@ pub struct Line {
 pub enum View {
     /// Soru sorar. Yazdıkları okunana kadar ekranda kalır.
     Ask,
+    /// Soru sorar ve sonunda okunacak bir şey yazar: üretilen parola.
+    Read,
     /// Bütün ekranı kullanır; ondan çıkınca iş biter.
     Full,
 }
@@ -411,7 +413,7 @@ mod tests {
         assert_eq!(settings.setup.len(), 10);
         assert_eq!(settings.checks.len(), 10);
         assert_eq!(settings.repairs.len(), 10);
-        assert_eq!(settings.folders.len(), 7);
+        assert_eq!(settings.folders.len(), 8);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids.len(), settings.tasks().len(), "aynı kimlik iki kez");
@@ -590,8 +592,15 @@ mod tests {
                     "sudo" => &words[1],
                     first => first,
                 };
+                // Kendi uygulamalarımızın kurucusu, indirilen depodan ve
+                // kendi klasöründe çalışır.
+                let own = |word: &String| {
+                    let word = word.strip_prefix("--chdir=").unwrap_or(word);
+                    word.starts_with("/opt/") && task.id.starts_with("server-")
+                };
+                let ours = ["sh", "env"].contains(&program) && words.get(2).is_some_and(own);
                 assert!(
-                    !["sh", "bash", "su", "env", "curl", "wget"].contains(&program),
+                    ours || !["sh", "bash", "su", "env", "curl", "wget"].contains(&program),
                     "{}: {run}",
                     task.id
                 );
@@ -639,6 +648,20 @@ mod tests {
                     "{}: nasıl geri alınır?",
                     task.id
                 );
+            }
+        }
+    }
+
+    /// Kurucunun ürettiği parola bir daha gösterilmez; okunmadan kapanmamalı.
+    #[test]
+    fn a_new_password_stays_on_the_screen() {
+        for id in ["server-dilhane", "server-izlek", "server-sahife"] {
+            let task = settings().task(id).unwrap();
+            assert_eq!(task.need, ["docker"], "{id}");
+            for way in task.ways() {
+                let mut lines = way.run.iter();
+                let installs = |line: &&Line| line.run.as_ref().unwrap().ends_with("Sunucu-Kur.sh");
+                assert_eq!(lines.find(installs).unwrap().view, Some(View::Read), "{id}");
             }
         }
     }

@@ -31,6 +31,7 @@ Yeni görünüm (Debian 13 sunucu, 100 sütun):
 | `my-apps.png` | Uygulamalarım |
 | `store-kinds.png` | Mağaza’nın türleri |
 | `app.png` | Mağaza’da bir uygulamanın sayfası |
+| `desktop.png` | Masaüstü uygulamaları (Debian 13 masaüstü) |
 | `command.png` | Bir komutun sayfası |
 | `nova-settings.png` | Ayar değiştir |
 | `windows.png`, `mac.png`, `android.png` | Öbür sistemlerin hazırlık listeleri |

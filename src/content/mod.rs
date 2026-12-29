@@ -7,6 +7,7 @@
 //! açıklamasıyla kalır.
 
 pub mod commands;
+pub mod desktop;
 pub mod lessons;
 pub mod packages;
 pub mod settings;
@@ -23,6 +24,7 @@ const LESSONS: &str = include_str!("../../assets/content/lessons.toml");
 const TOOLS: &str = include_str!("../../assets/content/tools.toml");
 const PACKAGES: &str = include_str!("../../assets/content/packages.toml");
 const SETTINGS: &str = include_str!("../../assets/content/settings.toml");
+const DESKTOP: &str = include_str!("../../assets/content/desktop.toml");
 
 /// Mağaza metinleri.
 pub fn store() -> &'static store::StoreText {
@@ -58,6 +60,12 @@ pub fn packages() -> &'static packages::Packages {
 pub fn settings() -> &'static settings::Settings {
     static TEXT: OnceLock<settings::Settings> = OnceLock::new();
     TEXT.get_or_init(|| parse(SETTINGS))
+}
+
+/// Masaüstü uygulamaları.
+pub fn desktop() -> &'static desktop::Desktop {
+    static TEXT: OnceLock<desktop::Desktop> = OnceLock::new();
+    TEXT.get_or_init(|| parse(DESKTOP))
 }
 
 /// Gömülü dosya testlerle doğrulanır; yine de okunamazsa Nova açılır,
