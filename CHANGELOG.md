@@ -28,6 +28,8 @@ uygulamalarını kuruyor. Önceki sürümün ayarları olduğu gibi kullanılır
 ### Düzeltildi
 - Windows’ta uygulama kaldırırken `winget` artık gereksiz yere Microsoft Store
   koşullarını sormaz.
+- İndirilecek dosya yerinde yoksa Nova artık “internete ulaşılamadı” demez;
+  yeni sürümün hazırlanıyor olabileceğini söyler.
 
 ## [0.5.0] — 2026-12-25
 
