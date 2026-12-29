@@ -40,6 +40,21 @@ uygulamalar da kurulabilmeli, bilgisayarda zaten olanlar kaldırılabilmeli.
 - Komutlar kabuksuz çalışır, çalışmadan önce ekranda yazar.
 - Paket adları resmî listelerde aranır (`tools/check_packages.py`).
 
+## Kendi uygulamalarımız
+
+- Dilhane, İzlek ve Piksel Atölyesi listenin ilk türüdür ve Mağaza’nın ilk
+  sayfasında kendi satırları vardır.
+- Depolarda olmadıkları için GitHub’daki son sürümden iner. Dosyanın adı ve özeti
+  aynı sürümün `SHA256SUMS` dosyasından okunur; tutmayan dosya silinir, kurulmaz.
+  `SHA256SUMS` yayımlamayan uygulama listeye alınmaz.
+- Paketi dağıtımın paket yöneticisi kurar; kaldırma öbür uygulamalarla aynıdır.
+  Depoda olmayanı sistem güncellemesi yenilemediğinden yalnızca bunların
+  **Güncelle** satırı vardır.
+- Dilhane, İzlek ve Sahife sunucuya da kurulur: **Ayar değiştir → Sunucunda
+  uygulamalar**. Depo `/opt` altına alınır, uygulamanın kendi `Sunucu-Kur.sh`
+  betiği çalışır. “İndirilen betik çalıştırılmaz” kuralının tek istisnası budur:
+  yalnızca bu üç depo, dosya olarak, ekranda yazan komutla.
+
 ## Olmayacak
 
 Uygulama verilerini silmek, Nova'dan pencereli uygulama açmak, lisans
@@ -49,6 +64,6 @@ anahtarı ya da deposu eklenmesi gereken yazılımlar.
 
 1. İçerik dosyası, okuyucusu ve ad denetimi.
 2. Kurulu olanları tanıma (`src/desktop/`), her sistem için saf çözümleyiciler.
-3. Kurma, güncelleme, kaldırma komutları.
+3. Kurma ve kaldırma komutları.
 4. Sayfalar, arama, iş akışına bağlama, yedi dil.
 5. Gerçek Debian, Fedora, Windows ve Mac'te deneme; belgeler.

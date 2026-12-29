@@ -20,6 +20,8 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `app::work` | Onaylanmış işi (kur, güncelle, kaldır, ayar uygula) sırayla yürütür; sudo isteyeni terminalde, ötekini arka planda | `store::install`, `settings::plan`, `process` |
 | `app::setup` | Makinede son görülenler, sorulara verilen yanıtlar, bu hesabın ne yapabileceği | `settings`, `content` |
 | `settings` | Makineye bakar (`Seen`), ayarın durumunu söyler (`state`), çalışacak adımları kurar (`plan`), yanıtları denetler (`answer`). Hiçbir şey çalıştırmaz, arayüzü bilmez | `content`, `machine`, `process` |
+| `desktop` | Pencereli uygulamalar: kurulu olanları sistemin kendi kaydından okur (`programs`), kurma ve kaldırma adımlarını kurar (`install`, `removal`). Hiçbir şey çalıştırmaz | `content::desktop`, `store::{step, way}`, `machine` |
+| `app::desktop` | Bilgisayarda bulunan pencereli uygulamalar ve arka planda yeniden bakılması | `desktop` |
 | `app::fetch` | Listelerin ve Nova sürümünün arka planda denetlenmesi, listelerin yenilenmesi | `store`, `commands`, `update` |
 | `app::open_here` | Uygulamayı Nova'nın penceresinde açar, kapanınca Nova'ya döner | `terminal_guard`, `launcher::request` |
 | `content` | Nova'nın kendi sade metinleri (`assets/content/*.toml`): uygulama, komut, örnek, ders ve araç açıklamaları | `serde`, `commands::bank`, `machine` |
@@ -190,6 +192,25 @@ bulunulan sayfayı alır; PATH sabittir.
 
 Bir işin sorusu (`ask`) kendi sayfasında sorulur, yazılan metin
 `settings::answer::checked` denetiminden geçmeden komuta giremez.
+
+### Masaüstü uygulamaları (`desktop`, `app::desktop`)
+
+Liste `assets/content/desktop.toml` dosyasındadır; Mağaza kataloğundan ayrıdır,
+çünkü katalog `PATH`'teki program üstüne kuruludur. İş kimliği `desktop:` ile
+başlar ve Mağaza işleriyle aynı sıradan (`app::work`) geçer.
+
+| Sistem | Kurma | Kurulu olanı tanıma |
+| --- | --- | --- |
+| Debian, Ubuntu, Fedora, Arch | dağıtımın paketi, yoksa Flathub (`--user`) ya da Snap | `.desktop` dosyaları ve onların sahibi olan paket |
+| Windows | `winget` | kaldırma kaydı ve Store uygulamaları |
+| macOS | `brew --cask` | Uygulamalar klasörleri ve `brew` listesi |
+
+- Sistemin kendi parçaları listelenmez; kaldırılamaz.
+- Kendi uygulamalarımız GitHub'daki son sürümden iner. Dosya, aynı sürümün
+  `SHA256SUMS` dosyasındaki özetle tutmazsa silinir ve kurulmaz.
+- `tidies` işaretli adım (indirilen dosyayı silmek, diski çıkarmak) önceki adım
+  başarısız olsa da çalışır.
+- Sunucuda ve Android'de bu sayfalar yoktur.
 
 ### Uygulama açma
 
@@ -1172,10 +1193,11 @@ Bu nedenle:
 ## Güvenlik İlkeleri
 
 - Program ve argümanlar her zaman `std::process::Command` ile ayrı ayrı geçirilir; kabuk (`sh -c`) kullanılmaz.
-- `sudo` yalnızca kullanıcının komutun tamamını görüp onayladığı işte çalışır: paket yöneticisiyle kurulum ve makinenin ayarları (`settings.toml`). Kendiliğinden sistem değişikliği yapılmaz; makineye bakan kod hiçbir şeyi değiştirmez ve parola istemez.
+- `sudo` yalnızca kullanıcının komutun tamamını görüp onayladığı işte çalışır: paket yöneticisiyle kurulum, pencereli uygulamaların kaldırılması ve makinenin ayarları (`settings.toml`). Kendiliğinden sistem değişikliği yapılmaz; makineye bakan kod hiçbir şeyi değiştirmez ve parola istemez.
 - Parolayı `sudo`, `su` ya da `passwd` kendi terminalinde sorar; Nova okumaz, saklamaz.
 - Soruya yazılan yanıt komuta girmeden önce denetlenir (`settings::answer::checked`); özel anahtar metni ekrandan ve bellekteki aramadan silinir.
 - Ayar komutları yalnızca ikiliye gömülü `settings.toml` dosyasından gelir. Uzaktan yenilenen listeler ayar komutu taşıyamaz.
+- İndirilen betik çalıştırılmaz. Tek istisna Dilhane, İzlek ve Sahife sunucularıdır: depoları `git` ile `/opt` altına alınır, kendi `Sunucu-Kur.sh` dosyaları ekranda yazan komutla çalışır.
 - Kurulu olmayan araçlar açıkça "kurulu değil" olarak işaretlenir; sessiz kurulum yoktur.
 - Arama metni hiçbir zaman komuta dönüşmez; yalnızca filtreleme için kullanılır.
 - Başlatma isteği (program, argümanlar, çalışma dizini) kullanıcı girdisinden kabuk komutu olarak birleştirilmez; `Command::new(program).args(args)` kullanılır.

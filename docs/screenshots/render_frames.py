@@ -88,6 +88,7 @@ def main() -> int:
         "page-my-apps.json": "my-apps.png",
         "page-app.json": "app.png",
         "page-store.json": "store-kinds.png",
+        "page-desktop.json": "desktop.png",
         "page-command.json": "command.png",
         "page-search.json": "search.png",
         "page-windows.json": "windows.png",

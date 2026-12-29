@@ -24,7 +24,7 @@ pub(super) fn programs(eyes: &dyn Eyes) -> Vec<Program> {
             let own = app.and_then(|app| app.cask.as_deref());
             let cask = casks
                 .iter()
-                .find(|(token, files)| files.iter().any(|one| *one == file) || own == Some(token));
+                .find(|(token, files)| files.contains(&file) || own == Some(token));
             let (source, package) = match cask {
                 Some((token, _)) => (Source::Brew, token.clone()),
                 None => (Source::Folder, format!("{folder}/{file}")),
