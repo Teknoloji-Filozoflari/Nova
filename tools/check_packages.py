@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WINGET = "https://cdn.winget.microsoft.com/cache/source2.msix"
 BREW = "https://formulae.brew.sh/api/formula.json"
 CASK = "https://formulae.brew.sh/api/cask.json"
-FLATHUB = "https://dl.flathub.org/repo/appstream/x86_64/appstream.xml.gz"
+FLATHUB = "https://dl.flathub.org/repo/appstream/{}/appstream.xml.gz"
 ARCH = "https://geo.mirror.pkgbuild.com"
 SNAP = "https://api.snapcraft.io/v2/snaps/info"
 TERMUX = "https://packages.termux.dev/apt/termux-main/dists/stable"
@@ -114,8 +114,8 @@ def brew_casks() -> dict[str, set[str]]:
     return casks
 
 
-def flathub_ids() -> set[str]:
-    text = gzip.decompress(download(FLATHUB)).decode()
+def flathub_ids(arch: str) -> set[str]:
+    text = gzip.decompress(download(FLATHUB.format(arch))).decode()
     bundles = re.findall(r"<bundle type=\"flatpak\"[^>]*>app/([^/<]+)/", text)
     return set(bundles)
 
@@ -140,7 +140,7 @@ def has_snap(name: str) -> bool:
         raise
 
 
-def desktop_problems(apps, casks, winget, flathub, arch) -> list[str]:
+def desktop_problems(apps, casks, winget, flathub, flathub_arm, arch) -> list[str]:
     found = []
     for app in apps:
         name = app["id"]
@@ -159,6 +159,9 @@ def desktop_problems(apps, casks, winget, flathub, arch) -> list[str]:
         ):
             if wanted and wanted not in names:
                 found.append(f"{list_name}: {name}: {wanted} listede yok")
+        flatpak = app.get("flatpak")
+        if flatpak and (flatpak in flathub_arm) == app.get("no_arm", False):
+            found.append(f"flathub: {name}: no_arm yanlış")
         if app.get("snap") and not has_snap(app["snap"]):
             found.append(f"snap: {name}: {app['snap']} listede yok")
     return found
@@ -194,7 +197,10 @@ def main() -> int:
     )
     text = (ROOT / "assets/content/desktop.toml").read_text(encoding="utf-8")
     apps = tomllib.loads(text)["apps"]
-    found += desktop_problems(apps, brew_casks(), winget, flathub_ids(), arch_packages())
+    flathub, flathub_arm = flathub_ids("x86_64"), flathub_ids("aarch64")
+    found += desktop_problems(
+        apps, brew_casks(), winget, flathub, flathub_arm, arch_packages()
+    )
     for line in found:
         print(line)
     if not found:
