@@ -12,6 +12,10 @@ updates:
       # zip 9.8+ Rust 1.89 ister. Cargo.toml'daki rust-version yükselince kaldırın.
       - dependency-name: "zip"
         versions: [">=9.8.0"]
+      # crossterm 0.3 kullanır; 0.4 aynı paketin ikinci kopyasını getirir.
+      # crossterm geçince kaldırın.
+      - dependency-name: "signal-hook"
+        versions: [">=0.4.0"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -19,6 +23,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      # upload-artifact ile download-artifact birlikte yükselmeli.
+      actions:
+        patterns: ["actions/*"]
     ignore:
       # Buradaki "sürüm" CI'ın denetlediği asgari Rust sürümüdür; elle yükseltilir.
       - dependency-name: "dtolnay/rust-toolchain"
