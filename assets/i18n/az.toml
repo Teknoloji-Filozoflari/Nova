@@ -787,6 +787,7 @@ why_no_file = "Endiriləcək fayl yerində yoxdur. Yeni versiya hazırlanır ola
 lists_rejected = "gələn siyahı yoxlamadan keçmədi, təhlükəsizlik üçün köhnəsi qalır"
 state_broken = "Nova-nın ayar faylı zədələnmişdi. Yenisi açıldı, köhnəsi {file} adı ilə qalır."
 state_no_home = "Ev qovluğun tapılmadı (HOME). Seçdiklərin Nova bağlananda unudulur."
+other_nova = "Yeni terminalda nova yazanda başqa nüsxə açılır: {file}. Onu da qurduğun yolla yenilə."
 tool_not_loaded = "Əlavə etdiyin {name} oxunmadı, siyahıda görünməyəcək."
 work_newest = "{name} artıq ən yenidir"
 set_applying = "Tətbiq olunur: {name}"

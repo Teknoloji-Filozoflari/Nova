@@ -787,6 +787,7 @@ why_no_file = "The file to download is not there. A new version may be on its wa
 lists_rejected = "the new list could not be verified, so for safety the old one stays"
 state_broken = "Nova’s settings file was damaged. A new one was started; the old one is kept as {file}."
 state_no_home = "Your home folder was not found (HOME). What you choose is forgotten when Nova closes."
+other_nova = "Typing nova in a new terminal opens another copy: {file}. Update that one too, the way you installed it."
 tool_not_loaded = "{name}, which you added, could not be read, so it is not in the list."
 work_newest = "{name} is already up to date"
 set_applying = "Applying: {name}"

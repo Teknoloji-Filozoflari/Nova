@@ -969,6 +969,7 @@ messages! {
     ListsRejected => "lists_rejected",
     StateBroken => "state_broken",
     StateNoHome => "state_no_home",
+    OtherNova => "other_nova",
     ToolNotLoaded => "tool_not_loaded",
     WorkNewest => "work_newest",
     SetApplying => "set_applying",

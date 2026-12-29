@@ -787,6 +787,7 @@ why_no_file = "Yuklanadigan fayl joyida yoʻq. Yangi versiya tayyorlanayotgan bo
 lists_rejected = "kelgan roʻyxat tekshiruvdan oʻtmadi, xavfsizlik uchun eskisi qoladi"
 state_broken = "Nova sozlamalari fayli buzilgan edi. Yangisi ochildi, eskisi {file} nomi bilan saqlandi."
 state_no_home = "Uy jilding topilmadi (HOME). Tanlaganlaring Nova yopilganda unutiladi."
+other_nova = "Yangi terminalda nova deb yozsang, boshqa nusxa ochiladi: {file}. Uni ham oʻrnatgan yoʻling bilan yangila."
 tool_not_loaded = "Sen qoʻshgan {name} oʻqilmadi, roʻyxatda koʻrinmaydi."
 work_newest = "{name} allaqachon eng yangi"
 set_applying = "Qoʻllanmoqda: {name}"

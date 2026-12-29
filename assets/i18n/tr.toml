@@ -787,6 +787,7 @@ why_no_file = "İndirilecek dosya yerinde yok. Yeni sürüm hazırlanıyor olabi
 lists_rejected = "gelen liste doğrulanamadı, güvenlik için eskisi duruyor"
 state_broken = "Nova’nın ayar dosyası bozulmuştu. Yenisi açıldı, eskisi {file} olarak duruyor."
 state_no_home = "Ev klasörün bulunamadı (HOME). Seçtiklerin Nova kapanınca unutulur."
+other_nova = "Yeni terminalde nova yazınca başka bir kopya açılıyor: {file}. Onu da kurduğun yoldan güncelle."
 tool_not_loaded = "Eklediğin {name} okunamadı, listede görünmeyecek."
 work_newest = "{name} zaten güncel"
 set_applying = "Uygulanıyor: {name}"

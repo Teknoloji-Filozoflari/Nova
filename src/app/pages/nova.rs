@@ -524,6 +524,9 @@ impl App {
         let lost = self.state.lost_tools.iter();
         notes.extend(lost.map(|name| self.say_with(Msg::ToolNotLoaded, &[("name", name)])));
         notes.extend(self.forget_missing_folder());
+        if let Some(other) = (self.world.other_nova)() {
+            notes.push(self.say_with(Msg::OtherNova, &[("file", &self.short_path(&other))]));
+        }
         notes
     }
 

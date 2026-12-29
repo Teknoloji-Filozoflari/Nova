@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Düzeltildi
+- Nova’yı güncelledikten sonra yeni terminalde eski sürümün açılması. Nova
+  `~/.cargo/bin` gibi başka bir yerden açıldıysa artık o kopya da yenilenir.
+  Paket yöneticisinin kurduğu kopyaya dokunulmaz; terminal onu açıyorsa Nova
+  yerini söyler.
+
 ## [0.7.0] — 2026-12-29
 
 Nova artık bilgisayarında yer açıyor ve açılışta nelerin başladığını

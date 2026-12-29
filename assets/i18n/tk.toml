@@ -787,6 +787,7 @@ why_no_file = "Ýüklenjek faýl ýerinde ýok. Täze wersiýa taýýarlanýan b
 lists_rejected = "gelen sanaw barlagdan geçmedi, howpsuzlyk üçin könesi galýar"
 state_broken = "Nova-nyň sazlama faýly zaýalanypdyr. Täzesi açyldy, könesi {file} ady bilen saklandy."
 state_no_home = "Öý bukjaň tapylmady (HOME). Saýlanlaryň Nova ýapylanda ýatdan çykýar."
+other_nova = "Täze terminalda nova ýazsaň, başga nusga açylýar: {file}. Ony hem guran ýoluň bilen täzele."
 tool_not_loaded = "Goşan {name} okalmady, sanawda görünmez."
 work_newest = "{name} eýýäm iň täze"
 set_applying = "Ulanylýar: {name}"

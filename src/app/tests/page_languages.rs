@@ -529,6 +529,11 @@ fn starting_notes_are_told_in_the_language() {
         "{notes:?}"
     );
 
+    app.world.other_nova = || Some("/usr/bin/nova".into());
+    let notes = app.starting_notes(None);
+    assert!(notes[0].contains("/usr/bin/nova"), "{notes:?}");
+    app.world.other_nova = || None;
+
     app.state.lost_tools = vec!["yedek".into()];
     app.state.file.prefs.default_working_dir = Some("/yok/boyle/yer".into());
     let notes = app.starting_notes(None);

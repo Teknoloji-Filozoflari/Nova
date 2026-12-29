@@ -185,6 +185,8 @@ pub struct World {
     pub programs: fn() -> Vec<PathBuf>,
     /// Nova'nın bu sürümünü indirir, doğrular ve kurar.
     pub install_nova: fn(&GitHubRelease) -> Result<UpdateOutcome, String>,
+    /// Yeni terminalde bunun yerine açılacak olan Nova.
+    pub other_nova: fn() -> Option<PathBuf>,
     /// Makineye bakar: önce hızlı okunanları, sonra hepsini verir.
     pub look: Arc<Look>,
     /// Bir sorunun makineden okunan seçenekleri.
@@ -222,6 +224,7 @@ impl World {
             renew: Lists::download,
             programs: crate::detection::programs,
             install_nova: crate::update::install_nova_release,
+            other_nova: crate::update::nova_opened_by_terminal,
             look: Arc::new(|family, tell| {
                 let mut seen = Seen::glance(&Here, family);
                 tell(seen.clone());

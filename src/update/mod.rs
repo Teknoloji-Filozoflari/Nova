@@ -8,6 +8,7 @@
 //! İndirme veya doğrulama başarısızsa çalışan Nova ikilisi bozulmaz.
 
 use std::cmp::Ordering;
+use std::ffi::OsStr;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -764,12 +765,34 @@ pub fn install_nova_release(release: &GitHubRelease) -> Result<UpdateOutcome, St
         .join("nova-update")
         .join(format!("v{}", release.version));
     let bin_dir = crate::store::path::user_local_bin_dir().unwrap_or_else(dirs_fallback_local_bin);
-    install_verified_release(
+    // Kurulum dosyayı yerinden oynatır; başlatan kopyanın yolu önceden okunur.
+    let started = std::env::current_exe().and_then(|exe| exe.canonicalize());
+    let outcome = install_verified_release(
         release,
         &work_dir,
         &bin_dir,
         &crate::store::http::HttpDownloader::new(),
-    )
+    )?;
+    let real = |path: PathBuf| path.canonicalize().ok();
+    let places = (
+        real(outcome.binary_path.clone()),
+        user_home_dir().and_then(real),
+    );
+    if let (Ok(started), (Some(installed), Some(home))) = (started, places) {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        // Yenilenemezse yeni Nova açılınca söyler: `nova_opened_by_terminal`.
+        let _ = update_started_copy(&installed, &started, &home, &path);
+    }
+    Ok(outcome)
+}
+
+/// Güncellemenin kurduğu Nova açıkken, yeni bir terminalde `nova` yazınca
+/// açılacak olan başka kopya.
+pub fn nova_opened_by_terminal() -> Option<PathBuf> {
+    let running = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let ours = crate::store::path::user_local_bin_dir()?.join(nova_binary_name());
+    let path = std::env::var_os("PATH")?;
+    nova_opened_instead(&running, &ours.canonicalize().ok()?, &path)
 }
 
 /// [`install_nova_release`]'in dizinleri ve indiricisi verilen hali
@@ -816,6 +839,43 @@ pub fn install_verified_release(
             dest.display()
         ),
     })
+}
+
+/// Güncellemeyi başlatan Nova başka bir yerdeyse (`~/.cargo/bin` gibi) onu da
+/// yeniler. Yoksa yeni açılan terminal eskisini açmayı sürdürür.
+///
+/// Yalnızca evin içindeki ve `PATH`'teki kopyaya dokunulur: evin dışı paket
+/// yöneticisinin, `PATH`'te olmayan `target/debug` gibi yerler geliştiricinindir.
+fn update_started_copy(
+    installed: &Path,
+    started: &Path,
+    home: &Path,
+    path: &OsStr,
+) -> Result<(), String> {
+    let in_path = || {
+        std::env::split_paths(path)
+            .filter_map(|dir| dir.canonicalize().ok())
+            .any(|dir| Some(dir.as_path()) == started.parent())
+    };
+    if started == installed || !started.starts_with(home) || !in_path() {
+        return Ok(());
+    }
+    let mut new = std::fs::File::open(installed).map_err(|e| e.to_string())?;
+    write_extracted_binary(&mut new, started)
+}
+
+/// Terminale `nova` yazınca açılan başka kopya; bu Nova `ours` değilse ya da
+/// açılacak olan zaten buysa `None`.
+fn nova_opened_instead(running: &Path, ours: &Path, path: &OsStr) -> Option<PathBuf> {
+    if running != ours {
+        return None;
+    }
+    let opened = std::env::split_paths(path)
+        .map(|dir| dir.join(nova_binary_name()))
+        .find(|file| file.is_file())?;
+    let same = opened.canonicalize().is_ok_and(|file| file == running)
+        || matches!((std::fs::read(&opened), std::fs::read(running)), (Ok(a), Ok(b)) if a == b);
+    (!same).then_some(opened)
 }
 
 /// Kurulum hedefi ikili adı (`nova` / `nova.exe`).
@@ -1363,6 +1423,66 @@ mod tests {
         let mode = std::fs::metadata(&dest).unwrap().permissions().mode();
         std::fs::remove_file(&dest).unwrap();
         assert_eq!(mode & 0o777, 0o755);
+    }
+
+    /// Ev klasörü: `.cargo/bin` ve `.local/bin` içinde birer `nova`.
+    fn home_with_two(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let home = verify::test_fixtures::temp_dir(name);
+        std::fs::create_dir_all(&home).unwrap();
+        let home = home.canonicalize().unwrap();
+        let put = |dir: &str, content: &[u8]| {
+            let dir = home.join(dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            let file = dir.join(nova_binary_name());
+            std::fs::write(&file, content).unwrap();
+            file.canonicalize().unwrap()
+        };
+        let old = put(".cargo/bin", b"old nova");
+        let new = put(".local/bin", b"new nova");
+        (home, old, new)
+    }
+
+    fn path_of(files: &[&Path]) -> std::ffi::OsString {
+        std::env::join_paths(files.iter().map(|file| file.parent().unwrap())).unwrap()
+    }
+
+    #[test]
+    fn the_copy_the_terminal_opens_is_updated_too() {
+        let (home, old, new) = home_with_two("nova-iki-kopya");
+        update_started_copy(&new, &old, &home, &path_of(&[&old, &new])).unwrap();
+        assert_eq!(std::fs::read(&old).unwrap(), b"new nova");
+        assert_eq!(std::fs::read(&new).unwrap(), b"new nova");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_copy_the_terminal_does_not_open_is_left_alone() {
+        let (home, old, new) = home_with_two("nova-derleme-kopyasi");
+        // Kaynaktan derlenen `target/debug/nova` gibi: klasörü PATH'te değil.
+        update_started_copy(&new, &old, &home, &path_of(&[&new])).unwrap();
+        assert_eq!(std::fs::read(&old).unwrap(), b"old nova");
+        // Ev klasörünün dışı paket yöneticisinindir.
+        let other_home = home.join(".local");
+        update_started_copy(&new, &old, &other_home, &path_of(&[&old, &new])).unwrap();
+        assert_eq!(std::fs::read(&old).unwrap(), b"old nova");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn another_nova_that_a_new_terminal_opens_is_found() {
+        let (home, old, new) = home_with_two("nova-once-gelen");
+        let ahead = |path: std::ffi::OsString| nova_opened_instead(&new, &new, &path);
+        assert_eq!(ahead(path_of(&[&old, &new])), Some(old.clone()));
+        // Yeni kopyanın klasörü PATH'te hiç yoksa da eskisi açılır.
+        assert_eq!(ahead(path_of(&[&old])), Some(old.clone()));
+        assert_eq!(ahead(path_of(&[&new, &old])), None);
+        // Güncellemenin kurduğu yerden açılmadıysa söylenecek bir şey yok.
+        let path = path_of(&[&new, &old]);
+        assert_eq!(nova_opened_instead(&old, &new, &path), None);
+        // Aynı dosyanın kopyası aynı sürümdür.
+        std::fs::write(&old, b"new nova").unwrap();
+        assert_eq!(ahead(path_of(&[&old, &new])), None);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
