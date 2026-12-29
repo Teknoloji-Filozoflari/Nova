@@ -104,7 +104,10 @@ fn draw(app: &App, (width, height): (u16, u16), what: &str) {
         return;
     }
     let buffer = terminal.backend().buffer();
-    let marks = buffer.content().iter().filter(|cell| cell.symbol() == "▌");
+    // Üç sütunda soldaki listenin geride kalan satırı da soluk işaretlidir.
+    let accent = app.ui_theme().page_colors().accent;
+    let marks = buffer.content().iter();
+    let marks = marks.filter(|cell| cell.symbol() == "▌" && cell.fg == accent);
     assert_eq!(
         marks.count(),
         1,

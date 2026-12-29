@@ -7,6 +7,7 @@
 
 mod answer;
 mod apps;
+mod columns;
 mod commands;
 mod desktop;
 mod exercise;
@@ -29,6 +30,7 @@ mod topic;
 mod updates;
 mod work;
 
+pub use columns::{Columns, SideList};
 pub use exercise::{Deed, Exercise};
 pub use folder::Folders;
 pub use nav::{Nav, PageId};
@@ -359,6 +361,13 @@ impl Row {
     pub fn info(mut self, action: Action) -> Self {
         self.info = Some(action);
         self
+    }
+
+    /// Sağ okun yaptığı: satırın bilgisi, yoksa açtığı sayfa. İş başlatmaz.
+    pub fn onward(&self) -> Option<Action> {
+        let opens = matches!(self.action, Action::Open(_));
+        let page = || opens.then(|| self.action.clone());
+        self.info.clone().or_else(page)
     }
 
     pub fn verb(mut self, verb: Msg) -> Self {

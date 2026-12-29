@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Geniş pencerede üç sütun.** 170 sütundan itibaren liste, içinde ne olduğu
+  ve açıklaması yan yana durur. Sağ ok ilerler, sol ok döner, sütunlar kayar.
+  Sağ ok hiçbir şey çalıştırmaz; onun için Enter gerekir.
+- Ayar konularının yanında şu anki durum: “42 güncelleme bekliyor”, “güvenlik
+  duvarı açık”, “3,2 GB açılabilir”.
+
 ### Düzeltildi
 - Nova’yı güncelledikten sonra yeni terminalde eski sürümün açılması. Nova
   `~/.cargo/bin` gibi başka bir yerden açıldıysa artık o kopya da yenilenir.

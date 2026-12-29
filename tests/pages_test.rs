@@ -150,10 +150,33 @@ fn a_wide_window_explains_on_the_side() {
 #[test]
 fn a_wide_window_shows_the_notes_of_the_first_page_whole() {
     let app = server();
-    for width in [120, 160, 200] {
+    for width in [120, 160, 170, 180, 200] {
         for line in screen(&app, width, 32) {
             let list = line.split_once('│').map_or("", |(list, _)| list);
             assert!(!list.contains('…'), "{width}: {line}");
+        }
+    }
+}
+
+/// Sütunun başladığı yer: çizginin iki sağı.
+fn starts(line: &str) -> Vec<usize> {
+    let cells = line.chars().enumerate();
+    cells.filter(|(_, c)| *c == '│').map(|(at, _)| at).collect()
+}
+
+#[test]
+fn going_right_keeps_the_columns_in_their_place() {
+    for width in [170, 200, 240] {
+        let mut app = server();
+        app.run_action(Action::Open(PageId::Settings));
+        let before = screen(&app, width, 40);
+        let at = starts(&before[10]);
+        assert_eq!(at.len(), 2, "{width}: {}", before.join("\n"));
+        app.run_action(app.page().rows()[0].action.clone());
+        let after = screen(&app, width, 40);
+        assert_eq!(starts(&after[10]), at, "{width}: {}", after.join("\n"));
+        for line in &after {
+            assert!(line.chars().count() <= usize::from(width), "{line}");
         }
     }
 }
@@ -180,7 +203,7 @@ fn a_plain_choice_leaves_no_empty_side() {
 
 #[test]
 fn clicking_a_row_finds_the_row_that_is_drawn_there() {
-    for (width, height) in [(80, 24), (120, 32), (44, 34), (80, 12)] {
+    for (width, height) in [(80, 24), (120, 32), (44, 34), (80, 12), (200, 40)] {
         let app = server();
         let lines = screen(&app, width, height);
         let page = app.page();
@@ -194,6 +217,7 @@ fn clicking_a_row_finds_the_row_that_is_drawn_there() {
                     seen += 1;
                 }
                 Some(Hit::System) => assert_eq!(y, usize::from(height > 26)),
+                Some(Hit::Parent(_) | Hit::Next(_)) => panic!("{y}: solda başka liste yok"),
                 None => {}
             }
         }

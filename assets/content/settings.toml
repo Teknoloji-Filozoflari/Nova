@@ -50,6 +50,7 @@ id = "updates"
 title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
 tasks = ["update", "auto-update", "homebrew", "apps-update", "system-updates"]
+now = [{ task = "update" }, { task = "apps-update" }]
 
 [[folders]]
 id = "space"
@@ -71,6 +72,14 @@ tasks = [
   "remote-login", "ssh-client", "logged-in",
 ]
 
+[[folders.now]]
+task = "ssh-server"
+
+[folders.now.says]
+good = { tr = "SSH açık", en = "SSH is on" }
+stopped = { tr = "SSH kapalı", en = "SSH is off" }
+none = { tr = "SSH kurulu değil", en = "SSH is not installed" }
+
 [[folders]]
 id = "network"
 title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
@@ -78,6 +87,21 @@ note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, 
 tasks = [
   "firewall", "system-firewall", "open-port", "ports", "address", "fail2ban",
 ]
+
+[[folders.now]]
+task = "firewall"
+
+[folders.now.says]
+good = { tr = "güvenlik duvarı açık", en = "firewall is on" }
+other = { tr = "güvenlik duvarı açık", en = "firewall is on" }
+off = { tr = "güvenlik duvarı kapalı", en = "firewall is off" }
+
+[[folders.now]]
+task = "system-firewall"
+
+[folders.now.says]
+good = { tr = "güvenlik duvarı açık", en = "firewall is on" }
+off = { tr = "güvenlik duvarı kapalı", en = "firewall is off" }
 
 [[folders]]
 id = "services"
@@ -87,12 +111,14 @@ tasks = [
   "services", "failed-services", "restart-service", "start-service",
   "live-log", "monitor", "stay-awake",
 ]
+now = [{ task = "failed-services" }]
 
 [[folders]]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
 tasks = ["disk", "big-files", "trim", "hibernation", "restore-point", "backup"]
+now = [{ task = "disk" }]
 
 [[folders]]
 id = "hosting"

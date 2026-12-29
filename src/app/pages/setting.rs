@@ -81,12 +81,50 @@ impl App {
                 .map(|name| in_a_sentence(name, language))
                 .collect();
             let action = Action::Open(PageId::SettingKind(folder.id.clone()));
+            let now = self.folder_now(folder);
+            let (note, tone) =
+                now.unwrap_or_else(|| (folder.note.pick(language).into(), Tone::Dim));
             let row = Row::new(folder.title.pick(language), action)
-                .note(folder.note.pick(language))
+                .note(note)
+                .tone(tone)
                 .detail(self.names_inside(&names));
             (!names.is_empty()).then_some(row)
         };
         content::settings().folders.iter().filter_map(row).collect()
+    }
+
+    /// Konunun şu anki durumu: "42 güncelleme bekliyor". Bilinmiyorsa yoktur.
+    fn folder_now(&self, folder: &'static Folder) -> Option<(String, Tone)> {
+        let language = self.ui_lang().id();
+        if !folder.apart.is_empty() {
+            let bytes = self.space_to_free(folder)?;
+            let size = in_words(&size(bytes), language);
+            let key = if bytes == 0 {
+                Msg::SpaceEmpty
+            } else {
+                Msg::SpaceNote
+            };
+            return Some((self.say_with(key, &[("size", &size)]), Tone::Dim));
+        }
+        folder.now.iter().find_map(|now| {
+            let task = content::settings().task(&now.task)?;
+            let state = self.known_state(task).filter(|_| self.has_task(task))?;
+            let own = now.says.get(state.key);
+            let text = own.map(|text| text.pick(language).to_string());
+            let tone = match state.verdict {
+                Verdict::Urgent => Tone::Warn,
+                _ => Tone::Dim,
+            };
+            Some((text.or_else(|| state.text(task, language))?, tone))
+        })
+    }
+
+    /// Bu klasördekilerin boşaltabileceği yer; daha ölçülmediyse yoktur.
+    fn space_to_free(&self, folder: &'static Folder) -> Option<u64> {
+        let seen = self
+            .seen()
+            .filter(|seen| seen.whole && !self.is_foreign())?;
+        weight(seen, &folder.all().collect::<Vec<_>>())
     }
 
     /// "İçinde: a, b, c ve 2 iş daha."
@@ -143,16 +181,12 @@ impl App {
     /// önce bakılması gerekenler.
     fn fill_space_page(&self, page: &mut Page, folder: &'static Folder) {
         let kept = |key, size: &str| self.say_with(key, &[("size", size)]);
-        let seen = self.seen().filter(|_| !self.is_foreign());
-        if let Some(seen) = seen.filter(|seen| seen.whole) {
-            let ids: Vec<&String> = folder.all().collect();
-            match weight(seen, &ids) {
-                None => {}
-                Some(0) => page.subtitle = kept(Msg::SpaceClean, ""),
-                Some(bytes) => {
-                    let size = in_words(&size(bytes), self.ui_lang().id());
-                    page.subtitle = kept(Msg::SpaceFree, &size);
-                }
+        match self.space_to_free(folder) {
+            None => {}
+            Some(0) => page.subtitle = kept(Msg::SpaceClean, ""),
+            Some(bytes) => {
+                let size = in_words(&size(bytes), self.ui_lang().id());
+                page.subtitle = kept(Msg::SpaceFree, &size);
             }
         }
         let (all, each): (Vec<_>, Vec<_>) = self

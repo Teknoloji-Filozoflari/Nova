@@ -47,6 +47,20 @@ pub struct Folder {
     /// Öbürlerinden ayrı duran, önce bakılması gerekenler.
     #[serde(default)]
     pub apart: Vec<String>,
+    /// Klasörün satırında durumu yazan işler; bilinen ilki yazılır.
+    #[serde(default)]
+    pub now: Vec<Now>,
+}
+
+/// Klasörün satırına yazılan durum.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Now {
+    pub task: String,
+    /// Klasörün yanında tek başına anlaşılmayan durumun yazısı: "Açık" yerine
+    /// "güvenlik duvarı açık". Yoksa işin kendi yazısı kullanılır.
+    #[serde(default)]
+    pub says: BTreeMap<String, Text>,
 }
 
 impl Folder {
@@ -464,6 +478,12 @@ mod tests {
         for (from, list) in lists.into_iter().chain(folders).chain(inside) {
             for id in list {
                 assert!(settings.task(id).is_some(), "{from}: {id} yok");
+            }
+        }
+        for now in settings.folders.iter().flat_map(|folder| &folder.now) {
+            let task = settings.task(&now.task).expect(&now.task);
+            for state in now.says.keys() {
+                assert!(task.states.contains_key(state), "{}: {state}", now.task);
             }
         }
         for task in settings.tasks() {

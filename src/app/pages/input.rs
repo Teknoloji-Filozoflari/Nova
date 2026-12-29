@@ -50,8 +50,8 @@ impl App {
             KeyCode::End => self.move_row(isize::MAX),
             KeyCode::Enter => self.activate_row(),
             KeyCode::Right => {
-                if let Some(info) = self.selected_page_row().and_then(|row| row.info) {
-                    self.run_action(info);
+                if let Some(action) = self.selected_page_row().and_then(|row| row.onward()) {
+                    self.run_action(action);
                 }
             }
             KeyCode::Esc => self.page_esc(),
@@ -129,6 +129,22 @@ impl App {
             Some(Hit::System) if self.nav.current() != &PageId::System => {
                 self.nav.open(PageId::System);
             }
+            // Soldaki listenin satırı: oraya dönülür ve satır açılır.
+            Some(Hit::Parent(row)) => {
+                let Some(parent) = self.nav.parent_list().cloned() else {
+                    return;
+                };
+                self.nav.back_to(&parent);
+                let page = self.page();
+                self.nav.select(row, &page.rows());
+                self.go_onward();
+            }
+            // Önizlenen liste açılır, satırı yalnızca seçilir.
+            Some(Hit::Next(row)) => {
+                self.go_onward();
+                let page = self.page();
+                self.nav.select(row, &page.rows());
+            }
             Some(Hit::Row(row)) => {
                 let page = self.page();
                 let rows = page.rows();
@@ -182,6 +198,14 @@ impl App {
         let page = self.page();
         let rows = page.rows();
         rows.get(self.nav.cursor(&rows)).map(|row| (*row).clone())
+    }
+
+    /// Seçili satır bir sayfa açıyorsa açar.
+    fn go_onward(&mut self) {
+        let row = self.selected_page_row();
+        if let Some(Action::Open(page)) = row.map(|row| row.action) {
+            self.open_page(page);
+        }
     }
 
     /// Seçili satırın eylemini yapar.
