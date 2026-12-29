@@ -159,6 +159,7 @@ impl Ground<'_> {
                 let ports = answered(&[Ask::Port])?;
                 return Some(ports.split(", ").map(str::to_string).collect());
             }
+            "unused" => return self.seen?.unused.clone(),
             "service" => answered(&[Ask::Service]),
             "zone" => answered(&[Ask::Zone]),
             "name" => answered(&[Ask::Name]),
@@ -261,21 +262,35 @@ impl Ground<'_> {
                     older: line.older,
                 }));
             }
-            let words = split(line.run.as_deref().unwrap_or_default()).ok()?;
+            let mut words = split(line.run.as_deref().unwrap_or_default()).ok()?;
+            // Bütün adlar tek komuta yazılır; hiç yoksa komut gerekmez.
+            if let Some(at) = words.iter().position(|word| word == "{unused}") {
+                let names = values("unused")?;
+                if names.is_empty() {
+                    continue;
+                }
+                words.splice(at..=at, names);
+            }
             for argv in repeated(&words, &values)? {
                 push(Step::Order(self.order(task, line, argv)));
             }
         }
+        // Arch'ta yalnızca liste yenilenmez: tek yeni program, eski kalan
+        // öbürlerini bozabilir.
+        let (install, renew) = match self.family {
+            Family::Pacman => (["pacman", "-S"], "sudo pacman -Syu --noconfirm"),
+            _ => (["apt", "install"], "sudo apt update"),
+        };
         let installs = |job: &Job| match &job.step {
             Step::Order(order) => {
                 let mut words = order.argv.iter().filter(|word| *word != "sudo");
-                words.next().is_some_and(|word| word == "apt")
-                    && words.any(|word| word == "install")
+                words.next().is_some_and(|word| word == install[0])
+                    && words.any(|word| word == install[1])
             }
             _ => false,
         };
         if let Some(first) = jobs.iter().position(installs).filter(|_| self.old_lists) {
-            let argv = ["sudo", "apt", "update"].map(str::to_string).into();
+            let argv = renew.split(' ').map(str::to_string).collect();
             let step = Step::Order(self.order(task, &Line::default(), argv));
             jobs.insert(first, Job { step, line: None });
         }
@@ -313,7 +328,7 @@ impl Ground<'_> {
             // Bakan işin araçları var, kuran işinkiler yok sayılır.
             return match condition {
                 "@no-password" => true,
-                "@ufw" => self.family == Family::Apt,
+                "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => self.family == Family::Dnf,
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" => false,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -584,6 +599,43 @@ mod tests {
         );
         assert_eq!(run(&ground, "package-cache"), ["sudo apt clean"]);
         assert_eq!(run(&ground, "update").len(), 2, "zaten yeniliyor");
+    }
+
+    /// Arch'ta listeyi yenileyip tek program kurmak öbürlerini bozar; liste
+    /// eskiyse bütün sistem güncellenir.
+    #[test]
+    fn on_arch_an_old_list_means_a_whole_update() {
+        let mut seen = server();
+        seen.present.insert("systemd".into());
+        let mut ground = ground(&seen, Family::Pacman);
+        let install = "sudo pacman -S --needed --noconfirm btop";
+        assert_eq!(run(&ground, "monitor"), [install]);
+        ground.old_lists = true;
+        let update = "sudo pacman -Syu --noconfirm";
+        assert_eq!(run(&ground, "monitor"), [update, install]);
+        assert_eq!(run(&ground, "update"), [update]);
+        for task in settings().tasks() {
+            let way = task.way(Family::Pacman);
+            for line in way
+                .into_iter()
+                .flat_map(|way| way.run.iter().chain(&way.undo))
+            {
+                let run = line.run.as_deref().unwrap_or_default();
+                assert!(!run.contains("pacman -Sy "), "{}: {run}", task.id);
+            }
+        }
+    }
+
+    #[test]
+    fn on_arch_unused_packages_go_in_one_command() {
+        let mut seen = server();
+        seen.unused = Some(vec!["go".into(), "python-foo".into()]);
+        assert_eq!(
+            run(&ground(&seen, Family::Pacman), "unused-packages"),
+            ["sudo pacman -Rs --noconfirm go python-foo"]
+        );
+        seen.unused = Some(Vec::new());
+        assert!(run(&ground(&seen, Family::Pacman), "unused-packages").is_empty());
     }
 
     /// `sudo` olmayan makinede de komutları root çalıştıracaktır; hangisinin

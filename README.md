@@ -22,7 +22,7 @@ listeler ve açar, 768 uygulamalık Mağaza’dan yenisini kurar, komutları sı
 öğretir ya da unuttuğunu buldurur. Yeni bir Debian ya da Fedora sunucusunda
 yapılacakları sırayla gösterir: güncelleme, SSH anahtarı, güvenlik duvarı,
 yedek. Listeler makinene göre gelir: Debian’da `apt`, Fedora’da `dnf`,
-Windows’ta PowerShell komutlarını görürsün.
+Arch’ta `pacman`, Windows’ta PowerShell komutlarını görürsün.
 
 Paket yöneticinin ya da terminalinin yerine geçmez, onları kullanır. Bir şey
 kurmadan ya da değiştirmeden önce çalışacak komutun tamamını gösterir ve onayını
@@ -137,7 +137,7 @@ kaldırılırsa masaüstü bozulur.
 Dilhane, İzlek ve Piksel Atölyesi. Bunlar depolarda olmadığından Nova GitHub’daki
 son sürümü indirir, `SHA256SUMS` ile doğrular ve paket yöneticine kurdurur.
 Dilhane ile İzlek’in sunucuları ve Sahife (BookOrbit’in değiştirilmiş, resmî
-olmayan bir sürümü) Debian ya da Fedora sunucuna da kurulur; bunun için önce
+olmayan bir sürümü) Debian, Fedora ya da Arch sunucuna da kurulur; bunun için önce
 **Docker’ı kur** ayarı gerekir.
 
 Sunucuda ve Android’de pencereli uygulamalar gösterilmez.
@@ -208,8 +208,12 @@ değişen programlar için Nova o ekranı açar. Android’de bu sayfa yoktur.
   <img alt="Nova’da Windows’u hazırlama adımları" src="docs/screenshots/windows.png" width="820">
 </p>
 
-Her makine kendi ayarlarını görür. En çoğu Debian, Ubuntu, Fedora ve
-akrabalarındadır; öbür Linux’larda dağıtıma bağlı olmayan birkaçı çıkar.
+Her makine kendi ayarlarını görür. En çoğu Debian, Ubuntu, Fedora, Arch
+(CachyOS, Manjaro, EndeavourOS) ve akrabalarındadır. NixOS’ta ayarlar kendi
+dosyasında durduğu için yalnızca ona uyanlar, öbür Linux’larda dağıtıma bağlı
+olmayan birkaçı çıkar.
+Penceren 170 sütundan genişse liste, içi ve açıklaması yan yana durur; sağ ok
+ilerler, sol ok döner.
 Windows’ta geri yükleme noktası, güvenlik duvarı, sistem dosyalarını onarma,
 macOS’ta Dock, uzaktan giriş ve sistem güncellemesi, Android’de (Termux)
 telefonunun dosyalarına erişmek ve sunucuna telefondan bağlanmak gibi işler

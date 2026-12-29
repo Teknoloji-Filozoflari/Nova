@@ -6,7 +6,7 @@
 //! her zaman görünen satırdır.
 
 use super::theme::PageColors;
-use crate::app::pages::{Action, Block, Item, Mark, Page, Parts, Row, Tone};
+use crate::app::pages::{Action, Block, Item, Mark, Page, Parts, Row, SideList, Tone};
 use crate::app::App;
 use crate::i18n::Msg;
 use ratatui::buffer::Buffer;
@@ -21,6 +21,13 @@ pub const NARROW_BELOW: u16 = 64;
 pub const WIDE_FROM: u16 = 104;
 /// Geniş pencerede satırların en az ve en çok eni.
 const WIDE_LIST: std::ops::RangeInclusive<u16> = 66..=76;
+/// Bu genişlikten itibaren sayfalar üç sütunda yan yana durur.
+pub const COLUMNS_FROM: u16 = 170;
+/// Üç sütunlu düzende listelerin en az ve en çok eni; en uzun satırları
+/// sığacak kadar geniş olurlar.
+const COLUMN_LIST: std::ops::RangeInclusive<u16> = 50..=76;
+/// Sağdaki açıklamaya en az bu kadar yer kalır.
+const COLUMN_TEXT: u16 = 40;
 /// Okunan metnin en geniş hâli; daha uzun satır gözü yorar.
 const TEXT_MAX: usize = 92;
 /// Ad sütununun en geniş hâli.
@@ -43,6 +50,10 @@ const MESSAGE_ROWS: usize = 3;
 pub enum Hit {
     /// Sayfanın bu sıradaki satırı.
     Row(usize),
+    /// Soldaki, gelinen listenin satırı.
+    Parent(usize),
+    /// Sağdaki, daha açılmamış listenin satırı.
+    Next(usize),
     /// İstem satırındaki `nova@sistem`.
     System,
 }
@@ -60,12 +71,39 @@ enum Entry {
     },
 }
 
+/// Bir listenin ekrandaki yeri.
+struct List {
+    page: Page,
+    entries: Vec<Entry>,
+    left: u16,
+    right: u16,
+    top: u16,
+    rows: u16,
+    /// İlk görünen satır.
+    offset: usize,
+    /// Seçili satır; önizlenen listede yoktur.
+    selected: Option<usize>,
+    /// Ok tuşları bu listede mi gezer?
+    active: bool,
+}
+
+/// Bulunulan listenin yanında duran liste ve başlığı.
+struct Beside {
+    title: Option<u16>,
+    subtitle: Vec<Line<'static>>,
+    list: List,
+    rows: std::ops::Range<u16>,
+}
+
 /// Bir karenin yerleşimi. Çizim de fare de bunu kullanır.
 struct Screen {
-    page: Page,
     colors: PageColors,
     narrow: bool,
-    /// Kenar boşluğundan sonraki ilk ve son sütun.
+    /// Sayfalar üç sütunda yan yana mı?
+    columns: bool,
+    /// Pencerenin kenar boşluğundan sonraki ilk ve son sütunu.
+    edge: (u16, u16),
+    /// Bulunulan sayfanın sütunları.
     left: u16,
     right: u16,
     prompt: Option<u16>,
@@ -78,17 +116,13 @@ struct Screen {
     /// Metnin görünmeyen satırı var mı?
     text_more: bool,
     scroll: usize,
-    entries: Vec<Entry>,
-    list_top: u16,
-    list_rows: u16,
-    list_right: u16,
-    /// Listenin ilk görünen satırı.
-    offset: usize,
-    selected: usize,
+    list: List,
+    parent: Option<Beside>,
+    next: Option<Beside>,
     /// Seçili satırın açıklaması: ilk satır ve satır sayısı.
     detail: Option<(u16, u16)>,
-    /// Geniş pencerede yandaki açıklama.
-    side: Option<Rect>,
+    /// Geniş pencerede yandaki açıklama ve yeri.
+    side: Option<(Rect, Vec<Block>)>,
     message: u16,
     keys: Option<u16>,
 }
@@ -105,8 +139,34 @@ impl Screen {
             _ if narrow => 1,
             _ => 2,
         };
-        let left = area.x + margin;
-        let right = area.right().saturating_sub(margin).max(left);
+        let edge_left = area.x + margin;
+        let edge = (
+            edge_left,
+            area.right().saturating_sub(margin).max(edge_left),
+        );
+        let columns = (area.width >= COLUMNS_FROM).then(|| app.columns(&page));
+        // Sağa geçilince sütunlar yerinde kalır: en, sütunun yerine ve kendi
+        // satırlarına bağlıdır.
+        let third = (edge.1 - edge.0) * 32 / 100;
+        let first = |page: &Page| {
+            let others = COLUMN_LIST.start() + COLUMN_TEXT + 2 * COLUMN_GAP;
+            column_width(page, third, (edge.1 - edge.0).saturating_sub(others))
+        };
+        let second = |page: &Page, left: u16| {
+            let room = edge.1.saturating_sub(left + COLUMN_TEXT + COLUMN_GAP);
+            column_width(page, third, room)
+        };
+        let parent = columns.as_ref().and_then(|c| c.parent.as_ref());
+        let parent = parent.map(|parent| first(&parent.page));
+        let (mut left, mut right) = edge;
+        left += parent.map_or(0, |width| width + COLUMN_GAP);
+        if columns.is_some() && wide {
+            right = left
+                + match parent {
+                    Some(_) => second(&page, left),
+                    None => first(&page),
+                };
+        }
         let width = usize::from(right - left);
 
         // Pencere kısaldıkça önce boşluklar, sonra başlık, çizgi ve istem
@@ -122,6 +182,7 @@ impl Screen {
         let prompt = take(height >= 2, 1);
         let rule = take(height >= 7, 1);
         take(height >= 14, 1);
+        let head = take(true, 0).unwrap_or_default();
         let title = take(height >= 6 && !page.title.is_empty(), 1);
         // Çok dar pencerede listeye yer bırakmayacak kadar uzuyorsa yazılmaz.
         let subtitle = Some(wrap(&page.subtitle, width))
@@ -143,22 +204,8 @@ impl Screen {
         };
         let room = bottom.saturating_sub(y);
 
-        let mut entries = Vec::new();
-        let mut rows = 0;
-        for (item, content) in page.items.iter().enumerate() {
-            match content {
-                Item::Heading(_) => {
-                    if item > 0 {
-                        entries.push(Entry::Blank);
-                    }
-                    entries.push(Entry::Heading(item));
-                }
-                Item::Row(_) => {
-                    entries.push(Entry::Row { item, row: rows });
-                    rows += 1;
-                }
-            }
-        }
+        let entries = entries_of(&page);
+        let rows = page.rows().len();
 
         // Açıklama, listeye dört satır kalıyorsa görünür.
         let wanted = match (page.reading, narrow) {
@@ -204,38 +251,72 @@ impl Screen {
 
         let list_top = text_top + text_rows + gap;
         let list_rows = content.saturating_sub(text_rows + gap);
-        let list_right = if wide {
+        let list_right = if columns.is_some() {
+            right
+        } else if wide {
             // Artan yer önce satırların, sonra yanındaki açıklamanındır.
             left + (WIDE_LIST.start() + (area.width - WIDE_FROM) / 2).min(*WIDE_LIST.end())
         } else {
             right
         };
         let selected = app.nav.cursor(&page.rows());
-        let at = entries
-            .iter()
-            .position(|entry| matches!(entry, Entry::Row { row, .. } if *row == selected))
-            .unwrap_or(0);
-        let offset = at
-            .saturating_sub(usize::from(list_rows) / 2)
-            .min(entries.len().saturating_sub(usize::from(list_rows)));
+        let offset = first_shown(&entries, selected, list_rows);
         let detail = (detail_rows > 0).then(|| {
             let used = list_rows.min(rows_of(entries.len()));
             (list_top + used + 1, detail_rows)
         });
-        let side = wide.then(|| {
-            let x = list_right + COLUMN_GAP;
-            Rect::new(
-                x,
-                list_top,
-                right.saturating_sub(x),
-                bottom.saturating_sub(list_top),
+        let beside = |side: SideList, left: u16, width: u16, active: Option<usize>| {
+            let top = head;
+            let high = bottom.saturating_sub(top);
+            Beside::new(
+                side.page,
+                active,
+                Rect::new(left, top, width, high),
+                &colors,
             )
+        };
+        let mut side_left = list_right + COLUMN_GAP;
+        let (mut parent, mut next, mut told) = (None, None, None);
+        if let Some(columns) = columns {
+            parent = columns.parent.map(|side| {
+                let (width, selected) = (first(&side.page), side.selected);
+                beside(side, edge.0, width, Some(selected))
+            });
+            next = columns.next.map(|side| {
+                let (at, width) = (side_left, second(&side.page, side_left));
+                side_left += width + COLUMN_GAP;
+                beside(side, at, width, None)
+            });
+            told = Some(columns.detail);
+        }
+        let side = wide.then(|| {
+            // Sütunlar başlıklarıyla aynı satırdan başlar.
+            let top = if told.is_some() { head } else { list_top };
+            let blocks = told.unwrap_or_else(|| {
+                let row = page.rows().get(selected).copied();
+                row.map(|row| app.preview(row)).unwrap_or_default()
+            });
+            let width = edge.1.saturating_sub(side_left);
+            let at = Rect::new(side_left, top, width, bottom.saturating_sub(top));
+            (at, blocks)
         });
+        let list = List {
+            page,
+            entries,
+            left,
+            right: list_right,
+            top: list_top,
+            rows: list_rows,
+            offset,
+            selected: Some(selected),
+            active: true,
+        };
 
         Self {
-            page,
             colors,
             narrow,
+            columns: area.width >= COLUMNS_FROM,
+            edge,
             left,
             right,
             prompt,
@@ -247,12 +328,9 @@ impl Screen {
             text_rows,
             text_more: hidden > scroll,
             scroll,
-            entries,
-            list_top,
-            list_rows,
-            list_right,
-            offset,
-            selected,
+            list,
+            parent,
+            next,
             detail,
             side,
             message,
@@ -260,14 +338,51 @@ impl Screen {
         }
     }
 
+    fn selected_row(&self) -> Option<&Row> {
+        self.list.page.rows().get(self.list.selected?).copied()
+    }
+}
+
+/// Sayfanın satırları, ara başlıkları ve aralarındaki boşluklar.
+fn entries_of(page: &Page) -> Vec<Entry> {
+    let mut entries = Vec::new();
+    let mut rows = 0;
+    for (item, content) in page.items.iter().enumerate() {
+        match content {
+            Item::Heading(_) => {
+                if item > 0 {
+                    entries.push(Entry::Blank);
+                }
+                entries.push(Entry::Heading(item));
+            }
+            Item::Row(_) => {
+                entries.push(Entry::Row { item, row: rows });
+                rows += 1;
+            }
+        }
+    }
+    entries
+}
+
+/// Seçili satırı ortalayan ilk satır.
+fn first_shown(entries: &[Entry], selected: usize, rows: u16) -> usize {
+    let at = entries
+        .iter()
+        .position(|entry| matches!(entry, Entry::Row { row, .. } if *row == selected))
+        .unwrap_or(0);
+    at.saturating_sub(usize::from(rows) / 2)
+        .min(entries.len().saturating_sub(usize::from(rows)))
+}
+
+impl List {
     /// Görünen satırlar ve ekrandaki yerleri.
     fn visible(&self) -> impl Iterator<Item = (u16, Entry)> + '_ {
         self.entries
             .iter()
             .skip(self.offset)
-            .take(usize::from(self.list_rows))
+            .take(usize::from(self.rows))
             .enumerate()
-            .map(|(i, entry)| (self.list_top + rows_of(i), *entry))
+            .map(|(i, entry)| (self.top + rows_of(i), *entry))
     }
 
     fn row(&self, item: usize) -> Option<&Row> {
@@ -277,8 +392,49 @@ impl Screen {
         }
     }
 
-    fn selected_row(&self) -> Option<&Row> {
-        self.page.rows().get(self.selected).copied()
+    /// Bu noktadaki satır.
+    fn row_at(&self, x: u16, y: u16) -> Option<usize> {
+        if !(self.left..self.right).contains(&x) {
+            return None;
+        }
+        let hit = self.visible().find_map(|(at, entry)| match entry {
+            Entry::Row { row, .. } if at == y => Some(row),
+            _ => None,
+        });
+        hit
+    }
+}
+
+impl Beside {
+    fn new(page: Page, selected: Option<usize>, area: Rect, colors: &PageColors) -> Self {
+        let tall = area.height >= 10;
+        let title = (area.height >= 5 && !page.title.is_empty()).then_some(area.y);
+        let subtitle: Vec<Line> = wrap(&page.subtitle, usize::from(area.width))
+            .into_iter()
+            .filter(|line| tall && !line.is_empty())
+            .map(|line| Line::styled(line, colors.of(Tone::Dim)))
+            .collect();
+        let above = rows_of(subtitle.len()) + u16::from(title.is_some()) * (1 + u16::from(tall));
+        let rows = area.height.saturating_sub(above);
+        let entries = entries_of(&page);
+        let offset = first_shown(&entries, selected.unwrap_or(0), rows);
+        let list = List {
+            page,
+            entries,
+            left: area.x,
+            right: area.right(),
+            top: area.y + above,
+            rows,
+            offset,
+            selected,
+            active: false,
+        };
+        Self {
+            title,
+            subtitle,
+            list,
+            rows: area.top()..area.bottom(),
+        }
     }
 }
 
@@ -297,8 +453,11 @@ pub fn draw(f: &mut Frame, app: &App) {
     let cursor = draw_prompt(&mut pen, app, &screen);
     draw_rule(&mut pen, &screen);
     draw_text(&mut pen, app, &screen);
-    draw_list(&mut pen, &screen);
-    draw_detail(&mut pen, app, &screen);
+    for beside in [&screen.parent, &screen.next].into_iter().flatten() {
+        draw_beside(&mut pen, &screen, beside);
+    }
+    draw_list(&mut pen, &screen, &screen.list);
+    draw_detail(&mut pen, &screen);
     draw_message(&mut pen, app, &screen);
     draw_keys(&mut pen, app, &screen);
     if app.modal.is_open() {
@@ -315,17 +474,13 @@ pub fn hit(app: &App, area: Rect, x: u16, y: u16) -> Option<Hit> {
     }
     let screen = Screen::new(app, area);
     if screen.prompt == Some(y) {
-        let end = screen.left + rows_of(cells(&host(app)));
-        return (screen.left..end).contains(&x).then_some(Hit::System);
+        let end = screen.edge.0 + rows_of(cells(&host(app)));
+        return (screen.edge.0..end).contains(&x).then_some(Hit::System);
     }
-    if !(screen.left..screen.list_right).contains(&x) {
-        return None;
-    }
-    let hit = screen.visible().find_map(|(at, entry)| match entry {
-        Entry::Row { row, .. } if at == y => Some(Hit::Row(row)),
-        _ => None,
-    });
-    hit
+    let beside = |side: &Option<Beside>| side.as_ref()?.list.row_at(x, y);
+    let here = screen.list.row_at(x, y).map(Hit::Row);
+    here.or_else(|| beside(&screen.parent).map(Hit::Parent))
+        .or_else(|| beside(&screen.next).map(Hit::Next))
 }
 
 /// Kabuktaki gibi: root ile çalışılıyorsa istem de onu söyler.
@@ -344,8 +499,8 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
     let y = screen.prompt?;
     let foreign = app.is_foreign();
     let host_tone = if foreign { Tone::Warn } else { Tone::Accent };
-    let mut x = pen.bold(screen.left, y, &host(app), screen.right, host_tone);
-    let path = &screen.page.path;
+    let mut x = pen.bold(screen.edge.0, y, &host(app), screen.edge.1, host_tone);
+    let path = &screen.list.page.path;
     if !path.is_empty() {
         let (path, room) = if screen.narrow {
             (path.rsplit('/').next().unwrap_or(path), 12)
@@ -353,15 +508,15 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
             (path.as_str(), 26)
         };
         let text = format!(":{}", cut(path, room));
-        x = pen.put(x, y, &text, screen.right, Tone::Dim);
+        x = pen.put(x, y, &text, screen.edge.1, Tone::Dim);
     }
     let query = &app.nav.query;
     let typing = !query.is_empty() || app.nav.current().asks();
     if typing {
-        x = pen.bold(x + 1, y, "❯", screen.right, Tone::Accent) + 1;
+        x = pen.bold(x + 1, y, "❯", screen.edge.1, Tone::Accent) + 1;
     }
 
-    let (sides, tone) = if let Some(count) = screen.page.results {
+    let (sides, tone) = if let Some(count) = screen.list.page.results {
         let count = count.to_string();
         (
             vec![app.say_with(Msg::PageResults, &[("n", &count)])],
@@ -377,12 +532,12 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
         (readings(app), Tone::Dim)
     };
     let least = if typing { 12 } else { 1 };
-    let room = usize::from(screen.right.saturating_sub(x));
+    let room = usize::from(screen.edge.1.saturating_sub(x));
     let side = sides.iter().find(|side| cells(side) + least <= room);
-    let mut end = screen.right;
+    let mut end = screen.edge.1;
     if let Some(side) = side {
-        end = screen.right - rows_of(cells(side));
-        pen.put(end, y, side, screen.right, tone);
+        end = screen.edge.1 - rows_of(cells(side));
+        pen.put(end, y, side, screen.edge.1, tone);
         end -= 1;
     }
     if !typing {
@@ -391,7 +546,7 @@ fn draw_prompt(pen: &mut Pen, app: &App, screen: &Screen) -> Option<(u16, u16)> 
     // Uzun yazının sonu görünür; imleç hep yerindedir.
     let shown = tail(query, usize::from(end.saturating_sub(x + 1)));
     let at = pen.bold(x, y, &shown, end, Tone::Bright);
-    Some((at.min(screen.right.saturating_sub(1)), y))
+    Some((at.min(screen.edge.1.saturating_sub(1)), y))
 }
 
 /// Ölçümler, uzundan kısaya. Ölçülemeyen değer yazılmaz.
@@ -453,8 +608,8 @@ fn draw_rule(pen: &mut Pen, screen: &Screen) {
     let Some(y) = screen.rule else {
         return;
     };
-    let width = usize::from(screen.right - screen.left);
-    let (label, filled) = match screen.page.progress {
+    let width = usize::from(screen.edge.1 - screen.edge.0);
+    let (label, filled) = match screen.list.page.progress {
         Some((done, all)) if all > 0 => {
             let label = format!(" {done}/{all}");
             let line = width.saturating_sub(cells(&label));
@@ -464,22 +619,22 @@ fn draw_rule(pen: &mut Pen, screen: &Screen) {
     };
     let line = width.saturating_sub(cells(&label));
     let x = pen.put(
-        screen.left,
+        screen.edge.0,
         y,
         &"━".repeat(filled),
-        screen.right,
+        screen.edge.1,
         Tone::Good,
     );
     let style = Style::new().fg(pen.colors.line);
-    let x = pen.styled(x, y, &"─".repeat(line - filled), screen.right, style);
-    pen.put(x, y, &label, screen.right, Tone::Text);
+    let x = pen.styled(x, y, &"─".repeat(line - filled), screen.edge.1, style);
+    pen.put(x, y, &label, screen.edge.1, Tone::Text);
 }
 
 /// Başlık, altındaki cümle ve sayfa metni.
 fn draw_text(pen: &mut Pen, app: &App, screen: &Screen) {
     if let Some(y) = screen.title {
         let width = usize::from(screen.right - screen.left);
-        let title = cut(&screen.page.title, width);
+        let title = cut(&screen.list.page.title, width);
         pen.bold(screen.left, y, &title, screen.right, Tone::Bright);
         for (i, line) in screen.subtitle.iter().enumerate() {
             pen.line(screen.left, y + 1 + rows_of(i), line, screen.right);
@@ -502,69 +657,79 @@ fn draw_text(pen: &mut Pen, app: &App, screen: &Screen) {
             .max(screen.left);
         // Liste varsa aradaki boş satıra, yoksa son satırın sonuna yazılır.
         let end = screen.text_top + screen.text_rows;
-        let y = if screen.list_top > end { end } else { end - 1 };
+        let y = if screen.list.top > end { end } else { end - 1 };
         pen.put(x, y, &hint, screen.right, Tone::Dim);
     }
 }
 
+/// Yandaki liste ve başlığı.
+fn draw_beside(pen: &mut Pen, screen: &Screen, beside: &Beside) {
+    let list = &beside.list;
+    if let Some(y) = beside.title {
+        let title = cut(&list.page.title, usize::from(list.right - list.left));
+        // Gelinen liste geride durur, açılacak olan durmaz.
+        let tone = match list.selected {
+            Some(_) => Tone::Dim,
+            None => Tone::Bright,
+        };
+        pen.bold(list.left, y, &title, list.right, tone);
+        for (i, line) in beside.subtitle.iter().enumerate() {
+            pen.line(list.left, y + 1 + rows_of(i), line, list.right);
+        }
+    }
+    draw_list(pen, screen, list);
+    // Gelinen listenin sağında, açılacak olanın solunda çizgi durur.
+    let x = match list.selected {
+        Some(_) => list.right + COLUMN_GAP,
+        None => list.left,
+    };
+    draw_divider(pen, x, beside.rows.clone());
+}
+
+/// Sütunun solundaki ince çizgi.
+fn draw_divider(pen: &mut Pen, left: u16, rows: std::ops::Range<u16>) {
+    let style = Style::new().fg(pen.colors.line);
+    for y in rows {
+        pen.styled(left - 2, y, "│", left, style);
+    }
+}
+
 /// Satırlar ve ara başlıklar.
-fn draw_list(pen: &mut Pen, screen: &Screen) {
-    let rows = screen.page.rows();
-    let marks = if screen.page.numbered {
-        3
-    } else if rows.iter().any(|row| row.mark.is_some()) {
-        2
-    } else {
-        0
-    };
-    let widest = rows.iter().map(|row| cells(&row.title)).max().unwrap_or(0);
-    let limit = if screen.page.results.is_some() {
-        NAME_MAX_RESULTS
-    } else {
-        NAME_MAX
-    };
-    let columns = Columns {
-        marks,
-        names: rows_of(widest.min(limit)),
-        counts: rows
-            .iter()
-            .filter_map(|row| amount_of(row))
-            .map(|(text, _)| rows_of(cells(&text)))
-            .max()
-            .unwrap_or(0),
-    };
-    for (y, entry) in screen.visible() {
+fn draw_list(pen: &mut Pen, screen: &Screen, list: &List) {
+    let columns = Columns::of(&list.page);
+    for (y, entry) in list.visible() {
         match entry {
             Entry::Blank => {}
             Entry::Heading(item) => {
                 // Altında satırı görünmeyen başlık yazılmaz.
-                let last = y + 1 == screen.list_top + screen.list_rows;
-                if let (false, Some(Item::Heading(text))) = (last, screen.page.items.get(item)) {
-                    let x = screen.left + 2;
-                    let room = usize::from(screen.list_right.saturating_sub(x));
-                    pen.put(x, y, &cut(text, room), screen.list_right, Tone::Dim);
+                let last = y + 1 == list.top + list.rows;
+                if let (false, Some(Item::Heading(text))) = (last, list.page.items.get(item)) {
+                    let x = list.left + 2;
+                    let room = usize::from(list.right.saturating_sub(x));
+                    pen.put(x, y, &cut(text, room), list.right, Tone::Dim);
                 }
             }
             Entry::Row { item, row } => {
-                if let Some(content) = screen.row(item) {
-                    draw_row(pen, screen, &columns, y, content, row == screen.selected);
+                if let Some(content) = list.row(item) {
+                    let on = list.selected == Some(row);
+                    draw_row(pen, screen.narrow, list, &columns, y, content, on);
                 }
             }
         }
     }
-    let below = screen
+    let below = list
         .entries
         .iter()
-        .skip(screen.offset + usize::from(screen.list_rows))
+        .skip(list.offset + usize::from(list.rows))
         .filter(|entry| matches!(entry, Entry::Row { .. }))
         .count();
-    if below > 0 && screen.list_rows > 0 {
+    if below > 0 && list.rows > 0 {
         let text = format!(" ↓ {below}");
-        let x = screen.list_right.saturating_sub(rows_of(cells(&text)) + 1);
-        let y = screen.list_top + screen.list_rows;
+        let x = list.right.saturating_sub(rows_of(cells(&text)) + 1);
+        let y = list.top + list.rows;
         // Yalnızca listenin altındaki boş satıra.
         if screen.detail.is_some() || y == screen.message {
-            pen.put(x.max(screen.left), y, &text, screen.list_right, Tone::Dim);
+            pen.put(x.max(list.left), y, &text, list.right, Tone::Dim);
         }
     }
 }
@@ -576,19 +741,81 @@ struct Columns {
     counts: u16,
 }
 
+impl Columns {
+    fn of(page: &Page) -> Self {
+        let rows = page.rows();
+        let marks = if page.numbered {
+            3
+        } else if rows.iter().any(|row| row.mark.is_some()) {
+            2
+        } else {
+            0
+        };
+        let widest = rows.iter().map(|row| cells(&row.title)).max().unwrap_or(0);
+        let limit = if page.results.is_some() {
+            NAME_MAX_RESULTS
+        } else {
+            NAME_MAX
+        };
+        let counts = rows.iter().filter_map(|row| amount_of(row));
+        Self {
+            marks,
+            names: rows_of(widest.min(limit)),
+            counts: counts
+                .map(|(text, _)| rows_of(cells(&text)))
+                .max()
+                .unwrap_or(0),
+        }
+    }
+
+    /// Sütunlardan sonra notun başladığı yer.
+    fn before_note(&self) -> u16 {
+        let counts = match self.counts {
+            0 => 0,
+            counts => counts + COLUMN_GAP,
+        };
+        2 + self.marks + self.names + COLUMN_GAP + counts
+    }
+}
+
+/// Listenin eni: en uzun satırı sığar, ama `room` aşılmaz.
+fn column_width(page: &Page, least: u16, room: u16) -> u16 {
+    let notes = page.rows().into_iter().map(|row| cells(&row.note)).max();
+    // Seçili satırın ucunda bir hücre boş kalır.
+    let whole = Columns::of(page).before_note() + rows_of(notes.unwrap_or(0)) + 1;
+    let (min, max) = (*COLUMN_LIST.start(), *COLUMN_LIST.end());
+    whole.max(least).clamp(min, max).min(room.max(min))
+}
+
 /// Adın sağındaki sayı ya da boyut.
 fn amount_of(row: &Row) -> Option<(String, Tone)> {
     let count = row.count.map(|count| (count.to_string(), Tone::Text));
     count.or_else(|| row.amount.clone())
 }
 
-fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row, on: bool) {
-    let (left, end) = (screen.left, screen.list_right);
+fn draw_row(
+    pen: &mut Pen,
+    narrow: bool,
+    list: &List,
+    columns: &Columns,
+    y: u16,
+    row: &Row,
+    on: bool,
+) {
+    let (left, end) = (list.left, list.right);
+    // Gelinen listede yalnızca gelinen satır belirgindir.
+    let behind = !list.active && list.selected.is_some();
     if on {
         let bar = Rect::new(left, y, end - left, 1);
-        pen.buf
-            .set_style(bar, Style::new().bg(pen.colors.selection));
-        pen.put(left, y, "▌", end, Tone::Accent);
+        if behind {
+            pen.buf.set_style(bar, Style::new().bg(pen.colors.behind()));
+            let style = Style::new().fg(pen.colors.line);
+            pen.styled(left, y, "▌", end, style);
+        } else {
+            pen.buf
+                .set_style(bar, Style::new().bg(pen.colors.selection));
+            pen.put(left, y, "▌", end, Tone::Accent);
+        }
     }
     let mut x = left + 2;
     if columns.marks > 0 {
@@ -605,7 +832,11 @@ fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row
         (true, Tone::Text) => (text, Tone::Bright),
         _ => (text, tone),
     });
-    let name_tone = if on { Tone::Bright } else { row.title_tone };
+    let name_tone = match (on, behind) {
+        (true, _) => Tone::Bright,
+        (false, true) => Tone::Dim,
+        (false, false) => row.title_tone,
+    };
     let name = |pen: &mut Pen, room: u16| {
         let text = cut(&row.title, usize::from(room));
         let style = pen.colors.of(name_tone);
@@ -616,7 +847,7 @@ fn draw_row(pen: &mut Pen, screen: &Screen, columns: &Columns, y: u16, row: &Row
         };
         pen.styled(x, y, &text, edge, style);
     };
-    if screen.narrow {
+    if narrow {
         let taken = amount
             .as_ref()
             .map_or(0, |(text, _)| rows_of(cells(text)) + 1);
@@ -654,7 +885,7 @@ fn mark_text(mark: Mark) -> (String, Tone) {
 }
 
 /// Seçili satırın açıklaması: altta ya da geniş pencerede yanda.
-fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
+fn draw_detail(pen: &mut Pen, screen: &Screen) {
     let Some(row) = screen.selected_row() else {
         return;
     };
@@ -662,7 +893,7 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
         let x = screen.left + 2;
         let width = usize::from(screen.right.saturating_sub(x));
         let mut blocks = explanation(row, screen.narrow);
-        if screen.page.reading {
+        if screen.list.page.reading {
             blocks.truncate(blocks.len() - row.detail.len());
         }
         let shown = lines(&blocks, width, &screen.colors);
@@ -670,17 +901,13 @@ fn draw_detail(pen: &mut Pen, app: &App, screen: &Screen) {
             pen.line(x, top + rows_of(i), line, screen.right);
         }
     }
-    if let Some(side) = screen.side {
-        let style = Style::new().fg(pen.colors.line);
-        for y in side.top()..side.bottom() {
-            pen.styled(side.x - 2, y, "│", screen.right, style);
-        }
-        let mut blocks = app.preview(row);
+    if let Some((side, blocks)) = &screen.side {
+        draw_divider(pen, side.x, side.top()..side.bottom());
         // Görünmeyecek satırlar sütunların enini belirlemesin.
-        blocks.truncate(usize::from(side.height));
-        let shown = lines(&blocks, usize::from(side.width), &screen.colors);
-        for (y, line) in (side.top()..side.bottom()).zip(&shown) {
-            pen.line(side.x, y, line, screen.right);
+        let seen = &blocks[..blocks.len().min(usize::from(side.height))];
+        let width = usize::from(side.width).min(TEXT_MAX);
+        for (y, line) in (side.top()..side.bottom()).zip(&lines(seen, width, &screen.colors)) {
+            pen.line(side.x, y, line, side.right());
         }
     }
 }
@@ -699,7 +926,7 @@ fn explanation(row: &Row, narrow: bool) -> Vec<Block> {
 
 /// Durum iletisi; yoksa sayfanın soluk notu.
 fn draw_message(pen: &mut Pen, app: &App, screen: &Screen) {
-    let width = usize::from(screen.right - screen.left);
+    let width = usize::from(screen.edge.1 - screen.edge.0);
     let own_row = screen.keys != Some(screen.message);
     let message = &app.status_message;
     if !message.is_empty() {
@@ -713,8 +940,8 @@ fn draw_message(pen: &mut Pen, app: &App, screen: &Screen) {
             };
             // Uzun ileti yukarı doğru büyür, altındaki satırları geçici örter;
             // seçili satırı örtmez.
-            let selected = screen.visible().find_map(|(y, entry)| match entry {
-                Entry::Row { row, .. } if row == screen.selected => Some(y),
+            let selected = screen.list.visible().find_map(|(y, entry)| match entry {
+                Entry::Row { row, .. } if Some(row) == screen.list.selected => Some(y),
                 _ => None,
             });
             let free = selected.map_or(MESSAGE_ROWS, |y| {
@@ -729,13 +956,25 @@ fn draw_message(pen: &mut Pen, app: &App, screen: &Screen) {
             let top = screen.message.saturating_sub(rows_of(shown.len()) - 1);
             let blank = " ".repeat(width);
             for (y, line) in (top..).zip(&shown) {
-                pen.put(screen.left, y, &blank, screen.right, tone);
-                pen.put(screen.left, y, line, screen.right, tone);
+                pen.put(screen.edge.0, y, &blank, screen.edge.1, tone);
+                pen.put(screen.edge.0, y, line, screen.edge.1, tone);
             }
         }
     } else if own_row && screen.keys.is_some() {
-        if let Some(foot) = screen.page.foot.iter().find(|foot| cells(foot) <= width) {
-            pen.put(screen.left, screen.message, foot, screen.right, Tone::Dim);
+        if let Some(foot) = screen
+            .list
+            .page
+            .foot
+            .iter()
+            .find(|foot| cells(foot) <= width)
+        {
+            pen.put(
+                screen.edge.0,
+                screen.message,
+                foot,
+                screen.edge.1,
+                Tone::Dim,
+            );
         }
     }
 }
@@ -752,48 +991,57 @@ fn draw_keys(pen: &mut Pen, app: &App, screen: &Screen) {
     let row = screen.selected_row();
     let asks = app.nav.current().asks();
     let searching = !app.nav.query.is_empty() && !asks;
+    let back = app.say(if searching {
+        Msg::PageKeyClear
+    } else if app.nav.previous().is_some() || app.is_foreign() {
+        Msg::PageKeyBack
+    } else {
+        Msg::PageKeyQuit
+    });
+    // Sol ok yazıyı silmez, ana ekrandan da çıkmaz.
+    let left = screen.columns && !searching && app.nav.previous().is_some();
+    let back = (if left { "← esc" } else { "esc" }, back);
     let mut keys = Vec::new();
     if let Some(row) = row {
+        let onward = row.onward().map(|action| match (&row.info, action) {
+            (Some(_), Action::Type(_)) => Msg::PageKeyInto,
+            (Some(_), _) => Msg::PageKeyInfo,
+            (None, _) => Msg::PageKeyOnward,
+        });
+        let enter = ("enter", app.say(row.verb));
         keys.push(("↑↓", app.say(Msg::PageKeySelect)));
-        keys.push(("enter", app.say(row.verb)));
-        if let Some(info) = &row.info {
-            let what = match info {
-                Action::Type(_) => Msg::PageKeyInto,
-                _ => Msg::PageKeyInfo,
-            };
-            keys.push(("→", app.say(what)));
-        }
-    }
-    keys.push((
-        "esc",
-        app.say(if searching {
-            Msg::PageKeyClear
-        } else if app.nav.previous().is_some() || app.is_foreign() {
-            Msg::PageKeyBack
+        if screen.columns {
+            keys.extend(onward.map(|what| ("→", app.say(what))));
+            keys.extend([back, enter]);
         } else {
-            Msg::PageKeyQuit
-        }),
-    ));
-    let mut x = screen.left;
+            keys.push(enter);
+            let own = onward.filter(|_| row.info.is_some());
+            keys.extend(own.map(|what| ("→", app.say(what))));
+            keys.push(back);
+        }
+    } else {
+        keys.push(back);
+    }
+    let mut x = screen.edge.0;
     for (key, what) in keys {
         let end = x + rows_of(cells(key) + 1 + cells(what));
-        if end > screen.right {
+        if end > screen.edge.1 {
             break;
         }
-        x = pen.bold(x, y, key, screen.right, Tone::Accent) + 1;
-        x = pen.put(x, y, what, screen.right, Tone::Dim) + COLUMN_GAP;
+        x = pen.bold(x, y, key, screen.edge.1, Tone::Accent) + 1;
+        x = pen.put(x, y, what, screen.edge.1, Tone::Dim) + COLUMN_GAP;
     }
     if searching || asks {
         return;
     }
-    let room = usize::from(screen.right.saturating_sub(x));
+    let room = usize::from(screen.edge.1.saturating_sub(x));
     let hint = [Msg::PageTypeHint, Msg::PageTypeHintShort]
         .map(|key| app.say(key))
         .into_iter()
         .find(|hint| cells(hint) <= room);
     if let Some(hint) = hint {
-        let at = screen.right - rows_of(cells(hint));
-        pen.put(at, y, hint, screen.right, Tone::Dim);
+        let at = screen.edge.1 - rows_of(cells(hint));
+        pen.put(at, y, hint, screen.edge.1, Tone::Dim);
     }
 }
 
@@ -841,6 +1089,17 @@ impl Pen<'_> {
 }
 
 impl PageColors {
+    /// Geride kalan listede gelinen satırın zemini: seçili satırınkinin soluğu.
+    fn behind(&self) -> Color {
+        let half = |a: u8, b: u8| a / 2 + b / 2;
+        match (self.background, self.selection) {
+            (Color::Rgb(r, g, b), Color::Rgb(x, y, z)) => {
+                Color::Rgb(half(r, x), half(g, y), half(b, z))
+            }
+            (background, _) => background,
+        }
+    }
+
     fn color(&self, tone: Tone) -> Color {
         match tone {
             Tone::Text => self.text,

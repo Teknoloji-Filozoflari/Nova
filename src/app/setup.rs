@@ -493,12 +493,14 @@ impl App {
                     .map(|job| {
                         let name = job.step.shown().unwrap_or_default();
                         let mut item = WorkItem::new(&task.id, &name, vec![job.step]);
-                        item.line = job.line;
+                        item.lines = vec![job.line];
                         item
                     })
                     .collect(),
                 _ => {
+                    let lines = plan.steps.iter().map(|job| job.line).collect();
                     let mut item = WorkItem::new(&task.id, title, steps(plan.steps).collect());
+                    item.lines = lines;
                     item.undo = steps(plan.undo)
                         .map(|step| (step, State::Waiting))
                         .collect();
@@ -568,8 +570,7 @@ impl App {
         if let Some(item) = failed {
             return match work.goal {
                 Goal::Look => {
-                    let why = item.line.and_then(|line| line.fail.as_ref());
-                    let why = why.map(|text| text.pick(language).to_string());
+                    let why = item.why().map(|text| text.pick(language).to_string());
                     (
                         why.unwrap_or_else(|| self.say(Msg::SetLooked).into()),
                         false,

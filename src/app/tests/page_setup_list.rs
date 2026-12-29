@@ -332,10 +332,10 @@ fn other_systems_have_their_own_list() {
     }
 }
 
-/// Debian ve Fedora ailesinden olmayan Linux'ta sırayla yapılacak liste yoktur.
+/// Paket yöneticisi bilinmeyen Linux'ta sırayla yapılacak liste yoktur.
 #[test]
 fn unknown_linux_has_no_list() {
-    for system in [System::Arch, System::Linux] {
+    for system in [System::OpenSuse, System::Linux] {
         let (mut app, _) = server_app(fresh());
         app.machine.system = system;
         app.show_pages();

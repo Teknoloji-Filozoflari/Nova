@@ -31,13 +31,7 @@ impl Seen {
 
     /// Sistemin paketleri ve günlükleri; birkaç klasörde durur.
     pub(super) fn weigh_system_files(&mut self, eyes: &dyn Eyes, family: Family) {
-        let (folders, package) = match family {
-            Family::Dnf => (&["/var/cache/libdnf5", "/var/cache/dnf"][..], ".rpm"),
-            _ => (&["/var/cache/apt/archives"][..], ".deb"),
-        };
-        let folders = folders.iter();
-        let packages = folders.map(|dir| eyes.weigh(dir, &|name, _| name.ends_with(package)));
-        self.weighed("package-cache", Some(packages.sum()));
+        self.weighed("package-cache", Some(cached_packages(eyes, family)));
         let kept_from = eyes.now().saturating_sub(LOGS_KEPT);
         // Açık günlüğün adında `@` yoktur; journalctl onu silmez.
         let is_old = |name: &str, at| name.contains('@') && at < kept_from;
@@ -49,7 +43,7 @@ impl Seen {
         let home = self.home().map(str::to_string);
         let all = |dir: String| eyes.weigh(&dir, &|_, _| true);
         match family {
-            Family::Apt | Family::Dnf | Family::Other => {
+            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
                 if let Some(home) = home {
                     let trash = format!("{home}/.local/share/Trash");
                     let trash = all(format!("{trash}/files")) + all(format!("{trash}/info"));
@@ -117,6 +111,27 @@ impl Seen {
     }
 }
 
+/// Paket önbelleği boşaltılınca silinecek kurulum dosyaları.
+fn cached_packages(eyes: &dyn Eyes, family: Family) -> u64 {
+    if family == Family::Pacman {
+        // "vim-9.1-1-x86_64.pkg.tar.zst"; kurulu olanın dosyası kalır.
+        let kept = eyes.names("/var/lib/pacman/local");
+        let goes = |name: &str, _| {
+            let whole = name.split_once(".pkg.tar").map(|(name, _)| name);
+            let package = whole.and_then(|name| Some(name.rsplit_once('-')?.0));
+            package.is_some_and(|package| !kept.iter().any(|name| name == package))
+        };
+        return eyes.weigh("/var/cache/pacman/pkg", &goes);
+    }
+    let (folders, package) = match family {
+        Family::Dnf => (&["/var/cache/libdnf5", "/var/cache/dnf"][..], ".rpm"),
+        _ => (&["/var/cache/apt/archives"][..], ".deb"),
+    };
+    let folders = folders.iter();
+    let packages = folders.map(|dir| eyes.weigh(dir, &|name, _| name.ends_with(package)));
+    packages.sum()
+}
+
 /// Artık kullanılmayan paketlerin kurulu boyutu.
 fn packages(eyes: &dyn Eyes, family: Family, names: &[String]) -> Option<u64> {
     if names.is_empty() {
@@ -128,14 +143,17 @@ fn packages(eyes: &dyn Eyes, family: Family, names: &[String]) -> Option<u64> {
             1024,
         ),
         Family::Dnf => (["rpm", "-q", "--qf", "%{SIZE}\\n"].as_slice(), 1),
+        Family::Pacman => (["pacman", "-Qi"].as_slice(), 1),
         _ => return None,
     };
     let names = names.iter().map(String::as_str);
     let asked: Vec<&str> = asked.iter().copied().chain(names).collect();
     let text = eyes.text(&asked)?;
-    let sizes = text
-        .lines()
-        .filter_map(|line| line.trim().parse::<u64>().ok());
+    let sizes = text.lines().filter_map(|line| match line.split_once(':') {
+        // "Installed Size  : 528.79 KiB"
+        Some((what, size)) if what.trim() == "Installed Size" => amount(size),
+        _ => line.trim().parse().ok(),
+    });
     Some(sizes.sum::<u64>() * unit)
 }
 
@@ -214,6 +232,9 @@ fn amount(text: &str) -> Option<u64> {
         "MB" => 1e6,
         "GB" => 1e9,
         "TB" => 1e12,
+        "KiB" => 1024.0,
+        "MiB" => 1024.0 * 1024.0,
+        "GiB" => 1024.0 * 1024.0 * 1024.0,
         _ => return None,
     };
     let bytes = number.parse::<f64>().ok()? * unit;
@@ -325,6 +346,27 @@ mod tests {
         assert_eq!(look(&eyes, Family::Apt).size_of("docker-unused"), None);
     }
 
+    /// `pacman -Sc` kurulu olanın dosyasını tutar; yalnızca gidecekler sayılır.
+    #[test]
+    fn arch_keeps_the_files_of_installed_packages() {
+        let mut eyes = linux();
+        let cache = "/var/cache/pacman/pkg";
+        eyes.folders = vec![(
+            "/var/lib/pacman/local",
+            &["avahi-1:0.9rc5-2", "go-2:1.25.5-1"],
+        )];
+        eyes.sizes = vec![
+            (cache, "avahi-1:0.9rc5-2-x86_64.pkg.tar.zst", 1000, 0),
+            (cache, "avahi-1:0.9rc5-2-x86_64.pkg.tar.zst.sig", 1, 0),
+            (cache, "avahi-1:0.9rc5-1-x86_64.pkg.tar.zst", 20, 0),
+            (cache, "avahi-1:0.9rc5-1-x86_64.pkg.tar.zst.sig", 3, 0),
+            (cache, "vim-9.1-1-x86_64.pkg.tar.xz", 400, 0),
+            (cache, "not-a-package", 5000, 0),
+        ];
+        let seen = look(&eyes, Family::Pacman);
+        assert_eq!(seen.size_of("package-cache"), Some(423));
+    }
+
     #[test]
     fn unused_packages_are_weighed_by_their_manager() {
         let mut eyes = linux();
@@ -344,6 +386,12 @@ mod tests {
         ];
         let seen = look(&eyes, Family::Dnf);
         assert_eq!(seen.size_of("unused-packages"), Some(4096));
+        eyes.answers = vec![
+            ("pacman -Qdtq", 0, "btop\nncdu\n"),
+            ("pacman -Qi btop ncdu", 0, "Name            : btop\nInstalled Size  : 1.50 MiB\n\nName            : ncdu\nInstalled Size  : 528.79 KiB\n"),
+        ];
+        let seen = look(&eyes, Family::Pacman);
+        assert_eq!(seen.size_of("unused-packages"), Some(1_572_864 + 541_481));
         eyes.answers = vec![("dnf -q -C repoquery --unneeded", 0, "")];
         let seen = look(&eyes, Family::Dnf);
         assert_eq!(seen.size_of("unused-packages"), Some(0));

@@ -127,19 +127,16 @@ impl App {
     fn take_nova(&mut self, installed: Option<Installed>) {
         let silent = || Err(self.say(Msg::ListsUnreachable).into());
         match installed.unwrap_or_else(silent) {
-            Ok(outcome) => {
-                crate::store::path::ensure_local_bin_on_process_path();
-                match validate_restart_binary(&outcome.binary_path) {
-                    Ok(binary) => {
-                        self.pending_self_restart = Some(binary);
-                        self.running = false;
-                    }
-                    Err(_) => {
-                        let version = outcome.version.to_string();
-                        self.fetch.nova = Some(NovaCheck::Installed(version));
-                    }
+            Ok(outcome) => match validate_restart_binary(&outcome.binary_path) {
+                Ok(binary) => {
+                    self.pending_self_restart = Some(binary);
+                    self.running = false;
                 }
-            }
+                Err(_) => {
+                    let version = outcome.version.to_string();
+                    self.fetch.nova = Some(NovaCheck::Installed(version));
+                }
+            },
             Err(why) => {
                 if let Some(NovaCheck::New(release)) = self.fetch.nova.take() {
                     self.fetch.nova = Some(NovaCheck::NotInstalled(release, why));

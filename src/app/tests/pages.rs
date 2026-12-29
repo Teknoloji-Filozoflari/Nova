@@ -77,6 +77,7 @@ pub(super) fn page_app() -> App {
         renew: |_, _| panic!("testte liste indirilmez"),
         programs: Vec::new,
         install_nova: |_| panic!("testte Nova kurulmaz"),
+        other_nova: || None,
         look: Arc::new(|_, _| {}),
         choices: |_| Choices::default(),
         known: |_, _, _| Known::default(),

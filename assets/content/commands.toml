@@ -724,7 +724,7 @@ install-package = [
 # Bankada yer alsa da bu sistemlerde işe yaramayan örnekler.
 
 [[without_examples]]
-systems = ["debian", "ubuntu", "fedora", "opensuse", "mac", "android"]
+systems = ["debian", "ubuntu", "fedora", "opensuse", "nixos", "mac", "android"]
 examples = ["sudo pacman -Syu"]
 
 [[without_examples]]
@@ -732,7 +732,7 @@ systems = ["debian", "ubuntu"]
 examples = ["sudo useradd -m -G wheel alice", "getent group wheel", "journalctl -u sshd -n 50 --no-pager"]
 
 [[without_examples]]
-systems = ["debian", "fedora", "arch", "opensuse"]
+systems = ["debian", "fedora", "arch", "opensuse", "nixos"]
 examples = ["less /var/log/syslog"]
 
 # Bankada olmayan örnekler. `systems` yoksa komutun listelendiği her sistemde
@@ -761,6 +761,15 @@ of = "sudo"
 systems = ["opensuse"]
 [more.example]
 command = "sudo zypper refresh"
+difficulty = "beginner"
+title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
+explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
+
+[[more]]
+of = "sudo"
+systems = ["nixos"]
+[more.example]
+command = "sudo nixos-rebuild switch"
 difficulty = "beginner"
 title = { tr = "Komutu yönetici olarak çalıştır", en = "Run a command as administrator" }
 explanation = { tr = "Başında sudo olan komut yönetici yetkisiyle çalışır. Senin parolanı sorar, yazarken görünmez.", en = "A command with sudo in front runs with administrator rights. It asks for your password and does not show it." }
@@ -902,7 +911,7 @@ explanation = { tr = "Kullanıcıyı sudo grubuna ekler. Bir sonraki girişinde 
 
 [[more]]
 of = "usermod"
-systems = ["fedora", "arch", "opensuse"]
+systems = ["fedora", "arch", "opensuse", "nixos"]
 [more.example]
 command = "sudo usermod -aG wheel alice"
 difficulty = "beginner"

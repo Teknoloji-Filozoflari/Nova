@@ -161,7 +161,7 @@ pub enum Trim {
 const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service \
     firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
-    systemd-resolved.service";
+    systemd-resolved.service firewall.service";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
 /// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
@@ -204,7 +204,9 @@ impl Seen {
             ..Self::default()
         };
         match family {
-            Family::Apt | Family::Dnf | Family::Other => seen.see_linux(eyes, family),
+            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
+                seen.see_linux(eyes, family);
+            }
             Family::Mac => seen.see_mac(eyes),
             Family::Windows => seen.see_windows(eyes),
             Family::Termux => seen.see_termux(eyes),
@@ -226,8 +228,12 @@ impl Seen {
             ports: ssh_ports(eyes, &units, seen.root),
             password: None,
         };
-        seen.wall = wall(eyes, &units);
-        seen.reboot = eyes.changed("/run/reboot-required").is_some() || has_newer_kernel(eyes);
+        seen.wall = wall(eyes, &units, family);
+        seen.reboot = eyes.changed("/run/reboot-required").is_some()
+            || match family {
+                Family::Pacman => has_lost_its_kernel(eyes),
+                _ => has_newer_kernel(eyes),
+            };
         seen.auto_update = auto_update(eyes, &units, family);
         seen.fail2ban = units.known.then(|| {
             if !eyes.has("fail2ban-client") {
@@ -309,7 +315,20 @@ impl Seen {
                     .text(&["dnf", "-q", "-C", "repoquery", "--unneeded"])
                     .map(|text| lines(&text));
             }
-            Family::Other => {}
+            Family::Pacman => {
+                // İkisi de yazacak bir şey bulamayınca 1 ile biter.
+                let listed = |argv: &[&str]| match eyes.run(argv) {
+                    Some((0 | 1, text)) => Some(lines(&text)),
+                    _ => None,
+                };
+                self.updates = listed(&["pacman", "-Qu"]).map(|names| Updates {
+                    all: names.iter().filter(|n| !n.ends_with("[ignored]")).count(),
+                    security: 0,
+                });
+                self.old_lists = pacman_lists_are_old(eyes);
+                self.unused = listed(&["pacman", "-Qdtq"]);
+            }
+            Family::Nix | Family::Other => {}
             Family::Mac => self.apps = mac::outdated(eyes),
             Family::Windows => self.apps = windows::outdated(eyes),
             Family::Termux => self.apps = termux::outdated(eyes),
@@ -743,6 +762,23 @@ fn apt_lists_are_old(eyes: &dyn Eyes) -> bool {
         .is_none_or(|at| at + LISTS_KEPT < eyes.now())
 }
 
+/// Veritabanlarının tarihi sunucudakidir; ne zaman alındıklarını klasör söyler.
+fn pacman_lists_are_old(eyes: &dyn Eyes) -> bool {
+    let lists = "/var/lib/pacman/sync";
+    let taken = eyes.names(lists).iter().any(|name| name.ends_with(".db"));
+    let at = eyes.changed(lists).filter(|_| taken);
+    at.is_none_or(|at| at + LISTS_KEPT < eyes.now())
+}
+
+/// Güncelleme çalışan çekirdeğin parçalarını kaldırdı mı? Yeni takılan bir
+/// aygıt yeniden başlatana kadar çalışmayabilir.
+fn has_lost_its_kernel(eyes: &dyn Eyes) -> bool {
+    let kernels = eyes.names("/usr/lib/modules");
+    let running = eyes.read("/proc/sys/kernel/osrelease");
+    let gone = |running: String| !kernels.iter().any(|name| name == running.trim());
+    !kernels.is_empty() && running.is_some_and(gone)
+}
+
 /// `/boot`'ta çalışandan yeni bir çekirdek var mı?
 fn has_newer_kernel(eyes: &dyn Eyes) -> bool {
     let Some(running) = eyes.read("/proc/sys/kernel/osrelease") else {
@@ -788,14 +824,21 @@ fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
     }
 }
 
-fn wall(eyes: &dyn Eyes, units: &Units) -> Option<Wall> {
+fn wall(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<Wall> {
     let ufw = eyes.read("/etc/ufw/ufw.conf");
     let on = |text: &String| text.lines().any(|line| line.trim() == "ENABLED=yes");
-    if ufw.as_ref().is_some_and(on) {
+    // Arch'ta paket servisi açmaz; o olmadan duvar açılışta kurulmaz.
+    let starts = family != Family::Pacman || !units.known || units.is_enabled("ufw.service");
+    if starts && ufw.as_ref().is_some_and(on) {
         return Some(Wall::Ufw);
     }
     if units.is_active("firewalld.service") {
         return Some(Wall::Firewalld);
+    }
+    // NixOS duvarı kendi servisiyle ya da nftables ile kurar.
+    let of_nix = ["firewall.service", "nftables.service"];
+    if family == Family::Nix && of_nix.iter().any(|unit| units.is_active(unit)) {
+        return Some(Wall::Other);
     }
     // Debian'ın hazır nftables dosyası her şeye izin verir.
     let own_rules = units.is_active("nftables.service")
@@ -1405,6 +1448,91 @@ mod tests {
         assert_eq!(seen.fail2ban, Some(Daemon::Missing));
         assert_eq!(seen.ssh.password, Some(false));
         assert!(seen.reboot, "6.17.10, 6.17.7'den yenidir");
+    }
+
+    /// Güncel ve servisleri açık bir Arch masaüstü.
+    fn arch() -> Fake {
+        Fake {
+            answers: vec![
+                (units().leak(), 0, "Id=ufw.service\nActiveState=active\nUnitFileState=enabled\n"),
+                ("pacman -Qu", 0, "linux 6.18.1.arch1-1 -> 6.18.2.arch1-1\nopenssl 3.6.0-1 -> 3.6.1-1 [ignored]\nzlib 1:1.3.1-2 -> 1:1.3.2-1\n"),
+                ("pacman -Qdtq", 0, "go\npython-foo\n"),
+            ],
+            files: vec![
+                ("/etc/passwd", PASSWD),
+                ("/etc/group", "wheel:x:998:ayse\n"),
+                ("/proc/self/status", "Groups:\t998 1000 \n"),
+                ("/proc/sys/kernel/osrelease", "6.18.1-arch1-1\n"),
+                ("/etc/ufw/ufw.conf", "ENABLED=yes\n"),
+            ],
+            folders: vec![
+                ("/usr/lib/modules", &["6.18.1-arch1-1"]),
+                ("/var/lib/pacman/sync", &["core.db", "extra.db"]),
+            ],
+            changed: vec![("/var/lib/pacman/sync", NOW - DAY)],
+            programs: &["sudo", "pacman", "ufw"],
+            uid: 1000,
+            ..Fake::default()
+        }
+    }
+
+    #[test]
+    fn an_arch_desktop_is_read() {
+        let mut eyes = arch();
+        let seen = look(&eyes, Family::Pacman);
+        assert!(seen.people[0].admin && seen.can_sudo);
+        let waiting = |all| Some(Updates { all, security: 0 });
+        assert_eq!(seen.updates, waiting(2), "tutulan paket beklemez");
+        assert!(!seen.old_lists && !seen.reboot);
+        assert_eq!(seen.unused, Some(vec!["go".into(), "python-foo".into()]));
+        assert_eq!(seen.wall, Some(Wall::Ufw));
+        assert_eq!(seen.auto_update, None, "Arch'ta böyle bir ayar yok");
+
+        // Bekleyen ya da sahipsiz paket yoksa pacman 1 ile biter.
+        eyes.answers[1] = ("pacman -Qu", 1, "");
+        eyes.answers[2] = ("pacman -Qdtq", 1, "");
+        let seen = look(&eyes, Family::Pacman);
+        assert_eq!(seen.updates, waiting(0));
+        assert_eq!(seen.unused, Some(Vec::new()));
+
+        eyes.changed[0].1 = NOW - 8 * DAY;
+        assert!(look(&eyes, Family::Pacman).old_lists);
+        eyes.changed[0].1 = NOW;
+        eyes.folders.truncate(1);
+        assert!(look(&eyes, Family::Pacman).old_lists, "hiç alınmamış");
+    }
+
+    /// Arch çekirdeği güncellerken çalışanın parçalarını siler.
+    #[test]
+    fn arch_waits_for_a_restart_when_the_running_kernel_is_gone() {
+        let mut eyes = arch();
+        eyes.folders[0].1 = &["6.18.2-arch1-1"];
+        assert!(look(&eyes, Family::Pacman).reboot);
+        eyes.folders.remove(0);
+        assert!(!look(&eyes, Family::Pacman).reboot, "kapta çekirdek yoktur");
+    }
+
+    /// ufw açık dese de servisi kapalıysa makine açılınca duvar kurulmaz.
+    #[test]
+    fn on_arch_the_firewall_needs_its_service() {
+        let mut eyes = arch();
+        eyes.answers[0].2 = "Id=ufw.service\nActiveState=inactive\nUnitFileState=disabled\n";
+        assert_eq!(look(&eyes, Family::Pacman).wall, Some(Wall::Off));
+    }
+
+    #[test]
+    fn nixos_builds_its_own_firewall() {
+        let mut eyes = Fake {
+            answers: vec![(
+                units().leak(),
+                0,
+                "Id=firewall.service\nActiveState=active\n",
+            )],
+            ..Fake::default()
+        };
+        assert_eq!(look(&eyes, Family::Nix).wall, Some(Wall::Other));
+        eyes.answers[0].2 = "Id=firewall.service\nActiveState=inactive\n";
+        assert_eq!(look(&eyes, Family::Nix).wall, Some(Wall::Off));
     }
 
     #[test]

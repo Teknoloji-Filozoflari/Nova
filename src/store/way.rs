@@ -186,13 +186,15 @@ pub fn tools_of(system: System) -> HostTools {
             ..none
         },
         System::Android => HostTools { pkg: true, ..none },
+        System::NixOs => HostTools { nix: true, ..none },
         System::OpenSuse | System::Linux => none,
     }
 }
 
-/// Katalogdaki arşivler Linux içindir; Termux'ta çalışacakları kesin değildir.
+/// Katalogdaki arşivler Linux içindir; Termux'ta ve kütüphaneleri başka yerde
+/// duran NixOS'ta çalışacakları kesin değildir.
 fn unpacks_archives(system: System) -> bool {
-    system.is_linux() && system != System::Android
+    system.is_linux() && !matches!(system, System::Android | System::NixOs)
 }
 
 /// Kayıttaki bütün komutlar; ilki birincil yöntem.
@@ -587,6 +589,10 @@ mod tests {
         assert_eq!(
             commands("ripgrep", &host(System::Android)),
             ["pkg install -y ripgrep"]
+        );
+        assert_eq!(
+            commands("ripgrep", &host(System::NixOs)),
+            ["nix --extra-experimental-features 'nix-command flakes' profile install nixpkgs#ripgrep"]
         );
         // Katalogda Homebrew adı olmayan uygulama Mac'te elle kurulmaz.
         assert_eq!(

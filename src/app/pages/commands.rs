@@ -90,13 +90,16 @@ impl App {
             );
             page.row(row);
         }
-        let topics = count(Msg::CmdTopicsNote, self.topics().iter().map(Vec::len).sum());
-        page.row(open(
-            Msg::CmdTopics,
-            PageId::Topics,
-            topics,
-            Msg::CmdTopicsDetail,
-        ));
+        let topics = self.topics().iter().map(Vec::len).sum();
+        if topics > 0 {
+            let note = count(Msg::CmdTopicsNote, topics);
+            let row = open(Msg::CmdTopics, PageId::Topics, note, Msg::CmdTopicsDetail);
+            page.row(row);
+        }
+        if page.items.len() == 1 {
+            // Altında satırı olmayan başlık yazılmaz.
+            page.items.clear();
+        }
 
         page.heading(self.say(Msg::CmdRemember));
         let language = self.ui_lang().id();

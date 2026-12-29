@@ -326,6 +326,18 @@ impl Nav {
             .unwrap_or(&HOME)
     }
 
+    /// Geniş pencerede solda duran liste: tek bir şeyi anlatan sayfalar
+    /// atlanır. Bölümün ilk sayfasında ve aramadan gelindiyse yoktur.
+    pub fn parent_list(&self) -> Option<&PageId> {
+        if self.searching() {
+            return None;
+        }
+        let here = self.stack.len().checked_sub(1)?;
+        let at = (0..here).rfind(|&at| !self.stack[at].is_about_one())?;
+        let searched = self.searches.iter().any(|search| search.depth > at);
+        (!searched).then(|| &self.stack[at])
+    }
+
     /// Bulunulan sayfa bu listeden mi açıldı? Arama sonucundan açılan sayfa,
     /// listeden açılmış sayılmaz.
     pub fn is_from(&self, list: &PageId) -> bool {
@@ -440,7 +452,24 @@ impl Nav {
 
     /// Seçili satırın sırası.
     pub fn cursor(&self, rows: &[&Row]) -> usize {
-        let Some(place) = self.place() else {
+        Self::row_at(self.place(), rows)
+    }
+
+    /// Altta kalmış bir sayfanın seçili satırı.
+    pub fn cursor_on(&self, page: &PageId, rows: &[&Row]) -> usize {
+        Self::row_at(self.cursors.get(page), rows)
+    }
+
+    /// Bu sayfa en üste gelene kadar geri döner.
+    pub fn back_to(&mut self, page: &PageId) {
+        while self.has(page) && self.current() != page {
+            self.back();
+        }
+        self.leave();
+    }
+
+    fn row_at(place: Option<&Cursor>, rows: &[&Row]) -> usize {
+        let Some(place) = place else {
             return rows.iter().position(|row| row.start).unwrap_or(0);
         };
         let same = |row: &&Row| place.action.as_ref() == Some(&row.action);
