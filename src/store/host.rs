@@ -627,7 +627,15 @@ pub fn uninstall_argv(method: InstallMethod, install_argv: &[String]) -> Option<
         }
         InstallMethod::Winget => {
             let id = winget_id(install_argv)?;
-            Some(argv(&["winget", "uninstall", "-e", "--id", &id]))
+            Some(argv(&[
+                "winget",
+                "uninstall",
+                "-e",
+                "--id",
+                &id,
+                "-s",
+                "winget",
+            ]))
         }
         InstallMethod::Pkg => {
             let package = sys_package_name(install_argv)?;

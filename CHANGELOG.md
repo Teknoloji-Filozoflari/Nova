@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Dilhane, İzlek ve Sahife sunucularını kendi kurucularıyla kurar, sonra yeni
   sürüme geçirir.
 
+### Düzeltildi
+- Windows’ta uygulama kaldırırken `winget` artık gereksiz yere Microsoft Store
+  koşullarını sormaz.
+
 ## [0.5.0] — 2026-12-25
 
 Nova artık Windows, macOS ve Android'de de o sistemin kendi ayarları ve

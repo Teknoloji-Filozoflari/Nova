@@ -641,7 +641,7 @@ mod tests {
         );
         assert_eq!(
             rendered(&removal_steps(&bat, &windows, program).unwrap()),
-            ["winget uninstall -e --id sharkdp.bat"]
+            ["winget uninstall -e --id sharkdp.bat -s winget"]
         );
         let outdated = OutdatedPackages {
             winget: ["sharkdp.bat".to_string()].into(),

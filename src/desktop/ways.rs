@@ -217,8 +217,15 @@ pub fn removal(program: &Program, host: &InstallHost) -> Option<Vec<Step>> {
             "end run",
             name,
         ])],
-        Source::Winget => vec![in_view(&["winget", "uninstall", "-e", "--id", name])],
-        Source::Registry => vec![in_view(&["winget", "uninstall", "--product-code", name])],
+        // Kaynağı yazılmazsa winget önce Microsoft Store'un koşullarını sorar.
+        Source::Winget | Source::Registry => {
+            let by: &[&str] = match program.source {
+                Source::Winget => &["-e", "--id"],
+                _ => &["--product-code"],
+            };
+            let argv = [&["winget", "uninstall"], by, &[name, "-s", "winget"]].concat();
+            vec![in_view(&argv)]
+        }
         Source::Appx => {
             let command = format!("Remove-AppxPackage -Package {name}");
             vec![order(&["powershell", "-NoProfile", "-Command", &command])]
@@ -474,12 +481,12 @@ mod tests {
             (
                 Source::Winget,
                 "VideoLAN.VLC",
-                "winget uninstall -e --id VideoLAN.VLC",
+                "winget uninstall -e --id VideoLAN.VLC -s winget",
             ),
             (
                 Source::Registry,
                 "{A-1}",
-                "winget uninstall --product-code {A-1}",
+                "winget uninstall --product-code {A-1} -s winget",
             ),
             (
                 Source::Appx,

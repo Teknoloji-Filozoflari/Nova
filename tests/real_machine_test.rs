@@ -208,6 +208,30 @@ fn all_done(steps: &[Step]) -> bool {
     })
 }
 
+/// Kaldırma listesine, kaldırıcısı kendi kaydını silen bir program yazılır.
+#[cfg(windows)]
+fn a_program_winget_never_heard_of_goes(host: &InstallHost) -> bool {
+    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\NovaDeneme";
+    let remover = format!(r"C:\Windows\System32\reg.exe delete {KEY} /f");
+    for (name, value) in [
+        ("DisplayName", "Nova Deneme"),
+        ("DisplayVersion", "1.0"),
+        ("Publisher", "Nova"),
+        ("UninstallString", &remover),
+    ] {
+        let mut reg = std::process::Command::new("reg");
+        reg.args(["add", KEY, "/v", name, "/d", value, "/f"]);
+        assert!(reg.status().unwrap().success());
+    }
+    let find = || {
+        let found = programs(&Here, SYSTEM, "tr");
+        found.into_iter().find(|p| p.package == "NovaDeneme")
+    };
+    let program = find().expect("listede yok");
+    println!("  {program:?}");
+    all_done(&removal(&program, host).unwrap()) && find().is_none()
+}
+
 /// Pencereli uygulama kurulur, listede tanınır ve kaldırılınca gider.
 #[test]
 #[ignore = "makineye program kurar"]
@@ -219,6 +243,10 @@ fn desktop_apps_are_installed_found_and_removed() {
         _ => &["rectangle", "izlek"],
     };
     let mut wrong = Vec::new();
+    #[cfg(windows)]
+    if !a_program_winget_never_heard_of_goes(&host) {
+        wrong.push("winget'in tanımadığı program kaldırılamadı".into());
+    }
     for id in ids {
         println!("== {id}");
         let before = copy_of(id);

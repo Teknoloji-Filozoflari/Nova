@@ -14,13 +14,14 @@ const LIST: &str = "$ErrorActionPreference = 'SilentlyContinue'; $t = [char]9; $
 /// winget'in tanıdıkları. Yalnızca dosyaya yazabilir; dosya hemen silinir.
 const KNOWN: &str = "$ErrorActionPreference = 'SilentlyContinue'; $f = Join-Path $env:TEMP ('nova-' + [guid]::NewGuid() + '.json'); winget export -o $f -s winget --disable-interactivity | Out-Null; (Get-Content -Raw $f | ConvertFrom-Json).Sources.Packages.PackageIdentifier; Remove-Item $f";
 
-/// Öbür programların kullandığı, kendi başına açılmayan parçalar.
+/// Öbür programların kullandığı, kendi başına açılmayan parçalar ve Windows'un
+/// kaldırtmadığı Edge.
 const PARTS: [&str; 6] = [
     "Microsoft Visual C++ ",
     "Microsoft .NET ",
     "Microsoft ASP.NET Core ",
     "Microsoft Windows Desktop Runtime",
-    "Microsoft Edge WebView2",
+    "Microsoft Edge",
     "Microsoft Update Health Tools",
 ];
 
@@ -50,7 +51,12 @@ fn from_lists(listed: &str, known: Option<&str>) -> Vec<Program> {
         if PARTS.iter().any(|part| name.starts_with(part)) {
             continue;
         }
-        let app = apps.iter().find(|app| is_called(app, name));
+        // Store uygulamasının paketi "Kimlik_sürüm_…" diye başlar.
+        let id = (source == Source::Appx).then(|| package.split('_').next());
+        let app = apps.iter().find(|app| {
+            let same = id.is_some_and(|id| id == app.winget.as_deref());
+            same || is_called(app, name)
+        });
         programs.push(Program {
             name: name.into(),
             source,
@@ -145,5 +151,22 @@ mod tests {
         let other = from_lists("R\tx\tZoomIt v9\r\nR\ty\tVLC\r\n", None);
         assert_eq!(other[0].app, None, "adı yalnızca benziyor");
         assert_eq!(other[1].app.as_deref(), Some("vlc"));
+    }
+
+    /// Terminal'in Başlat menüsündeki adı "Terminal"; winget'inkiyle iki satır
+    /// olurdu.
+    #[test]
+    fn a_store_app_is_known_by_its_package() {
+        let listed = "A\tMicrosoft.WindowsTerminal_1.23.0.0_x64__8wekyb3d8bbwe\tTerminal\r\n";
+        let found = from_lists(listed, Some("Microsoft.WindowsTerminal\r\n"));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].app.as_deref(), Some("windows-terminal"));
+    }
+
+    /// Edge'i Windows kaldırtmaz.
+    #[test]
+    fn edge_is_a_part_of_windows() {
+        let found = from_lists("R\t{E1}\tMicrosoft Edge\r\n", None);
+        assert!(found.is_empty(), "{found:?}");
     }
 }
