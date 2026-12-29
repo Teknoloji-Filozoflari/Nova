@@ -25,11 +25,15 @@ struct App {
 }
 
 impl Startup {
-    /// Servisin ne işe yaradığı.
+    /// Servisin ne işe yaradığı. Adında sürümü de yazabilir: "php8.5-fpm".
     pub fn service(&self, name: &str) -> Option<&Text> {
-        let mut services = self.services.iter();
-        let found = services.find(|service| service.names.iter().any(|known| known == name));
-        found.map(|service| &service.about)
+        let named = |name: &str| {
+            let mut services = self.services.iter();
+            let found = services.find(|service| service.names.iter().any(|known| known == name));
+            found.map(|service| &service.about)
+        };
+        let plain = name.replace(|letter: char| letter.is_ascii_digit() || letter == '.', "");
+        named(name).or_else(|| named(plain.trim_end_matches('-')))
     }
 
     /// Bu program kapanınca ne olur?
@@ -73,5 +77,18 @@ mod tests {
         }
         assert!(all.when_off("Microsoft OneDrive").is_some());
         assert!(all.service("nginx").is_some() && all.service("ssh").is_none());
+        // Dağıtım sürümü adın içine yazar.
+        for name in [
+            "php8.5-fpm",
+            "php-fpm",
+            "postgresql-17",
+            "tomcat10",
+            "fail2ban",
+        ] {
+            assert!(all.service(name).is_some(), "{name}");
+        }
+        for name in ["lvm2-monitor", "udisks2", "grub2-common", "8"] {
+            assert!(all.service(name).is_none(), "{name}");
+        }
     }
 }

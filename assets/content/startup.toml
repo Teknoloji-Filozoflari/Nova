@@ -14,6 +14,10 @@ names = ["docker", "podman", "podman-restart"]
 about = { tr = "kaplarda çalışan uygulamalar", en = "apps that run in containers" }
 
 [[services]]
+names = ["php-fpm"]
+about = { tr = "web sitelerinin PHP kodu", en = "runs PHP code for websites" }
+
+[[services]]
 names = [
   "postgresql", "mysql", "mysqld", "mariadb", "mongod", "mongodb", "influxdb", "clickhouse-server",
 ]
@@ -86,7 +90,7 @@ about = { tr = "senin sunucu uygulaman", en = "your own server app" }
 [[services]]
 names = [
   "jenkins", "gitea", "forgejo", "gitlab-runsvdir", "rabbitmq-server", "elasticsearch", "opensearch",
-  "mosquitto", "tomcat9", "tomcat10", "tomcat", "squid", "minecraft",
+  "mosquitto", "tomcat", "squid", "minecraft",
   "vaultwarden", "syncthing", "tor", "webmin",
 ]
 about = { tr = "kurduğun sunucu uygulaması", en = "a server app you installed" }
