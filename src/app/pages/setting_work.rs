@@ -161,7 +161,12 @@ impl App {
 
     /// Neden olmadı?
     fn setting_problem(&self, problem: &Problem, item: &WorkItem) -> String {
-        let why = self.explain(problem, item);
+        // İçerik bu komutun neden olmadığını biliyorsa çıkış kodu yerine onu söyler.
+        let known = item.why().filter(|_| matches!(problem, Problem::Exit(_)));
+        let why = match known {
+            Some(known) => known.pick(self.ui_lang().id()).to_string(),
+            None => self.explain(problem, item),
+        };
         match problem {
             Problem::Stopped => why,
             _ => format!("{}. {why}", self.setting_outcome().0),
@@ -204,7 +209,7 @@ impl App {
             if item.problem.as_ref() == Some(&Problem::Stopped) {
                 return Some(Block::Outcome(self.say(Msg::WhyStopped).into(), false));
             }
-            if let Some(why) = item.line.and_then(|line| line.fail.as_ref()) {
+            if let Some(why) = item.why() {
                 return Some(Block::Outcome(why.pick(language).into(), false));
             }
         } else if let Some(fine) = &task.fine {
@@ -222,7 +227,8 @@ impl App {
         let mut text = super::work::step_lines(&item.steps);
         text.extend(item.log.iter().cloned().map(Block::Output));
         let silent = item.state == State::Done && item.log.is_empty();
-        let meaning = item.line.and_then(|line| line.empty.as_ref());
+        let line = item.lines.first().copied().flatten();
+        let meaning = line.and_then(|line| line.empty.as_ref());
         if let Some(meaning) = meaning.filter(|_| silent) {
             let meaning = meaning.pick(self.ui_lang().id());
             text.push(Block::Output(meaning.into()));

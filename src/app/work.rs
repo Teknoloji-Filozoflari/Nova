@@ -10,6 +10,7 @@ use super::pages::{Block, PageId};
 use super::setup::{About, Rights};
 use super::App;
 use crate::content::settings::{Ask, Line, View};
+use crate::content::Text;
 use crate::desktop::{self, Program};
 use crate::detection::InstalledStatus;
 use crate::error::NovaError;
@@ -98,8 +99,8 @@ pub struct WorkItem {
     /// Yarım kalırsa dışarıda bırakabilir: bir adım olmazsa `undo`
     /// kendiliğinden çalışır.
     pub lock: bool,
-    /// Komutun içerikteki satırı; olmadığında ne anlama geldiği oradadır.
-    pub line: Option<&'static Line>,
+    /// Adımların içerikteki satırları; ayar olmayan işte boştur.
+    pub lines: Vec<Option<&'static Line>>,
 }
 
 impl WorkItem {
@@ -113,8 +114,17 @@ impl WorkItem {
             log: Vec::new(),
             undo: Vec::new(),
             lock: false,
-            line: None,
+            lines: Vec::new(),
         }
+    }
+
+    /// Olmayan adımın ne anlama geldiği; içerik biliyorsa.
+    pub(super) fn why(&self) -> Option<&'static Text> {
+        let steps = self.steps.iter();
+        let at = steps
+            .map(|(_, state)| state)
+            .position(|state| *state == State::Failed)?;
+        self.lines.get(at).copied().flatten()?.fail.as_ref()
     }
 }
 

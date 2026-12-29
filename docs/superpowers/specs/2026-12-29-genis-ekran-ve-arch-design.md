@@ -58,10 +58,30 @@ tıklamak oraya geçip satırı seçer.
 - **Otomatik güncelleme yok:** Arch bunu önermez, güncelleme gözetimli yapılır.
 - **Yönetici yetkisi ve kullanıcı açma yok:** Arch’ta `wheel` grubunun yetkisi
   kapalı gelir; açmak `sudoers` düzenlemek demektir.
-- **Dilhane, İzlek, Sahife sunucu kurulumu yok:** onların betiği Debian ve Fedora
-  içindir.
+- **Dilhane, İzlek ve Sahife’nin sunucuları Arch’ta da kurulur:** betikleri
+  dağıtıma bakmaz, yalnızca Docker ve git ister. Kullanıcı Sahife’yi bu yüzden
+  görememişti: penceresi olmayan tek uygulamadır, yeri bu bölümdür.
+- **Liste eskiyse tek program kurulmaz, bütün sistem güncellenir** (`-Syu`).
+  Yalnızca listeyi yenilemek (`-Sy`) Arch’ta desteklenmez, kapta denenince
+  pacman’ın kendisi açılmaz oldu.
+- Güvenlik duvarı ufw’dir; paketi servisini açmadığı için ayrıca açılır ve
+  servisi kapalıyken duvar "açık" sayılmaz.
 - Bekleyen güncelleme sayısı `pacman -Qu` ile okunur, liste eskiyse Debian’daki
   gibi "Liste eski" denir.
+
+## NixOS
+
+Kullanıcı "burada nixos neden yok" diye sordu. NixOS artık adıyla tanınır ve
+*Sistem değiştir* listesindedir. Mağazadaki uygulamaların çoğunun Nix adı var.
+Ayarları `/etc/nixos/configuration.nix` dosyasında durur; komutla değiştirilen
+saat, ad ya da servis hata verir veya geri döner. Bu yüzden yalnızca bakan
+işler, güncelleme, "Ayar dosyanı uygula" ve eski sürümleri silme gösterilir.
+Komutlar NixOS kılavuzundandır; bu ortamda NixOS açılamadığı için denenmedi.
+
+## Komut listesinin eski kalması
+
+Windows’ta "0 konu" yazıyordu: Nova, eskiden indirilmiş komut listesini kendi
+içindeki daha yeni listenin önüne koyuyordu. Artık tarihi yeni olan kullanılır.
 
 ## Bizim kararlarımız
 

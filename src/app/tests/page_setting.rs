@@ -276,14 +276,20 @@ fn only_what_can_be_done_here_is_listed() {
     // Masaüstü uygulamalarının mağazası sunucuda gösterilmez.
     assert!(!all.contains(&"flathub".into()));
 
+    let common = ["disk", "live-log", "zone", "ssh-key", "ports"];
+    let named = ["firewall", "update", "fail2ban", "monitor"];
+    let (suse, _) = on(System::OpenSuse, fresh());
+    let suse = ids(&suse);
+    assert!(named.iter().all(|id| !suse.contains(&id.to_string())));
+    assert!(common.iter().all(|id| suse.contains(&id.to_string())));
+
     let (arch, _) = on(System::Arch, fresh());
     let arch = ids(&arch);
-    for missing in ["firewall", "update", "fail2ban", "monitor"] {
-        assert!(!arch.contains(&missing.into()), "{missing}");
+    let servers = ["server-dilhane", "server-izlek", "server-sahife"];
+    for there in common.iter().chain(&named).chain(&servers) {
+        assert!(arch.contains(&there.to_string()), "{there}");
     }
-    for there in ["disk", "live-log", "zone", "ssh-key", "ports"] {
-        assert!(arch.contains(&there.into()), "{there}");
-    }
+    assert!(!arch.contains(&"auto-update".into()));
 
     let mut seen = fresh();
     seen.systemd = false;
@@ -306,17 +312,19 @@ fn only_what_can_be_done_here_is_listed() {
 
 #[test]
 fn an_empty_subject_is_not_shown() {
-    let (mut app, _) = on(System::Arch, fresh());
-    app.nav.open(PageId::Settings);
-    let page = app.page();
-    for row in page.rows() {
-        if let Action::Open(PageId::SettingKind(id)) = &row.action {
-            app.nav.open(folder(id));
-            assert!(!app.page().rows().is_empty(), "{id}");
-            app.nav.back();
+    for system in [System::Arch, System::OpenSuse] {
+        let (mut app, _) = on(system, fresh());
+        app.nav.open(PageId::Settings);
+        let page = app.page();
+        for row in page.rows() {
+            if let Action::Open(PageId::SettingKind(id)) = &row.action {
+                app.nav.open(folder(id));
+                assert!(!app.page().rows().is_empty(), "{id}");
+                app.nav.back();
+            }
         }
+        assert!(page.rows().len() > 6);
     }
-    assert!(page.rows().len() > 6);
 }
 
 // ----------------------------------------------------------- Ayarın sayfası
@@ -841,6 +849,7 @@ fn every_setting_has_a_whole_page() {
         System::Debian,
         System::Ubuntu,
         System::Fedora,
+        System::Arch,
         System::Linux,
     ] {
         for (i, seen) in machines.iter().enumerate() {

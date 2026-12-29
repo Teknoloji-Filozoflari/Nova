@@ -90,6 +90,7 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         "update" => updates(seen)?,
         "check-updates" => match updates(seen)? {
             state if !state.is_good() || seen.auto_update == Some(true) => state,
+            _ if seen.auto_update.is_none() => good("fresh"),
             _ => open("manual"),
         },
         "user" => account(seen)?,
@@ -554,6 +555,14 @@ mod tests {
                 change(&|seen| {
                     seen.updates = None;
                     seen.old_lists = true;
+                }),
+                None,
+            ),
+            // Arch: güncel, ama kendiliğinden güncellenmek diye bir şey yok.
+            (
+                change(&|seen| {
+                    seen.updates = Some(Updates::default());
+                    seen.auto_update = None;
                 }),
                 None,
             ),

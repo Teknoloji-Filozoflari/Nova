@@ -386,6 +386,9 @@ mod tests {
             ("ufw", System::Fedora, false),
             ("firewall-cmd", System::Fedora, true),
             // Tanınmayan dağıtımda hangisinin işe yaradığı bilinmez.
+            ("ufw", System::NixOs, false),
+            ("pacman", System::NixOs, false),
+            ("ls", System::NixOs, true),
             ("apk", System::Debian, false),
             ("apk", System::Linux, true),
             ("dnf", System::Linux, true),

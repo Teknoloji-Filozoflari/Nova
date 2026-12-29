@@ -12,7 +12,9 @@
 #   sums      kendi komutu yoktur, bu işlerin hepsini birden yapar
 #   short     klasöründeki kısa adı, brief yanındaki söz
 #   rare      silinecek bir şey yoksa hiç gösterilmez
-#   both, any iki ailede de ya da her Linux'ta aynı olan adımlar
+#   pacman    Arch ailesinin adımları (CachyOS, Manjaro, EndeavourOS)
+#   nix       NixOS; ayarı dosyasında duran iş `declared = true` der
+#   each, any bu üç ailede ya da her Linux'ta aynı olan adımlar
 #   windows, mac, termux
 #             öbür sistemlerin adımları; kendi `read` ve `guard` metinleri olabilir.
 #             `tool` kurulu değilse iş gösterilmez
@@ -49,7 +51,7 @@ checks = [
 id = "updates"
 title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
-tasks = ["update", "auto-update", "homebrew", "apps-update", "system-updates"]
+tasks = ["update", "nix-config", "auto-update", "homebrew", "apps-update", "system-updates"]
 now = [{ task = "update" }, { task = "apps-update" }]
 
 [[folders]]
@@ -61,7 +63,7 @@ tasks = [
   "unused-packages", "thumbnails", "error-reports", "xcode-leftovers",
 ]
 # Silinen geri gelmez ya da neyin silineceğine kullanıcı karar verir.
-apart = ["trash", "docker-unused", "old-update-files", "big-files"]
+apart = ["trash", "docker-unused", "old-systems", "old-update-files", "big-files"]
 
 [[folders]]
 id = "people"
@@ -329,6 +331,7 @@ me = { tr = "ayse", en = "ayse" }
 address = { tr = "sunucu-adresi", en = "server-address" }
 place = { tr = "/mnt/yedek", en = "/mnt/backup" }
 port = { tr = "80/tcp", en = "80/tcp" }
+unused = { tr = "python-foo", en = "python-foo" }
 ssh_port = { tr = "22", en = "22" }
 service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
@@ -362,6 +365,15 @@ run = [
 
 [tasks.dnf]
 run = ["sudo dnf upgrade --refresh -y"]
+
+[tasks.pacman]
+guard = { tr = "Arch bazen elle bir iş ister; olmazsa archlinux.org haberlerine bak. AUR’dan kurduklarını paru ya da yay günceller.", en = "Arch sometimes needs a manual step. If this fails, check the news on archlinux.org. AUR packages are updated by paru or yay." }
+run = ["sudo pacman -Syu --noconfirm"]
+
+[tasks.nix]
+guard = { tr = "Flake kullanıyorsan önce klasöründe nix flake update çalıştır; yoksa yenisi gelmez.", en = "With flakes, run nix flake update in its folder first. Otherwise nothing newer arrives." }
+run = ["sudo nixos-rebuild switch --upgrade"]
+undo = ["sudo nixos-rebuild switch --rollback"]
 
 [[tasks]]
 id = "user"
@@ -466,6 +478,17 @@ undo = [
   "sudo systemctl try-reload-or-restart sshd",
 ]
 
+[tasks.pacman]
+run = [
+  { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+
 [[tasks]]
 id = "firewall"
 title = { tr = "Güvenlik duvarını aç", en = "Turn on the firewall" }
@@ -504,6 +527,31 @@ undo = [
   { run = "sudo systemctl disable --now firewalld", unless = ["@ufw"] },
   { run = "sudo ufw disable", when = ["@ufw"] },
 ]
+
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm ufw", unless = ["ufw"] },
+  "sudo ufw allow {ssh_port}/tcp",
+  "sudo ufw --force enable",
+  "sudo systemctl enable --now ufw",
+]
+undo = [
+  { run = "sudo ufw disable", unless = ["@firewalld"] },
+  { run = "sudo systemctl disable --now firewalld", when = ["@firewalld"] },
+]
+
+[[tasks]]
+id = "nix-config"
+title = { tr = "Ayar dosyanı uygula", en = "Apply your settings file" }
+why = { tr = "NixOS’un duvarı, SSH’ı, saati ve hesapları /etc/nixos/configuration.nix dosyasında yazar. Dosyayı değiştirince bunu çalıştır.", en = "On NixOS the firewall, SSH, clock and accounts are written in /etc/nixos/configuration.nix. Run this after you change the file." }
+words = "nixos ayarı, ayar dosyası, ayarları uygula, configuration.nix, nixos-rebuild, rebuild, apply settings, networking.firewall, services.openssh"
+minutes = 5
+risk = "medium"
+fine = { tr = "Dosyadaki ayarlar şimdi geçerli.", en = "The settings in the file are in effect now." }
+
+[tasks.nix]
+run = ["sudo nixos-rebuild switch"]
+undo = ["sudo nixos-rebuild switch --rollback"]
 
 [[tasks]]
 id = "auto-update"
@@ -554,6 +602,7 @@ none = { tr = "Kurulu değil", en = "Not installed" }
 
 # Ayar dosyası paketten önce yazılır: yeni başlamış fail2ban'i yeniden
 # başlatmak 90 saniye takılıyor.
+
 [tasks.apt]
 run = [
   { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
@@ -569,6 +618,15 @@ run = [
   { run = "sudo dnf install -y fail2ban", unless = ["fail2ban-client"] },
   { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
   "sudo systemctl enable --now fail2ban",
+]
+undo = ["sudo systemctl disable --now fail2ban"]
+
+[tasks.pacman]
+run = [
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  "sudo pacman -S --needed --noconfirm fail2ban python-systemd",
+  "sudo systemctl enable fail2ban",
+  "sudo systemctl restart fail2ban",
 ]
 undo = ["sudo systemctl disable --now fail2ban"]
 
@@ -620,6 +678,14 @@ run = [
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
 ]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm restic", unless = ["restic"] },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
+]
+
 [[tasks]]
 id = "monitor"
 title = { tr = "Sunucunu izle", en = "Keep an eye on the server" }
@@ -640,6 +706,11 @@ undo = ["sudo apt remove -y btop"]
 [tasks.dnf]
 run = ["sudo dnf install -y btop"]
 undo = ["sudo dnf remove -y btop"]
+
+[tasks.pacman]
+run = ["sudo pacman -S --needed --noconfirm btop"]
+undo = ["sudo pacman -Rs --noconfirm btop"]
+
 
 # ---------- öbür ayarlar ----------
 
@@ -664,6 +735,22 @@ good = { tr = "Temiz", en = "Clean" }
 some = { tr = "{size} yer açılır", en = "Frees {size}" }
 
 [[tasks]]
+id = "old-systems"
+title = { tr = "Eski sistem sürümlerini sil", en = "Delete old system versions" }
+short = { tr = "Eski sistem sürümleri", en = "Old system versions" }
+brief = { tr = "silince onlara dönemezsin", en = "once gone, you can’t go back to them" }
+why = { tr = "NixOS her değişiklikten önceki hâli saklar. Çoğu yeri bunlar kaplar.", en = "NixOS keeps the system as it was before every change. They take up most of the space." }
+words = "eski sürümler, yer aç, temizle, free up space, old generations, garbage collect, nix-collect-garbage"
+minutes = 5
+risk = "medium"
+guard = { tr = "Bilgisayar düzgün açılıyorsa yap. Sonra bir sorun çıkarsa eski hâle dönemezsin.", en = "Do it while the computer starts fine. You can’t go back to an older version afterwards." }
+undo_text = { tr = "Silinenler geri gelmez.", en = "What you delete does not come back." }
+fine = { tr = "Eski sürümler silindi, yalnızca şimdiki kaldı.", en = "The old versions are gone, only the current one is left." }
+
+[tasks.nix]
+run = ["sudo nix-collect-garbage -d", "sudo nixos-rebuild boot"]
+
+[[tasks]]
 id = "unused-packages"
 title = { tr = "Kullanılmayan paketleri sil", en = "Remove unused packages" }
 short = { tr = "Kullanılmayan paketler", en = "Unused packages" }
@@ -685,6 +772,12 @@ run = ["sudo apt autoremove --purge -y"]
 [tasks.dnf]
 run = ["sudo dnf autoremove -y"]
 
+[tasks.pacman]
+run = ["sudo pacman -Rs --noconfirm {unused}"]
+
+[tasks.nix]
+run = ["sudo nix-collect-garbage"]
+
 [[tasks]]
 id = "package-cache"
 title = { tr = "Paket önbelleğini boşalt", en = "Empty the package cache" }
@@ -705,6 +798,9 @@ run = ["sudo apt clean"]
 
 [tasks.dnf]
 run = ["sudo dnf clean packages"]
+
+[tasks.pacman]
+run = ["sudo pacman -Sc --noconfirm"]
 
 [tasks.mac]
 tool = "brew"
@@ -746,7 +842,11 @@ again = { tr = "Başka birine yetki ver", en = "Give someone else the rights" }
 good = { tr = "Yetkili: {names}", en = "Admins: {names}" }
 none = { tr = "Yetkili kimse yok", en = "Nobody is an admin" }
 
-[tasks.both]
+[tasks.apt]
+run = ["sudo usermod -aG {group} {user}"]
+undo = ["sudo gpasswd -d {user} {group}"]
+
+[tasks.dnf]
 run = ["sudo usermod -aG {group} {user}"]
 undo = ["sudo gpasswd -d {user} {group}"]
 
@@ -793,6 +893,12 @@ run = [
   "sudo systemctl enable --now sshd",
 ]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm openssh", unless = ["sshd"] },
+  "sudo systemctl enable --now sshd",
+]
+
 [[tasks]]
 id = "open-port"
 title = { tr = "Port aç", en = "Open a port" }
@@ -807,7 +913,7 @@ fine = { tr = "Port açıldı.", en = "The port is open." }
 word = "port"
 ask = "port"
 
-[tasks.both]
+[tasks.each]
 run = [
   { run = "sudo ufw allow {port}", when = ["@ufw"] },
   { run = "sudo firewall-cmd --permanent --add-port={port}", when = ["@firewalld"] },
@@ -845,6 +951,7 @@ why = { tr = "Makine yeniden başlayınca servis de kendiliğinden kalkar.", en 
 words = "servis başlat, servis aç, açılışta başlat, otomatik başlat, start service, start at boot, enable service, systemctl enable"
 minutes = 1
 risk = "low"
+declared = true
 fine = { tr = "Servis bundan sonra açılışta kendiliğinden başlar.", en = "From now on the service starts by itself at boot." }
 word = "service"
 ask = "service"
@@ -860,6 +967,7 @@ why = { tr = "Haftada bir SSD’ye boş alanları bildirir, disk hızını korur
 words = "ssd bakımı, ssd, disk hızı, trim, fstrim"
 minutes = 1
 risk = "low"
+declared = true
 
 [tasks.states]
 good = { tr = "Açık, haftada bir", en = "On, once a week" }
@@ -877,6 +985,7 @@ why = { tr = "Günlükler ve zamanlanmış işler bu saate göre yazılır.", en
 words = "saat dilimi, saati değiştir, bölge, timezone, change time zone, timedatectl"
 minutes = 1
 risk = "low"
+declared = true
 undo_text = { tr = "Aynı yerden eskisini seçersin.", en = "Pick the old one again in the same place." }
 ask = "zone"
 again = { tr = "Başka bir şehir seç", en = "Choose another city" }
@@ -895,6 +1004,7 @@ why = { tr = "Birden çok sunucun olunca hangisinde olduğunu adından anlarsın
 words = "makine adı, sunucu adı, bilgisayar adı, adını değiştir, hostname, rename, hostnamectl"
 minutes = 1
 risk = "low"
+declared = true
 undo_text = { tr = "Aynı yerden eski adını yazarsın.", en = "Type the old name again in the same place." }
 ask = "name"
 again = { tr = "Adını değiştir", en = "Change the name" }
@@ -939,6 +1049,13 @@ run = [
 ]
 undo = ["sudo flatpak remote-delete flathub"]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm flatpak", unless = ["flatpak"] },
+  "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+]
+undo = ["sudo flatpak remote-delete flathub"]
+
 [[tasks]]
 id = "docker"
 title = { tr = "Docker’ı kur", en = "Install Docker" }
@@ -969,6 +1086,13 @@ run = [
 ]
 undo = ["sudo dnf remove -y moby-engine docker-cli docker-buildx docker-compose"]
 
+[tasks.pacman]
+run = [
+  "sudo pacman -S --needed --noconfirm docker docker-buildx docker-compose",
+  "sudo systemctl enable --now docker",
+]
+undo = ["sudo pacman -Rs --noconfirm docker docker-buildx docker-compose"]
+
 [[tasks]]
 id = "server-dilhane"
 title = { tr = "Dilhane’yi sunucuna kur", en = "Put Dilhane on your server" }
@@ -997,6 +1121,15 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
+  { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
+  { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
+  { run = "sudo env --chdir=/opt/dilhane docker compose up -d --build --wait", when = ["/opt/dilhane/.env"] },
+]
+
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
   { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
   { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
   { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
@@ -1039,6 +1172,16 @@ run = [
   { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
 ]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Izlek.git /opt/izlek", unless = ["/opt/izlek"] },
+  { run = "sudo sh /opt/izlek/server/Sunucu-Kur.sh", unless = ["/opt/izlek/server/.env"], view = "read" },
+  { run = "sudo git -C /opt/izlek pull --ff-only", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose pull", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
+]
+
 [[tasks]]
 id = "server-sahife"
 title = { tr = "Sahife’yi sunucuna kur", en = "Put Sahife on your server" }
@@ -1067,6 +1210,15 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
+  { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
+  { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
+  { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
+
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
   { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
   { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
   { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
@@ -1404,6 +1556,12 @@ run = [
   { run = "sudo ncdu -x /", view = "full" },
 ]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm ncdu", unless = ["ncdu"] },
+  { run = "sudo ncdu -x /", view = "full" },
+]
+
 [tasks.mac]
 tool = "brew"
 run = [
@@ -1506,6 +1664,12 @@ run = [
   "sudo dnf distro-sync -y",
 ]
 
+[tasks.pacman]
+run = [
+  "sudo pacman -Syyu --noconfirm",
+  { run = "pacman -Dk", fail = { tr = "Bir paket eksik kalmış. Yukarıda missing yazan adı sudo pacman -S ile kur.", en = "A package is still missing. Install the one after “missing” above with sudo pacman -S." } },
+]
+
 [[tasks]]
 id = "wrong-time"
 title = { tr = "Saat yanlış", en = "The clock is wrong" }
@@ -1513,6 +1677,7 @@ why = { tr = "Saati internetten kendiliğinden ayarlatır. Saat yanlışsa güve
 words = "saat yanlış, saat geri, saat ileri, tarih yanlış, saat eşitle, wrong time, wrong clock, sync time, ntp"
 minutes = 1
 risk = "low"
+declared = true
 fix = ["zone"]
 
 [tasks.states]
@@ -1570,6 +1735,7 @@ fix = ["update", "auto-update", "reboot"]
 [tasks.states]
 good = { tr = "Güncel, kendiliğinden güncelleniyor", en = "Up to date, updates itself" }
 manual = { tr = "Güncel, otomatik güncelleme kapalı", en = "Up to date, automatic updates off" }
+fresh = { tr = "Güncel", en = "Up to date" }
 waiting = { tr = "{n} güncelleme bekliyor", en = "Updates waiting: {n}" }
 security = { tr = "{n} güncelleme, {s} tanesi güvenlik", en = "Updates: {n}, security: {s}" }
 old = { tr = "Liste eski, henüz bilinmiyor", en = "Package list is old, not known yet" }
@@ -1579,6 +1745,9 @@ run = [{ run = "apt -qq list --upgradable", empty = { tr = "Bekleyen güncelleme
 
 [tasks.dnf]
 run = [{ run = "dnf -q check-upgrade", fine = [100], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
+
+[tasks.pacman]
+run = [{ run = "pacman -Qu", fine = [1], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
 
 [[tasks]]
 id = "check-ssh"
@@ -1600,6 +1769,9 @@ run = [{ run = "sudo sshd -T", when = ["sshd", "/run/sshd"], keep = ["port ", "p
 [tasks.dnf]
 run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
 
+[tasks.pacman]
+run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
+
 [[tasks]]
 id = "check-firewall"
 title = { tr = "Güvenlik duvarı ve portlar", en = "Firewall and ports" }
@@ -1614,7 +1786,11 @@ good = { tr = "Açık", en = "On" }
 off = { tr = "Kapalı", en = "Off" }
 other = { tr = "Başka bir güvenlik duvarı açık", en = "Another firewall is on" }
 
-[tasks.both]
+[tasks.nix]
+read = { tr = "Dışarıyı dinleyen programlar yazar. NixOS’ta duvar hazır açık gelir, ayarı dosyasında networking.firewall altındadır.", en = "These programs listen for others. On NixOS the firewall is on from the start. Its settings are under networking.firewall in the file." }
+run = ["sudo ss -tulpn"]
+
+[tasks.each]
 run = [
   "sudo ss -tulpn",
   { run = "sudo ufw status", when = ["ufw"], unless = ["@firewalld"] },
@@ -1634,7 +1810,7 @@ fix = ["admin"]
 good = { tr = "Yetkili: {names}", en = "Admins: {names}" }
 none = { tr = "Yetkili kimse yok", en = "Nobody is an admin" }
 
-[tasks.both]
+[tasks.each]
 run = [
   "getent group {group}",
   { run = 'sudo grep -rhE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d', when = ["/etc/sudoers"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
@@ -1707,7 +1883,7 @@ good = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}"
 old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
 none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
 
-[tasks.both]
+[tasks.each]
 run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = "ask" }]
 
 [[tasks]]

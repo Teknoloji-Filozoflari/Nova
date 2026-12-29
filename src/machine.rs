@@ -16,6 +16,7 @@ pub enum System {
     Fedora,
     Arch,
     OpenSuse,
+    NixOs,
     /// Yukarıdakilerden biri olmayan Linux.
     Linux,
     MacOs,
@@ -31,6 +32,10 @@ pub enum Family {
     Apt,
     /// Fedora ve akrabaları.
     Dnf,
+    /// Arch ve akrabaları: CachyOS, Manjaro, EndeavourOS.
+    Pacman,
+    /// Ayarları `configuration.nix` dosyasında duran NixOS.
+    Nix,
     /// Yalnızca her Linux'ta aynı olan işler gösterilir.
     Other,
     Mac,
@@ -86,12 +91,13 @@ pub struct Meter {
 }
 
 impl System {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Debian,
         Self::Ubuntu,
         Self::Fedora,
         Self::Arch,
         Self::OpenSuse,
+        Self::NixOs,
         Self::Linux,
         Self::MacOs,
         Self::Windows,
@@ -106,6 +112,7 @@ impl System {
             Self::Fedora => "fedora",
             Self::Arch => "arch",
             Self::OpenSuse => "opensuse",
+            Self::NixOs => "nixos",
             Self::Linux => "linux",
             Self::MacOs => "mac",
             Self::Windows => "windows",
@@ -121,6 +128,7 @@ impl System {
             Self::Fedora => "Fedora",
             Self::Arch => "Arch",
             Self::OpenSuse => "openSUSE",
+            Self::NixOs => "NixOS",
             Self::Linux => "Linux",
             Self::MacOs => "macOS",
             Self::Windows => "Windows",
@@ -154,7 +162,9 @@ impl System {
         match self {
             Self::Debian | Self::Ubuntu => Family::Apt,
             Self::Fedora => Family::Dnf,
-            Self::Arch | Self::OpenSuse | Self::Linux => Family::Other,
+            Self::Arch => Family::Pacman,
+            Self::NixOs => Family::Nix,
+            Self::OpenSuse | Self::Linux => Family::Other,
             Self::MacOs => Family::Mac,
             Self::Windows => Family::Windows,
             Self::Android => Family::Termux,
@@ -163,9 +173,11 @@ impl System {
 }
 
 impl Family {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Apt,
         Self::Dnf,
+        Self::Pacman,
+        Self::Nix,
         Self::Other,
         Self::Mac,
         Self::Windows,
@@ -175,7 +187,10 @@ impl Family {
     /// `any` altındaki ortak komutlar burada da çalışır mı? Termux Linux
     /// çekirdeğini kullanır ama programları başkadır.
     pub fn is_linux(self) -> bool {
-        matches!(self, Self::Apt | Self::Dnf | Self::Other)
+        matches!(
+            self,
+            Self::Apt | Self::Dnf | Self::Pacman | Self::Nix | Self::Other
+        )
     }
 
     /// Üyelerinin `sudo` kullanabildiği grup.
@@ -439,6 +454,8 @@ mod tests {
         assert_eq!(system(MINT), System::Ubuntu);
         assert_eq!(system(FEDORA), System::Fedora);
         assert_eq!(system(ALPINE), System::Linux);
+        assert_eq!(system("ID=cachyos\nID_LIKE=arch\n"), System::Arch);
+        assert_eq!(system("ID=nixos\nVERSION_ID=\"26.11\"\n"), System::NixOs);
     }
 
     #[test]
@@ -499,7 +516,9 @@ mod tests {
         for (system, family, linux) in [
             (System::Ubuntu, Family::Apt, true),
             (System::Fedora, Family::Dnf, true),
-            (System::Arch, Family::Other, true),
+            (System::Arch, Family::Pacman, true),
+            (System::NixOs, Family::Nix, true),
+            (System::OpenSuse, Family::Other, true),
             (System::MacOs, Family::Mac, false),
             (System::Windows, Family::Windows, false),
             (System::Android, Family::Termux, false),

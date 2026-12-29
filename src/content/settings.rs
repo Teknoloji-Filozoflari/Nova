@@ -185,10 +185,15 @@ pub struct Task {
     pub states: BTreeMap<String, Text>,
     apt: Option<Way>,
     dnf: Option<Way>,
-    /// Debian ve Fedora ailesinde aynıysa.
-    both: Option<Way>,
+    pacman: Option<Way>,
+    nix: Option<Way>,
+    /// Bu üç ailede aynıysa.
+    each: Option<Way>,
     /// Her Linux'ta aynıysa.
     any: Option<Way>,
+    /// NixOS'ta bu ayar `configuration.nix` dosyasındadır; `any` geçmez.
+    #[serde(default)]
+    declared: bool,
     windows: Option<Way>,
     mac: Option<Way>,
     /// Android'de Termux.
@@ -304,9 +309,9 @@ impl Settings {
     /// Bu ailede sırayla yapılacaklar; listesi olmayanda boştur.
     pub fn steps(&self, family: Family, server: bool) -> &[String] {
         match family {
-            Family::Apt | Family::Dnf if server => &self.setup,
-            Family::Apt | Family::Dnf => &self.desktop,
-            Family::Other => &[],
+            Family::Apt | Family::Dnf | Family::Pacman if server => &self.setup,
+            Family::Apt | Family::Dnf | Family::Pacman => &self.desktop,
+            Family::Nix | Family::Other => &[],
             Family::Mac => &self.mac,
             Family::Windows => &self.windows,
             Family::Termux => &self.termux,
@@ -346,8 +351,11 @@ impl Task {
     /// İşin bu ailedeki adımları; o ailede yapılamıyorsa yoktur.
     pub fn way(&self, family: Family) -> Option<&Way> {
         let own = match family {
-            Family::Apt => self.apt.as_ref().or(self.both.as_ref()),
-            Family::Dnf => self.dnf.as_ref().or(self.both.as_ref()),
+            Family::Apt => self.apt.as_ref().or(self.each.as_ref()),
+            Family::Dnf => self.dnf.as_ref().or(self.each.as_ref()),
+            Family::Pacman => self.pacman.as_ref().or(self.each.as_ref()),
+            Family::Nix if self.declared => return None,
+            Family::Nix => self.nix.as_ref(),
             Family::Other => None,
             Family::Mac => return self.mac.as_ref(),
             Family::Windows => return self.windows.as_ref(),
@@ -369,7 +377,14 @@ impl Task {
     }
 
     fn ways(&self) -> impl Iterator<Item = &Way> {
-        let linux = [&self.apt, &self.dnf, &self.both, &self.any];
+        let linux = [
+            &self.apt,
+            &self.dnf,
+            &self.pacman,
+            &self.nix,
+            &self.each,
+            &self.any,
+        ];
         let others = [&self.windows, &self.mac, &self.termux];
         linux.into_iter().chain(others).flatten()
     }
@@ -390,7 +405,7 @@ mod tests {
     /// Adımlarda ve metinlerde doldurulan yerler.
     const PLACES: &[&str] = &[
         "user", "me", "group", "port", "ssh_port", "service", "zone", "name", "place", "address",
-        "ssh", "n", "s", "size", "app", "names", "home", "temp", "local",
+        "ssh", "n", "s", "size", "app", "names", "home", "temp", "local", "unused",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -664,6 +679,12 @@ mod tests {
                     let sure = words.iter().any(|word| word == "-y");
                     assert!(sure || line.view.is_some(), "{}: {run} -y ister", task.id);
                 }
+                if program == "pacman" {
+                    let looks = |word: &String| ["-Qu", "-Dk"].contains(&word.as_str());
+                    let sure = |word: &String| word == "--noconfirm";
+                    let quiet = words.iter().any(|word| looks(word) || sure(word));
+                    assert!(quiet, "{}: {run} --noconfirm ister", task.id);
+                }
             }
         }
     }
@@ -801,6 +822,20 @@ mod tests {
                 );
             }
         }
+        // Arch otomatik güncellemeyi önermez; orada wheel grubu da sudo'yu
+        // kendiliğinden açmaz.
+        for id in ["user", "admin", "auto-update"] {
+            let task = settings.task(id).unwrap();
+            assert!(task.way(Family::Pacman).is_none(), "{id}");
+        }
+        let missing = |id: &&String| settings.task(id).unwrap().way(Family::Pacman).is_none();
+        let missing: Vec<&String> = settings.setup.iter().filter(missing).collect();
+        // Anahtarı kendi bilgisayarından gönderirsin, saat iki işten oluşur.
+        assert_eq!(missing, ["user", "ssh-key", "auto-update", "clock"]);
+        for id in ["docker", "server-dilhane", "server-izlek", "server-sahife"] {
+            let task = settings.task(id).unwrap();
+            assert!(task.way(Family::Pacman).is_some(), "{id}");
+        }
         for id in ["update", "user", "ssh-password", "firewall"] {
             assert!(
                 settings.task(id).unwrap().way(Family::Other).is_none(),
@@ -812,6 +847,47 @@ mod tests {
                 settings.task(id).unwrap().way(Family::Other).is_some(),
                 "{id}"
             );
+        }
+    }
+
+    /// NixOS ayarlarını kendi dosyasından okur; komutla değişen ayar ya hata
+    /// verir ya da bir sonraki güncellemede geri döner.
+    #[test]
+    fn nixos_is_not_changed_behind_its_file() {
+        let has = |id| settings().task(id).unwrap().way(Family::Nix).is_some();
+        for id in [
+            "zone",
+            "name",
+            "trim",
+            "start-service",
+            "wrong-time",
+            "firewall",
+            "user",
+            "package-cache",
+        ] {
+            assert!(!has(id), "{id}");
+        }
+        for id in [
+            "update",
+            "nix-config",
+            "old-systems",
+            "unused-packages",
+            "ports",
+            "restart-service",
+            "disk",
+        ] {
+            assert!(has(id), "{id}");
+        }
+        for task in settings().tasks() {
+            let Some(way) = task.way(Family::Nix) else {
+                continue;
+            };
+            for line in way.run.iter().chain(&way.undo) {
+                let run = line.run.as_deref().unwrap_or_default();
+                let fixed = ["systemctl enable", "timedatectl set", "hostnamectl"];
+                assert!(!fixed.iter().any(|word| run.contains(word)), "{run}");
+                assert!(line.file.is_none(), "{}", task.id);
+            }
         }
     }
 

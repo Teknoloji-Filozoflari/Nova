@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Sağ ok hiçbir şey çalıştırmaz; onun için Enter gerekir.
 - Ayar konularının yanında şu anki durum: “42 güncelleme bekliyor”, “güvenlik
   duvarı açık”, “3,2 GB açılabilir”.
+- **Arch, CachyOS, Manjaro ve EndeavourOS ayarları:** güncelleme, güvenlik
+  duvarı, SSH, fail2ban, yedek, yer açma, onarım ve kontroller. Dilhane, İzlek
+  ve Sahife’nin sunucuları burada da kurulur.
+- **NixOS** adıyla tanınır, *Sistem değiştir* listesindedir. Mağaza Nix ile
+  kurar; ayarlar NixOS’un kendi dosyasına uyar.
 
 ### Düzeltildi
 - Nova’yı güncelledikten sonra yeni terminalde eski sürümün açılması. Nova

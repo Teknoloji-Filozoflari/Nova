@@ -311,3 +311,15 @@ fn unused_packages_are_named_before_they_go() {
     let listed = |block: &Block| matches!(block, Block::Fact { label: own, .. } if own == label);
     assert!(!page.text.iter().any(listed), "{:?}", page.text);
 }
+
+/// Komutun neden olmadığı biliniyorsa genel söz yerine o yazar.
+#[test]
+fn a_repair_that_failed_says_what_to_do() {
+    let (mut app, server) = server_app(fresh());
+    app.machine.system = System::Arch;
+    server.lock().unwrap().fail = "pacman -Dk";
+    app.run_action(start(Goal::Apply, "broken-packages"));
+    finish(&mut app);
+    let (text, good) = outcome(&app.page());
+    assert!(!good && text.contains("sudo pacman -S ile kur"), "{text}");
+}

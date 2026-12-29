@@ -25,10 +25,12 @@
 
 ## Görevler
 
-- [ ] 1. `Nav::parent()` ve `Nav::cursor_on(page, rows)`; `→` sayfa açar.
-- [ ] 2. `App::columns()`: üst liste, önizlenen liste, açıklama.
-- [ ] 3. `ui::pages`: sütunların çizimi, fare, tuş satırı, rastgele tuş testi.
-- [ ] 4. `Family::Pacman` ve ayrıştırıcı; `Other` ile aynı kaldığı test edilir.
-- [ ] 5. Arch’ta bakılanlar: bekleyen güncelleme, sahipsiz paket, önbellek, ufw.
-- [ ] 6. Arch içeriği; `archlinux` kabında gerçek deneme.
-- [ ] 7. Belgeler, ekran görüntüsü, bütün kontroller, son gözden geçirme.
+- [x] 1. `Nav::parent()` ve `Nav::cursor_on(page, rows)`; `→` sayfa açar.
+- [x] 2. `App::columns()`: üst liste, önizlenen liste, açıklama.
+- [x] 3. `ui::pages`: sütunların çizimi, fare, tuş satırı, rastgele tuş testi.
+- [x] 4. `Family::Pacman` ve ayrıştırıcı; `Other` ile aynı kaldığı test edilir.
+- [x] 5. Arch’ta bakılanlar: bekleyen güncelleme, sahipsiz paket, önbellek, ufw.
+- [x] 6. Arch içeriği; `archlinux` kabında gerçek deneme.
+- [x] 7. Belgeler, ekran görüntüsü, bütün kontroller, son gözden geçirme.
+- [x] 8. Eski indirilmiş komut listesi yenisinin önüne geçmez.
+- [x] 9. NixOS adıyla tanınır.
