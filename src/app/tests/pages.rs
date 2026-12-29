@@ -17,17 +17,18 @@ use std::cell::{Cell, RefCell};
 use std::time::Instant;
 
 thread_local! {
-    /// Testin saati gerçek saatten bu kadar ileride.
-    static AHEAD: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    /// Testin saati: yalnız `wait` ilerletir. Yavaş bir makinede iki basışın
+    /// arası uzayınca sonuç değişmez.
+    static NOW: Cell<Instant> = Cell::new(Instant::now());
     static COPIED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 fn clock() -> Instant {
-    Instant::now() + AHEAD.get()
+    NOW.get()
 }
 
 pub(super) fn wait(milliseconds: u64) {
-    AHEAD.set(AHEAD.get() + Duration::from_millis(milliseconds));
+    NOW.set(NOW.get() + Duration::from_millis(milliseconds));
 }
 
 fn remember(text: &str) -> Copied {
