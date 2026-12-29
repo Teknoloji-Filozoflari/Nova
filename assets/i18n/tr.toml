@@ -783,6 +783,7 @@ here_missing = "{name} bulunamadı. Kaldırılmış ya da taşınmış olabilir.
 here_no_terminal = "{name} açılamadı: terminal başlamadı. Nova’nın ayarlarından başka bir terminal seç."
 why_server = "Sunucu şu an yanıt vermiyor. Birazdan yeniden dene."
 why_bad_file = "İnen dosya beklenen dosya değil; güvenlik için kurulmadı. Birazdan yeniden dene."
+why_no_file = "İndirilecek dosya yerinde yok. Yeni sürüm hazırlanıyor olabilir; birazdan yeniden dene."
 lists_rejected = "gelen liste doğrulanamadı, güvenlik için eskisi duruyor"
 state_broken = "Nova’nın ayar dosyası bozulmuştu. Yenisi açıldı, eskisi {file} olarak duruyor."
 state_no_home = "Ev klasörün bulunamadı (HOME). Seçtiklerin Nova kapanınca unutulur."

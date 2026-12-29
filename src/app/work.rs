@@ -384,8 +384,9 @@ fn nothing_newer(log: &[String]) -> bool {
 /// Hatanın okuyanın anlayacağı nedeni.
 pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
     use Msg::{
-        WhyBadFile, WhyBusy, WhyCertificate, WhyDenied, WhyDiskFull, WhyNoMemory, WhyNoNetwork,
-        WhyNoPackage, WhyNoProgram, WhyOldCompiler, WhyOldLists, WhyServer, WhyStopped, WhyUnknown,
+        WhyBadFile, WhyBusy, WhyCertificate, WhyDenied, WhyDiskFull, WhyNoFile, WhyNoMemory,
+        WhyNoNetwork, WhyNoPackage, WhyNoProgram, WhyOldCompiler, WhyOldLists, WhyServer,
+        WhyStopped, WhyUnknown,
     };
     const SIGNS: &[(&str, Msg)] = &[
         ("could not get lock", WhyBusy),
@@ -426,6 +427,9 @@ pub(super) fn reason(problem: &Problem, log: &[String]) -> Msg {
         ("checksum uyuşmazlığı", WhyBadFile),
         ("arşiv hatası", WhyBadFile),
         ("imza doğrulanamadı", WhyBadFile),
+        ("indirilemedi: http status: 404", WhyNoFile),
+        ("sha256sums içinde", WhyNoFile),
+        ("indirilemedi: http status: ", WhyServer),
         ("ağ hatası", WhyNoNetwork),
         ("  404  not found", WhyOldLists),
         ("unable to locate package", WhyNoPackage),
@@ -1149,6 +1153,15 @@ mod tests {
             reason(&Problem::Other("io: Connection refused".into()), &[]),
             Msg::WhyNoNetwork
         );
+        // Yeni sürümün sayfası açılmış, dosyaları daha konmamış.
+        let fetched = |why: &str| reason(&Problem::Other(why.into()), &[]);
+        let page = "ağ hatası: 'https://github.com/a/b/releases/latest/download/SHA256SUMS'";
+        let missing = format!("{page} indirilemedi: http status: 404");
+        assert_eq!(fetched(&missing), Msg::WhyNoFile);
+        let unlisted = "indirme hatası: SHA256SUMS içinde a.deb yok";
+        assert_eq!(fetched(unlisted), Msg::WhyNoFile);
+        let broken = format!("{page} indirilemedi: http status: 503");
+        assert_eq!(fetched(&broken), Msg::WhyServer);
     }
 
     #[test]

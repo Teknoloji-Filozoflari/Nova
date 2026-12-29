@@ -965,6 +965,7 @@ messages! {
     HereNoTerminal => "here_no_terminal",
     WhyServer => "why_server",
     WhyBadFile => "why_bad_file",
+    WhyNoFile => "why_no_file",
     ListsRejected => "lists_rejected",
     StateBroken => "state_broken",
     StateNoHome => "state_no_home",
