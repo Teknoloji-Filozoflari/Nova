@@ -14,6 +14,7 @@ use crate::i18n::Msg;
 use crate::machine::System;
 use crate::settings;
 use crate::settings::choices::{Choices, Known};
+use crate::settings::state::in_words;
 use crate::settings::{Ground, Job, Seen};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
@@ -79,6 +80,9 @@ impl Rights {
     }
 }
 
+/// Birden yapılan işlerden biri ve bu makinedeki adımları.
+pub(crate) type Part = (&'static Task, Vec<Step>);
+
 /// Neyin sorulduğu ve verilen yanıt.
 type Answer = (Ask, String);
 
@@ -89,6 +93,8 @@ pub struct About {
     pub answer: Option<Answer>,
     /// İş başlarkenki durum.
     before: Option<settings::State>,
+    /// İşin ya da parçalarının başlarken kapladığı yer, bayt.
+    sizes: BTreeMap<&'static str, u64>,
     /// Yedeğin klasörünü açan, parolasını belirleyen adım.
     opens: Option<usize>,
 }
@@ -100,7 +106,15 @@ impl About {
 
     /// Sonucu makineye bakınca belli olur mu?
     pub(super) fn has_a_state(&self) -> bool {
-        self.task.fine.is_none() && !self.task.states.is_empty()
+        let state = self.task.fine.is_none() && !self.task.states.is_empty();
+        state || !self.sizes.is_empty()
+    }
+
+    /// Boşalan yer. Ölçülemeyen parça sayılmaz.
+    fn freed(&self, seen: &Seen) -> u64 {
+        let freed = |(id, before): (&&str, &u64)| before.saturating_sub(seen.size_of(id)?).into();
+        let freed = self.sizes.iter().filter_map(freed);
+        freed.sum()
     }
 }
 
@@ -278,6 +292,12 @@ impl App {
         id: &str,
         answer: Option<(Ask, &str)>,
     ) -> Option<settings::State> {
+        let task = content::settings().task(id)?;
+        if !task.sums.is_empty() {
+            let parts = self.parts_of(task).0.into_iter();
+            let parts: Vec<&String> = parts.map(|(part, _)| &part.id).collect();
+            return settings::state::cleaned(seen, &parts);
+        }
         let backup = self.state.file.backup.as_ref();
         match answer {
             // Yeni açılan hesabın durumu, Nova'yı açanınki değil.
@@ -322,6 +342,38 @@ impl App {
                 && (self.install_host.old_lists || seen.is_some_and(|seen| seen.old_lists)),
             lang: self.ui_lang().id(),
         })
+    }
+
+    /// Birkaç işi birden yapan işin parçaları ve adımları; sonra yetkinin
+    /// yetmediği parçalar.
+    pub(crate) fn parts_of(&self, task: &'static Task) -> (Vec<Part>, Vec<&'static Task>) {
+        let parts = task.sums.iter();
+        let parts = parts.filter_map(|id| content::settings().task(id));
+        let parts = parts.filter(|part| self.has_task(part));
+        let (mut ours, mut left) = (Vec::new(), Vec::new());
+        for part in parts {
+            let plan = self.ground_of(part).and_then(|ground| {
+                let sample = || ground.seen.is_none().then(|| ground.sample(part));
+                ground.plan(part).or_else(sample)
+            });
+            let Some(plan) = plan else {
+                continue;
+            };
+            let steps: Vec<Step> = plan.steps.into_iter().map(|job| job.step).collect();
+            let root = !self.is_foreign() && steps.iter().any(Step::needs_root);
+            match root && !self.rights().may_try() {
+                true => left.push(part),
+                false => ours.push((part, steps)),
+            }
+        }
+        (ours, left)
+    }
+
+    /// Parçalardan yapılacak bir şeyi olanlar.
+    pub(crate) fn parts_to_run(&self, task: &'static Task) -> Vec<Part> {
+        let mut parts = self.parts_of(task).0;
+        parts.retain(|(part, _)| !self.is_settled(part));
+        parts
     }
 
     /// Yanıttaki, bu makinede zaten öyle mi? Kapı, servis, anahtar ve yedek
@@ -415,7 +467,15 @@ impl App {
         let seen = self.seen()?;
         let title = task.title.pick(self.ui_lang().id());
         let mut opens = None;
-        let (answer, items) = if goal == Goal::Undo {
+        let mut sized = vec![task.id.as_str()];
+        let (answer, items) = if !task.sums.is_empty() {
+            let parts = self.parts_to_run(task);
+            sized = parts.iter().map(|(part, _)| part.id.as_str()).collect();
+            let language = self.ui_lang().id();
+            let item =
+                |(part, steps): Part| WorkItem::new(&part.id, part.title.pick(language), steps);
+            (None, parts.into_iter().map(item).collect())
+        } else if goal == Goal::Undo {
             let (answer, steps) = self.undo_steps(task)?;
             (answer, vec![WorkItem::new(&task.id, title, steps)])
         } else {
@@ -449,10 +509,13 @@ impl App {
             (answer.map(|(ask, text)| (ask, text.to_string())), items)
         };
         let before = self.state_in(seen, &task.id, answer_ref(&answer));
+        let sizes = sized.into_iter();
+        let sizes = sizes.filter_map(|id| Some((id, seen.size_of(id)?)));
         let about = About {
             task,
             answer,
             before,
+            sizes: sizes.filter(|_| goal == Goal::Apply).collect(),
             opens,
         };
         Some((about, items))
@@ -499,6 +562,8 @@ impl App {
         let task = about.task;
         let language = self.ui_lang().id();
         let say = |key, good| (self.say(key).to_string(), good);
+        let freed = self.seen().map_or(0, |seen| about.freed(seen));
+        let size = in_words(&settings::state::size(freed), language);
         let failed = work.items.iter().find(|item| item.state != State::Done);
         if let Some(item) = failed {
             return match work.goal {
@@ -511,8 +576,17 @@ impl App {
                     )
                 }
                 Goal::Undo => say(Msg::SetNotUndone, false),
+                _ if freed > 0 && work.items.len() > 1 => {
+                    let left = work.items.iter().filter(|item| item.state != State::Done);
+                    let names: Vec<&str> = left.map(|item| item.name.as_str()).collect();
+                    let values = [("size", size.as_str()), ("names", &names.join(", "))];
+                    (self.say_with(Msg::SetFreedSome, &values), false)
+                }
                 _ => say(Msg::SetNotApplied, false),
             };
+        }
+        if freed > 0 {
+            return (self.say_with(Msg::SetFreed, &[("size", &size)]), true);
         }
         if let Some(fine) = task.fine.as_ref().filter(|_| work.goal != Goal::Undo) {
             return (fine.pick(language).to_string(), true);

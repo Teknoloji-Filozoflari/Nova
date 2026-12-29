@@ -80,6 +80,7 @@ pub(super) fn text_of(blocks: &[Block]) -> String {
         | Block::Done(text)
         | Block::Failed(text)
         | Block::File(text)
+        | Block::Sweep(text)
         | Block::Outcome(text, _)
         | Block::Output(text)
         | Block::Raw(text, _) => text.clone(),

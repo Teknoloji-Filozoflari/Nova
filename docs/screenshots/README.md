@@ -34,6 +34,8 @@ Yeni görünüm (Debian 13 sunucu, 100 sütun):
 | `desktop.png` | Masaüstü uygulamaları (Debian 13 masaüstü) |
 | `command.png` | Bir komutun sayfası |
 | `nova-settings.png` | Ayar değiştir |
+| `space.png` | Yer aç (Debian 13 masaüstü) |
+| `startup.png` | Açılışta başlayanlar |
 | `windows.png`, `mac.png`, `android.png` | Öbür sistemlerin hazırlık listeleri |
 
 Eski görünüm (`docs/eski-gorunum.md`):

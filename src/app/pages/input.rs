@@ -254,6 +254,8 @@ impl App {
             Action::Pin(id) => self.toggle_pin(&id),
             Action::LookForUpdates => self.look_for_updates(),
             Action::Start { goal, ids } => self.start_work(goal, &ids),
+            Action::Switch(id) => self.switch_starter(&id),
+            Action::StartupSettings => self.open_startup_settings(),
             Action::Stop => self.stop_work(),
             Action::Skip(id) => self.skip_step(&id),
             Action::Unskip(id) => self.unskip_step(&id),
@@ -320,7 +322,7 @@ impl App {
     }
 
     /// Koşula uyan ilk satırı seçer.
-    pub(super) fn select_row(&mut self, wanted: impl Fn(&Row) -> bool) {
+    pub(in crate::app) fn select_row(&mut self, wanted: impl Fn(&Row) -> bool) {
         let page = self.page();
         let rows = page.rows();
         if let Some(at) = rows.iter().position(|row| wanted(row)) {
@@ -359,6 +361,9 @@ impl App {
             if page.shows_programs() {
                 self.look_for_programs();
             }
+            if page == PageId::Startup {
+                self.look_at_startup();
+            }
             self.setup.page = Some(page);
         }
         if self.nav.searching() {
@@ -389,6 +394,8 @@ impl Action {
         match self {
             Self::Launch { .. }
             | Self::Start { .. }
+            | Self::Switch(_)
+            | Self::StartupSettings
             | Self::Stop
             | Self::Skip(_)
             | Self::Unskip(_)

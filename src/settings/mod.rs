@@ -11,6 +11,7 @@ mod fill;
 pub mod plan;
 pub mod seen;
 pub mod state;
+pub mod sweep;
 
 pub use eyes::{Eyes, Here};
 pub use plan::{Ground, Job, Plan};

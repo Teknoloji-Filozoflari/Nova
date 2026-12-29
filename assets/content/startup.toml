@@ -1,0 +1,116 @@
+# Açılışta başlayanların kısa açıklamaları.
+#
+# Her kayıt birkaç adı tanıtır. `services` systemd servislerinin adlarıdır
+# (`.service` olmadan); burada yazanlar her zaman kullanıcınındır, sistemin
+# parçası sayılmaz. `apps`, adın içinde geçen sözdür; küçük harfle yazılır.
+# `about` ne işe yaradığını, `off` kapatınca ne olacağını söyler.
+
+[[services]]
+names = ["nginx", "apache2", "httpd", "caddy", "lighttpd", "traefik", "haproxy"]
+about = { tr = "web sunucusu", en = "web server" }
+
+[[services]]
+names = ["docker", "podman", "podman-restart"]
+about = { tr = "kaplarda çalışan uygulamalar", en = "apps that run in containers" }
+
+[[services]]
+names = ["php-fpm"]
+about = { tr = "web sitelerinin PHP kodu", en = "runs PHP code for websites" }
+
+[[services]]
+names = [
+  "postgresql", "mysql", "mysqld", "mariadb", "mongod", "mongodb", "influxdb", "clickhouse-server",
+]
+about = { tr = "veritabanı", en = "database" }
+
+[[services]]
+names = ["redis", "redis-server", "valkey", "valkey-server", "memcached"]
+about = { tr = "uygulamaların hızlı belleği", en = "fast memory for other apps" }
+
+[[services]]
+names = ["fail2ban", "crowdsec", "sshguard"]
+about = { tr = "parola deneyenleri engeller", en = "blocks people guessing passwords" }
+
+[[services]]
+names = ["cockpit"]
+about = { tr = "tarayıcıdan sunucu yönetimi", en = "manage the server from a browser" }
+
+[[services]]
+names = ["cups", "cups-browsed", "saned"]
+about = { tr = "yazıcı ve tarayıcı", en = "printers and scanners" }
+
+[[services]]
+names = ["bluetooth"]
+about = { tr = "kablosuz kulaklık, fare, klavye", en = "wireless headphones, mice, keyboards" }
+
+[[services]]
+names = ["avahi-daemon"]
+about = { tr = "ağdaki yazıcı ve cihazları bulur", en = "finds printers and devices on the network" }
+
+[[services]]
+names = ["postfix", "exim4", "dovecot", "sendmail"]
+about = { tr = "e-posta sunucusu", en = "mail server" }
+
+[[services]]
+names = ["smbd", "nmbd", "smb", "nmb", "nfs-server", "nfs-kernel-server", "vsftpd", "proftpd"]
+about = { tr = "ağda dosya paylaşımı", en = "shares files on the network" }
+
+[[services]]
+names = ["grafana-server", "prometheus", "netdata", "zabbix-agent", "zabbix-agent2", "monit"]
+about = { tr = "sunucuyu izler", en = "watches the server" }
+
+[[services]]
+names = ["jellyfin", "plexmediaserver", "emby-server", "navidrome", "minidlna"]
+about = { tr = "film ve müzik sunucusu", en = "film and music server" }
+
+[[services]]
+names = ["libvirtd", "virtqemud"]
+about = { tr = "sanal makineler", en = "virtual machines" }
+
+[[services]]
+names = ["bind9", "named", "unbound", "pihole-FTL", "dnsmasq", "AdGuardHome"]
+about = { tr = "ağın ad sunucusu", en = "name server for the network" }
+
+[[services]]
+names = ["transmission-daemon", "qbittorrent-nox", "deluged", "aria2"]
+about = { tr = "dosya indirir", en = "downloads files" }
+
+[[services]]
+names = ["ollama"]
+about = { tr = "yapay zekâ modelleri", en = "AI models" }
+
+[[services]]
+names = ["ModemManager"]
+about = { tr = "SIM kartlı internet", en = "internet over a SIM card" }
+
+[[services]]
+names = ["dilhane", "izlek", "sahife"]
+about = { tr = "senin sunucu uygulaman", en = "your own server app" }
+
+[[services]]
+names = [
+  "jenkins", "gitea", "forgejo", "gitlab-runsvdir", "rabbitmq-server", "elasticsearch", "opensearch",
+  "mosquitto", "tomcat", "squid", "minecraft",
+  "vaultwarden", "syncthing", "tor", "webmin",
+]
+about = { tr = "kurduğun sunucu uygulaması", en = "a server app you installed" }
+
+[[services]]
+names = ["tlp"]
+about = { tr = "pili daha uzun kullandırır", en = "makes the battery last longer" }
+
+[[apps]]
+names = ["onedrive", "dropbox", "google drive", "googledrive", "nextcloud", "icloud", "megasync", "syncthing"]
+off = { tr = "Kapatırsan dosyaların kendiliğinden eşitlenmez.", en = "If it’s off, your files don’t sync by themselves." }
+
+[[apps]]
+names = ["bitwarden", "1password", "keepass"]
+off = { tr = "Kapatırsan parolaların için önce onu açman gerekir.", en = "If it’s off, you’ll have to open it before using your passwords." }
+
+[[apps]]
+names = ["realtek", "rtkaud", "nahimic", "dolby", "waves"]
+off = { tr = "Ses ayarlarına bakar. Kapatırsan ses yine çalışır ama ayarları eksik kalabilir.", en = "Handles sound settings. Sound still works without it, but some settings may not." }
+
+[[apps]]
+names = ["synaptics", "elan", "touchpad"]
+off = { tr = "Dokunmatik yüzeye bakar. Kapatırsan bazı hareketleri çalışmayabilir.", en = "Handles the touchpad. Some gestures may stop working without it." }

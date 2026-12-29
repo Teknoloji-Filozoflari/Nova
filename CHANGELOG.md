@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Yer aç.** Neyin ne kadar yer kapladığını gösterir; güvenle silinebilecekleri
+  tek işte ya da tek tek temizler, bitince boşalan yeri söyler. Paket önbelleği,
+  kullanılmayan paketler ve Flatpak parçaları, eski günlükler, küçük resimler,
+  Windows’ta geçici dosyalar, macOS’ta Xcode artıkları. Çöp kutusu ve Docker’ın
+  kullanmadıkları ayrı durur. Belgelere, indirilenlere, tarayıcı geçmişine ve
+  parolalara dokunulmaz.
+- **Açılışta başlayanlar.** Bilgisayarla birlikte başlayan programları ve Linux
+  servislerini listeler, Enter ile kapatır ya da açar. Hiçbir şey silinmez.
+  SSH, ağ ve saat gibi sistem parçaları ile güvenlik programları kapatılmaz.
+
+### Değişti
+- *Güncelleme ve temizlik* başlığı ikiye ayrıldı: *Güncelleme* ve *Yer aç*.
+
 ## [0.6.0] — 2026-12-29
 
 Nova artık pencereli uygulamaları da kurup kaldırıyor, sunucuna kendi

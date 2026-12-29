@@ -129,6 +129,22 @@ fn effect(seen: &mut Seen, command: &str) {
         let person = seen.people.iter_mut().find(|person| person.name == name);
         person.into_iter().for_each(|person| person.admin = true);
     }
+    for (part, task) in [
+        ("apt clean", "package-cache"),
+        ("flatpak uninstall", "flatpak-unused"),
+        ("autoremove", "unused-packages"),
+        ("thumbnails", "thumbnails"),
+        ("Trash", "trash"),
+        (r"C:\T\", "temp-files"),
+    ] {
+        if command.contains(part) {
+            seen.sizes.insert(task, 0);
+            seen.unused = seen.unused.take().map(|mut names| {
+                names.retain(|_| task != "unused-packages");
+                names
+            });
+        }
+    }
     match command {
         "sudo ufw --force enable" => seen.wall = Some(Wall::Ufw),
         "sudo ufw disable" => seen.wall = Some(Wall::Off),
@@ -150,9 +166,10 @@ fn effect(seen: &mut Seen, command: &str) {
 
 /// Adımın kayıtta yazan adı.
 fn name_of(step: &Step) -> String {
-    match step.writes() {
-        Some(path) => format!("+ {path}"),
-        None => step.shown().unwrap_or_else(|| format!("{step:?}")),
+    match (step.writes(), step.empties()) {
+        (Some(path), _) => format!("+ {path}"),
+        (_, Some(path)) => format!("- {path}"),
+        _ => step.shown().unwrap_or_else(|| format!("{step:?}")),
     }
 }
 
@@ -162,6 +179,8 @@ fn quick(seen: &Seen) -> Seen {
     quick.whole = false;
     quick.updates = None;
     quick.unused = None;
+    let fast = ["package-cache", "old-logs"];
+    quick.sizes.retain(|task, _| fast.contains(task));
     quick.ssh.password = None;
     quick
 }

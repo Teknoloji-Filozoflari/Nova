@@ -38,6 +38,22 @@ impl Seen {
             self.switch("remote-login", Some(self.ssh.active));
         }
         self.disk = disk(eyes);
+        let places = [("temp", "TEMP"), ("local", "LOCALAPPDATA")];
+        let places = places.map(|(name, variable)| Some((name, self.place(eyes, variable)?)));
+        self.places = places.into_iter().flatten().collect();
+    }
+
+    /// Değişkendeki klasör. Kullanıcının klasörünün kendisi ya da onu da içine
+    /// alan bir yer (`C:\\`) boşaltılamaz; öyleyse yoktur.
+    fn place(&self, eyes: &dyn Eyes, variable: &str) -> Option<String> {
+        let path = eyes.env(variable)?;
+        let path = path.trim().trim_end_matches(['\\', '/']);
+        let (drive, inside) = path.split_once(":\\")?;
+        let home = self.home()?.to_lowercase();
+        let around = format!("{}\\", path.to_lowercase());
+        let safe = drive.len() == 1 && !inside.is_empty();
+        let safe = safe && !format!("{home}\\").starts_with(&around);
+        safe.then(|| path.to_string())
     }
 }
 
@@ -207,6 +223,32 @@ mod tests {
         );
         assert!(seen.ssh.installed && seen.ssh.active);
         assert_eq!(seen.apps, Some(0));
+    }
+
+    #[test]
+    fn a_folder_around_your_files_is_never_emptied() {
+        let places = |temp| {
+            let mut eyes = new();
+            eyes.env.push(("TEMP", temp));
+            look(&eyes).places
+        };
+        let good = r"C:\Users\ayse\AppData\Local\Temp";
+        assert_eq!(places(good), [("temp", good.to_string())].into());
+        assert_eq!(
+            places(r"D:\Temp\"),
+            [("temp", r"D:\Temp".to_string())].into()
+        );
+        for bad in [
+            "",
+            "Temp",
+            r"C:\",
+            "C:",
+            r"C:\Users",
+            r"c:\users\AYSE\",
+            r"\\nas\ayse",
+        ] {
+            assert!(places(bad).is_empty(), "{bad}");
+        }
     }
 
     #[test]

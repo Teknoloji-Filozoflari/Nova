@@ -23,6 +23,7 @@ mod search;
 mod setting;
 mod setting_work;
 mod setup;
+mod startup;
 mod store;
 mod topic;
 mod updates;
@@ -114,6 +115,8 @@ pub enum Block {
     Failed(String),
     /// Yazılacak dosya.
     File(String),
+    /// İçi boşaltılacak klasör.
+    Sweep(String),
     /// İşin sonucu; ikinci değer iyi mi?
     Outcome(String, bool),
     /// Bakmak için çalıştırılan komutun yazdığı satır. Sütunları bozulmaz,
@@ -167,6 +170,10 @@ pub enum Action {
         goal: Goal,
         ids: Vec<String>,
     },
+    /// Açılışta başlayanı kapat ya da aç.
+    Switch(String),
+    /// Sistemin kendi açılış ayarlarını aç.
+    StartupSettings,
     /// Süren işi durdur.
     Stop,
     /// Kurulumun bu adımını atla.
@@ -242,6 +249,8 @@ pub struct Row {
     pub note_tone: Tone,
     /// Kaç kayıt var?
     pub count: Option<usize>,
+    /// Adla notun arasında, sağa yaslı kısa yazı: "3,2 GB".
+    pub amount: Option<(String, Tone)>,
     /// Not yerine sığdığı kadar bütün ad (komut adları).
     pub names: Vec<String>,
     pub mark: Option<Mark>,
@@ -295,6 +304,7 @@ impl Row {
             note: String::new(),
             note_tone: Tone::Dim,
             count: None,
+            amount: None,
             names: Vec::new(),
             mark: None,
             detail: Vec::new(),
@@ -317,6 +327,11 @@ impl Row {
 
     pub fn count(mut self, count: usize) -> Self {
         self.count = Some(count);
+        self
+    }
+
+    pub fn amount(mut self, amount: Option<(String, Tone)>) -> Self {
+        self.amount = amount;
         self
     }
 
@@ -401,9 +416,10 @@ impl Page {
                 Item::Row(row) => blocks.push(Block::Pair {
                     mark: row.mark,
                     name: row.title.clone(),
-                    note: match row.count {
-                        Some(count) => count.to_string(),
-                        None => row.note.clone(),
+                    note: match (row.count, &row.amount) {
+                        (Some(count), _) => count.to_string(),
+                        (_, Some((amount, _))) => amount.clone(),
+                        _ => row.note.clone(),
                     },
                     tone: row.title_tone,
                 }),
@@ -568,6 +584,8 @@ impl App {
             PageId::Repairs => self.repairs_page(),
             PageId::Settings => self.settings_page(),
             PageId::SettingKind(id) => self.setting_kind_page(id),
+            PageId::Startup => self.startup_page(),
+            PageId::StartupParts => self.startup_parts_page(),
             PageId::Setting(id) => self.setting_page(id),
             PageId::Answer(id) => self.answer_page(id),
             PageId::NovaTheme => self.theme_page(),
@@ -653,6 +671,7 @@ impl App {
                 let word = path_word(title, language);
                 format!("{}/{word}", self.say(Msg::SettingsPath))
             }
+            PageId::Startup | PageId::StartupParts => setting(Msg::StartPath),
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),

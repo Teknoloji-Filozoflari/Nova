@@ -44,6 +44,16 @@ pub struct Folder {
     pub title: Text,
     pub note: Text,
     pub tasks: Vec<String>,
+    /// Öbürlerinden ayrı duran, önce bakılması gerekenler.
+    #[serde(default)]
+    pub apart: Vec<String>,
+}
+
+impl Folder {
+    /// Klasördeki bütün işler.
+    pub fn all(&self) -> impl Iterator<Item = &String> {
+        self.tasks.iter().chain(&self.apart)
+    }
 }
 
 /// Bilmeyen için: işte geçen bir sözcüğün tek satırlık anlamı.
@@ -137,6 +147,16 @@ pub struct Task {
     /// Kendi sayfası olan parçalar; işin kendi komutu yoktur.
     #[serde(default)]
     pub parts: Vec<String>,
+    /// İşin kendi komutu yoktur; bunların hepsini birden yapar.
+    #[serde(default)]
+    pub sums: Vec<String>,
+    /// Yapılacak bir şey yoksa gösterilmez.
+    #[serde(default)]
+    pub rare: bool,
+    /// Klasöründeki kısa adı ve yanındaki söz: "Çöp kutusu", "boşaltınca
+    /// geri gelmez".
+    pub short: Option<Text>,
+    pub brief: Option<Text>,
     /// Çıkan yazı nasıl okunur?
     pub read: Option<Text>,
     /// Komutların hepsi olduysa varılan sonuç.
@@ -179,7 +199,7 @@ pub struct Way {
     pub guard: Option<Text>,
 }
 
-/// Tek adım: bir komut ya da yazılacak bir dosya.
+/// Tek adım: bir komut, yazılacak bir dosya ya da boşaltılacak bir klasör.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Line {
@@ -189,6 +209,10 @@ pub struct Line {
     pub lines: Vec<String>,
     /// Dosyanın bütünü değil, bu sözcükle başlayan satırı değişir.
     pub swap: Option<String>,
+    /// İçi boşaltılacak klasör. Nova kendisi siler; içindeki bağları izlemez.
+    pub clear: Option<String>,
+    /// Klasörde yalnızca bu kadar günden eskiler silinir.
+    pub older: u64,
     /// Hepsi varsa çalışır: program adı, `/yol`, `user:ad` ya da `@işaret`.
     pub when: Vec<String>,
     /// Biri varsa çalışmaz.
@@ -352,7 +376,7 @@ mod tests {
     /// Adımlarda ve metinlerde doldurulan yerler.
     const PLACES: &[&str] = &[
         "user", "me", "group", "port", "ssh_port", "service", "zone", "name", "place", "address",
-        "ssh", "n", "s", "size", "app", "names",
+        "ssh", "n", "s", "size", "app", "names", "home", "temp", "local",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -413,7 +437,7 @@ mod tests {
         assert_eq!(settings.setup.len(), 10);
         assert_eq!(settings.checks.len(), 10);
         assert_eq!(settings.repairs.len(), 10);
-        assert_eq!(settings.folders.len(), 8);
+        assert_eq!(settings.folders.len(), 9);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids.len(), settings.tasks().len(), "aynı kimlik iki kez");
@@ -431,11 +455,12 @@ mod tests {
             ("mac", &settings.mac),
             ("termux", &settings.termux),
         ];
-        let folders = settings.folders.iter().map(|f| (f.id.as_str(), &f.tasks));
+        let folders = settings.folders.iter();
+        let folders = folders.flat_map(|f| [&f.tasks, &f.apart].map(|list| (f.id.as_str(), list)));
         let inside = settings
             .tasks()
             .iter()
-            .flat_map(|t| [&t.need, &t.parts, &t.fix].map(|list| (t.id.as_str(), list)));
+            .flat_map(|t| [&t.need, &t.parts, &t.fix, &t.sums].map(|list| (t.id.as_str(), list)));
         for (from, list) in lists.into_iter().chain(folders).chain(inside) {
             for id in list {
                 assert!(settings.task(id).is_some(), "{from}: {id} yok");
@@ -451,7 +476,7 @@ mod tests {
             let listed = settings
                 .folders
                 .iter()
-                .flat_map(|folder| &folder.tasks)
+                .flat_map(Folder::all)
                 .chain(lists.iter().flat_map(|(_, list)| *list))
                 .chain(settings.tasks().iter().flat_map(|task| &task.parts));
             assert!(
@@ -579,12 +604,16 @@ mod tests {
     fn commands_are_plain_programs() {
         for task in settings().tasks() {
             for line in all_lines(task) {
-                assert_ne!(
-                    line.run.is_some(),
-                    line.file.is_some(),
-                    "{}: adım ya komuttur ya dosya",
+                let kinds = [&line.run, &line.file, &line.clear];
+                assert_eq!(
+                    kinds.into_iter().flatten().count(),
+                    1,
+                    "{}: adım ya komuttur ya dosya ya klasör",
                     task.id
                 );
+                for place in line.clear.iter().flat_map(|path| places(path)) {
+                    assert!(["temp", "local"].contains(&place.as_str()), "{}", task.id);
+                }
                 assert_eq!(line.file.is_some(), !line.lines.is_empty(), "{}", task.id);
                 let Some(run) = &line.run else { continue };
                 let words = split(run).unwrap_or_else(|sign| panic!("{run}: {sign}"));
@@ -614,6 +643,62 @@ mod tests {
                 {
                     let sure = words.iter().any(|word| word == "-y");
                     assert!(sure || line.view.is_some(), "{}: {run} -y ister", task.id);
+                }
+            }
+        }
+    }
+
+    /// Hepsini birden yapan iş, tek başına da yapılabilen ve geri dönüşü olan
+    /// işlerden oluşur; "önce bir bak" dediklerimiz arasında olmaz.
+    #[test]
+    fn cleaning_everything_leaves_out_what_does_not_come_back() {
+        let settings = settings();
+        let folder = settings.folders.iter().find(|f| f.id == "space").unwrap();
+        let all = settings.task("clean-all").unwrap();
+        assert!(all.ways().next().is_none() && all.risk == Some(Risk::Low));
+        for id in &all.sums {
+            let part = settings.task(id).unwrap();
+            assert!(folder.tasks.contains(id), "{id}: tek tek de yapılabilmeli");
+            assert_eq!(part.risk, Some(Risk::Low), "{id}");
+            assert!(
+                part.sums.is_empty() && part.ask.is_none() && !part.lock,
+                "{id}"
+            );
+            assert!(part.ways().all(|way| way.undo.is_empty()), "{id}");
+        }
+        for id in ["trash", "docker-unused"] {
+            assert!(folder.apart.contains(&id.to_string()), "{id}");
+            assert!(
+                settings.task(id).unwrap().guard.is_some(),
+                "{id}: uyarısı yok"
+            );
+        }
+    }
+
+    /// Kullanıcının kendi dosyalarına giden bir silme komutu yazılamaz.
+    #[test]
+    fn deleting_goes_only_to_known_places() {
+        const PLACES: [&str; 5] = [
+            "{home}/.cache/thumbnails",
+            "{home}/.local/share/Trash/files",
+            "{home}/.local/share/Trash/info",
+            "{home}/Library/Developer/Xcode/DerivedData",
+            "/var/lib/apt/lists/partial",
+        ];
+        for task in settings().tasks() {
+            for line in all_lines(task) {
+                let words = split(line.run.as_deref().unwrap_or_default()).unwrap();
+                let Some(at) = words.iter().position(|word| word == "rm") else {
+                    continue;
+                };
+                let paths = words[at + 1..].iter().filter(|word| !word.starts_with('-'));
+                for path in paths {
+                    let ours = path.starts_with("/etc/") || path.starts_with("/opt/");
+                    assert!(
+                        ours || PLACES.contains(&path.as_str()),
+                        "{}: {path}",
+                        task.id
+                    );
                 }
             }
         }
@@ -791,7 +876,9 @@ mod tests {
     fn windows_commands_mean_the_same_in_powershell() {
         for (task, way) in here(Family::Windows) {
             for line in way.run.iter().chain(&way.undo) {
-                let run = line.run.as_deref().unwrap();
+                let Some(run) = line.run.as_deref() else {
+                    continue;
+                };
                 let words = split(run).unwrap();
                 let at = usize::from(words[0] == "sudo");
                 assert_ne!(words[at], "sc", "{}: {run}", task.id);

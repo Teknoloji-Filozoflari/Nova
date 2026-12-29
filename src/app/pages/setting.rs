@@ -13,7 +13,8 @@ use crate::content::settings::{Ask, Folder, Own, Risk, Task, View};
 use crate::i18n::Msg;
 use crate::machine::Family;
 use crate::settings::answer::checked;
-use crate::settings::{Plan, State, Verdict};
+use crate::settings::state::{in_words, size, weight};
+use crate::settings::{Job, Plan, State, Verdict};
 
 /// Klasörün açıklamasında adı yazan işler.
 const NAMED: usize = 3;
@@ -43,6 +44,9 @@ impl App {
         if !task.parts.is_empty() {
             return self.tasks_here(&task.parts).next().is_some();
         }
+        if !task.sums.is_empty() {
+            return self.tasks_here(&task.sums).next().is_some();
+        }
         if task.own.is_some() {
             return ground.family.is_linux();
         }
@@ -71,9 +75,10 @@ impl App {
     pub(super) fn setting_kind_rows(&self) -> Vec<Row> {
         let language = self.ui_lang().id();
         let row = |folder: &'static Folder| {
-            let names = self.tasks_here(&folder.tasks);
+            let names = self.shown_tasks(folder.all());
             let names: Vec<String> = names
-                .map(|task| in_a_sentence(task.title.pick(language), language))
+                .map(|task| task.title.pick(language).trim_end_matches('?'))
+                .map(|name| in_a_sentence(name, language))
                 .collect();
             let action = Action::Open(PageId::SettingKind(folder.id.clone()));
             let row = Row::new(folder.title.pick(language), action)
@@ -109,11 +114,88 @@ impl App {
         if let Some(folder) = folders.find(|folder| folder.id == id) {
             page.title = folder.title.pick(language).into();
             page.subtitle = folder.note.pick(language).into();
-            for task in self.tasks_here(&folder.tasks) {
+            if !folder.apart.is_empty() {
+                self.fill_space_page(&mut page, folder);
+                return page;
+            }
+            for task in self.shown_tasks(&folder.tasks) {
                 page.row(self.task_row(task, None));
             }
         }
         page
+    }
+
+    /// Klasörde görünenler: pek az kişide olan, ancak bulununca görünür.
+    fn shown_tasks<'a>(
+        &'a self,
+        ids: impl IntoIterator<Item = &'static String> + 'a,
+    ) -> impl Iterator<Item = &'static Task> + 'a {
+        let tasks = ids.into_iter();
+        let tasks = tasks.filter_map(|id| content::settings().task(id));
+        let tasks = tasks.filter(|task| self.has_task(task));
+        tasks.filter(|task| {
+            let open = || self.known_state(task).is_some_and(|state| !state.is_good());
+            !task.rare || self.is_foreign() || open()
+        })
+    }
+
+    /// Önce hepsini birden yapan iş, sonra tek tek yapılabilenler, en altta
+    /// önce bakılması gerekenler.
+    fn fill_space_page(&self, page: &mut Page, folder: &'static Folder) {
+        let kept = |key, size: &str| self.say_with(key, &[("size", size)]);
+        let seen = self.seen().filter(|_| !self.is_foreign());
+        if let Some(seen) = seen.filter(|seen| seen.whole) {
+            let ids: Vec<&String> = folder.all().collect();
+            match weight(seen, &ids) {
+                None => {}
+                Some(0) => page.subtitle = kept(Msg::SpaceClean, ""),
+                Some(bytes) => {
+                    let size = in_words(&size(bytes), self.ui_lang().id());
+                    page.subtitle = kept(Msg::SpaceFree, &size);
+                }
+            }
+        }
+        let (all, each): (Vec<_>, Vec<_>) = self
+            .shown_tasks(&folder.tasks)
+            .partition(|task| !task.sums.is_empty());
+        let apart = self.shown_tasks(&folder.apart).collect();
+        let groups = [
+            (None, all),
+            (Some(Msg::SpaceEach), each),
+            (Some(Msg::SpaceLook), apart),
+        ];
+        for (heading, tasks) in groups {
+            if let Some(heading) = heading.filter(|_| !tasks.is_empty()) {
+                page.heading(self.say(heading));
+            }
+            for task in tasks {
+                page.row(self.space_row(task));
+            }
+        }
+    }
+
+    /// "Paket önbelleği   3,2 GB   indirilmiş kurulum dosyaları".
+    fn space_row(&self, task: &'static Task) -> Row {
+        let language = self.ui_lang().id();
+        let title = task.short.as_ref().unwrap_or(&task.title);
+        let brief = task.brief.as_ref().map(|brief| brief.pick(language));
+        let bytes = self.seen().filter(|_| !self.is_foreign()).and_then(|seen| {
+            if task.sums.is_empty() {
+                return seen.size_of(&task.id);
+            }
+            let parts = self.parts_of(task).0;
+            let ids: Vec<&String> = parts.iter().map(|(part, _)| &part.id).collect();
+            self.known_state(task).and_then(|_| weight(seen, &ids))
+        });
+        let amount = bytes.map(|bytes| match bytes {
+            0 => (self.say(Msg::SpaceEmpty).to_string(), Tone::Dim),
+            _ => (in_words(&size(bytes), language), Tone::Text),
+        });
+        let action = Action::Open(PageId::Setting(task.id.clone()));
+        Row::new(title.pick(language), action)
+            .amount(amount)
+            .note(brief.unwrap_or_default())
+            .detail(task.why.pick(language))
     }
 
     /// İşin listelerdeki satırı: adı ve şu anki durumu.
@@ -175,6 +257,17 @@ impl App {
     /// Sayfada yazacak adımlar. Sorusu yanıtlanmamış işinkiler örnektir;
     /// hiçbiri çalışmaz.
     fn steps_to_show(&self, task: &'static Task) -> Shown {
+        if !task.sums.is_empty() {
+            let parts = match self.is_foreign() || self.seen().is_none() {
+                true => self.parts_of(task).0,
+                false => self.parts_to_run(task),
+            };
+            let steps = parts.into_iter().flat_map(|(_, steps)| steps);
+            let mut plan = Plan::default();
+            plan.steps
+                .extend(steps.map(|step| Job { step, line: None }));
+            return Shown { plan, waits: false };
+        }
         let answer = self.task_answer(task);
         let ground = self.ground_of(task);
         let plan = ground.and_then(|ground| ground.plan(task));
@@ -235,6 +328,7 @@ impl App {
         text.extend(self.same_disk(task));
         text.extend(self.doors_to_close(task));
         text.extend(self.packages_to_go(task));
+        text.extend(self.left_alone(task));
         text.extend(self.rights_fact(rights));
         // Ekranı kaplayan programdan nasıl çıkılacağı önce bilinmelidir.
         let covers =
@@ -347,6 +441,7 @@ impl App {
         for block in steps.iter().flat_map(step_blocks) {
             lines.push(match block {
                 Block::File(path) => format!("+ {path}"),
+                Block::Sweep(path) => format!("- {path}"),
                 Block::Command(text) | Block::Raw(text, _) => text,
                 _ => continue,
             });
@@ -411,8 +506,14 @@ impl App {
     }
 
     /// Silinecek kullanılmayan paketler.
-    fn packages_to_go(&self, task: &Task) -> Option<Block> {
-        let seen = self.seen().filter(|_| task.id == "unused-packages")?;
+    fn packages_to_go(&self, task: &'static Task) -> Option<Block> {
+        let ours = |id: &String| id == "unused-packages";
+        let goes = ours(&task.id)
+            || self
+                .parts_to_run(task)
+                .iter()
+                .any(|(part, _)| ours(&part.id));
+        let seen = self.seen().filter(|_| goes)?;
         let unused = seen.unused.as_ref().filter(|_| !self.is_foreign())?;
         let shown = match unused.len() {
             // Tek bir adı gizleyen yazı, o ad kadar yer tutar.
@@ -428,6 +529,26 @@ impl App {
             }
         };
         (!unused.is_empty()).then(|| self.fact(Msg::SetRemoves, &text, Tone::Text))
+    }
+
+    /// Hepsini birden temizlerken yetki yüzünden atlananlar ve hiç
+    /// dokunulmayanlar.
+    fn left_alone(&self, task: &'static Task) -> Vec<Block> {
+        if task.sums.is_empty() {
+            return Vec::new();
+        }
+        let language = self.ui_lang().id();
+        let mut left = self.parts_of(task).1;
+        left.retain(|part| !self.is_done(part));
+        let names = left.iter().map(|part| part.short.as_ref());
+        let names = names.flatten().map(|name| name.pick(language));
+        let names: Vec<&str> = names.collect();
+        let skipped = (!names.is_empty()).then(|| {
+            let why = self.say_with(Msg::SpaceNoRights, &[("names", &names.join(", "))]);
+            self.fact(Msg::FactSkipped, &why, Tone::Warn)
+        });
+        let kept = self.fact(Msg::FactKept, self.say(Msg::SpaceKept), Tone::Text);
+        skipped.into_iter().chain([kept]).collect()
     }
 
     /// Kullanıcının kendi bilgisayarında çalıştıracağı komutlar.
@@ -499,6 +620,7 @@ impl App {
         }
         rows.extend(as_root);
         rows.extend(offers.start);
+        rows.extend(self.one_by_one_row(task));
         rows.extend(question);
         // Bakılan yerde sorun yoksa düzeltmesi, bitmemiş ayarın da devamı
         // önerilmez.
@@ -510,6 +632,16 @@ impl App {
         rows.extend(offers.undo);
         rows.extend(skip());
         rows
+    }
+
+    /// Hepsini birden değil, listeden seçerek yapmak.
+    fn one_by_one_row(&self, task: &Task) -> Option<Row> {
+        let mut folders = content::settings().folders.iter();
+        let folder = folders.find(|folder| folder.all().any(|id| *id == task.id))?;
+        let action = Action::Open(PageId::SettingKind(folder.id.clone()));
+        let row = Row::new(self.say(Msg::SpaceOneByOne), action);
+        let row = row.note(self.say(Msg::SetToList)).verb(Msg::PageKeyGo);
+        (!task.sums.is_empty()).then_some(row)
     }
 
     /// Ayarın sorusu ve verilmiş yanıtı.
@@ -591,6 +723,7 @@ impl App {
         }
         let (goal, usual) = match task.looks_only() {
             true => (Goal::Look, Msg::SetRun),
+            false if !task.sums.is_empty() => (Goal::Apply, Msg::SpaceRun),
             false => (Goal::Apply, Msg::SetApply),
         };
         let wanted = task.looks_only() || !self.is_settled(task);
@@ -695,6 +828,10 @@ impl App {
             1 => Msg::AppCopyCommand,
             _ => Msg::AppCopyCommands,
         };
+        // Klasörü Nova'nın kendisi boşaltıyorsa kopyalanan yarım kalırdı.
+        if steps.iter().any(|step| step.empties().is_some()) {
+            return None;
+        }
         let lines = copied(steps);
         let row = (!lines.is_empty()).then(|| Row::new(self.say(title), Action::Copy(lines)))?;
         Some(row.note(self.say(Msg::AppCopyNote)).verb(Msg::PageKeyCopy))
@@ -758,6 +895,7 @@ fn step_blocks(step: &Step) -> Vec<Block> {
     let mut blocks: Vec<Block> = Vec::new();
     blocks.extend(step.shown().map(Block::Command));
     blocks.extend(step.writes().map(Block::File));
+    blocks.extend(step.empties().map(Block::Sweep));
     let lines = match step {
         Step::Place(file) => &file.lines[..],
         Step::Keys(file) => &file.keys,

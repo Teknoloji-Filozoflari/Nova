@@ -37,6 +37,9 @@ impl App {
             if let Some(problem) = &item.problem {
                 text.push(Block::Para(self.explain(problem, item), Tone::Warn));
             }
+            if let Some(note) = self.what_it_does_now(work, item) {
+                text.push(Block::Para(note.into(), Tone::Text));
+            }
             if let Some(where_) = self.where_it_is(work, item) {
                 text.push(Block::Para(where_.into(), Tone::Text));
             }
@@ -149,6 +152,8 @@ impl App {
             Goal::Apply => Msg::SetApplying,
             Goal::Undo => Msg::SetUndoing,
             Goal::Look => Msg::SetLooking,
+            Goal::TurnOn => Msg::StartTurningOn,
+            Goal::TurnOff => Msg::StartTurningOff,
         };
         self.say_with(key, &[("name", &self.work_name())])
     }
@@ -205,7 +210,7 @@ impl App {
                     .collect();
                 rows.extend(self.copy_row(commands));
             }
-        } else if work.goal != Goal::Remove {
+        } else if matches!(work.goal, Goal::Install | Goal::Update) {
             match &work.items[..] {
                 [item] => {
                     if let Some(app) = self.my_app(&item.id) {
@@ -352,12 +357,15 @@ impl App {
 pub(super) fn step_lines(steps: &[(Step, State)]) -> Vec<Block> {
     let line = |(step, state): &(Step, State)| {
         let command = step.shown();
-        let text = command.clone().or_else(|| step.writes())?;
+        let written = step.writes();
+        let text = command.clone().or_else(|| written.clone());
+        let text = text.or_else(|| step.empties())?;
         Some(match state {
             State::Done => Block::Done(text),
             State::Failed => Block::Failed(text),
             _ if command.is_some() => Block::Command(text),
-            _ => Block::File(text),
+            _ if written.is_some() => Block::File(text),
+            _ => Block::Sweep(text),
         })
     };
     steps.iter().filter_map(line).collect()
@@ -371,6 +379,8 @@ pub(super) fn goal_verb(goal: Goal) -> Msg {
         Goal::Apply => Msg::PageKeyApply,
         Goal::Undo => Msg::PageKeyUndo,
         Goal::Look => Msg::PageKeyRun,
+        Goal::TurnOn => Msg::PageKeyTurnOn,
+        Goal::TurnOff => Msg::PageKeyTurnOff,
     }
 }
 
@@ -385,7 +395,7 @@ fn work_progress(work: &Work) -> Option<(usize, usize)> {
         [item] => count(
             item.steps
                 .iter()
-                .filter(|(step, _)| step.shown().or_else(|| step.writes()).is_some())
+                .filter(|(step, _)| step.shown().or(step.writes()).or(step.empties()).is_some())
                 .map(|(_, state)| *state)
                 .collect(),
         ),

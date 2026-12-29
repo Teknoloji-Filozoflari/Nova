@@ -22,7 +22,13 @@ impl App {
     pub(super) fn settings_page(&self) -> Page {
         let title = self.say(Msg::HomeSettings);
         let mut page = Page::new(self.path_of(&PageId::Settings), title);
-        let machine = self.setting_kind_rows();
+        let mut machine = self.setting_kind_rows();
+        // Yer aç ile birlikte bilgisayarı hafifleten iki sayfa.
+        let space = Action::Open(PageId::SettingKind("space".into()));
+        let after = machine.iter().position(|row| row.action == space);
+        if let Some(row) = self.startup_row() {
+            machine.insert(after.map_or(machine.len(), |at| at + 1), row);
+        }
         if !machine.is_empty() {
             page.subtitle = self.say(Msg::SettingsText).into();
         }

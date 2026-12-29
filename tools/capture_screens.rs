@@ -17,6 +17,7 @@ use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Meter, Readings, Role, System};
 use nova::settings::seen::{Clock, Daemon, Person, Ssh, Updates, Wall};
 use nova::settings::Seen;
+use nova::startup::{Starter, Startup, State, Switch};
 use nova::store::way::InstallHost;
 use nova::store::CpuArch;
 use ratatui::backend::TestBackend;
@@ -139,6 +140,57 @@ fn new_server() -> Seen {
     }
 }
 
+/// Temizlenecek yeri olan bir masaüstü.
+fn full_computer() -> Seen {
+    const MB: u64 = 1_000_000;
+    let mut seen = new_server();
+    seen.present.extend(["flatpak", "docker"].map(String::from));
+    seen.unused = Some(vec!["libeski".into()]);
+    seen.sizes = [
+        ("package-cache", 3200 * MB),
+        ("flatpak-unused", 2600 * MB),
+        ("old-logs", 0),
+        ("unused-packages", 410 * MB),
+        ("thumbnails", 290 * MB),
+        ("trash", 2100 * MB),
+        ("docker-unused", 1400 * MB),
+    ]
+    .into();
+    seen
+}
+
+/// Bir sunucuda açılışta başlayanlar.
+fn services() -> Startup {
+    let services = [
+        ("nginx", true, State::Running),
+        ("docker", true, State::Running),
+        ("postgresql", true, State::Running),
+        ("fail2ban", true, State::Failed),
+        ("apache2", false, State::Stopped),
+    ];
+    let starter = |(name, on, state)| {
+        let unit = format!("{name}.service");
+        let about = nova::content::startup().service(name);
+        Starter {
+            id: format!("service:{name}"),
+            name: String::from(name),
+            on,
+            state: Some(state),
+            about: about.map_or("", |text| text.pick("tr")).into(),
+            switch: Switch::Units {
+                on: vec![unit.clone()],
+                off: vec![unit],
+            },
+        }
+    };
+    let parts = "chrony cron getty networking rsyslog ssh ufw";
+    Startup {
+        services: services.map(starter).into(),
+        parts: parts.split(' ').map(String::from).collect(),
+        ..Startup::default()
+    }
+}
+
 /// Yeni görünüm: açılan sayfalar, seçili satır ve görüntünün yüksekliği.
 fn capture_pages(out: &Path) {
     for (page, row, height, name) in [
@@ -154,8 +206,8 @@ fn capture_pages(out: &Path) {
         ),
         (
             Some(PageId::Settings),
-            "Güncelleme ve temizlik",
-            28,
+            "Açılışta başlayanlar",
+            30,
             "settings",
         ),
         (Some(PageId::Setup), "Sistemi güncelle", 27, "setup"),
@@ -179,6 +231,16 @@ fn capture_pages(out: &Path) {
     app.run_action(Action::Open(PageId::Desktop));
     select(&mut app, "Belge ve not");
     dump(&mut app, 100, 24, out.join("page-desktop.json"));
+    let mut app = page_app();
+    app.machine.role = Role::Desktop;
+    app.saw(full_computer());
+    app.run_action(Action::Open(PageId::SettingKind("space".into())));
+    dump(&mut app, 100, 28, out.join("page-space.json"));
+    let mut app = page_app();
+    app.saw_startup(services());
+    app.run_action(Action::Open(PageId::Startup));
+    select(&mut app, "docker");
+    dump(&mut app, 100, 26, out.join("page-startup.json"));
     let mut app = page_app();
     for letter in "hangi klasör yer kaplıyor".chars() {
         key(&mut app, KeyCode::Char(letter));
