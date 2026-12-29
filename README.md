@@ -171,7 +171,9 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 
 | Başlık | İçindekiler |
 | --- | --- |
-| **Güncelleme ve temizlik** | güncelleme, otomatik güncelleme, kullanılmayan paketler, eski günlükler |
+| **Güncelleme** | sistemi güncelleme, otomatik güncelleme |
+| **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, çöp kutusu, Docker |
+| **Açılışta başlayanlar** | bilgisayarla birlikte başlayan programlar ve servisler |
 | **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma |
 | **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, açık portlar, adresin |
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
@@ -179,6 +181,28 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 | **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm (Windows, macOS) |
+
+**Yer aç** neyin ne kadar yer kapladığını yazar. Silinmesi bir şey kaybettirmeyen
+artıkları tek işte ya da tek tek temizler, bitince ne kadar yer boşaldığını
+söyler. Çöp kutusu ile Docker’ın kullanmadıkları ayrı durur: oradan silinen geri
+gelmez. Belgelerine, indirdiklerine, tarayıcı geçmişine ve parolalarına
+dokunulmaz.
+
+<p align="center">
+  <img alt="Nova’da neyin ne kadar yer kapladığı" src="docs/screenshots/space.png" width="820">
+</p>
+
+**Açılışta başlayanlar** bilgisayarla birlikte kendiliğinden başlayan programları,
+Linux’ta servisleri de gösterir; Enter kapatır ya da açar. Hiçbir şey silinmez,
+kapattığını aynı yerden açarsın. Kapatılan servis o anda durmaz, bir sonraki
+açılışta başlamaz. SSH, ağ, saat gibi sistem parçaları ayrı durur ve Nova onları
+kapatmaz: biri olmadan sunucuna bir daha giremeyebilirsin. Güvenlik programları da
+buradan kapatılmaz. Windows’ta ve macOS’ta yalnızca sistemin kendi ekranından
+değişen programlar için Nova o ekranı açar. Android’de bu sayfa yoktur.
+
+<p align="center">
+  <img alt="Nova’da sunucuyla birlikte başlayan servisler" src="docs/screenshots/startup.png" width="820">
+</p>
 
 <p align="center">
   <img alt="Nova’da Windows’u hazırlama adımları" src="docs/screenshots/windows.png" width="820">

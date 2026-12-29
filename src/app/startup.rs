@@ -79,6 +79,11 @@ impl App {
             Err(TryRecvError::Disconnected) => Startup::default(),
         };
         self.startup.looking = None;
+        self.saw_startup(found);
+    }
+
+    /// Bulunanları sayfaya geçirir.
+    pub fn saw_startup(&mut self, found: Startup) {
         self.change_rows(|app| app.startup.found = Some(found));
     }
 

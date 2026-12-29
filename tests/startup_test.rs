@@ -53,6 +53,7 @@ fn order(words: &[&str]) {
     assert!(done.is_ok_and(|status| status.success()), "{words:?}");
 }
 
+#[cfg(unix)]
 fn home() -> PathBuf {
     std::env::var_os("HOME").unwrap().into()
 }
