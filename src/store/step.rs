@@ -10,6 +10,7 @@ use super::manifest::{ConditionalRelease, ReleaseProvider, ReleaseSource, Resolv
 use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
 use crate::command_line::join;
 use crate::content::settings::View;
+use crate::desktop::download::Download;
 use crate::detection::resolve;
 use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
@@ -39,6 +40,10 @@ pub enum Step {
     Place(RootFile),
     /// Hesaba SSH anahtarı ekler.
     Keys(KeyFile),
+    /// Masaüstü uygulamasının paketini indirir ve doğrular.
+    Fetch(Download),
+    /// İndirilen paketi siler.
+    Clear(PathBuf),
 }
 
 /// Ayarların komutu: hangi çıkış kodunun sorun olduğu ve çıktının nesinin
@@ -278,6 +283,16 @@ pub fn run(
             // Fedora'da SELinux, etiketi yanlış dosyayı sshd'ye okutmaz.
             let folder = folder.display().to_string();
             let _ = crate::progress::capture("restorecon", &["-R", &folder], &[], LABEL_LIMIT);
+            Ok(None)
+        }
+        Step::Fetch(download) => {
+            let fetched = download.fetch(&HttpDownloader::new());
+            fetched.map_err(|error| Problem::Other(error.to_string()))?;
+            Ok(None)
+        }
+        Step::Clear(file) => {
+            // Kalsa da bir zararı yoktur; bir sonraki kurulum üstüne yazar.
+            let _ = std::fs::remove_file(file);
             Ok(None)
         }
         Step::Forget(entry) => {

@@ -45,6 +45,8 @@ pub struct HostTools {
     pub winget: bool,
     /// Termux'un `pkg`si; FreeBSD'dekiyle ilgisi yoktur.
     pub pkg: bool,
+    pub flatpak: bool,
+    pub snap: bool,
 }
 
 impl HostTools {
@@ -70,6 +72,8 @@ impl HostTools {
             go: has("go"),
             winget: has("winget"),
             pkg: termux && has("pkg"),
+            flatpak: has("flatpak"),
+            snap: has("snap"),
         }
     }
 

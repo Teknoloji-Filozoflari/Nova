@@ -140,7 +140,7 @@ impl InstallHost {
     }
 
     /// Komutları bu makinede yazılması gereken hâline getirir.
-    fn ready(&self, mut steps: Vec<InstallPlan>) -> Vec<InstallPlan> {
+    pub(crate) fn ready(&self, mut steps: Vec<InstallPlan>) -> Vec<InstallPlan> {
         let fetches = |step: &InstallPlan| {
             step.method == InstallMethod::Apt && step.argv.iter().any(|arg| arg == "install")
         };
@@ -158,7 +158,7 @@ impl InstallHost {
     }
 }
 
-fn plan(method: InstallMethod, argv: &[&str]) -> InstallPlan {
+pub(crate) fn plan(method: InstallMethod, argv: &[&str]) -> InstallPlan {
     InstallPlan {
         method,
         argv: argv.iter().map(|arg| arg.to_string()).collect(),
@@ -169,7 +169,12 @@ fn plan(method: InstallMethod, argv: &[&str]) -> InstallPlan {
 pub fn tools_of(system: System) -> HostTools {
     let none = HostTools::default();
     match system {
-        System::Debian | System::Ubuntu => HostTools { apt: true, ..none },
+        System::Debian => HostTools { apt: true, ..none },
+        System::Ubuntu => HostTools {
+            apt: true,
+            snap: true,
+            ..none
+        },
         System::Fedora => HostTools { dnf: true, ..none },
         System::Arch => HostTools {
             pacman: true,

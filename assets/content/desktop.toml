@@ -1,0 +1,1075 @@
+# Masaüstü uygulamaları: penceresi olan, terminalin dışında açılanlar.
+#
+# Terminal programları Nova-Store kataloğundadır (`assets/store`); bunlar
+# yalnızca buradadır. Paket adlarını `tools/check_packages.py` resmî listelerde
+# arar.
+#
+#   debian, ubuntu, fedora, arch  dağıtımın kendi paketi
+#   vendor                        yapanın kendi sitesinden kurulan paketin adları;
+#                                 yalnızca kurulu olduğunu anlamaya yarar
+#   snap                          Ubuntu'nun snap olarak verdiği
+#   flatpak                       Flathub kimliği; dağıtımda paketi yoksa
+#   cask, app                     Homebrew adı ve Mac'teki uygulamanın adı
+#   winget                        winget kimliği
+#   release                       hiçbirinde yoksa GitHub'daki sürüm sayfası:
+#                                 Nova dosyayı indirir, aynı sayfadaki
+#                                 `SHA256SUMS` ile doğrular. `*` sürüm yerine
+#   no_arm                        ARM işlemcili Linux'ta yoktur
+#
+# Menü dosyası başka bir paketteyse paket { install = "…", has = "…" } yazılır:
+# kurulu olduğu `has` paketinden de anlaşılır.
+#
+# Kural: `about` en çok 46 karakter, sonunda nokta yok.
+
+[[kinds]]
+id = "ours"
+title = { tr = "Teknoloji Filozofları", en = "Teknoloji Filozofları" }
+note = { tr = "Nova'yı yapanların öbür uygulamaları", en = "more apps by the makers of Nova" }
+
+[[kinds]]
+id = "browser"
+title = { tr = "Tarayıcılar", en = "Browsers" }
+note = { tr = "internete girmek için", en = "to go online" }
+
+[[kinds]]
+id = "chat"
+title = { tr = "Mesaj ve e-posta", en = "Chat and email" }
+note = { tr = "yazış, ara, e-posta oku", en = "write, call, read email" }
+
+[[kinds]]
+id = "office"
+title = { tr = "Belge ve not", en = "Documents and notes" }
+note = { tr = "yazı, tablo, PDF, kitap, not", en = "text, sheets, PDF, books, notes" }
+
+[[kinds]]
+id = "media"
+title = { tr = "Müzik ve video", en = "Music and video" }
+note = { tr = "izle, dinle, kaydet, kes", en = "watch, listen, record, cut" }
+
+[[kinds]]
+id = "graphics"
+title = { tr = "Resim ve çizim", en = "Pictures and drawing" }
+note = { tr = "fotoğraf düzenle, çiz, modelle", en = "edit photos, draw, model" }
+
+[[kinds]]
+id = "games"
+title = { tr = "Oyunlar", en = "Games" }
+note = { tr = "oyun mağazaları ve başlatıcılar", en = "game stores and launchers" }
+
+[[kinds]]
+id = "code"
+title = { tr = "Kod yazma", en = "Writing code" }
+note = { tr = "kod düzenleyiciler, veritabanı", en = "code editors, databases" }
+
+[[kinds]]
+id = "terminal"
+title = { tr = "Terminal pencereleri", en = "Terminal windows" }
+note = { tr = "Nova'yı içinde açabileceğin", en = "places to open Nova in" }
+
+[[kinds]]
+id = "tools"
+title = { tr = "Araçlar", en = "Tools" }
+note = { tr = "parola, indirme, paylaşma, disk", en = "passwords, downloads, sharing, disks" }
+
+# --------------------------------------------------- Teknoloji Filozofları
+
+[[apps]]
+id = "dilhane"
+name = "Dilhane"
+kind = "ours"
+site = "github.com/Teknoloji-Filozoflari/Dilhane"
+about = { tr = "Okuduğun hikâyelerden dil öğretir", en = "Learn a language from stories you read" }
+words = "dil öğrenme, ingilizce, almanca, kelime, english desk, language, vocabulary"
+no_arm = true
+
+[apps.release]
+repo = "Teknoloji-Filozoflari/Dilhane"
+package = "english-desk"
+deb = "Dilhane-Debian-Ubuntu.deb"
+rpm = "Dilhane-Fedora.rpm"
+pacman = "Dilhane-Arch.pacman"
+exe = "Dilhane-Windows.exe"
+
+[[apps]]
+id = "izlek"
+name = "İzlek"
+kind = "ours"
+site = "github.com/Teknoloji-Filozoflari/Izlek"
+about = { tr = "İzlediğin film ve dizileri takip eder", en = "Keeps track of films and shows you watch" }
+words = "izlek, film, dizi, bölüm takibi, movie, series, tv tracker"
+app = "Izlek"
+no_arm = true
+
+[apps.release]
+repo = "Teknoloji-Filozoflari/Izlek"
+package = "izlek"
+flatpak_id = "io.github.Teknoloji_Filozoflari.Izlek"
+deb = "Izlek-Linux-amd64.deb"
+rpm = "Izlek-Linux-x86_64.rpm"
+flatpak = "Izlek-Linux-x86_64.flatpak"
+exe = "Izlek-Windows-x64-Setup.exe"
+dmg_arm = "Izlek-macOS-AppleSilicon.dmg"
+dmg_intel = "Izlek-macOS-Intel.dmg"
+
+[[apps]]
+id = "piksel-atolyesi"
+name = "Piksel Atölyesi"
+kind = "ours"
+site = "github.com/Teknoloji-Filozoflari/Pixel_Color_Game"
+about = { tr = "Sayılara göre piksel boyama oyunu", en = "Color pixel pictures by number" }
+words = "piksel renk oyunu, boyama, pixel color game, coloring"
+no_arm = true
+
+[apps.release]
+repo = "Teknoloji-Filozoflari/Pixel_Color_Game"
+package = "piksel-atolyesi"
+deb = "piksel-atolyesi_*_amd64.deb"
+rpm = "piksel-atolyesi-*.x86_64.rpm"
+exe = "Piksel-Atolyesi-*-Setup-x64.exe"
+
+# ------------------------------------------------------------- Tarayıcılar
+
+[[apps]]
+id = "firefox"
+name = "Firefox"
+kind = "browser"
+site = "firefox.com"
+about = { tr = "İzlenmeyi engelleyen açık kaynak tarayıcı", en = "Open source browser that blocks trackers" }
+debian = "firefox-esr"
+fedora = "firefox"
+arch = "firefox"
+snap = "firefox"
+flatpak = "org.mozilla.firefox"
+cask = "firefox"
+app = "Firefox"
+winget = "Mozilla.Firefox"
+
+[[apps]]
+id = "chrome"
+name = "Google Chrome"
+kind = "browser"
+site = "google.com/chrome"
+about = { tr = "Google'ın tarayıcısı", en = "Google's browser" }
+vendor = ["google-chrome-stable"]
+flatpak = "com.google.Chrome"
+no_arm = true
+cask = "google-chrome"
+app = "Google Chrome"
+winget = "Google.Chrome"
+
+[[apps]]
+id = "brave"
+name = "Brave"
+kind = "browser"
+site = "brave.com"
+about = { tr = "Reklamları kendiliğinden engeller", en = "Blocks ads by itself" }
+vendor = ["brave-browser"]
+flatpak = "com.brave.Browser"
+cask = "brave-browser"
+app = "Brave Browser"
+winget = "Brave.Brave"
+
+[[apps]]
+id = "chromium"
+name = "Chromium"
+kind = "browser"
+site = "chromium.org"
+about = { tr = "Chrome'un açık kaynak hâli", en = "The open source base of Chrome" }
+debian = "chromium"
+fedora = "chromium"
+arch = "chromium"
+snap = "chromium"
+flatpak = "org.chromium.Chromium"
+
+[[apps]]
+id = "vivaldi"
+name = "Vivaldi"
+kind = "browser"
+site = "vivaldi.com"
+about = { tr = "Her yeri ayarlanabilen tarayıcı", en = "Browser you can adjust all over" }
+vendor = ["vivaldi-stable"]
+flatpak = "com.vivaldi.Vivaldi"
+cask = "vivaldi"
+app = "Vivaldi"
+winget = "Vivaldi.Vivaldi"
+
+[[apps]]
+id = "librewolf"
+name = "LibreWolf"
+kind = "browser"
+site = "librewolf.net"
+about = { tr = "Gizliliğe göre ayarlanmış Firefox", en = "Firefox tuned for privacy" }
+vendor = ["librewolf"]
+flatpak = "io.gitlab.librewolf-community"
+cask = "librewolf"
+app = "LibreWolf"
+winget = "LibreWolf.LibreWolf"
+
+[[apps]]
+id = "tor-browser"
+name = "Tor Browser"
+kind = "browser"
+site = "torproject.org"
+about = { tr = "Kim olduğunu gizleyerek gezdirir", en = "Browse without showing who you are" }
+fedora = "torbrowser-launcher"
+arch = "torbrowser-launcher"
+flatpak = "org.torproject.torbrowser-launcher"
+cask = "tor-browser"
+app = "Tor Browser"
+winget = "TorProject.TorBrowser"
+
+# -------------------------------------------------------- Mesaj ve e-posta
+
+[[apps]]
+id = "thunderbird"
+name = "Thunderbird"
+kind = "chat"
+site = "thunderbird.net"
+about = { tr = "Bütün e-posta hesapların tek yerde", en = "All your email accounts in one place" }
+debian = "thunderbird"
+fedora = "thunderbird"
+arch = "thunderbird"
+snap = "thunderbird"
+flatpak = "org.mozilla.Thunderbird"
+cask = "thunderbird"
+app = "Thunderbird"
+winget = "Mozilla.Thunderbird"
+
+[[apps]]
+id = "discord"
+name = "Discord"
+kind = "chat"
+site = "discord.com"
+about = { tr = "Topluluklar için yazışma ve sesli sohbet", en = "Text and voice chat for communities" }
+vendor = ["discord"]
+arch = "discord"
+flatpak = "com.discordapp.Discord"
+no_arm = true
+cask = "discord"
+app = "Discord"
+winget = "Discord.Discord"
+
+[[apps]]
+id = "telegram"
+name = "Telegram"
+kind = "chat"
+site = "desktop.telegram.org"
+about = { tr = "Telegram'ı bilgisayarda kullandırır", en = "Telegram on your computer" }
+vendor = ["telegram-desktop"]
+arch = "telegram-desktop"
+flatpak = "org.telegram.desktop"
+cask = "telegram"
+app = "Telegram"
+winget = "Telegram.TelegramDesktop"
+
+[[apps]]
+id = "signal"
+name = "Signal"
+kind = "chat"
+site = "signal.org"
+about = { tr = "Uçtan uca şifreli yazışma ve arama", en = "End-to-end encrypted chat and calls" }
+vendor = ["signal-desktop"]
+arch = "signal-desktop"
+flatpak = "org.signal.Signal"
+no_arm = true
+cask = "signal"
+app = "Signal"
+winget = "OpenWhisperSystems.Signal"
+
+[[apps]]
+id = "slack"
+name = "Slack"
+kind = "chat"
+site = "slack.com"
+about = { tr = "İş yerinin yazışma uygulaması", en = "Chat for work" }
+vendor = ["slack", "slack-desktop"]
+flatpak = "com.slack.Slack"
+no_arm = true
+cask = "slack"
+app = "Slack"
+winget = "SlackTechnologies.Slack"
+
+[[apps]]
+id = "zoom"
+name = "Zoom"
+kind = "chat"
+site = "zoom.us"
+about = { tr = "Görüntülü toplantı", en = "Video meetings" }
+vendor = ["zoom"]
+flatpak = "us.zoom.Zoom"
+no_arm = true
+cask = "zoom"
+app = "zoom.us"
+winget = "Zoom.Zoom"
+
+[[apps]]
+id = "element"
+name = "Element"
+kind = "chat"
+site = "element.io"
+about = { tr = "Matrix ağında şifreli yazışma", en = "Encrypted chat on the Matrix network" }
+vendor = ["element-desktop"]
+arch = "element-desktop"
+flatpak = "im.riot.Riot"
+cask = "element"
+app = "Element"
+winget = "Element.Element"
+
+# ------------------------------------------------------------ Belge ve not
+
+[[apps]]
+id = "libreoffice"
+name = "LibreOffice"
+kind = "office"
+site = "libreoffice.org"
+about = { tr = "Yazı, tablo ve sunum; Word dosyası açar", en = "Text, sheets, slides; opens Word files" }
+debian = { install = "libreoffice", has = "libreoffice-common" }
+ubuntu = { install = "libreoffice", has = "libreoffice-common" }
+fedora = { install = "libreoffice", has = "libreoffice-core" }
+arch = "libreoffice-fresh"
+flatpak = "org.libreoffice.LibreOffice"
+cask = "libreoffice"
+app = "LibreOffice"
+winget = "TheDocumentFoundation.LibreOffice"
+
+[[apps]]
+id = "onlyoffice"
+name = "ONLYOFFICE"
+kind = "office"
+site = "onlyoffice.com"
+about = { tr = "Görünüşü Microsoft Office'e yakın ofis", en = "Office apps close to Microsoft's look" }
+vendor = ["onlyoffice-desktopeditors"]
+flatpak = "org.onlyoffice.desktopeditors"
+cask = "onlyoffice"
+app = "ONLYOFFICE"
+winget = "ONLYOFFICE.DesktopEditors"
+
+[[apps]]
+id = "obsidian"
+name = "Obsidian"
+kind = "office"
+site = "obsidian.md"
+about = { tr = "Birbirine bağlanan notlar", en = "Notes that link to each other" }
+vendor = ["obsidian"]
+arch = "obsidian"
+flatpak = "md.obsidian.Obsidian"
+cask = "obsidian"
+app = "Obsidian"
+winget = "Obsidian.Obsidian"
+
+[[apps]]
+id = "joplin"
+name = "Joplin"
+kind = "office"
+site = "joplinapp.org"
+about = { tr = "Not defteri, telefonla eşitlenir", en = "Notebook that syncs with your phone" }
+flatpak = "net.cozic.joplin_desktop"
+no_arm = true
+cask = "joplin"
+app = "Joplin"
+winget = "Joplin.Joplin"
+
+[[apps]]
+id = "okular"
+name = "Okular"
+kind = "office"
+site = "okular.kde.org"
+about = { tr = "PDF okur, üstüne not aldırır", en = "Read PDFs and write notes on them" }
+debian = "okular"
+ubuntu = "okular"
+fedora = "okular"
+arch = "okular"
+flatpak = "org.kde.okular"
+winget = "KDE.Okular"
+
+[[apps]]
+id = "calibre"
+name = "calibre"
+kind = "office"
+site = "calibre-ebook.com"
+about = { tr = "E-kitap arşivi, okuyucuya aktarır", en = "E-book library, sends to your reader" }
+debian = "calibre"
+ubuntu = "calibre"
+fedora = "calibre"
+arch = "calibre"
+flatpak = "com.calibre_ebook.calibre"
+cask = "calibre"
+app = "calibre"
+winget = "calibre.calibre"
+
+[[apps]]
+id = "anki"
+name = "Anki"
+kind = "office"
+site = "apps.ankiweb.net"
+about = { tr = "Ezber kartları; dil çalışanlar için", en = "Flash cards; good for languages" }
+flatpak = "net.ankiweb.Anki"
+cask = "anki"
+app = "Anki"
+winget = "Anki.Anki"
+
+[[apps]]
+id = "zotero"
+name = "Zotero"
+kind = "office"
+site = "zotero.org"
+about = { tr = "Tez ve makale kaynaklarını toplar", en = "Collects sources for papers" }
+vendor = ["zotero"]
+flatpak = "org.zotero.Zotero"
+cask = "zotero"
+app = "Zotero"
+winget = "DigitalScholar.Zotero"
+
+[[apps]]
+id = "xournalpp"
+name = "Xournal++"
+kind = "office"
+site = "xournalpp.github.io"
+about = { tr = "Kalemle not alma, PDF'e yazma", en = "Handwritten notes, writes on PDFs" }
+debian = "xournalpp"
+ubuntu = "xournalpp"
+fedora = "xournalpp"
+arch = "xournalpp"
+flatpak = "com.github.xournalpp.xournalpp"
+winget = "Xournal++.Xournal++"
+
+# ---------------------------------------------------------- Müzik ve video
+
+[[apps]]
+id = "vlc"
+name = "VLC"
+kind = "media"
+site = "videolan.org"
+about = { tr = "Hemen her videoyu ve müziği açar", en = "Plays almost any video or music" }
+debian = "vlc"
+ubuntu = "vlc"
+fedora = "vlc"
+arch = "vlc"
+flatpak = "org.videolan.VLC"
+cask = "vlc"
+app = "VLC"
+winget = "VideoLAN.VLC"
+
+[[apps]]
+id = "mpv"
+name = "mpv"
+kind = "media"
+site = "mpv.io"
+about = { tr = "Sade ve hafif video oynatıcı", en = "Plain and light video player" }
+debian = "mpv"
+ubuntu = "mpv"
+fedora = "mpv"
+arch = "mpv"
+flatpak = "io.mpv.Mpv"
+
+[[apps]]
+id = "spotify"
+name = "Spotify"
+kind = "media"
+site = "spotify.com"
+about = { tr = "Spotify'ın kendi uygulaması", en = "Spotify's own app" }
+vendor = ["spotify-client"]
+flatpak = "com.spotify.Client"
+no_arm = true
+cask = "spotify"
+app = "Spotify"
+winget = "Spotify.Spotify"
+
+[[apps]]
+id = "obs"
+name = "OBS Studio"
+kind = "media"
+site = "obsproject.com"
+about = { tr = "Ekranı kaydeder, canlı yayın yapar", en = "Records your screen, streams live" }
+debian = "obs-studio"
+ubuntu = "obs-studio"
+fedora = "obs-studio"
+arch = "obs-studio"
+flatpak = "com.obsproject.Studio"
+cask = "obs"
+app = "OBS"
+winget = "OBSProject.OBSStudio"
+
+[[apps]]
+id = "audacity"
+name = "Audacity"
+kind = "media"
+site = "audacityteam.org"
+about = { tr = "Ses kaydeder, keser, temizler", en = "Records, cuts and cleans sound" }
+debian = "audacity"
+ubuntu = "audacity"
+fedora = "audacity"
+arch = "audacity"
+flatpak = "org.audacityteam.Audacity"
+cask = "audacity"
+app = "Audacity 4"
+winget = "Audacity.Audacity"
+
+[[apps]]
+id = "kdenlive"
+name = "Kdenlive"
+kind = "media"
+site = "kdenlive.org"
+about = { tr = "Video kesip birleştirir", en = "Cuts and joins video" }
+debian = "kdenlive"
+ubuntu = "kdenlive"
+fedora = "kdenlive"
+arch = "kdenlive"
+flatpak = "org.kde.kdenlive"
+cask = "kdenlive"
+app = "kdenlive"
+winget = "KDE.Kdenlive"
+
+[[apps]]
+id = "handbrake"
+name = "HandBrake"
+kind = "media"
+site = "handbrake.fr"
+about = { tr = "Videoyu küçültür, biçimini değiştirir", en = "Shrinks videos, changes their format" }
+debian = "handbrake"
+ubuntu = "handbrake"
+arch = "handbrake"
+flatpak = "fr.handbrake.ghb"
+cask = "handbrake-app"
+app = "HandBrake"
+winget = "HandBrake.HandBrake"
+
+# ---------------------------------------------------------- Resim ve çizim
+
+[[apps]]
+id = "gimp"
+name = "GIMP"
+kind = "graphics"
+site = "gimp.org"
+about = { tr = "Fotoğraf düzenler; Photoshop yerine", en = "Edits photos; instead of Photoshop" }
+debian = "gimp"
+ubuntu = "gimp"
+fedora = "gimp"
+arch = "gimp"
+flatpak = "org.gimp.GIMP"
+cask = "gimp"
+app = "GIMP"
+winget = "GIMP.GIMP.3"
+
+[[apps]]
+id = "inkscape"
+name = "Inkscape"
+kind = "graphics"
+site = "inkscape.org"
+about = { tr = "Logo ve vektör çizimi", en = "Draws logos and vector art" }
+debian = "inkscape"
+ubuntu = "inkscape"
+fedora = "inkscape"
+arch = "inkscape"
+flatpak = "org.inkscape.Inkscape"
+cask = "inkscape"
+app = "Inkscape"
+winget = "Inkscape.Inkscape"
+
+[[apps]]
+id = "krita"
+name = "Krita"
+kind = "graphics"
+site = "krita.org"
+about = { tr = "Tabletle dijital resim", en = "Digital painting with a tablet" }
+debian = "krita"
+ubuntu = "krita"
+fedora = "krita"
+arch = "krita"
+flatpak = "org.kde.krita"
+cask = "krita"
+app = "krita"
+winget = "KDE.Krita"
+
+[[apps]]
+id = "blender"
+name = "Blender"
+kind = "graphics"
+site = "blender.org"
+about = { tr = "3B model ve animasyon", en = "3D models and animation" }
+debian = "blender"
+ubuntu = "blender"
+fedora = "blender"
+arch = "blender"
+flatpak = "org.blender.Blender"
+no_arm = true
+cask = "blender"
+app = "Blender"
+winget = "BlenderFoundation.Blender"
+
+[[apps]]
+id = "darktable"
+name = "darktable"
+kind = "graphics"
+site = "darktable.org"
+about = { tr = "RAW fotoğraf işler; Lightroom yerine", en = "Develops RAW photos, like Lightroom" }
+debian = "darktable"
+ubuntu = "darktable"
+fedora = "darktable"
+arch = "darktable"
+flatpak = "org.darktable.Darktable"
+winget = "darktable.darktable"
+
+[[apps]]
+id = "freecad"
+name = "FreeCAD"
+kind = "graphics"
+site = "freecad.org"
+about = { tr = "Teknik çizim ve parça tasarımı", en = "Technical drawing, designs parts" }
+arch = "freecad"
+flatpak = "org.freecad.FreeCAD"
+cask = "freecad"
+app = "FreeCAD"
+winget = "FreeCAD.FreeCAD"
+
+[[apps]]
+id = "flameshot"
+name = "Flameshot"
+kind = "graphics"
+site = "flameshot.org"
+about = { tr = "Ekran görüntüsü alır, üstüne çizdirir", en = "Takes screenshots, lets you draw on them" }
+debian = "flameshot"
+ubuntu = "flameshot"
+fedora = "flameshot"
+arch = "flameshot"
+flatpak = "org.flameshot.Flameshot"
+winget = "Flameshot.Flameshot"
+
+[[apps]]
+id = "sharex"
+name = "ShareX"
+kind = "graphics"
+site = "getsharex.com"
+about = { tr = "Ekran görüntüsü ve kaydı alır", en = "Takes screenshots and recordings" }
+winget = "ShareX.ShareX"
+
+# ----------------------------------------------------------------- Oyunlar
+
+[[apps]]
+id = "steam"
+name = "Steam"
+kind = "games"
+site = "store.steampowered.com"
+about = { tr = "En büyük oyun mağazası", en = "The biggest game store" }
+vendor = ["steam", "steam-launcher", "steam-libs"]
+flatpak = "com.valvesoftware.Steam"
+no_arm = true
+cask = "steam"
+app = "Steam"
+winget = "Valve.Steam"
+
+[[apps]]
+id = "heroic"
+name = "Heroic"
+kind = "games"
+site = "heroicgameslauncher.com"
+about = { tr = "Epic, GOG ve Amazon oyunlarını açar", en = "Plays Epic, GOG and Amazon games" }
+vendor = ["heroic"]
+flatpak = "com.heroicgameslauncher.hgl"
+no_arm = true
+cask = "heroic"
+app = "Heroic"
+winget = "HeroicGamesLauncher.HeroicGamesLauncher"
+
+[[apps]]
+id = "lutris"
+name = "Lutris"
+kind = "games"
+site = "lutris.net"
+about = { tr = "Windows oyunlarını Linux'ta açar", en = "Runs Windows games on Linux" }
+fedora = "lutris"
+arch = "lutris"
+flatpak = "net.lutris.Lutris"
+no_arm = true
+
+[[apps]]
+id = "prismlauncher"
+name = "Prism Launcher"
+kind = "games"
+site = "prismlauncher.org"
+about = { tr = "Minecraft'ı modlarıyla yönetir", en = "Manages Minecraft and its mods" }
+arch = "prismlauncher"
+flatpak = "org.prismlauncher.PrismLauncher"
+cask = "prismlauncher"
+app = "Prism Launcher"
+winget = "PrismLauncher.PrismLauncher"
+
+[[apps]]
+id = "retroarch"
+name = "RetroArch"
+kind = "games"
+site = "retroarch.com"
+about = { tr = "Eski konsolların oyunlarını oynatır", en = "Plays games of old consoles" }
+debian = "retroarch"
+ubuntu = "retroarch"
+fedora = "retroarch"
+arch = "retroarch"
+flatpak = "org.libretro.RetroArch"
+cask = "retroarch"
+app = "RetroArch"
+winget = "Libretro.RetroArch"
+
+[[apps]]
+id = "epic"
+name = "Epic Games"
+kind = "games"
+site = "epicgames.com"
+about = { tr = "Epic'in oyun mağazası", en = "Epic's game store" }
+cask = "epic-games"
+app = "Epic Games Launcher"
+winget = "EpicGames.EpicGamesLauncher"
+
+# --------------------------------------------------------------- Kod yazma
+
+[[apps]]
+id = "vscode"
+name = "VS Code"
+kind = "code"
+site = "code.visualstudio.com"
+about = { tr = "Microsoft'un kod düzenleyicisi", en = "Microsoft's code editor" }
+vendor = ["code"]
+flatpak = "com.visualstudio.code"
+cask = "visual-studio-code"
+app = "Visual Studio Code"
+winget = "Microsoft.VisualStudioCode"
+
+[[apps]]
+id = "vscodium"
+name = "VSCodium"
+kind = "code"
+site = "vscodium.com"
+about = { tr = "VS Code'un veri toplamayan hâli", en = "VS Code without the tracking" }
+vendor = ["codium"]
+flatpak = "com.vscodium.codium"
+cask = "vscodium"
+app = "VSCodium"
+winget = "VSCodium.VSCodium"
+
+[[apps]]
+id = "zed"
+name = "Zed"
+kind = "code"
+site = "zed.dev"
+about = { tr = "Çok hızlı kod düzenleyici", en = "Very fast code editor" }
+arch = "zed"
+flatpak = "dev.zed.Zed"
+cask = "zed"
+app = "Zed"
+winget = "ZedIndustries.Zed"
+
+[[apps]]
+id = "sublime-text"
+name = "Sublime Text"
+kind = "code"
+site = "sublimetext.com"
+about = { tr = "Hafif ve hızlı metin düzenleyici", en = "Light and fast text editor" }
+vendor = ["sublime-text"]
+flatpak = "com.sublimetext.three"
+no_arm = true
+cask = "sublime-text"
+app = "Sublime Text"
+winget = "SublimeHQ.SublimeText.4"
+
+[[apps]]
+id = "notepad-plus-plus"
+name = "Notepad++"
+kind = "code"
+site = "notepad-plus-plus.org"
+about = { tr = "Not Defteri'nin güçlüsü", en = "A stronger Notepad" }
+winget = "Notepad++.Notepad++"
+
+[[apps]]
+id = "dbeaver"
+name = "DBeaver"
+kind = "code"
+site = "dbeaver.io"
+about = { tr = "Her veritabanına tablo gibi baktırır", en = "Look into any database as tables" }
+vendor = ["dbeaver-ce"]
+arch = "dbeaver"
+flatpak = "io.dbeaver.DBeaverCommunity"
+cask = "dbeaver-community"
+app = "DBeaver"
+winget = "DBeaver.DBeaver.Community"
+
+[[apps]]
+id = "android-studio"
+name = "Android Studio"
+kind = "code"
+site = "developer.android.com/studio"
+about = { tr = "Android uygulaması yazmak için", en = "For writing Android apps" }
+flatpak = "com.google.AndroidStudio"
+no_arm = true
+cask = "android-studio"
+app = "Android Studio"
+winget = "Google.AndroidStudio"
+
+[[apps]]
+id = "virt-manager"
+name = "virt-manager"
+kind = "code"
+site = "virt-manager.org"
+about = { tr = "Bilgisayarın içinde bilgisayar açar", en = "Runs computers inside your computer" }
+debian = "virt-manager"
+ubuntu = "virt-manager"
+fedora = "virt-manager"
+arch = "virt-manager"
+
+# ---------------------------------------------------- Terminal pencereleri
+
+[[apps]]
+id = "kitty"
+name = "kitty"
+kind = "terminal"
+site = "sw.kovidgoyal.net/kitty"
+about = { tr = "Resim de gösteren hızlı terminal", en = "Fast terminal that shows pictures too" }
+debian = "kitty"
+ubuntu = "kitty"
+fedora = "kitty"
+arch = "kitty"
+cask = "kitty"
+app = "kitty"
+
+[[apps]]
+id = "alacritty"
+name = "Alacritty"
+kind = "terminal"
+site = "alacritty.org"
+about = { tr = "Sade ve çok hızlı terminal", en = "Plain and very fast terminal" }
+debian = "alacritty"
+ubuntu = "alacritty"
+fedora = "alacritty"
+arch = "alacritty"
+winget = "Alacritty.Alacritty"
+
+[[apps]]
+id = "wezterm"
+name = "WezTerm"
+kind = "terminal"
+site = "wezterm.org"
+about = { tr = "Sekmeli, bölünen terminal", en = "Terminal with tabs and splits" }
+vendor = ["wezterm"]
+arch = "wezterm"
+flatpak = "org.wezfurlong.wezterm"
+cask = "wezterm"
+app = "WezTerm"
+winget = "wez.wezterm"
+
+[[apps]]
+id = "ghostty"
+name = "Ghostty"
+kind = "terminal"
+site = "ghostty.org"
+about = { tr = "Ayarsız da güzel duran terminal", en = "Terminal that looks good as it is" }
+vendor = ["ghostty"]
+arch = "ghostty"
+cask = "ghostty"
+app = "Ghostty"
+
+[[apps]]
+id = "iterm2"
+name = "iTerm2"
+kind = "terminal"
+site = "iterm2.com"
+about = { tr = "Mac'in en sevilen terminali", en = "The best loved terminal on the Mac" }
+cask = "iterm2"
+app = "iTerm"
+
+[[apps]]
+id = "windows-terminal"
+name = "Windows Terminal"
+kind = "terminal"
+site = "aka.ms/terminal"
+about = { tr = "Windows'un sekmeli terminali", en = "The terminal with tabs for Windows" }
+winget = "Microsoft.WindowsTerminal"
+
+# ----------------------------------------------------------------- Araçlar
+
+[[apps]]
+id = "keepassxc"
+name = "KeePassXC"
+kind = "tools"
+site = "keepassxc.org"
+about = { tr = "Parolaları kendi dosyanda saklar", en = "Keeps passwords in your own file" }
+debian = { install = "keepassxc", has = "keepassxc-full" }
+ubuntu = "keepassxc"
+fedora = "keepassxc"
+arch = "keepassxc"
+flatpak = "org.keepassxc.KeePassXC"
+cask = "keepassxc"
+app = "KeePassXC"
+winget = "KeePassXCTeam.KeePassXC"
+
+[[apps]]
+id = "bitwarden"
+name = "Bitwarden"
+kind = "tools"
+site = "bitwarden.com"
+about = { tr = "Parolalar her cihazında", en = "Your passwords on every device" }
+vendor = ["bitwarden"]
+arch = "bitwarden"
+flatpak = "com.bitwarden.desktop"
+cask = "bitwarden"
+app = "Bitwarden"
+winget = "Bitwarden.Bitwarden"
+
+[[apps]]
+id = "qbittorrent"
+name = "qBittorrent"
+kind = "tools"
+site = "qbittorrent.org"
+about = { tr = "Reklamsız torrent indirici", en = "Torrents without ads" }
+debian = "qbittorrent"
+ubuntu = "qbittorrent"
+fedora = "qbittorrent"
+arch = "qbittorrent"
+flatpak = "org.qbittorrent.qBittorrent"
+winget = "qBittorrent.qBittorrent"
+
+[[apps]]
+id = "localsend"
+name = "LocalSend"
+kind = "tools"
+site = "localsend.org"
+about = { tr = "Telefona kablosuz dosya yollar", en = "Sends files to your phone over Wi-Fi" }
+vendor = ["localsend"]
+flatpak = "org.localsend.localsend_app"
+cask = "localsend"
+app = "LocalSend"
+winget = "LocalSend.LocalSend"
+
+[[apps]]
+id = "nextcloud"
+name = "Nextcloud"
+kind = "tools"
+site = "nextcloud.com"
+about = { tr = "Dosyaları kendi sunucunla eşitler", en = "Syncs files with your own server" }
+debian = "nextcloud-desktop"
+ubuntu = "nextcloud-desktop"
+fedora = "nextcloud-client"
+arch = "nextcloud-client"
+flatpak = "com.nextcloud.desktopclient.nextcloud"
+cask = "nextcloud"
+app = "Nextcloud"
+winget = "Nextcloud.NextcloudDesktop"
+
+[[apps]]
+id = "filezilla"
+name = "FileZilla"
+kind = "tools"
+site = "filezilla-project.org"
+about = { tr = "Sunucuyla dosya alıp verir", en = "Moves files to and from a server" }
+debian = "filezilla"
+ubuntu = "filezilla"
+fedora = "filezilla"
+arch = "filezilla"
+flatpak = "org.filezillaproject.Filezilla"
+
+[[apps]]
+id = "remmina"
+name = "Remmina"
+kind = "tools"
+site = "remmina.org"
+about = { tr = "Başka bilgisayarın ekranına bağlanır", en = "Connects to another computer's screen" }
+debian = "remmina"
+ubuntu = "remmina"
+fedora = "remmina"
+arch = "remmina"
+flatpak = "org.remmina.Remmina"
+
+[[apps]]
+id = "rpi-imager"
+name = "Raspberry Pi Imager"
+kind = "tools"
+site = "raspberrypi.com/software"
+about = { tr = "Karta ve USB'ye sistem yazar", en = "Writes a system to a card or USB stick" }
+ubuntu = "rpi-imager"
+fedora = "rpi-imager"
+arch = "rpi-imager"
+flatpak = "org.raspberrypi.rpi-imager"
+cask = "raspberry-pi-imager"
+app = "Raspberry Pi Imager"
+winget = "RaspberryPiFoundation.RaspberryPiImager"
+
+[[apps]]
+id = "gparted"
+name = "GParted"
+kind = "tools"
+site = "gparted.org"
+about = { tr = "Diski bölümlere ayırır", en = "Divides a disk into parts" }
+debian = "gparted"
+ubuntu = "gparted"
+fedora = "gparted"
+arch = "gparted"
+
+[[apps]]
+id = "timeshift"
+name = "Timeshift"
+kind = "tools"
+site = "github.com/linuxmint/timeshift"
+about = { tr = "Bozulan sistemi eski gününe döndürür", en = "Takes a broken system back in time" }
+debian = "timeshift"
+ubuntu = "timeshift"
+fedora = "timeshift"
+arch = "timeshift"
+
+[[apps]]
+id = "bleachbit"
+name = "BleachBit"
+kind = "tools"
+site = "bleachbit.org"
+about = { tr = "Gereksiz dosyaları temizler", en = "Cleans up files you don't need" }
+debian = "bleachbit"
+ubuntu = "bleachbit"
+fedora = "bleachbit"
+arch = "bleachbit"
+winget = "BleachBit.BleachBit"
+
+[[apps]]
+id = "7zip"
+name = "7-Zip"
+kind = "tools"
+site = "7-zip.org"
+about = { tr = "Her türlü arşivi açar", en = "Opens any kind of archive" }
+winget = "7zip.7zip"
+
+[[apps]]
+id = "powertoys"
+name = "PowerToys"
+kind = "tools"
+site = "learn.microsoft.com/windows/powertoys"
+about = { tr = "Windows'a eksik kolaylıkları ekler", en = "Adds handy things Windows lacks" }
+winget = "Microsoft.PowerToys"
+
+[[apps]]
+id = "everything"
+name = "Everything"
+kind = "tools"
+site = "voidtools.com"
+about = { tr = "Dosyayı yazarken bulur", en = "Finds files while you type" }
+winget = "voidtools.Everything"
+
+[[apps]]
+id = "rufus"
+name = "Rufus"
+kind = "tools"
+site = "rufus.ie"
+about = { tr = "USB'den kurulum hazırlar", en = "Makes a USB stick you can install from" }
+winget = "Rufus.Rufus"
+
+[[apps]]
+id = "rectangle"
+name = "Rectangle"
+kind = "tools"
+site = "rectangleapp.com"
+about = { tr = "Pencereleri tuşlarla yerleştirir", en = "Places windows with the keyboard" }
+cask = "rectangle"
+app = "Rectangle"
+
+[[apps]]
+id = "appcleaner"
+name = "AppCleaner"
+kind = "tools"
+site = "freemacsoft.net/appcleaner"
+about = { tr = "Uygulamayı artıklarıyla kaldırır", en = "Removes an app with its leftovers" }
+cask = "appcleaner"
+app = "AppCleaner"

@@ -261,8 +261,14 @@ impl App {
                 .phrases(task.words.split(", "));
             let texts = in_both(texts, &task.why);
             // Yalnızca bakan kontrol, ayarın kendisinden sonra gelir.
+            // Sunucuya uygulama kurmak da bir makine ayarı değildir: "dil"
+            // yazan Dilhane'yi değil, dili arıyor olabilir.
             let checks = content::settings().checks.contains(&task.id);
-            let bias = if checks { 2.0 } else { 12.0 };
+            let bias = if checks || task.id.starts_with("server-") {
+                2.0
+            } else {
+                12.0
+            };
             known.add(What::Task(task), Kind::Setting, bias, texts);
         }
         let jobs: Vec<&TaskEntry> = self.jobs().into_iter().flat_map(|(_, jobs)| jobs).collect();

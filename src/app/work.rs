@@ -1039,16 +1039,22 @@ impl Todo {
 
 impl Work {
     /// Terminalde kalan yazı Nova'nın ekranı gelmeden okunmalı mı? Olmayan
-    /// komutun hatası ve bakmak için çalıştırılanın yazdığı yalnızca oradadır.
+    /// komutun hatası, bakmak için çalıştırılanın yazdığı ve üretilen parola
+    /// yalnızca oradadır.
     fn left_something_to_read(&self) -> bool {
         let failed = |item: &WorkItem| {
             let problem = item.problem.as_ref();
             problem.is_some_and(|problem| *problem != Problem::Stopped)
         };
-        let told = |(step, _): &(Step, State)| matches!(step, Step::Order(order) if order.view == Some(View::Ask));
-        self.items
-            .iter()
-            .any(|item| failed(item) || self.goal == Goal::Look && item.steps.iter().any(told))
+        let told = |(step, _): &(Step, State)| {
+            let Step::Order(order) = step else {
+                return false;
+            };
+            order.view == Some(View::Read)
+                || self.goal == Goal::Look && order.view == Some(View::Ask)
+        };
+        let mut items = self.items.iter();
+        items.any(|item| failed(item) || item.steps.iter().any(told))
     }
 
     fn has(&self, wanted: fn(&Step) -> bool) -> bool {

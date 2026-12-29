@@ -104,8 +104,13 @@ fn everything_installed(app: &mut App) {
     install(app, &ids);
 }
 
-/// Yalnızca Türkçede (ve ona yakın dillerde) bulunan harfler.
+/// Yalnızca Türkçede (ve ona yakın dillerde) bulunan harfler. Bizim
+/// uygulamaların adları her dilde aynıdır.
 fn turkish(text: &str) -> bool {
+    let own = ["İzlek", "Teknoloji Filozofları"];
+    let text = own
+        .iter()
+        .fold(text.to_string(), |text, name| text.replace(name, ""));
     text.contains(['ğ', 'Ğ', 'ş', 'Ş', 'ı', 'İ'])
 }
 

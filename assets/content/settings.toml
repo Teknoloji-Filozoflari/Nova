@@ -17,6 +17,9 @@
 # Windows adımında `sudo` yazılmaz, "yönetici ister" demektir. Yollar tek
 # tırnak içinde durur: ters bölü yoksa kaçış sayılır.
 #
+# `view`: "ask" soru soran, "read" bir de sonunda okunacak bir şey yazan (parola
+# gibi), "full" bütün ekranı kaplayan komut.
+#
 # Bir adım düz yazı ya da tablodur. `when` ve `unless` bir program adı, `/yol`,
 # `user:ad` ya da `@işaret` alır (işaretler: `src/settings/plan.rs`). Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
 
@@ -78,6 +81,12 @@ id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
 tasks = ["disk", "big-files", "trim", "hibernation", "restore-point", "backup"]
+
+[[folders]]
+id = "hosting"
+title = { tr = "Sunucunda uygulamalar", en = "Apps on your server" }
+note = { tr = "Dilhane, İzlek ve Sahife kendi sunucunda.", en = "Run Dilhane, İzlek and Sahife yourself." }
+tasks = ["docker", "server-dilhane", "server-izlek", "server-sahife"]
 
 [[folders]]
 id = "machine"
@@ -854,6 +863,140 @@ run = [
   "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
 ]
 undo = ["sudo flatpak remote-delete flathub"]
+
+[[tasks]]
+id = "docker"
+title = { tr = "Docker’ı kur", en = "Install Docker" }
+why = { tr = "Sunucu uygulamaları bununla kendi kaplarında çalışır, sistemine dağılmaz.", en = "Server apps run in containers of their own and don’t spread across your system." }
+words = "docker, docker kur, docker compose, konteyner, kap, install docker, container"
+minutes = 5
+risk = "low"
+guard = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlar. Nova’nın kurdukları parola ister.", en = "Ports opened by Docker skip the firewall. The apps Nova sets up ask for a password." }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y docker.io docker-compose-v2", when = ["/usr/share/keyrings/ubuntu-archive-keyring.gpg"] },
+  { run = "sudo apt install -y docker.io docker-cli docker-buildx docker-compose", unless = ["/usr/share/keyrings/ubuntu-archive-keyring.gpg"] },
+]
+undo = [
+  { run = "sudo apt remove -y docker.io docker-compose-v2", when = ["/usr/share/keyrings/ubuntu-archive-keyring.gpg"] },
+  { run = "sudo apt remove -y docker.io docker-cli docker-buildx docker-compose", unless = ["/usr/share/keyrings/ubuntu-archive-keyring.gpg"] },
+]
+
+[tasks.dnf]
+run = [
+  "sudo dnf install -y moby-engine docker-cli docker-buildx docker-compose",
+  "sudo systemctl enable --now docker",
+]
+undo = ["sudo dnf remove -y moby-engine docker-cli docker-buildx docker-compose"]
+
+[[tasks]]
+id = "server-dilhane"
+title = { tr = "Dilhane’yi sunucuna kur", en = "Put Dilhane on your server" }
+why = { tr = "Kelime ve hikâye defterini telefonundan ve bütün bilgisayarlarından açarsın.", en = "Open your language notebook from your phone and all your computers." }
+words = "dilhane, dilhane sunucusu, kelime defteri, language learning, self host"
+minutes = 10
+risk = "low"
+need = ["docker"]
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/dilhane docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/dilhane docker compose down. Your data stays." }
+again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
+  { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
+  { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
+  { run = "sudo env --chdir=/opt/dilhane docker compose up -d --build --wait", when = ["/opt/dilhane/.env"] },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
+  { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
+  { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
+  { run = "sudo env --chdir=/opt/dilhane docker compose up -d --build --wait", when = ["/opt/dilhane/.env"] },
+]
+
+[[tasks]]
+id = "server-izlek"
+title = { tr = "İzlek’i sunucuna kur", en = "Put İzlek on your server" }
+why = { tr = "Film ve dizi listen bütün bilgisayarlarında aynı olur.", en = "Your film and show lists stay the same on all your computers." }
+words = "izlek, izlek sunucusu, film takibi, dizi takibi, movie tracker, self host"
+minutes = 5
+risk = "low"
+need = ["docker"]
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/izlek/server docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/izlek/server docker compose down. Your data stays." }
+again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Izlek.git /opt/izlek", unless = ["/opt/izlek"] },
+  { run = "sudo sh /opt/izlek/server/Sunucu-Kur.sh", unless = ["/opt/izlek/server/.env"], view = "read" },
+  { run = "sudo git -C /opt/izlek pull --ff-only", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose pull", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Izlek.git /opt/izlek", unless = ["/opt/izlek"] },
+  { run = "sudo sh /opt/izlek/server/Sunucu-Kur.sh", unless = ["/opt/izlek/server/.env"], view = "read" },
+  { run = "sudo git -C /opt/izlek pull --ff-only", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose pull", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
+]
+
+[[tasks]]
+id = "server-sahife"
+title = { tr = "Sahife’yi sunucuna kur", en = "Put Sahife on your server" }
+why = { tr = "Kitaplığını her cihazdan okursun. BookOrbit’in değiştirilmiş, resmî olmayan sürümüdür.", en = "Read your books on any device. A modified, unofficial version of BookOrbit." }
+words = "sahife, kitaplık, e-kitap, kitap okuma, pdf okuma, ebook library, bookorbit, self host"
+minutes = 30
+risk = "low"
+need = ["docker"]
+guard = { tr = "En az 4 GB bellek ister, ilk kurulum uzun sürer. Adres sorar; sonunda adresi ve parolayı yazar.", en = "Needs at least 4 GB of memory, and the first build takes a while. It asks for an address, then shows it with the password." }
+undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/sahife docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/sahife docker compose down. Your data stays." }
+again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = [
+  { run = "sudo apt install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
+  { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
+  { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
+  { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
+  { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
+  { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
+  { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
 
 [[tasks]]
 id = "reboot"

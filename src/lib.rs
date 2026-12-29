@@ -8,6 +8,7 @@
 //! - `config`: TOML tabanlı kullanıcı yapılandırması
 //! - `catalog`: Araç kataloğu (UI'dan ayrı)
 //! - `content`: Mağaza ve komutlar için sade metinler
+//! - `desktop`: Masaüstü uygulamaları (kurulu olanlar, kurma, kaldırma)
 //! - `search`: Arama metni sadeleştirme ve alaka sıralaması
 //! - `launcher`: Seçilen uygulamayı terminalde başlatma
 //! - `command_line`: Yazılan komutu programına ve argümanlarına ayırma
@@ -24,6 +25,7 @@ pub mod command_line;
 pub mod commands;
 pub mod config;
 pub mod content;
+pub mod desktop;
 pub mod detection;
 pub mod error;
 pub mod event;
