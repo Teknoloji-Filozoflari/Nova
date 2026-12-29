@@ -507,7 +507,7 @@ fn words_of_job(job: &TaskEntry) -> Vec<&str> {
 fn row_bias(action: &Action) -> f32 {
     match action {
         // Baştan sona yol gösteren liste, içindeki işlerden önce gelir.
-        Action::Open(PageId::Setup | PageId::Checks | PageId::Repairs) => 14.0,
+        Action::Open(PageId::Setup | PageId::Checks | PageId::Repairs | PageId::Programs) => 14.0,
         Action::Open(PageId::Job(_)) => 2.0,
         Action::Open(PageId::Lesson(_)) => 1.0,
         Action::Open(PageId::NovaUpdate) | Action::RenewLists => -5.0,

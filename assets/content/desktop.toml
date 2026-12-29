@@ -24,7 +24,7 @@
 [[kinds]]
 id = "ours"
 title = { tr = "Teknoloji Filozofları", en = "Teknoloji Filozofları" }
-note = { tr = "Nova'yı yapanların öbür uygulamaları", en = "more apps by the makers of Nova" }
+note = { tr = "Nova’yı yapanların öbür uygulamaları", en = "more apps by the makers of Nova" }
 
 [[kinds]]
 id = "browser"
@@ -64,7 +64,7 @@ note = { tr = "kod düzenleyiciler, veritabanı", en = "code editors, databases"
 [[kinds]]
 id = "terminal"
 title = { tr = "Terminal pencereleri", en = "Terminal windows" }
-note = { tr = "Nova'yı içinde açabileceğin", en = "places to open Nova in" }
+note = { tr = "Nova’yı içinde açabileceğin", en = "places to open Nova in" }
 
 [[kinds]]
 id = "tools"
@@ -149,7 +149,7 @@ id = "chrome"
 name = "Google Chrome"
 kind = "browser"
 site = "google.com/chrome"
-about = { tr = "Google'ın tarayıcısı", en = "Google's browser" }
+about = { tr = "Google’ın tarayıcısı", en = "Google’s browser" }
 vendor = ["google-chrome-stable"]
 flatpak = "com.google.Chrome"
 no_arm = true
@@ -174,7 +174,7 @@ id = "chromium"
 name = "Chromium"
 kind = "browser"
 site = "chromium.org"
-about = { tr = "Chrome'un açık kaynak hâli", en = "The open source base of Chrome" }
+about = { tr = "Chrome’un açık kaynak hâli", en = "The open source base of Chrome" }
 debian = "chromium"
 fedora = "chromium"
 arch = "chromium"
@@ -254,7 +254,7 @@ id = "telegram"
 name = "Telegram"
 kind = "chat"
 site = "desktop.telegram.org"
-about = { tr = "Telegram'ı bilgisayarda kullandırır", en = "Telegram on your computer" }
+about = { tr = "Telegram’ı bilgisayarda kullandırır", en = "Telegram on your computer" }
 vendor = ["telegram-desktop"]
 arch = "telegram-desktop"
 flatpak = "org.telegram.desktop"
@@ -337,7 +337,7 @@ id = "onlyoffice"
 name = "ONLYOFFICE"
 kind = "office"
 site = "onlyoffice.com"
-about = { tr = "Görünüşü Microsoft Office'e yakın ofis", en = "Office apps close to Microsoft's look" }
+about = { tr = "Görünüşü Microsoft Office’e yakın ofis", en = "Office apps close to Microsoft’s look" }
 vendor = ["onlyoffice-desktopeditors"]
 flatpak = "org.onlyoffice.desktopeditors"
 cask = "onlyoffice"
@@ -425,7 +425,7 @@ id = "xournalpp"
 name = "Xournal++"
 kind = "office"
 site = "xournalpp.github.io"
-about = { tr = "Kalemle not alma, PDF'e yazma", en = "Handwritten notes, writes on PDFs" }
+about = { tr = "Kalemle not alma, PDF’e yazma", en = "Handwritten notes, writes on PDFs" }
 debian = "xournalpp"
 ubuntu = "xournalpp"
 fedora = "xournalpp"
@@ -467,7 +467,7 @@ id = "spotify"
 name = "Spotify"
 kind = "media"
 site = "spotify.com"
-about = { tr = "Spotify'ın kendi uygulaması", en = "Spotify's own app" }
+about = { tr = "Spotify’ın kendi uygulaması", en = "Spotify’s own app" }
 vendor = ["spotify-client"]
 flatpak = "com.spotify.Client"
 no_arm = true
@@ -676,7 +676,7 @@ id = "lutris"
 name = "Lutris"
 kind = "games"
 site = "lutris.net"
-about = { tr = "Windows oyunlarını Linux'ta açar", en = "Runs Windows games on Linux" }
+about = { tr = "Windows oyunlarını Linux’ta açar", en = "Runs Windows games on Linux" }
 fedora = "lutris"
 arch = "lutris"
 flatpak = "net.lutris.Lutris"
@@ -687,7 +687,7 @@ id = "prismlauncher"
 name = "Prism Launcher"
 kind = "games"
 site = "prismlauncher.org"
-about = { tr = "Minecraft'ı modlarıyla yönetir", en = "Manages Minecraft and its mods" }
+about = { tr = "Minecraft’ı modlarıyla yönetir", en = "Manages Minecraft and its mods" }
 arch = "prismlauncher"
 flatpak = "org.prismlauncher.PrismLauncher"
 cask = "prismlauncher"
@@ -714,7 +714,7 @@ id = "epic"
 name = "Epic Games"
 kind = "games"
 site = "epicgames.com"
-about = { tr = "Epic'in oyun mağazası", en = "Epic's game store" }
+about = { tr = "Epic’in oyun mağazası", en = "Epic’s game store" }
 cask = "epic-games"
 app = "Epic Games Launcher"
 winget = "EpicGames.EpicGamesLauncher"
@@ -726,7 +726,7 @@ id = "vscode"
 name = "VS Code"
 kind = "code"
 site = "code.visualstudio.com"
-about = { tr = "Microsoft'un kod düzenleyicisi", en = "Microsoft's code editor" }
+about = { tr = "Microsoft’un kod düzenleyicisi", en = "Microsoft’s code editor" }
 vendor = ["code"]
 flatpak = "com.visualstudio.code"
 cask = "visual-studio-code"
@@ -738,7 +738,7 @@ id = "vscodium"
 name = "VSCodium"
 kind = "code"
 site = "vscodium.com"
-about = { tr = "VS Code'un veri toplamayan hâli", en = "VS Code without the tracking" }
+about = { tr = "VS Code’un veri toplamayan hâli", en = "VS Code without the tracking" }
 vendor = ["codium"]
 flatpak = "com.vscodium.codium"
 cask = "vscodium"
@@ -775,7 +775,7 @@ id = "notepad-plus-plus"
 name = "Notepad++"
 kind = "code"
 site = "notepad-plus-plus.org"
-about = { tr = "Not Defteri'nin güçlüsü", en = "A stronger Notepad" }
+about = { tr = "Not Defteri’nin güçlüsü", en = "A stronger Notepad" }
 winget = "Notepad++.Notepad++"
 
 [[apps]]
@@ -870,7 +870,7 @@ id = "iterm2"
 name = "iTerm2"
 kind = "terminal"
 site = "iterm2.com"
-about = { tr = "Mac'in en sevilen terminali", en = "The best loved terminal on the Mac" }
+about = { tr = "Mac’in en sevilen terminali", en = "The best loved terminal on the Mac" }
 cask = "iterm2"
 app = "iTerm"
 
@@ -879,7 +879,7 @@ id = "windows-terminal"
 name = "Windows Terminal"
 kind = "terminal"
 site = "aka.ms/terminal"
-about = { tr = "Windows'un sekmeli terminali", en = "The terminal with tabs for Windows" }
+about = { tr = "Windows’un sekmeli terminali", en = "The terminal with tabs for Windows" }
 winget = "Microsoft.WindowsTerminal"
 
 # ----------------------------------------------------------------- Araçlar
@@ -969,7 +969,7 @@ id = "remmina"
 name = "Remmina"
 kind = "tools"
 site = "remmina.org"
-about = { tr = "Başka bilgisayarın ekranına bağlanır", en = "Connects to another computer's screen" }
+about = { tr = "Başka bilgisayarın ekranına bağlanır", en = "Connects to another computer’s screen" }
 debian = "remmina"
 ubuntu = "remmina"
 fedora = "remmina"
@@ -981,7 +981,7 @@ id = "rpi-imager"
 name = "Raspberry Pi Imager"
 kind = "tools"
 site = "raspberrypi.com/software"
-about = { tr = "Karta ve USB'ye sistem yazar", en = "Writes a system to a card or USB stick" }
+about = { tr = "Karta ve USB’ye sistem yazar", en = "Writes a system to a card or USB stick" }
 ubuntu = "rpi-imager"
 fedora = "rpi-imager"
 arch = "rpi-imager"
@@ -1017,7 +1017,7 @@ id = "bleachbit"
 name = "BleachBit"
 kind = "tools"
 site = "bleachbit.org"
-about = { tr = "Gereksiz dosyaları temizler", en = "Cleans up files you don't need" }
+about = { tr = "Gereksiz dosyaları temizler", en = "Cleans up files you don’t need" }
 debian = "bleachbit"
 ubuntu = "bleachbit"
 fedora = "bleachbit"
@@ -1037,7 +1037,7 @@ id = "powertoys"
 name = "PowerToys"
 kind = "tools"
 site = "learn.microsoft.com/windows/powertoys"
-about = { tr = "Windows'a eksik kolaylıkları ekler", en = "Adds handy things Windows lacks" }
+about = { tr = "Windows’a eksik kolaylıkları ekler", en = "Adds handy things Windows lacks" }
 winget = "Microsoft.PowerToys"
 
 [[apps]]
@@ -1053,7 +1053,7 @@ id = "rufus"
 name = "Rufus"
 kind = "tools"
 site = "rufus.ie"
-about = { tr = "USB'den kurulum hazırlar", en = "Makes a USB stick you can install from" }
+about = { tr = "USB’den kurulum hazırlar", en = "Makes a USB stick you can install from" }
 winget = "Rufus.Rufus"
 
 [[apps]]

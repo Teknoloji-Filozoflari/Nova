@@ -216,6 +216,8 @@ fn a_failed_install_leaves_no_file_behind() {
     finish(&mut app);
     assert!(text_on(&app).contains("Dilhane kurulamadı"));
     assert_eq!(log.lock().unwrap().last().unwrap(), "temizle");
+    // Silinmiş dosyayı kuran komut kopyalatılmaz.
+    assert!(!names(&app).contains(&app.say(Msg::AppCopyCommand).to_string()));
 }
 
 #[test]
@@ -285,8 +287,15 @@ fn apps_with_windows_are_found_by_typing() {
     assert_eq!(row.mark, Some(Mark::Done));
     press(&mut app, KeyCode::Enter);
     app.nav.home();
-    type_text(&mut app, "program kaldır");
-    assert!(names(&app).contains(&app.say(Msg::DeskHere).to_string()));
+    for query in ["program kaldır", "uygulama sil", "kurulu programlar"] {
+        app.nav.home();
+        type_text(&mut app, query);
+        assert_eq!(
+            app.page().rows()[0].title,
+            app.say(Msg::DeskHere),
+            "{query}"
+        );
+    }
 }
 
 #[test]

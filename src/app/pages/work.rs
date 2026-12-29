@@ -191,11 +191,16 @@ impl App {
                 ids: left,
             };
             rows.push(Row::new(self.say(Msg::WorkRetry), again).verb(goal_verb(work.goal)));
+            // İnen dosya silindi; onu kuran komut tek başına çalışmaz.
+            let fetched = |item: &WorkItem| {
+                let mut steps = item.steps.iter();
+                steps.any(|(step, _)| matches!(step, Step::Fetch(_)))
+            };
             if let [item] = &work.items[..] {
                 let commands: Vec<String> = item
                     .steps
                     .iter()
-                    .filter(|(_, state)| *state != State::Done)
+                    .filter(|(_, state)| *state != State::Done && !fetched(item))
                     .filter_map(|(step, _)| step.shown())
                     .collect();
                 rows.extend(self.copy_row(commands));
