@@ -6,6 +6,7 @@ use super::store::capitalized;
 use super::{Action, App, Block, Item, Kind, Mark, Page, PageId, Row, Tone};
 use crate::commands::{CommandEntry, CommandExample, LocalizedString, RiskLevel, TaskEntry};
 use crate::content;
+use crate::content::desktop::DesktopApp;
 use crate::content::settings::Task;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
@@ -24,7 +25,7 @@ const OWN_SECTION: f32 = 0.3;
 
 /// Satırları aranan sayfalar. Aynı işi yapan satır birkaç sayfada varsa ilki
 /// aranır.
-const PAGES: [PageId; 15] = [
+const PAGES: [PageId; 16] = [
     PageId::Home,
     PageId::Setup,
     PageId::Settings,
@@ -34,6 +35,7 @@ const PAGES: [PageId; 15] = [
     PageId::Apps,
     PageId::Store,
     PageId::StoreSets,
+    PageId::Desktop,
     PageId::Commands,
     PageId::Lessons,
     PageId::Topics,
@@ -47,8 +49,8 @@ const PAGES: [PageId; 15] = [
 pub struct Finder(RefCell<Known>);
 
 /// Neye göre hazırlandı: dil, sistem, makinenin işi, kurulu uygulama ve
-/// yapılabilen ayar sayısı.
-type State = (Language, System, Role, usize, usize);
+/// yapılabilen ayar sayısı, masaüstü listesinin kaçıncı hâli olduğu.
+type State = (Language, System, Role, usize, usize, usize);
 
 #[derive(Default)]
 struct Known {
@@ -75,6 +77,10 @@ enum What {
     App(String),
     /// Mağazada olmayan kurulu araç.
     Tool(String),
+    /// Listedeki masaüstü uygulaması.
+    Desktop(&'static DesktopApp),
+    /// Listede olmayan kurulu masaüstü uygulaması.
+    Program(String),
     Command(String),
     /// Makine ayarı, onarım ya da kontrol.
     Task(&'static Task),
@@ -162,6 +168,7 @@ impl App {
             self.role(),
             mine.len(),
             tasks.len(),
+            self.programs_version(),
         );
         if self.finder.0.borrow().state != Some(state) {
             let mut fresh = self.searchable(mine, &tasks);
@@ -200,6 +207,8 @@ impl App {
         match what {
             What::App(id) => my_row(id).or_else(|| Some(self.store_row(self.store.get_by_id(id)?))),
             What::Tool(id) => my_row(id),
+            What::Desktop(app) => Some(self.desktop_row(app)),
+            What::Program(id) => self.unlisted_row(id),
             What::Task(task) => Some(self.task_row(task, None)),
             What::Command(id) => {
                 let command = self.command(id)?;
@@ -254,6 +263,19 @@ impl App {
             let texts =
                 Texts::new([self.app_name(app), app.executable()]).brief(&self.app_note(app));
             known.add(What::Tool(app.id().into()), Kind::App, 3.0, texts);
+        }
+        for app in self.desktop_apps() {
+            let row = self.desktop_row(app);
+            let texts = Texts::new([app.name.as_str()])
+                .phrases(app.words.split(", ").filter(|word| !word.is_empty()))
+                .brief(app.about.pick(self.ui_lang().id()));
+            let bias = if row.mark.is_some() { 3.0 } else { 1.0 };
+            let what = What::Desktop(app);
+            known.add(what, Kind::App, bias, in_both(texts, &app.about));
+        }
+        for program in self.unlisted_programs() {
+            let texts = Texts::new([program.name.as_str()]);
+            known.add(What::Program(program.id()), Kind::App, 3.0, texts);
         }
         for task in tasks {
             let texts = Texts::new([task.title.pick(self.ui_lang().id())])
@@ -421,6 +443,8 @@ impl App {
             Action::Open(PageId::NovaUpdate) => Msg::FindNova,
             Action::Open(PageId::System) => Msg::FindSystem,
             Action::Open(PageId::Help) => Msg::FindHelp,
+            Action::Open(PageId::Desktop) => Msg::FindDesk,
+            Action::Open(PageId::Programs) => Msg::FindDeskHere,
             Action::RenewLists => Msg::FindLists,
             Action::View(System::Android) => return vec!["termux", "telefon", "phone"],
             Action::Open(PageId::Job(id)) => {
@@ -489,9 +513,12 @@ fn row_bias(action: &Action) -> f32 {
         Action::Open(PageId::NovaUpdate) | Action::RenewLists => -5.0,
         // "Dil" yazan, saat dilimini aramıyor.
         Action::Open(PageId::NovaTheme | PageId::NovaLanguage) => 11.0,
-        Action::Open(PageId::StoreKind(_) | PageId::CommandKind(_) | PageId::SettingKind(_)) => {
-            -3.0
-        }
+        Action::Open(
+            PageId::StoreKind(_)
+            | PageId::DesktopKind(_)
+            | PageId::CommandKind(_)
+            | PageId::SettingKind(_),
+        ) => -3.0,
         _ => 0.0,
     }
 }
@@ -528,7 +555,11 @@ impl Known {
             .map(|found| {
                 let thing = &self.things[found.entry];
                 // Adı yazılan uygulama, aynı adlı komuttan önce gelir.
-                let named = found.is_name && matches!(thing.what, What::App(_) | What::Tool(_));
+                let named = found.is_name
+                    && matches!(
+                        thing.what,
+                        What::App(_) | What::Tool(_) | What::Desktop(_) | What::Program(_)
+                    );
                 let named = if named { 8.0 } else { 0.0 };
                 (found.points + thing.bias + named, found, thing)
             })

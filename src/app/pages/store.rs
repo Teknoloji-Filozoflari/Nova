@@ -84,6 +84,9 @@ impl App {
                     .detail(self.say(Msg::StoreSetsSub)),
             );
         }
+        for row in self.desktop_rows() {
+            page.row(row);
+        }
         page.heading(self.say(Msg::StoreByKind));
         for (kind, apps) in &kinds {
             page.row(self.kind_row(kind, apps));

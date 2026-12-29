@@ -7,6 +7,7 @@ mod modal_mouse;
 mod page_answer;
 mod page_apps;
 mod page_commands;
+mod page_desktop;
 mod page_forms;
 mod page_languages;
 mod page_nova;

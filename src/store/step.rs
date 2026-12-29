@@ -62,6 +62,8 @@ pub struct Order {
     /// Yalnızca root çalıştırabilir. root'un ve `sudo` olmayan makinenin
     /// komutunda `sudo` yazmaz.
     pub root: bool,
+    /// Ardını toplar; önceki adım olmasa da çalışır.
+    pub tidies: bool,
 }
 
 /// Adım neden bitmedi?
@@ -144,6 +146,15 @@ impl Step {
         let words = self.argv().unwrap_or_default().iter();
         let mut words = words.map(String::as_str).skip_while(|word| *word == "sudo");
         matches!(words.next(), Some("apt" | "dnf"))
+    }
+
+    /// Önceki adımlar olmasa da ardını toplar mı?
+    pub fn tidies(&self) -> bool {
+        match self {
+            Self::Clear(_) => true,
+            Self::Order(order) => order.tidies,
+            _ => false,
+        }
     }
 
     /// Terminalde soru sorar ya da ekranı kaplar mı?

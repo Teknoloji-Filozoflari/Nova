@@ -12,6 +12,7 @@ use crate::app::work::Goal;
 use crate::config::state::StateWarning;
 use crate::content;
 use crate::content::settings::Ask;
+use crate::desktop::{Program, Source};
 use crate::i18n::Language;
 use crate::machine::Role;
 use crate::settings::seen::{Clock, Daemon, Door, Person, Trim, Updates, Wall};
@@ -102,6 +103,26 @@ fn everything_installed(app: &mut App) {
     let ids: Vec<String> = app.catalog.entries().iter().map(|e| e.id.clone()).collect();
     let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
     install(app, &ids);
+    // Pencereli uygulamaların sayfaları da gezilsin.
+    app.machine.role = Role::Desktop;
+    app.world.desktop = Arc::new(|_, _| {
+        let program = |source, package: &str, app: Option<&str>| Program {
+            name: package.into(),
+            source,
+            package: package.into(),
+            app: app.map(String::from),
+        };
+        vec![
+            program(Source::Apt, "vlc", Some("vlc")),
+            program(Source::Flatpak, "org.videolan.VLC", Some("vlc")),
+            program(Source::Apt, "simple-scan", None),
+        ]
+    });
+    app.look_for_programs();
+    while app.looking_for_programs() {
+        app.poll_programs();
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 /// Yalnızca Türkçede (ve ona yakın dillerde) bulunan harfler. Bizim

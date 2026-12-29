@@ -91,7 +91,11 @@ fn from_flatpak(what: &[&str], host: &InstallHost) -> Option<(Source, Vec<Step>)
     let shop = ["remote-add", scope, "--if-not-exists", "flathub", FLATHUB];
     steps.push(order(&[&["flatpak"], &shop[..]].concat()));
     let app = [&["flatpak", "install", scope, "-y"], what].concat();
-    steps.push(order(&app));
+    // Yarıda kesilen Flatpak kurulumu ardında bir şey bırakmaz.
+    steps.push(Step::Order(Order {
+        cut: true,
+        ..command(&app)
+    }));
     Some((source, steps))
 }
 
@@ -120,7 +124,10 @@ fn from_release(app: &DesktopApp, host: &InstallHost) -> Option<(Source, Vec<Ste
                     path,
                 ]),
                 order(&["ditto", &from, &home]),
-                order(&["hdiutil", "detach", disk]),
+                Step::Order(Order {
+                    tidies: true,
+                    ..command(&["hdiutil", "detach", disk])
+                }),
             ]
         }
         "flatpak" => from_flatpak(&[path], host)?.1,
@@ -224,19 +231,22 @@ fn run(method: InstallMethod, argv: &[&str], host: &InstallHost) -> Vec<Step> {
     steps.into_iter().map(Step::Run).collect()
 }
 
-fn order(argv: &[&str]) -> Step {
-    Step::Order(Order {
+fn command(argv: &[&str]) -> Order {
+    Order {
         argv: argv.iter().map(|word| word.to_string()).collect(),
         ..Order::default()
-    })
+    }
+}
+
+fn order(argv: &[&str]) -> Step {
+    Step::Order(command(argv))
 }
 
 /// Parola ya da başka bir şey sorabilen komut.
 fn in_view(argv: &[&str]) -> Step {
     Step::Order(Order {
-        argv: argv.iter().map(|word| word.to_string()).collect(),
         view: Some(View::Ask),
-        ..Order::default()
+        ..command(argv)
     })
 }
 

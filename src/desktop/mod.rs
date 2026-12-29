@@ -58,6 +58,12 @@ pub struct Program {
 /// Nova'nın listesindeki uygulamanın işlerde kullanılan kimliği.
 const OURS: &str = "desktop:";
 
+/// Bu kimlik bir masaüstü uygulamasının mı? Mağaza kimliklerinde iki nokta
+/// yoktur.
+pub fn owns(id: &str) -> bool {
+    id.contains(':')
+}
+
 /// Listedeki uygulamanın kurulurken kullanılan kimliği.
 pub fn work_id(app: &DesktopApp) -> String {
     format!("{OURS}{}", app.id)
@@ -69,8 +75,7 @@ pub fn app_of(id: &str) -> Option<&'static DesktopApp> {
 }
 
 impl Program {
-    /// Sayfasının ve kaldırma işinin kimliği. Mağaza kimliklerinde iki nokta
-    /// yoktur, karışmaz.
+    /// Sayfasının ve kaldırma işinin kimliği.
     pub fn id(&self) -> String {
         let source = match self.source {
             Source::Apt => "apt",

@@ -10,6 +10,7 @@ use super::pages::{Block, PageId};
 use super::setup::{About, Rights};
 use super::App;
 use crate::content::settings::{Ask, Line, View};
+use crate::desktop::{self, Program};
 use crate::detection::InstalledStatus;
 use crate::error::NovaError;
 use crate::i18n::Msg;
@@ -154,6 +155,8 @@ pub type RunStep = dyn Fn(&Step, &mut dyn FnMut(&str), &AtomicBool) -> Result<Op
     + Send
     + Sync;
 
+pub type FindPrograms = dyn Fn(System, &str) -> Vec<Program> + Send + Sync;
+
 pub type Look = dyn Fn(Family, &mut dyn FnMut(Seen)) + Send + Sync;
 
 /// İşin Nova'nın dışına dokunduğu yerler; testler sahtesini verir.
@@ -181,6 +184,8 @@ pub struct World {
     pub choices: fn(Ask) -> Choices,
     /// Verilen yanıtın makinedeki hâli.
     pub known: fn(&Choices, Ask, &str) -> Known,
+    /// Kurulu masaüstü uygulamaları; adları verilen dildedir.
+    pub desktop: Arc<FindPrograms>,
 }
 
 impl World {
@@ -216,6 +221,7 @@ impl World {
             }),
             choices: |ask| Choices::find(&Here, ask),
             known: |choices, ask, answer| choices.known(&Here, ask, answer),
+            desktop: Arc::new(|system, language| desktop::programs(&Here, system, language)),
         }
     }
 }
@@ -312,6 +318,12 @@ fn drive(items: &[Todo], run: &RunStep, stop: &AtomicBool, tell: &mut dyn FnMut(
                         break;
                     }
                 }
+            }
+        }
+        if problem.is_some() {
+            let tidy = steps.iter().filter(|step| step.tidies());
+            for step in tidy {
+                let _ = run(step, &mut |_| {}, &AtomicBool::new(false));
             }
         }
         if problem.is_some() && changed {
@@ -529,10 +541,21 @@ impl App {
         commands.into_iter().map(Step::Run).chain([last]).collect()
     }
 
+    /// Mağaza ya da masaüstü uygulamasının adı ve bu işteki adımları.
+    pub(crate) fn job(&self, goal: Goal, id: &str) -> Option<(String, Vec<Step>)> {
+        if let Some(entry) = self.store.get_by_id(id) {
+            return Some((entry.name.clone(), self.work_steps(goal, entry)));
+        }
+        self.desktop_job(goal, id)
+    }
+
     /// Adımlar bu Mac'te olmayan Homebrew'u mu istiyor?
     pub(super) fn needs_brew<'a>(&self, mut steps: impl Iterator<Item = &'a Step>) -> bool {
-        let runs_brew =
-            |step: &Step| matches!(step, Step::Run(plan) if plan.method == InstallMethod::Brew);
+        let runs_brew = |step: &Step| match step {
+            Step::Run(plan) => plan.method == InstallMethod::Brew,
+            Step::Order(order) => order.argv.first().is_some_and(|program| program == "brew"),
+            _ => false,
+        };
         !self.is_foreign() && self.install_host.no_brew && steps.any(runs_brew)
     }
 
@@ -551,9 +574,10 @@ impl App {
         let (about, items) = if goal.is_setting() {
             self.setting_work(goal, ids).unzip()
         } else {
-            let entries = ids.iter().filter_map(|id| self.store.get_by_id(id));
-            let items = entries
-                .map(|entry| WorkItem::new(&entry.id, &entry.name, self.work_steps(goal, entry)));
+            let items = ids.iter().filter_map(|id| {
+                let (name, steps) = self.job(goal, id)?;
+                Some(WorkItem::new(id, &name, steps))
+            });
             (None, Some(items.collect()))
         };
         let mut items = items.unwrap_or_default();
@@ -671,6 +695,7 @@ impl App {
     /// Çalışan işten gelenleri işler; her karede çağrılır.
     pub(crate) fn poll_work(&mut self) {
         self.poll_look();
+        self.poll_programs();
         loop {
             let Some(Work {
                 phase: Phase::Running(events),
@@ -720,6 +745,7 @@ impl App {
                         let (goal, id) = (work.goal, item.id.clone());
                         let version = outcome.map(|outcome| outcome.version);
                         match goal {
+                            _ if desktop::owns(&id) => self.desktop_changed(goal, &id),
                             Goal::Remove => self.record_removed(&id),
                             Goal::Install | Goal::Update => {
                                 self.record_installed(&id, version.as_deref());
@@ -790,6 +816,7 @@ impl App {
         self.install_host = host;
         self.install_host.old_lists |= old_lists;
         self.refresh_detection();
+        self.look_at_programs_again();
         if !self.looking() {
             self.forget_look();
         }
@@ -880,9 +907,8 @@ impl App {
     pub(super) fn look_for_dependents(&mut self, ids: &[String]) {
         self.also_removed = ids
             .iter()
-            .filter_map(|id| self.store.get_by_id(id))
-            .flat_map(|entry| {
-                let steps = self.work_steps(Goal::Remove, entry);
+            .filter_map(|id| self.job(Goal::Remove, id))
+            .flat_map(|(_, steps)| {
                 let packages = steps.iter().filter_map(|step| match step {
                     Step::Run(plan) => {
                         let package = plan.argv.last()?.as_str();

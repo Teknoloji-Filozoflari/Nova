@@ -56,6 +56,16 @@ pub enum PageId {
     StoreSet(String),
     /// Bu uygulamayla aynı işi yapanlar.
     Similar(String),
+    /// Masaüstü uygulamaları.
+    Desktop,
+    /// Bir türü: içerikteki kimliği.
+    DesktopKind(String),
+    /// Listedeki masaüstü uygulaması.
+    DesktopApp(String),
+    /// Bu bilgisayarda kurulu masaüstü uygulamaları.
+    Programs,
+    /// Listede olmayan kurulu uygulama.
+    Program(String),
     /// Komutlar.
     Commands,
     /// Sıfırdan dersler.
@@ -137,7 +147,12 @@ impl PageId {
             | Self::StoreTop
             | Self::StoreSets
             | Self::StoreSet(_)
-            | Self::Similar(_) => Some(Kind::App),
+            | Self::Similar(_)
+            | Self::Desktop
+            | Self::DesktopKind(_)
+            | Self::DesktopApp(_)
+            | Self::Programs
+            | Self::Program(_) => Some(Kind::App),
             Self::Commands
             | Self::Practice
             | Self::Exercise(_)
@@ -184,6 +199,20 @@ impl PageId {
         )
     }
 
+    /// Kurulu masaüstü uygulamalarından bir şey yazan sayfa mı?
+    pub(super) fn shows_programs(&self) -> bool {
+        matches!(
+            self,
+            Self::Apps
+                | Self::Store
+                | Self::Desktop
+                | Self::DesktopKind(_)
+                | Self::DesktopApp(_)
+                | Self::Programs
+                | Self::Program(_)
+        )
+    }
+
     /// Makinenin durumundan bir şey yazan sayfa mı?
     pub(super) fn shows_the_machine(&self) -> bool {
         matches!(
@@ -195,6 +224,8 @@ impl PageId {
                 | Self::SettingKind(_)
                 | Self::Setting(_)
                 | Self::Answer(_)
+                | Self::DesktopKind(_)
+                | Self::DesktopApp(_)
         )
     }
 
@@ -203,6 +234,8 @@ impl PageId {
         matches!(
             self,
             Self::App(_)
+                | Self::DesktopApp(_)
+                | Self::Program(_)
                 | Self::Setting(_)
                 | Self::Answer(_)
                 | Self::Command(_)

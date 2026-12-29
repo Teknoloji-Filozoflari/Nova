@@ -79,6 +79,7 @@ pub(super) fn page_app() -> App {
         look: Arc::new(|_, _| {}),
         choices: |_| Choices::default(),
         known: |_, _, _| Known::default(),
+        desktop: Arc::new(|_, _| Vec::new()),
     };
     app.machine = Machine {
         system: System::Debian,

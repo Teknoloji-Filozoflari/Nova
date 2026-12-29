@@ -49,6 +49,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod commands_tab;
+mod desktop;
 pub mod fetch;
 pub mod form;
 pub mod hub;
@@ -269,6 +270,8 @@ pub struct App {
     pub work: Option<work::Work>,
     /// Makinenin görülen hâli ve ayar sorularının yanıtları.
     setup: setup::Setup,
+    /// Kurulu masaüstü uygulamaları.
+    desktop: desktop::Programs,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -587,6 +590,7 @@ impl App {
             finder: pages::Finder::default(),
             work: None,
             setup: setup::Setup::default(),
+            desktop: desktop::Programs::default(),
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),
