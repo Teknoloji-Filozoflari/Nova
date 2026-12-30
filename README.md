@@ -54,10 +54,10 @@ birlikte gelir.
 ### Sunucumu kur ve koru
 
 <p align="center">
-  <img alt="Nova’da yeni sunucunun on adımı" src="docs/screenshots/setup.png" width="820">
+  <img alt="Nova’da yeni sunucunun on bir adımı" src="docs/screenshots/setup.png" width="820">
 </p>
 
-Yeni sunucuda yapılacak on iş, sırasıyla. Nova her adımın yanına makinende
+Yeni sunucuda yapılacak on bir iş, sırasıyla. Nova her adımın yanına makinende
 gördüğünü yazar: “14 güncelleme, 13 tanesi güvenlik”, “Parolayla
 girilebiliyor”. Yarıda bırakırsan kaldığın yerden sürer, istemediğin adımı
 atlarsın. Bilgisayarda liste masaüstü için altı adımdır.
@@ -643,8 +643,9 @@ README’deki görseller `ratatui` `TestBackend` ile gerçek `ui::draw`
 
 Hangi ayarların bir araya gelmesi gerektiğini seçerken
 [winutil](https://github.com/ChrisTitusTech/winutil) ve
-[linutil](https://github.com/ChrisTitusTech/linutil) (Chris Titus Tech, MIT)
-incelendi. Metinler, komutlar ve tasarım Nova’nındır.
+[linutil](https://github.com/ChrisTitusTech/linutil), çekirdek ayarlarını
+seçerken [secure-linux](https://github.com/ChrisTitusTech/secure-linux) incelendi
+(üçü de Chris Titus Tech, MIT). Metinler, komutlar ve tasarım Nova’nındır.
 
 ## Katkı ve lisans
 

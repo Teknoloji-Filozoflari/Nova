@@ -15,7 +15,7 @@ use nova::catalog::{Catalog, CATEGORIES};
 use nova::commands::CommandsBrowseMode;
 use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Meter, Readings, Role, System};
-use nova::settings::seen::{Clock, Daemon, Person, Ssh, Updates, Wall};
+use nova::settings::seen::{Clock, Daemon, Hardened, Person, Ssh, Updates, Wall};
 use nova::settings::Seen;
 use nova::startup::{Starter, Startup, State, Switch};
 use nova::store::way::InstallHost;
@@ -131,6 +131,7 @@ fn new_server() -> Seen {
         wall: Some(Wall::Off),
         auto_update: Some(false),
         fail2ban: Some(Daemon::Missing),
+        hardened: Some(Hardened::No),
         zone: Some("Europe/Istanbul".into()),
         name: Some("evsunucu".into()),
         clock: Some(Clock::Synced),

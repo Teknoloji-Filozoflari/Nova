@@ -31,7 +31,7 @@
 
 setup = [
   "update", "user", "ssh-key", "ssh-password", "firewall",
-  "auto-update", "fail2ban", "clock", "backup", "monitor",
+  "auto-update", "fail2ban", "kernel", "clock", "backup", "monitor",
 ]
 desktop = ["update", "firewall", "auto-update", "flathub", "backup", "trim"]
 windows = ["apps-update", "system-firewall", "file-extensions"]
@@ -88,6 +88,7 @@ title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
 tasks = [
   "firewall", "system-firewall", "open-port", "ports", "address", "fail2ban",
+  "kernel",
 ]
 
 [[folders.now]]
@@ -337,7 +338,7 @@ service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
 name = { tr = "evsunucu", en = "homeserver" }
 
-# ---------- on adım ----------
+# ---------- kurulum adımları ----------
 
 [[tasks]]
 id = "update"
@@ -597,6 +598,7 @@ risk = "low"
 
 [tasks.states]
 good = { tr = "fail2ban çalışıyor", en = "fail2ban is running" }
+other-port = { tr = "{ssh_port} kapısını korumuyor", en = "Doesn’t guard port {ssh_port}" }
 stopped = { tr = "Kurulu ama çalışmıyor", en = "Installed but not running" }
 none = { tr = "Kurulu değil", en = "Not installed" }
 
@@ -605,7 +607,7 @@ none = { tr = "Kurulu değil", en = "Not installed" }
 
 [tasks.apt]
 run = [
-  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
   { run = "sudo apt install -y fail2ban", unless = ["fail2ban-client"] },
   { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
   "sudo systemctl enable --now fail2ban",
@@ -614,7 +616,7 @@ undo = ["sudo systemctl disable --now fail2ban"]
 
 [tasks.dnf]
 run = [
-  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
   { run = "sudo dnf install -y fail2ban", unless = ["fail2ban-client"] },
   { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
   "sudo systemctl enable --now fail2ban",
@@ -623,12 +625,38 @@ undo = ["sudo systemctl disable --now fail2ban"]
 
 [tasks.pacman]
 run = [
-  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "backend = systemd"] },
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
   "sudo pacman -S --needed --noconfirm fail2ban python-systemd",
   "sudo systemctl enable fail2ban",
   "sudo systemctl restart fail2ban",
 ]
 undo = ["sudo systemctl disable --now fail2ban"]
+
+[[tasks]]
+id = "kernel"
+title = { tr = "Çekirdek ayarlarını sıkılaştır", en = "Harden the kernel settings" }
+why = { tr = "Ağdan gelen sahte yol tariflerini dinlemez, çekirdeğin iç bilgisini sıradan kullanıcılardan gizler. İsteğe bağlı.", en = "Ignores fake route hints from the network and hides kernel details from ordinary users. Optional." }
+words = "çekirdek, sıkılaştır, sistemi sıkılaştır, sunucuyu sağlamlaştır, sysctl, kernel, hardening, harden, icmp redirect, dmesg"
+minutes = 1
+risk = "low"
+guard = { tr = "dmesg ile çalışan programa bağlanan strace ve gdb artık sudo ister. Geri alırsan eski hâli yeniden başlatınca gelir.", en = "dmesg, and strace or gdb on a running program, will need sudo. If you undo this, the old values return after a restart." }
+
+[tasks.states]
+good = { tr = "Sıkılaştırıldı", en = "Hardened" }
+partly = { tr = "Bazı ayarlar geçerli değil", en = "Some settings are not in effect" }
+none = { tr = "Varsayılan ayarlarda", en = "Default settings" }
+
+# Yol denetimi (rp_filter) yazılmaz: gevşeğini çoğu sistemde systemd verir ve
+# katısını seçmiş olanı gevşetirdi; katısı VPN'i ve iki bağlantılı makineleri
+# bozar. Hangi ayarların sıkılacağı secure-linux
+# incelenerek seçildi (Chris Titus Tech, MIT).
+
+[tasks.each]
+run = [
+  { file = "/etc/sysctl.d/99-nova.conf", lines = ["net.ipv4.conf.*.accept_redirects = 0", "net.ipv4.conf.*.send_redirects = 0", "net.ipv6.conf.*.accept_redirects = 0", "kernel.kptr_restrict = 1", "kernel.dmesg_restrict = 1", "kernel.yama.ptrace_scope = 1"] },
+  { run = "sudo sysctl -e -p /etc/sysctl.d/99-nova.conf", fail = { tr = "Bazı ayarları bu makine değiştiremiyor. LXC ya da Docker içindeysen onları asıl makine belirler.", en = "This machine can’t change some of the settings. Inside LXC or Docker, the host decides them." } },
+]
+undo = ["sudo rm -f /etc/sysctl.d/99-nova.conf"]
 
 [[tasks]]
 id = "clock"

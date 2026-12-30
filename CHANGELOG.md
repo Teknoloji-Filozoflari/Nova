@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Çekirdek ayarlarını sıkılaştır.** Sunucu kurulumunda isteğe bağlı yeni bir
+  adım, *Ağ ve güvenlik duvarı* altında da durur. Ağdan gelen sahte yol
+  tariflerini dinlemez, çekirdeğin iç bilgisini sıradan kullanıcılardan gizler.
+  Debian, Fedora ve Arch ailelerinde çalışır, geri alınabilir.
+
+### Düzeltildi
+- fail2ban’in, SSH 22’den başka bir kapıdaysa o kapıyı korumaması. Engellenen
+  adres oradan denemeyi sürdürebiliyordu. Nova artık SSH’ın bütün kapılarını
+  yazar; eski ayar duruyorsa hangi kapının korunmadığını söyler, işi bir kez
+  daha uygulamak yeter.
+
 ## [0.9.0] — 2026-12-30
 
 Nova artık Windows’ta da terminali sıfırdan öğretiyor. Önceki sürümün ayarları

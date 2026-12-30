@@ -277,7 +277,7 @@ fn only_what_can_be_done_here_is_listed() {
     assert!(!all.contains(&"flathub".into()));
 
     let common = ["disk", "live-log", "zone", "ssh-key", "ports"];
-    let named = ["firewall", "update", "fail2ban", "monitor"];
+    let named = ["firewall", "update", "fail2ban", "kernel", "monitor"];
     let (suse, _) = on(System::OpenSuse, fresh());
     let suse = ids(&suse);
     assert!(named.iter().all(|id| !suse.contains(&id.to_string())));
@@ -300,6 +300,7 @@ fn only_what_can_be_done_here_is_listed() {
         "restart-service",
         "zone",
         "fail2ban",
+        "kernel",
         "ssh-password",
         "reboot",
     ] {

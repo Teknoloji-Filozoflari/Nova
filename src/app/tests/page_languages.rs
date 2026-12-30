@@ -15,7 +15,7 @@ use crate::content::settings::Ask;
 use crate::desktop::{Program, Source};
 use crate::i18n::Language;
 use crate::machine::Role;
-use crate::settings::seen::{Clock, Daemon, Door, Person, Trim, Updates, Wall};
+use crate::settings::seen::{Clock, Daemon, Door, Hardened, Person, Trim, Updates, Wall};
 use crate::settings::Seen;
 use crate::ui::UiTheme;
 use ratatui::{backend::TestBackend, Terminal};
@@ -241,6 +241,7 @@ fn machines() -> [Seen; 3] {
     }];
     good.auto_update = Some(true);
     good.fail2ban = Some(Daemon::Running);
+    good.hardened = Some(Hardened::Yes);
     good.zone = Some("Europe/Istanbul".into());
     good.clock = Some(Clock::Synced);
     good.failed = Some(Vec::new());
@@ -264,7 +265,9 @@ fn machines() -> [Seen; 3] {
     bad.reboot = true;
     bad.doors = good.doors.clone();
     bad.auto_update = Some(false);
-    bad.fail2ban = Some(Daemon::Stopped);
+    bad.fail2ban = Some(Daemon::Running);
+    bad.guarded = Some(vec![(80, 80)]);
+    bad.hardened = Some(Hardened::Partly);
     bad.zone = Some("UTC".into());
     bad.name = Some("localhost".into());
     bad.clock = Some(Clock::ByHand);

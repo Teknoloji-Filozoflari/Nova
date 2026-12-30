@@ -247,11 +247,9 @@ impl Ground<'_> {
                 });
             };
             if let Some(path) = &line.file {
-                let lines: Option<Vec<String>> =
-                    line.lines.iter().map(|text| filled(text)).collect();
                 push(Step::Place(RootFile {
                     path: path.clone(),
-                    lines: lines?,
+                    lines: written(&line.lines, &values)?,
                     swap: line.swap.clone(),
                     sudo: !self.is_bare(),
                 }));
@@ -359,6 +357,22 @@ impl Ground<'_> {
             name => seen.has(name),
         }
     }
+}
+
+/// Dosyanın yerleri dolu satırları. Bir yerin değerleri aynı satıra virgülle
+/// yazılır; hiç değeri olmayan satır yazılmaz.
+fn written(lines: &[String], values: &dyn Fn(&str) -> Option<Vec<String>>) -> Option<Vec<String>> {
+    let mut filled = Vec::new();
+    for line in lines {
+        let mut known = true;
+        for place in places(line) {
+            known &= !values(place)?.is_empty();
+        }
+        if known {
+            filled.push(fill(line, &|name| Some(values(name)?.join(",")))?);
+        }
+    }
+    Some(filled)
 }
 
 /// Komutun yerleri dolu hâlleri. Bir yerin birden çok değeri varsa her biri
@@ -599,6 +613,27 @@ mod tests {
         );
         assert_eq!(run(&ground, "package-cache"), ["sudo apt clean"]);
         assert_eq!(run(&ground, "update").len(), 2, "zaten yeniliyor");
+    }
+
+    /// Kapısı yazılmayan fail2ban yalnızca 22'yi kapatır; SSH başka
+    /// kapıdaysa engellenen adres denemeyi sürdürür.
+    #[test]
+    fn fail2ban_is_told_every_ssh_port() {
+        let mut seen = server();
+        let first = |seen: &Seen, family| run(&ground(seen, family), "fail2ban").remove(0);
+        for family in [Family::Apt, Family::Dnf, Family::Pacman] {
+            assert_eq!(
+                first(&seen, family),
+                "+ /etc/fail2ban/jail.d/nova.local: \
+                 [sshd] / enabled = true / port = 22,2222 / backend = systemd"
+            );
+        }
+        // SSH kurulu değilse kapısı da yoktur; satır yazılmaz, iş kaybolmaz.
+        seen.ssh = Ssh::default();
+        assert_eq!(
+            first(&seen, Family::Apt),
+            "+ /etc/fail2ban/jail.d/nova.local: [sshd] / enabled = true / backend = systemd"
+        );
     }
 
     /// Arch'ta listeyi yenileyip tek program kurmak öbürlerini bozar; liste

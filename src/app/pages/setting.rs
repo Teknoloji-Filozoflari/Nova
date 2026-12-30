@@ -21,8 +21,10 @@ const NAMED: usize = 3;
 /// Silinecek paketlerden adı yazılanlar.
 const PACKAGES: usize = 8;
 
-/// Servis yöneticisi olmayan makinede (kapta) çalışmayan programlar.
-const OF_SYSTEMD: [&str; 5] = [
+/// Servis yöneticisi olmayan makinede (kapta) çalışmayan programlar. Kabın
+/// çekirdeği de kendisinin değildir.
+const OF_SYSTEMD: [&str; 6] = [
+    "sysctl",
     "systemctl",
     "journalctl",
     "timedatectl",

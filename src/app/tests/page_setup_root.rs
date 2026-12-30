@@ -523,7 +523,7 @@ fn root_goes_on_where_you_were() {
     assert_eq!(root.nav.current(), &step());
     assert_eq!(titles(&root.page())[0], "Uygula");
     // Kurulum listesinden açılmış gibidir.
-    assert_eq!(root.page().progress, Some((1, 10)));
+    assert_eq!(root.page().progress, Some((1, 11)));
     press(&mut root, KeyCode::Esc);
     assert_eq!(root.nav.current(), &PageId::Setup);
     press(&mut root, KeyCode::Esc);

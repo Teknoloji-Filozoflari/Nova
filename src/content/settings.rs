@@ -463,7 +463,7 @@ mod tests {
     #[test]
     fn every_list_is_there() {
         let settings = settings();
-        assert_eq!(settings.setup.len(), 10);
+        assert_eq!(settings.setup.len(), 11);
         assert_eq!(settings.checks.len(), 10);
         assert_eq!(settings.repairs.len(), 10);
         assert_eq!(settings.folders.len(), 9);

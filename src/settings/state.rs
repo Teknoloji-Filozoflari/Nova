@@ -4,7 +4,7 @@
 //! yerlere ne yazılacağı belirlenir. Bilinmeyen durum söylenmez.
 
 use super::fill::fill;
-use super::seen::{Clock, Daemon, Person, Seen, Trim, Updates, Wall, DAY};
+use super::seen::{Clock, Daemon, Hardened, Person, Seen, Trim, Updates, Wall, DAY};
 use crate::config::state::Backup;
 use crate::content::settings::Task;
 
@@ -104,9 +104,17 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         },
         "auto-update" => either(seen.auto_update?, "off"),
         "fail2ban" => match seen.fail2ban? {
-            Daemon::Running => good("good"),
+            Daemon::Running => match unguarded(seen) {
+                ports if ports.is_empty() => good("good"),
+                ports => open("other-port").with("ssh_port", ports),
+            },
             Daemon::Stopped => open("stopped"),
             Daemon::Missing => open("none"),
+        },
+        "kernel" => match seen.hardened? {
+            Hardened::Yes => good("good"),
+            Hardened::Partly => open("partly"),
+            Hardened::No => open("none"),
         },
         "clock" => {
             let done = zone(seen)?.is_good() && name(seen)?.is_good();
@@ -255,6 +263,20 @@ fn ssh_password(seen: &Seen) -> Option<State> {
     })
 }
 
+/// fail2ban'in kapatmadığı SSH kapıları.
+fn unguarded(seen: &Seen) -> String {
+    let Some(guarded) = seen.guarded.as_ref().filter(|_| seen.ssh.installed) else {
+        return String::new();
+    };
+    let is_guarded = |port| {
+        guarded
+            .iter()
+            .any(|(first, last)| (first..=last).contains(&port))
+    };
+    let ports = seen.ssh.ports.iter().filter(|port| !is_guarded(*port));
+    ports.map(u16::to_string).collect::<Vec<_>>().join(", ")
+}
+
 fn zone(seen: &Seen) -> Option<State> {
     let zone = seen.zone.as_ref()?;
     Some(either(zone != "UTC", "utc").with("zone", zone))
@@ -373,6 +395,7 @@ mod tests {
             wall: Some(Wall::Ufw),
             auto_update: Some(true),
             fail2ban: Some(Daemon::Running),
+            hardened: Some(Hardened::Yes),
             zone: Some("Europe/Istanbul".into()),
             name: Some("evsunucu".into()),
             clock: Some(Clock::Synced),
@@ -409,6 +432,7 @@ mod tests {
             wall: Some(Wall::Off),
             auto_update: Some(false),
             fail2ban: Some(Daemon::Missing),
+            hardened: Some(Hardened::No),
             zone: Some("UTC".into()),
             name: Some("localhost".into()),
             clock: Some(Clock::ByHand),
@@ -532,6 +556,7 @@ mod tests {
                     seen.wall = Some(Wall::Other);
                     seen.ssh.active = false;
                     seen.fail2ban = Some(Daemon::Stopped);
+                    seen.hardened = Some(Hardened::Partly);
                     seen.clock = Some(Clock::NoProgram);
                     seen.trim = Some(Trim::Unneeded);
                     seen.monitor = Some("htop");
@@ -558,6 +583,7 @@ mod tests {
                 }),
                 None,
             ),
+            (change(&|seen| seen.guarded = Some(vec![(80, 80)])), None),
             // Arch: güncel, ama kendiliğinden güncellenmek diye bir şey yok.
             (
                 change(&|seen| {
@@ -726,6 +752,28 @@ mod tests {
             seen.present.insert(file.into());
             assert!(is_good(id, &seen), "{id}");
         }
+    }
+
+    /// Çalışan ama SSH'ın kapısını bilmeyen fail2ban bitmiş iş değildir.
+    #[test]
+    fn a_fail2ban_that_misses_the_ssh_port_is_not_done() {
+        let mut seen = cared_for();
+        let said = |seen: &Seen| said("fail2ban", seen, None).unwrap();
+        seen.ssh.ports = vec![22, 2222, 2205];
+        seen.guarded = Some(vec![(22, 22), (2200, 2210)]);
+        assert_eq!(
+            said(&seen),
+            ("2222 kapısını korumuyor".into(), Verdict::Open)
+        );
+        let good = ("fail2ban çalışıyor".to_string(), Verdict::Good);
+        seen.guarded = Some(vec![(0, 65535)]);
+        assert_eq!(said(&seen), good);
+        // Anlaşılmayan ayara bir şey denmez.
+        seen.guarded = None;
+        assert_eq!(said(&seen), good);
+        seen.guarded = Some(vec![(80, 80)]);
+        seen.ssh.installed = false;
+        assert_eq!(said(&seen), good);
     }
 
     #[test]
