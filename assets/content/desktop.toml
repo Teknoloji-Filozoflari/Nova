@@ -14,6 +14,9 @@
 #   release                       hiçbirinde yoksa GitHub'daki sürüm sayfası:
 #                                 Nova dosyayı indirir, aynı sayfadaki
 #                                 `SHA256SUMS` ile doğrular. `*` sürüm yerine
+#                                 yazılır. `preview`, asıl sürümü daha çıkmamış
+#                                 uygulamanın önizleme sayfasının etiketidir
+#   web                           kurulmaz; `site` tarayıcıda açılır
 #   no_arm                        ARM işlemcili Linux'ta yoktur
 #
 # Menü dosyası başka bir paketteyse paket { install = "…", has = "…" } yazılır:
@@ -125,7 +128,51 @@ repo = "Teknoloji-Filozoflari/Pixel_Color_Game"
 package = "piksel-atolyesi"
 deb = "piksel-atolyesi_*_amd64.deb"
 rpm = "piksel-atolyesi-*.x86_64.rpm"
+appimage = "Piksel-Atolyesi-*-x86_64.AppImage"
 exe = "Piksel-Atolyesi-*-Setup-x64.exe"
+
+[[apps]]
+id = "piksel-nonogram"
+name = "Piksel Nonogram"
+kind = "ours"
+site = "github.com/Teknoloji-Filozoflari/Pixel_Nonograms_Game"
+about = { tr = "Sayılardan resmi bulduğun bulmaca oyunu", en = "Picture puzzles you solve by number" }
+words = "pixel nonograms, nonogram, bulmaca, zekâ oyunu, picross, puzzle"
+no_arm = true
+
+[apps.release]
+repo = "Teknoloji-Filozoflari/Pixel_Nonograms_Game"
+package = "pixel-nonograms"
+deb = "pixel-nonograms_*_amd64.deb"
+rpm = "pixel-nonograms-*.x86_64.rpm"
+appimage = "Pixel_Nonograms-*-x86_64.AppImage"
+
+[[apps]]
+id = "veri-ufku"
+name = "Veri Ufku"
+kind = "ours"
+site = "github.com/Teknoloji-Filozoflari/Veri_Ufku"
+about = { tr = "Veriyi inceler, çizer ve modeller", en = "Explore, chart and model your data" }
+words = "veri bilimi, veri analizi, grafik, tablo, csv, makine öğrenmesi, data science, data analysis"
+no_arm = true
+
+[apps.release]
+repo = "Teknoloji-Filozoflari/Veri_Ufku"
+preview = "onizleme"
+package = "veri-ufku"
+deb = "veri-ufku_amd64.deb"
+rpm = "veri-ufku.x86_64.rpm"
+appimage = "Veri_Ufku-x86_64.AppImage"
+exe = "Veri_Ufku-Setup-x64.exe"
+
+[[apps]]
+id = "sql-atlasi"
+name = "SQL Atlası"
+kind = "ours"
+site = "teknoloji-filozoflari.github.io/SQL-Atlasi"
+about = { tr = "SQL’i baştan, adım adım öğretir", en = "Learn SQL step by step, in Turkish" }
+words = "sql öğren, veritabanı dersi, oracle, postgresql, mysql, sql server, learn sql, database"
+web = true
 
 # ------------------------------------------------------------- Tarayıcılar
 

@@ -6,6 +6,7 @@
 //! Mac'te Uygulamalar klasörü, Windows'ta kaldırma listesi. Buradaki kod
 //! ekranı bilmez.
 
+pub mod appimage;
 pub mod download;
 mod linux;
 mod mac;
@@ -39,6 +40,8 @@ pub enum Source {
     Registry,
     /// Microsoft Store'dan.
     Appx,
+    /// Nova'nın bu hesaba koyduğu tek dosya.
+    AppImage,
     /// GitHub'daki sürüm sayfasından; kurulunca dağıtımın paketi olur.
     Release,
 }
@@ -90,6 +93,7 @@ impl Program {
             Source::Winget => "winget",
             Source::Registry => "registry",
             Source::Appx => "appx",
+            Source::AppImage => "appimage",
             Source::Release => "release",
         };
         format!("{source}:{}", self.package)

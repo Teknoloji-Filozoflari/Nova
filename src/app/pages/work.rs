@@ -302,7 +302,7 @@ impl App {
                     (Step::Unpack(_) | Step::Release(..) | Step::Fetch(_), _) => {
                         downloads.push(name.as_str());
                     }
-                    (Step::Discard(_), _) => discards.push(name.as_str()),
+                    (Step::Discard(_) | Step::DropImage(_), _) => discards.push(name.as_str()),
                     _ => {}
                 }
             }

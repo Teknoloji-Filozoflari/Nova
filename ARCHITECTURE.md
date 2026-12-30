@@ -208,6 +208,13 @@ başlar ve Mağaza işleriyle aynı sıradan (`app::work`) geçer.
 - Sistemin kendi parçaları listelenmez; kaldırılamaz.
 - Kendi uygulamalarımız GitHub'daki son sürümden iner. Dosya, aynı sürümün
   `SHA256SUMS` dosyasındaki özetle tutmazsa silinir ve kurulmaz.
+- Dağıtımın paketi yoksa sürümdeki AppImage kurulur (`desktop::appimage`):
+  dosya Nova'nın Mağaza klasöründeki `.appimage` altına, menü dosyası
+  `~/.local/share/applications/nova-<kimlik>.desktop` olarak konur. Kurulu
+  olduğu menü dosyasındaki `X-Nova-App` satırından anlaşılır. NixOS'ta,
+  glibc'siz dağıtımda ve root hesabında önerilmez.
+- `preview` yazan uygulamada asıl sürüm yoksa o etiketli önizleme iner; `web`
+  yazan uygulama kurulmaz, sayfası tarayıcıda açılır.
 - `tidies` işaretli adım (indirilen dosyayı silmek, diski çıkarmak) önceki adım
   başarısız olsa da çalışır.
 - Sunucuda ve Android'de bu sayfalar yoktur.

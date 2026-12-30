@@ -1,6 +1,6 @@
 //! Linux: menüdeki dosyalar (`.desktop`) ve onları getiren paketler.
 
-use super::{Program, Source};
+use super::{appimage, Program, Source};
 use crate::content;
 use crate::content::desktop::DesktopApp;
 use crate::machine::System;
@@ -34,6 +34,13 @@ struct Entry {
 
 pub(super) fn programs(eyes: &dyn Eyes, system: System, language: &str) -> Vec<Program> {
     let mut found = Vec::new();
+    for (text, id) in appimage::installed(eyes) {
+        let mut entry = parse(&text, language);
+        if entry.name.is_empty() {
+            entry.name = id.clone();
+        }
+        found.push((listed(|app| app.id == id), entry, Source::AppImage, id));
+    }
     let home = eyes.env("HOME").unwrap_or_default();
     let flatpaks = [
         (format!("/var/lib/{FLATPAK}"), Source::SystemFlatpak),
@@ -225,6 +232,39 @@ mod tests {
         "[Desktop Entry]\nType=Application\nName=Firefox\nX-SnapInstanceName=firefox\n";
 
     const SHARE: &str = "/usr/share/applications";
+
+    /// Nova'nın bu hesaba koyduğu AppImage, menü dosyasındaki işaretinden
+    /// tanınır.
+    #[test]
+    fn an_appimage_is_found_in_the_own_menu() {
+        let eyes = Fake {
+            env: vec![("HOME", "/home/ayse")],
+            folders: vec![(
+                "/home/ayse/.local/share/applications",
+                &["nova-veri-ufku.desktop", "nova-eski.desktop"],
+            )],
+            files: vec![
+                (
+                    "/home/ayse/.local/share/applications/nova-veri-ufku.desktop",
+                    "[Desktop Entry]\nType=Application\nName=Veri_Ufku\nX-Nova-App=veri-ufku\n",
+                ),
+                (
+                    "/home/ayse/.local/share/applications/nova-eski.desktop",
+                    "[Desktop Entry]\nType=Application\nX-Nova-App=eski\n",
+                ),
+            ],
+            ..Fake::default()
+        };
+        let found = programs(&eyes, System::Arch, "tr");
+        assert_eq!(
+            names(&found),
+            [("eski", "eski"), ("Veri_Ufku", "veri-ufku")]
+        );
+        assert_eq!(found[1].app.as_deref(), Some("veri-ufku"));
+        assert_eq!(found[1].source, Source::AppImage);
+        // Listeden çıkmış uygulama da kaldırılabilir.
+        assert_eq!(found[0].app, None);
+    }
 
     fn names(found: &[Program]) -> Vec<(&str, &str)> {
         let pair = |program| {

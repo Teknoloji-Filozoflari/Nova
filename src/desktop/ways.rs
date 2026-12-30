@@ -2,8 +2,10 @@
 //!
 //! Önce dağıtımın kendi paketi seçilir; yoksa Ubuntu'nun snap'i, o da yoksa
 //! Flathub. Flathub'dan bu hesaba kurulur: yönetici parolası istemez, sistemi
-//! değiştirmez. Komutlar ekranda yazdığı gibi, kabuk olmadan çalışır.
+//! değiştirmez. Dağıtımına uygun paketi olmayan ama AppImage yayımlayan
+//! uygulamayı Nova kendisi yerine koyar. Komutlar ekranda yazdığı gibi, kabuk olmadan çalışır.
 
+use super::appimage::AppImage;
 use super::download::Download;
 use super::{Program, Source};
 use crate::content::desktop::{DesktopApp, Release};
@@ -131,10 +133,12 @@ fn from_release(app: &DesktopApp, host: &InstallHost) -> Option<(Source, Vec<Ste
             ]
         }
         "flatpak" => from_flatpak(&[path], host)?.1,
+        "AppImage" => vec![Step::Image(AppImage::here(&app.id)?, to.clone())],
         _ => from_system(path, host)?.1,
     };
     let fetch = Step::Fetch(Download {
         repo: release.repo.clone(),
+        preview: release.preview.clone(),
         file: file.into(),
         to: to.clone(),
     });
@@ -158,10 +162,23 @@ fn file_for<'a>(release: &'a Release, host: &InstallHost) -> Option<(&'a str, &'
             (tools.dnf, &release.rpm, "rpm"),
             (tools.pacman, &release.pacman, "pacman"),
             (true, &release.flatpak, "flatpak"),
+            (runs_images(host), &release.appimage, "AppImage"),
         ],
     };
     let mut fits = fits.into_iter().filter(|(on, ..)| *on);
     fits.find_map(|(_, file, ending)| Some((file.as_deref()?, ending)))
+}
+
+/// AppImage burada açılır mı? Kitaplıkları başka yerde duran NixOS'ta ve
+/// glibc'siz dağıtımlarda açılmaz. root'un hesabına kurulan uygulama da
+/// başkasının menüsüne gelmez.
+fn runs_images(host: &InstallHost) -> bool {
+    !host.root
+        && match host.system {
+            System::NixOs => false,
+            System::Linux => host.tools.glibc,
+            _ => true,
+        }
 }
 
 /// Kurulu uygulamayı, onu kuran yolla kaldırır. Adı komuta yazılamayacak
@@ -226,6 +243,7 @@ pub fn removal(program: &Program, host: &InstallHost) -> Option<Vec<Step>> {
             let argv = [&["winget", "uninstall"], by, &[name, "-s", "winget"]].concat();
             vec![in_view(&argv)]
         }
+        Source::AppImage => vec![Step::DropImage(AppImage::here(name)?)],
         Source::Appx => {
             let command = format!("Remove-AppxPackage -Package {name}");
             vec![order(&["powershell", "-NoProfile", "-Command", &command])]
@@ -448,6 +466,62 @@ mod tests {
         assert!(commands[0].starts_with("hdiutil attach "));
         assert!(commands[1].ends_with("/Izlek.app /Applications/Izlek.app"));
         assert!(commands[2].starts_with("hdiutil detach "));
+    }
+
+    /// Dağıtımın paketi varsa o, yoksa AppImage kurulur.
+    #[test]
+    fn an_appimage_fills_the_gap_where_there_is_no_package() {
+        let steps = |app: &str, host: &InstallHost| {
+            let app = content::desktop().app(app).unwrap();
+            install(app, host).map(|(source, steps)| {
+                assert_eq!(source, Source::Release);
+                steps
+            })
+        };
+        let arch = InstallHost::elsewhere(System::Arch);
+        for (app, file) in [
+            ("piksel-nonogram", "Pixel_Nonograms-*-x86_64.AppImage"),
+            ("veri-ufku", "Veri_Ufku-x86_64.AppImage"),
+        ] {
+            let steps = steps(app, &arch).unwrap();
+            let [Step::Fetch(download), Step::Image(image, from), Step::Clear(rest)] = &steps[..]
+            else {
+                panic!("{steps:?}")
+            };
+            assert_eq!(download.file, file);
+            assert_eq!([from, rest], [&download.to; 2]);
+            assert_eq!(image.id, app);
+            assert!(!steps.iter().any(Step::uses_sudo));
+        }
+        assert!(told(&steps("veri-ufku", &debian()).unwrap())[0].contains("apt install"));
+
+        // NixOS'ta ve glibc'siz dağıtımda açılmaz; root'un menüsü yoktur.
+        let mut linux = InstallHost::elsewhere(System::Linux);
+        assert_eq!(steps("veri-ufku", &linux), None);
+        linux.tools.glibc = true;
+        assert!(steps("veri-ufku", &linux).is_some());
+        assert_eq!(
+            steps("veri-ufku", &InstallHost::elsewhere(System::NixOs)),
+            None
+        );
+        let root = InstallHost {
+            root: true,
+            ..InstallHost::elsewhere(System::Arch)
+        };
+        assert_eq!(steps("veri-ufku", &root), None);
+        let arm = InstallHost {
+            arch: Some(CpuArch::Aarch64),
+            ..arch
+        };
+        assert_eq!(steps("veri-ufku", &arm), None);
+    }
+
+    #[test]
+    fn an_appimage_is_removed_by_nova() {
+        let host = InstallHost::elsewhere(System::Arch);
+        let steps = removal(&program(Source::AppImage, "veri-ufku"), &host).unwrap();
+        assert!(matches!(&steps[..], [Step::DropImage(image)] if image.id == "veri-ufku"));
+        assert_eq!(removal(&program(Source::AppImage, "../ev"), &host), None);
     }
 
     #[test]

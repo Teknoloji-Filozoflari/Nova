@@ -13,6 +13,7 @@ use crate::store::net::{self, MAX_DOWNLOAD_BYTES};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// `ureq` tabanlı indirici.
 #[derive(Debug, Clone, Default)]
@@ -34,7 +35,20 @@ impl HttpDownloader {
 
 impl Downloader for HttpDownloader {
     fn download(&self, url: &str, destination: &Path) -> Result<std::path::PathBuf, InstallError> {
-        download_with(&self.agent(), url, destination)
+        download_with(&self.agent(), url, destination, &AtomicBool::new(false))
+    }
+}
+
+/// Masaüstü uygulamalarını indiren: dosyalar yüzlerce megabayt olabildiği
+/// için daha uzun bekler ve yarıda durdurulabilir. Öbür kurallar aynıdır.
+pub struct AppDownloader<'a> {
+    pub stop: &'a AtomicBool,
+}
+
+impl Downloader for AppDownloader<'_> {
+    fn download(&self, url: &str, destination: &Path) -> Result<std::path::PathBuf, InstallError> {
+        let agent = net::agent_waiting(net::APP_TIMEOUT);
+        download_with(&agent, url, destination, self.stop)
     }
 }
 
@@ -58,6 +72,7 @@ fn download_with(
     agent: &ureq::Agent,
     url: &str,
     destination: &Path,
+    stop: &AtomicBool,
 ) -> Result<std::path::PathBuf, InstallError> {
     net::require_https(url).map_err(InstallError::Security)?;
     if let Some(parent) = destination.parent() {
@@ -81,10 +96,19 @@ fn download_with(
         }
     }
 
+    write_out(&mut response.body_mut().as_reader(), url, destination, stop)
+}
+
+/// Geleni dosyaya yazar; yarıda kalan dosya diskte durmaz.
+fn write_out(
+    reader: &mut dyn Read,
+    url: &str,
+    destination: &Path,
+    stop: &AtomicBool,
+) -> Result<std::path::PathBuf, InstallError> {
     let mut file = fs::File::create(destination).map_err(|e| {
         InstallError::Permission(format!("'{}' oluşturulamadı: {e}", destination.display()))
     })?;
-    let mut reader = response.body_mut().as_reader();
     let mut buf = [0u8; 64 * 1024];
     let mut written: u64 = 0;
     loop {
@@ -94,6 +118,10 @@ fn download_with(
         })?;
         if n == 0 {
             break;
+        }
+        if stop.load(Ordering::Relaxed) {
+            let _ = fs::remove_file(destination);
+            return Err(InstallError::Cancelled);
         }
         written = written.saturating_add(n as u64);
         if written > MAX_DOWNLOAD_BYTES {
@@ -168,10 +196,23 @@ mod tests {
         let dest = std::env::temp_dir().join("nova-http-test-refused");
         let url = format!("https://127.0.0.1:{port}/a.tar.gz");
 
-        let err = download_with(&agent, &url, &dest).unwrap_err();
+        let err = download_with(&agent, &url, &dest, &AtomicBool::new(false)).unwrap_err();
 
         assert!(matches!(err, InstallError::Network(_)), "hata: {err}");
         assert!(!dest.exists(), "başarısız indirme dosya bırakmamalı");
+    }
+
+    #[test]
+    fn a_stopped_download_leaves_no_file() {
+        let dest = std::env::temp_dir().join(format!("nova-http-dur-{}", std::process::id()));
+        let get = |stop| {
+            let stop = AtomicBool::new(stop);
+            write_out(&mut &b"abc"[..], "https://example.org/a", &dest, &stop)
+        };
+        get(false).unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"abc");
+        assert!(matches!(get(true), Err(InstallError::Cancelled)));
+        assert!(!dest.exists());
     }
 
     #[test]

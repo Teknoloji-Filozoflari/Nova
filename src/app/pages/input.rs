@@ -280,6 +280,7 @@ impl App {
             Action::Start { goal, ids } => self.start_work(goal, &ids),
             Action::Switch(id) => self.switch_starter(&id),
             Action::StartupSettings => self.open_startup_settings(),
+            Action::Visit(site) => self.visit(&site),
             Action::Stop => self.stop_work(),
             Action::Skip(id) => self.skip_step(&id),
             Action::Unskip(id) => self.unskip_step(&id),
@@ -420,6 +421,7 @@ impl Action {
             | Self::Start { .. }
             | Self::Switch(_)
             | Self::StartupSettings
+            | Self::Visit(_)
             | Self::Stop
             | Self::Skip(_)
             | Self::Unskip(_)

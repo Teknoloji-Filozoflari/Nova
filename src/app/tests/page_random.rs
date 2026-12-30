@@ -42,6 +42,7 @@ fn page_app(seen: Seen) -> App {
             commands: Err(SignedRefreshError::Unreachable("deneme".into())),
         },
         startup: Arc::new(|_, _| super::page_startup::computer()),
+        visit: |_| Ok(()),
         ..app.world
     };
     app.set_launcher(|_, _, _| Err(crate::error::NovaError::Launcher("deneme".into())));

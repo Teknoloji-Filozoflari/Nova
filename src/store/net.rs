@@ -18,10 +18,19 @@ pub const MAX_REDIRECTS: u32 = 3;
 /// Tek isteğin toplam zaman sınırı (büyük native ikililer için geniş).
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(600);
 
+/// Masaüstü uygulaması indirmenin zaman sınırı: 400 MB'lık uygulama yavaş
+/// bağlantıda da iner.
+pub const APP_TIMEOUT: Duration = Duration::from_secs(1800);
+
 /// Mağaza istekleri için sertleştirilmiş `ureq` ajanı.
 pub fn secure_agent() -> ureq::Agent {
+    agent_waiting(REQUEST_TIMEOUT)
+}
+
+/// Aynı kurallarla, tek isteği en çok `limit` kadar bekleyen ajan.
+pub fn agent_waiting(limit: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
-        .timeout_global(Some(REQUEST_TIMEOUT))
+        .timeout_global(Some(limit))
         .https_only(true)
         .max_redirects(MAX_REDIRECTS)
         .max_redirects_will_error(true)

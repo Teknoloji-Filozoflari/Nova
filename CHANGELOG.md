@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **AppImage kurma.** Dağıtımına uygun paketi olmayan uygulamayı Nova kendisi
+  kurar: dosyayı indirir, doğrular, kendi klasörüne koyar ve uygulama menüne
+  ekler. Yönetici parolası gerekmez; kaldırınca ikisi de silinir. Piksel
+  Atölyesi böylece Arch ve CachyOS’a da kurulur.
+- **Piksel Nonogram** ve **Veri Ufku**, Teknoloji Filozofları satırında. Veri
+  Ufku’nun şimdilik yalnızca önizleme sürümü var; Nova bunu yanında yazar.
+- **SQL Atlası** da aynı satırdadır. Kurulan bir program değil web sayfası
+  olduğu için tarayıcıda açılır.
+
+### Değişti
+- Büyük uygulamaların indirilmesi yavaş bağlantıda 10 dakikada kesilmez, 30
+  dakikaya kadar beklenir. Durdur dersen indirme hemen bırakılır.
+
 ## [0.10.0] — 2026-12-30
 
 Nova artık sistemi yeni sürümüne geçiriyor, az belleği uzatıyor ve terminali

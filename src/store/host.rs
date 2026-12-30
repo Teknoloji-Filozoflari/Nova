@@ -47,13 +47,19 @@ pub struct HostTools {
     pub pkg: bool,
     pub flatpak: bool,
     pub snap: bool,
+    /// Hazır Linux programlarının aradığı kitaplık yerinde mi? Alpine gibi
+    /// dağıtımlarda yoktur.
+    pub glibc: bool,
 }
 
 impl HostTools {
     /// `which` ile gerçek host’u tarar.
     pub fn detect() -> Self {
         let termux = std::env::var_os("TERMUX_VERSION").is_some();
-        Self::found(|name| which::which(name).is_ok(), termux)
+        Self {
+            glibc: std::path::Path::new("/lib64/ld-linux-x86-64.so.2").exists(),
+            ..Self::found(|name| which::which(name).is_ok(), termux)
+        }
     }
 
     /// Termux'ta `apt` de vardır ama `sudo` ile çalışmaz; orada paketler
@@ -74,6 +80,7 @@ impl HostTools {
             pkg: termux && has("pkg"),
             flatpak: has("flatpak"),
             snap: has("snap"),
+            glibc: false,
         }
     }
 
