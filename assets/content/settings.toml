@@ -51,7 +51,10 @@ checks = [
 id = "updates"
 title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
-tasks = ["update", "nix-config", "auto-update", "homebrew", "apps-update", "system-updates"]
+tasks = [
+  "update", "nix-config", "auto-update", "release", "homebrew", "apps-update",
+  "system-updates",
+]
 now = [{ task = "update" }, { task = "apps-update" }]
 
 [[folders]]
@@ -132,14 +135,23 @@ tasks = ["docker", "server-dilhane", "server-izlek", "server-sahife"]
 [[folders]]
 id = "machine"
 title = { tr = "Saat, ad ve sistem", en = "Clock, name and system" }
-note = { tr = "Saat dilimi, makinenin adı, yeniden başlatma.", en = "Time zone, machine name, restarting." }
-tasks = ["zone", "name", "wrong-time", "flathub", "reboot"]
+note = { tr = "Saat dilimi, makinenin adı, bellek.", en = "Time zone, machine name, memory." }
+tasks = ["zone", "name", "wrong-time", "flathub", "zram", "reboot"]
+
+[[folders]]
+id = "terminal"
+title = { tr = "Terminal", en = "Terminal" }
+note = { tr = "Terminalde işini kolaylaştıran ayarlar.", en = "Settings that make the terminal easier." }
+tasks = ["shell", "wsl", "long-paths"]
 
 [[folders]]
 id = "look"
 title = { tr = "Görünüm ve dosyalar", en = "Looks and files" }
-note = { tr = "Uzantılar, gizli dosyalar, renkler.", en = "File endings, hidden files, colours." }
-tasks = ["file-extensions", "hidden-files", "dark-mode", "dock", "phone-files"]
+note = { tr = "Uzantılar, renkler, arama ve pencereler.", en = "File endings, colours, search and windows." }
+tasks = [
+  "file-extensions", "hidden-files", "path-bar", "dark-mode", "dock",
+  "animations", "fixed-spaces", "web-search", "end-task", "ad-id", "phone-files",
+]
 
 # ---------- sözlük ----------
 
@@ -319,6 +331,60 @@ care = { tr = "Bu senin gizli anahtarın, kimseye verme. Adı .pub ile biten dos
 "Pacific/Auckland" = "yeni zelanda, new zealand, wellington"
 "UTC" = "dünya saati, universal time, gmt, greenwich"
 
+# ---------- kabukların ayarları ----------
+
+# Uzun geçmiş, yukarı tuşuyla arama ve dört kısayol. Fikirler mybash ve
+# powershell-profile incelenerek seçildi (Chris Titus Tech, MIT).
+[shells]
+bash = [
+  "HISTSIZE=50000",
+  "HISTFILESIZE=100000",
+  "HISTCONTROL=ignoreboth:erasedups",
+  "shopt -s histappend",
+  "alias ..='cd ..'",
+  "alias ...='cd ../..'",
+  "alias ll='ls -lh'",
+  "alias la='ls -lhA'",
+  'mkcd() { mkdir -p -- "$1" && cd -- "$1"; }',
+  "if [[ $- == *i* ]]; then",
+  "  bind '\"\\e[A\": history-search-backward'",
+  "  bind '\"\\eOA\": history-search-backward'",
+  "  bind '\"\\e[B\": history-search-forward'",
+  "  bind '\"\\eOB\": history-search-forward'",
+  "fi",
+]
+zsh = [
+  'HISTFILE="${HISTFILE:-$HOME/.zsh_history}"',
+  "HISTSIZE=50000",
+  "SAVEHIST=50000",
+  "setopt share_history hist_ignore_all_dups hist_ignore_space",
+  "alias ..='cd ..'",
+  "alias ...='cd ../..'",
+  "alias ll='ls -lh'",
+  "alias la='ls -lhA'",
+  'mkcd() { mkdir -p -- "$1" && cd -- "$1"; }',
+  "autoload -Uz up-line-or-beginning-search down-line-or-beginning-search",
+  "zle -N up-line-or-beginning-search",
+  "zle -N down-line-or-beginning-search",
+  "bindkey '^[[A' up-line-or-beginning-search",
+  "bindkey '^[OA' up-line-or-beginning-search",
+  "bindkey '^[[B' down-line-or-beginning-search",
+  "bindkey '^[OB' down-line-or-beginning-search",
+]
+powershell = [
+  "if (Get-Module PSReadLine) {",
+  "  Set-PSReadLineOption -MaximumHistoryCount 50000 -HistoryNoDuplicates -HistorySearchCursorMovesToEnd",
+  "  Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward",
+  "  Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward",
+  "  Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete",
+  "}",
+  "function .. { Set-Location .. }",
+  "function ... { Set-Location ../.. }",
+  "function ll { Get-ChildItem @args }",
+  "function la { Get-ChildItem -Force @args }",
+  "function mkcd($Path) { New-Item -ItemType Directory -Force $Path | Out-Null; Set-Location $Path }",
+]
+
 # ---------- örnek değerler ----------
 
 # Yanıt verilmeden ya da başka bir sisteme bakarken komutlarda görünenler.
@@ -333,6 +399,10 @@ address = { tr = "sunucu-adresi", en = "server-address" }
 place = { tr = "/mnt/yedek", en = "/mnt/backup" }
 port = { tr = "80/tcp", en = "80/tcp" }
 unused = { tr = "python-foo", en = "python-foo" }
+release = { tr = "45", en = "45" }
+sources = { tr = "/etc/apt/sources.list", en = "/etc/apt/sources.list" }
+codename = { tr = "bookworm", en = "bookworm" }
+next_codename = { tr = "trixie", en = "trixie" }
 ssh_port = { tr = "22", en = "22" }
 service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
@@ -586,6 +656,46 @@ run = [
 undo = [
   { run = "sudo systemctl disable --now dnf5-automatic.timer", when = ["dnf5"] },
   { run = "sudo systemctl disable --now dnf-automatic-install.timer", unless = ["dnf5"] },
+]
+
+[[tasks]]
+id = "release"
+title = { tr = "Yeni sürüme geç", en = "Move to the new release" }
+why = { tr = "Debian 12’den 13’e geçmek gibi: bütün sistem yenilenir, dosyaların ve ayarların kalır.", en = "Like going from Debian 12 to 13: the whole system is renewed, your files and settings stay." }
+words = "sürüm yükselt, yeni sürüm, sürüm atla, debian 13, trixie, dist-upgrade, full-upgrade, system-upgrade, release upgrade, upgrade debian, upgrade fedora, do-release-upgrade"
+minutes = 45
+risk = "medium"
+need = ["update"]
+need_why = { tr = "Önce bu sürümün güncellemeleri bitmeli", en = "First finish the updates of this release" }
+undo_text = { tr = "Eski sürüme dönülmez. Sorun çıkarsa yedeğinden kurarsın.", en = "You can’t go back to the old release. If something breaks, you restore from your backup." }
+fix = ["backup", "reboot"]
+
+[tasks.states]
+good = { tr = "{now}, yükseltme gerekmiyor", en = "{now}, no upgrade needed" }
+next = { tr = "{next} çıktı", en = "{next} is out" }
+ended = { tr = "{now} artık güncelleme almıyor", en = "{now} no longer gets updates" }
+
+# Yeni sürüm sorular sorabilir: komutlar terminalin kendisinde çalışır.
+# Yarıda kalan yükseltmede kaynaklar çoktan değişmiştir; gerisi sürer.
+
+[tasks.apt]
+tool = "@release"
+guard = { tr = "Önce yedek al. SSH’deysen Nova’yı tmux içinde aç, bağlantı koparsa yarım kalmasın. Dışarıdan eklediğin depolara Nova dokunmaz.", en = "Make a backup first. Over SSH, open Nova inside tmux so a dropped connection can’t stop it halfway. Repositories you added are left alone." }
+run = [
+  { run = "sudo cp --backup=numbered -t /var/backups {sources}", when = ["@to-debian"] },
+  { run = "sudo sed -i s/{codename}/{next_codename}/g {sources}", when = ["@to-debian"] },
+  { run = "sudo apt update", when = ["@to-debian"] },
+  { run = "sudo apt upgrade -y --without-new-pkgs -o Dpkg::Options::=--force-confold", when = ["@to-debian"], view = "ask" },
+  { run = "sudo apt full-upgrade -y -o Dpkg::Options::=--force-confold", when = ["@to-debian"], view = "ask" },
+  { run = "sudo do-release-upgrade", when = ["@to-ubuntu"], view = "ask" },
+]
+
+[tasks.dnf]
+tool = "@release"
+guard = { tr = "Önce yedek al. İndirme bitince yeniden başlatmayı sorar. Yükseltme o sırada yapılır, makineye 10-30 dakika ulaşamazsın.", en = "Make a backup first. After the download it asks to restart. The upgrade happens then, and you can’t reach the machine for 10-30 minutes." }
+run = [
+  "sudo dnf system-upgrade download -y --releasever={release}",
+  { run = "sudo dnf system-upgrade reboot", when = ["@to-fedora"], view = "ask" },
 ]
 
 [[tasks]]
@@ -1251,6 +1361,63 @@ run = [
   { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
   { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
   { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
+
+[[tasks]]
+id = "zram"
+title = { tr = "Az belleği uzat", en = "Stretch a small memory" }
+why = { tr = "Bellek dolunca az kullanılanları sıkıştırıp yine bellekte tutar (zram). 1-4 GB bellekli sunucuda program çökmesini azaltır.", en = "When memory fills up, it squeezes what’s rarely used and keeps it in memory (zram). Fewer crashes on servers with 1-4 GB." }
+words = "zram, bellek, ram, ram yetmiyor, bellek doldu, takas, takas alanı, swap, out of memory, oom, low memory, more ram"
+minutes = 2
+risk = "low"
+
+[tasks.states]
+good = { tr = "zram açık", en = "zram is on" }
+other = { tr = "zram zaten açık gelmiş", en = "zram was already on" }
+off = { tr = "Kapalı", en = "Off" }
+
+# Paketin Debian’daki kendi ayarı da zram açar; geri almak onu da kaldırır.
+
+[tasks.apt]
+run = [
+  "sudo apt install -y systemd-zram-generator",
+  { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start dev-zram0.swap", fail = { tr = "Bu makinenin çekirdeği zram’i açamıyor. Kiralık sunucuların ve LXC kaplarının bazısında böyledir.", en = "This machine’s kernel can’t turn zram on. Some rented servers and LXC containers are like that." } },
+]
+undo = [
+  "sudo systemctl stop systemd-zram-setup@zram0.service",
+  "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+  "sudo apt remove -y systemd-zram-generator",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.dnf]
+run = [
+  "sudo dnf install -y zram-generator",
+  { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start dev-zram0.swap", fail = { tr = "Bu makinenin çekirdeği zram’i açamıyor. Kiralık sunucuların ve LXC kaplarının bazısında böyledir.", en = "This machine’s kernel can’t turn zram on. Some rented servers and LXC containers are like that." } },
+]
+undo = [
+  "sudo systemctl stop systemd-zram-setup@zram0.service",
+  "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+  "sudo dnf remove -y zram-generator",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.pacman]
+run = [
+  "sudo pacman -S --needed --noconfirm zram-generator",
+  { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start dev-zram0.swap", fail = { tr = "Bu makinenin çekirdeği zram’i açamıyor. Kiralık sunucuların ve LXC kaplarının bazısında böyledir.", en = "This machine’s kernel can’t turn zram on. Some rented servers and LXC containers are like that." } },
+]
+undo = [
+  "sudo systemctl stop systemd-zram-setup@zram0.service",
+  "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+  "sudo pacman -R --noconfirm zram-generator",
+  "sudo systemctl daemon-reload",
 ]
 
 [[tasks]]
@@ -2087,6 +2254,190 @@ off = { tr = "Hep görünüyor", en = "Always shown" }
 [tasks.mac]
 run = ["defaults write com.apple.dock autohide -bool true", "killall Dock"]
 undo = ["defaults write com.apple.dock autohide -bool false", "killall Dock"]
+
+[[tasks]]
+id = "path-bar"
+title = { tr = "Finder’da yolu göster", en = "Show the path in Finder" }
+why = { tr = "Pencerenin altında hangi klasörün içinde olduğun yazar. Bir üst klasöre oradan geçersin.", en = "The bottom of the window shows which folder you’re in, and lets you jump to the ones above it." }
+words = "yol çubuğu, klasör yolu, hangi klasördeyim, finder, path bar, folder path"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Görünüyor", en = "Shown" }
+off = { tr = "Gizli", en = "Hidden" }
+
+[tasks.mac]
+run = ["defaults write com.apple.finder ShowPathbar -bool true", "killall Finder"]
+undo = ["defaults write com.apple.finder ShowPathbar -bool false", "killall Finder"]
+
+[[tasks]]
+id = "animations"
+title = { tr = "Pencere hareketlerini azalt", en = "Cut down window animations" }
+why = { tr = "Pencereler süzülmeden, hemen açılır. Eski bir Mac daha hızlı gelir.", en = "Windows open at once instead of gliding in. An older Mac feels faster." }
+words = "animasyon, animasyonları kapat, mac hızlandır, mac yavaş, pencere efektleri, animations, speed up mac, effects"
+minutes = 1
+risk = "low"
+guard = { tr = "Açık olan uygulamalar bunu kapatıp açınca görür.", en = "Apps that are already open need to be closed and opened again." }
+
+[tasks.states]
+good = { tr = "Azaltıldı", en = "Cut down" }
+off = { tr = "Hepsi açık", en = "All on" }
+
+[tasks.mac]
+run = [
+  "defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false",
+  "defaults write NSGlobalDomain NSWindowResizeTime -float 0.001",
+  "defaults write com.apple.dock expose-animation-duration -float 0.1",
+  "killall Dock",
+]
+# Hiç yazılmamış ayarı silmek 1 ile biter.
+undo = [
+  { run = "defaults delete NSGlobalDomain NSAutomaticWindowAnimationsEnabled", fine = [1] },
+  { run = "defaults delete NSGlobalDomain NSWindowResizeTime", fine = [1] },
+  { run = "defaults delete com.apple.dock expose-animation-duration", fine = [1] },
+  "killall Dock",
+]
+
+[[tasks]]
+id = "fixed-spaces"
+title = { tr = "Masaüstlerinin yeri sabit kalsın", en = "Keep desktops in order" }
+why = { tr = "macOS masaüstlerini son kullandığına göre yeniden dizer. Bu ayar onları koyduğun sırada tutar.", en = "macOS shuffles your desktops by which one you used last. This keeps them in the order you chose." }
+words = "masaüstü sırası, sanal masaüstü, masaüstleri karışıyor, spaces, mission control, virtual desktops, desktop order"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Yerleri sabit", en = "Stay in order" }
+off = { tr = "Yerleri değişiyor", en = "Move around" }
+
+[tasks.mac]
+run = ["defaults write com.apple.dock mru-spaces -bool false", "killall Dock"]
+undo = ["defaults write com.apple.dock mru-spaces -bool true", "killall Dock"]
+
+[[tasks]]
+id = "web-search"
+title = { tr = "Başlat’ta web aramasını kapat", en = "Turn off web search in Start" }
+why = { tr = "Başlat’a yazdığın Bing’e gönderilmez, yalnızca bilgisayarındaki sonuçlar çıkar.", en = "What you type in Start isn’t sent to Bing; you only see results from your computer." }
+words = "bing, bing kapat, başlat menüsü, web araması, internette arama, başlat araması, start menu, web search, disable bing"
+minutes = 1
+risk = "low"
+guard = { tr = "Başlat’ta hemen görünmezse oturumu kapatıp aç.", en = "If Start doesn’t change right away, sign out and back in." }
+
+[tasks.states]
+good = { tr = "Kapalı", en = "Off" }
+off = { tr = "Açık", en = "On" }
+
+[tasks.windows]
+run = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' /v BingSearchEnabled /t REG_DWORD /d 0 /f"]
+undo = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' /v BingSearchEnabled /t REG_DWORD /d 1 /f"]
+
+[[tasks]]
+id = "end-task"
+title = { tr = "Donanı görev çubuğundan kapat", en = "End stuck apps from the taskbar" }
+why = { tr = "Görev çubuğunda sağ tıklayınca Görevi sonlandır çıkar. Donan uygulama için Görev Yöneticisi’ni açman gerekmez.", en = "Right-clicking an app on the taskbar offers End task, so you don’t need Task Manager when it freezes." }
+words = "görevi sonlandır, donan uygulama, program dondu, yanıt vermiyor, görev çubuğu, end task, taskbar, not responding, frozen app"
+minutes = 1
+risk = "low"
+guard = { tr = "Yalnızca Windows 11’de işe yarar. Sonlandırdığın uygulamada kaydetmediklerin gider.", en = "This only works on Windows 11. Ending an app loses whatever you haven’t saved in it." }
+
+[tasks.states]
+good = { tr = "Sağ tıkta görünüyor", en = "Shown on right-click" }
+off = { tr = "Görünmüyor", en = "Not shown" }
+
+[tasks.windows]
+run = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings' /v TaskbarEndTask /t REG_DWORD /d 1 /f"]
+undo = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings' /v TaskbarEndTask /t REG_DWORD /d 0 /f"]
+
+[[tasks]]
+id = "ad-id"
+title = { tr = "Reklam kimliğini kapat", en = "Turn off the advertising ID" }
+why = { tr = "Uygulamalar seni bu numarayla tanıyıp ilgine göre reklam gösterir. Reklam sayısı değişmez, seni izlemesi zorlaşır.", en = "Apps use this number to recognise you and pick ads for you. You’ll see as many ads, but they’ll know less about you." }
+words = "reklam, reklam kimliği, gizlilik, izleme, takip, advertising id, privacy, tracking, ads"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "Kapalı", en = "Off" }
+off = { tr = "Açık", en = "On" }
+
+[tasks.windows]
+run = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo' /v Enabled /t REG_DWORD /d 0 /f"]
+undo = ["reg add 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo' /v Enabled /t REG_DWORD /d 1 /f"]
+
+[[tasks]]
+id = "wsl"
+title = { tr = "Windows’un içinde Linux", en = "Linux inside Windows" }
+why = { tr = "Ubuntu’yu kurar. Linux komutlarını bilgisayarını silmeden, Windows açıkken denersin.", en = "Installs Ubuntu, so you can try Linux commands without giving up Windows." }
+words = "wsl, linux kur, ubuntu, windowsta linux, linux dene, bash, install linux, subsystem"
+minutes = 15
+risk = "medium"
+guard = { tr = "Birkaç GB yer ister. BIOS’ta sanallaştırma kapalıysa Ubuntu açılmaz.", en = "It needs a few GB. If virtualization is off in the BIOS, Ubuntu won’t open." }
+undo_text = { tr = "wsl --unregister Ubuntu onu ve içindeki dosyaları siler; dosyalar geri gelmez.", en = "wsl --unregister Ubuntu deletes it with the files inside; those files don’t come back." }
+fine = { tr = "Bilgisayarı yeniden başlat, sonra Başlat’tan Ubuntu’yu aç. İlk açılışta senden bir ad ve parola ister.", en = "Restart the computer, then open Ubuntu from Start. The first time, it asks you for a name and a password." }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+off = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.windows]
+tool = "wsl"
+run = [{ run = "sudo wsl --install", view = "ask" }]
+
+[[tasks]]
+id = "shell"
+title = { tr = "Terminali rahatlat", en = "Make the terminal comfortable" }
+why = { tr = "Son 50.000 komutunu hatırlar. Birkaç harf yazıp yukarı tuşuna basınca öyle başlayanlar gelir. .. üst klasöre çıkar, ll ayrıntılı listeler.", en = "Remembers your last 50,000 commands. Type a few letters and press up to see the ones that start that way. .. goes up a folder, ll lists in detail." }
+words = "bashrc, zshrc, powershell profile, komut geçmişi, geçmiş, kısayol, takma ad, terminal ayarı, history, alias, aliases, shell config, mkcd"
+minutes = 1
+risk = "low"
+guard = { tr = "Yeni açtığın terminallerde geçerli olur. Dosyandaki satırlara dokunulmaz; geri alınca yalnızca Nova’nın bölümü silinir.", en = "Works in terminals you open from now on. Your own lines are left alone; undoing removes only the part Nova added." }
+
+[tasks.states]
+good = { tr = "Rahat", en = "Comfortable" }
+old = { tr = "Nova’nın satırları değişmiş", en = "Nova’s lines have changed" }
+none = { tr = "Olduğu gibi duruyor", en = "As it came" }
+
+[tasks.any]
+tool = "@shell"
+run = [{ shell = "write" }]
+undo = [{ shell = "remove" }]
+
+[tasks.mac]
+tool = "@shell"
+run = [{ shell = "write" }]
+undo = [{ shell = "remove" }]
+
+[tasks.termux]
+tool = "@shell"
+run = [{ shell = "write" }]
+undo = [{ shell = "remove" }]
+
+[tasks.windows]
+tool = "@shell"
+guard = { tr = "Yeni açtığın PowerShell’de geçerli olur. Kapalıysa kendi betiklerini çalıştırma izni de açılır. Geri alınca yalnızca Nova’nın bölümü silinir.", en = "Works in PowerShell windows you open from now on. Running your own scripts is allowed if it was off. Undoing removes only the part Nova added." }
+run = [
+  { run = "powershell -NoProfile -Command 'Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force'", when = ["@no-scripts"] },
+  { shell = "write" },
+]
+undo = [{ shell = "remove" }]
+
+[[tasks]]
+id = "long-paths"
+title = { tr = "Uzun dosya yollarına izin ver", en = "Allow long file paths" }
+why = { tr = "Klasör içinde klasör derinleşince Windows 260 harfte durur. git ve npm’in “yol çok uzun” hatası biter.", en = "Windows stops at 260 letters when folders go deep. This ends the “path too long” errors from git and npm." }
+words = "yol çok uzun, uzun yol, dosya adı uzun, path too long, long paths, filename too long, max_path, git, npm"
+minutes = 1
+risk = "low"
+guard = { tr = "Açık programlar bunu kapatıp açınca görür. Eski programlar yine de 260’ta kalabilir.", en = "Programs that are open need to be closed and opened again. Older ones may still stop at 260." }
+
+[tasks.states]
+good = { tr = "İzin var", en = "Allowed" }
+off = { tr = "260 harfte duruyor", en = "Stops at 260 letters" }
+
+[tasks.windows]
+run = ["sudo reg add 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' /v LongPathsEnabled /t REG_DWORD /d 1 /f"]
+undo = ["sudo reg add 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' /v LongPathsEnabled /t REG_DWORD /d 0 /f"]
 
 [[tasks]]
 id = "hibernation"

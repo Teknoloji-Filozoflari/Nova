@@ -31,6 +31,8 @@ pub struct Settings {
     questions: BTreeMap<Ask, Question>,
     #[serde(default)]
     zones: BTreeMap<String, String>,
+    /// Kabukların ayar dosyasına yazılacak satırlar.
+    shells: BTreeMap<String, Vec<String>>,
     /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
     examples: BTreeMap<String, Text>,
     tasks: Vec<Task>,
@@ -232,6 +234,8 @@ pub struct Line {
     pub clear: Option<String>,
     /// Klasörde yalnızca bu kadar günden eskiler silinir.
     pub older: u64,
+    /// Kabuğun ayar dosyasında Nova'nın bölümü.
+    pub shell: Option<ShellWork>,
     /// Hepsi varsa çalışır: program adı, `/yol`, `user:ad` ya da `@işaret`.
     pub when: Vec<String>,
     /// Biri varsa çalışmaz.
@@ -245,6 +249,13 @@ pub struct Line {
     pub fail: Option<Text>,
     /// Komut bir şey yazmadıysa bunun anlamı.
     pub empty: Option<Text>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShellWork {
+    Write,
+    Remove,
 }
 
 /// Komutun terminali nasıl kullandığı.
@@ -322,6 +333,11 @@ impl Settings {
     pub fn zones(&self) -> impl Iterator<Item = (&str, &str)> {
         let zones = self.zones.iter();
         zones.map(|(zone, names)| (zone.as_str(), names.as_str()))
+    }
+
+    /// Bu kabuğun ayar dosyasına yazılacak satırlar.
+    pub fn shell(&self, id: &str) -> &[String] {
+        self.shells.get(id).map_or(&[], Vec::as_slice)
     }
 
     pub fn example(&self, place: &str) -> Option<&Text> {
@@ -404,8 +420,32 @@ mod tests {
 
     /// Adımlarda ve metinlerde doldurulan yerler.
     const PLACES: &[&str] = &[
-        "user", "me", "group", "port", "ssh_port", "service", "zone", "name", "place", "address",
-        "ssh", "n", "s", "size", "app", "names", "home", "temp", "local", "unused",
+        "user",
+        "me",
+        "group",
+        "port",
+        "ssh_port",
+        "service",
+        "zone",
+        "name",
+        "place",
+        "address",
+        "ssh",
+        "n",
+        "s",
+        "size",
+        "app",
+        "names",
+        "home",
+        "temp",
+        "local",
+        "unused",
+        "now",
+        "next",
+        "release",
+        "sources",
+        "codename",
+        "next_codename",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -466,7 +506,7 @@ mod tests {
         assert_eq!(settings.setup.len(), 11);
         assert_eq!(settings.checks.len(), 10);
         assert_eq!(settings.repairs.len(), 10);
-        assert_eq!(settings.folders.len(), 9);
+        assert_eq!(settings.folders.len(), 10);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
         assert_eq!(ids.len(), settings.tasks().len(), "aynı kimlik iki kez");
@@ -641,9 +681,9 @@ mod tests {
             for line in all_lines(task) {
                 let kinds = [&line.run, &line.file, &line.clear];
                 assert_eq!(
-                    kinds.into_iter().flatten().count(),
+                    kinds.into_iter().flatten().count() + usize::from(line.shell.is_some()),
                     1,
-                    "{}: adım ya komuttur ya dosya ya klasör",
+                    "{}: adım tek bir iş yapar",
                     task.id
                 );
                 for place in line.clear.iter().flat_map(|path| places(path)) {
@@ -685,6 +725,23 @@ mod tests {
                     let quiet = words.iter().any(|word| looks(word) || sure(word));
                     assert!(quiet, "{}: {run} --noconfirm ister", task.id);
                 }
+            }
+        }
+    }
+
+    /// Bölümün sonu, satırların arasında ya da metnin kapanışında aranır.
+    #[test]
+    fn shell_lines_can_be_written_and_pasted() {
+        assert_eq!(settings().shells.len(), 3);
+        for (shell, lines) in &settings().shells {
+            assert!(lines.len() > 5, "{shell}");
+            for line in lines {
+                assert!(
+                    line.is_ascii() && !line.trim().is_empty(),
+                    "{shell}: {line}"
+                );
+                let ends = line.contains("nova") || line == "EOF" || line.starts_with("'@");
+                assert!(!ends, "{shell}: {line}");
             }
         }
     }

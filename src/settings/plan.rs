@@ -6,12 +6,13 @@
 
 use super::choices::Known;
 use super::fill::{fill, places};
-use super::seen::{Clock, Seen, Wall};
+use super::seen::{Clock, Next, Seen, Wall};
 use crate::command_line::split;
 use crate::content::settings;
-use crate::content::settings::{Ask, Line, Task};
+use crate::content::settings::{Ask, Line, ShellWork, Task};
 use crate::machine::Family;
 use crate::settings::files::{KeyFile, RootFile};
+use crate::settings::section::Section;
 use crate::settings::sweep::Folder;
 use crate::store::step::{Order, Step};
 
@@ -32,6 +33,16 @@ const FLAGS: &[&str] = &[
     "@resolved",
     // SSH sunucusu kurulu.
     "@sshd",
+    // Sürüm yükseltmesinin yolu biliniyor.
+    "@release",
+    // Yeni bir sürüm var ve ona böyle geçiliyor.
+    "@to-debian",
+    "@to-ubuntu",
+    "@to-fedora",
+    // Kabuğun ayar dosyasının yeri biliniyor.
+    "@shell",
+    // Windows PowerShell kendi ayar dosyasını çalıştırmıyor.
+    "@no-scripts",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -50,6 +61,8 @@ pub struct Ground<'a> {
     pub known: Known,
     /// Paket listesi eski; kurmadan önce yenilenir.
     pub old_lists: bool,
+    /// Ailesi Debian'ınkiyle aynı, sürüm yükseltmesi başkadır.
+    pub ubuntu: bool,
     pub lang: &'a str,
 }
 
@@ -121,6 +134,12 @@ impl Ground<'_> {
         })
     }
 
+    /// İşin dayandığı şey burada mı?
+    pub fn has_the_tool(&self, task: &Task) -> bool {
+        let tool = task.way(self.family).and_then(|way| way.tool.as_ref());
+        tool.is_none_or(|tool| self.seen.is_none() || self.holds(task, tool))
+    }
+
     /// Kullanıcının kendi bilgisayarında çalıştıracağı komut.
     pub fn own(&self, command: &str) -> String {
         let value = |name: &str| self.values_shown(name).into_iter().next();
@@ -160,6 +179,10 @@ impl Ground<'_> {
                 return Some(ports.split(", ").map(str::to_string).collect());
             }
             "unused" => return self.seen?.unused.clone(),
+            "release" | "sources" | "codename" | "next_codename" => {
+                let next = self.seen?.release.as_ref()?.next.as_ref();
+                return Some(next.map(|next| of_next(next, name)).unwrap_or_default());
+            }
             "service" => answered(&[Ask::Service]),
             "zone" => answered(&[Ask::Zone]),
             "name" => answered(&[Ask::Name]),
@@ -195,6 +218,23 @@ impl Ground<'_> {
             let example = example.map(|text| text.pick(self.lang).to_string());
             example.into_iter().collect()
         })
+    }
+
+    /// Kabukların ayar dosyaları ve yazılacak satırlar. Başka bir sisteme
+    /// bakarken oradaki alışılmış kabuk gösterilir.
+    fn shells(&self) -> Vec<(String, &'static [String])> {
+        if let Some(seen) = self.seen {
+            let shells = seen.shells.iter();
+            return shells
+                .map(|shell| (shell.file.clone(), shell.lines))
+                .collect();
+        }
+        let (id, file) = match self.family {
+            Family::Windows => ("powershell", "$PROFILE"),
+            Family::Mac => ("zsh", "~/.zshrc"),
+            _ => ("bash", "~/.bashrc"),
+        };
+        vec![(file.into(), settings().shell(id))]
     }
 
     /// SSH 22'den başka bir kapıdaysa komuta yazılacak seçenek.
@@ -260,10 +300,25 @@ impl Ground<'_> {
                     older: line.older,
                 }));
             }
+            if let Some(work) = line.shell {
+                for (file, lines) in self.shells() {
+                    let lines = if work == ShellWork::Write { lines } else { &[] };
+                    push(Step::Section(Section {
+                        path: file.into(),
+                        lines: lines.to_vec(),
+                    }));
+                }
+            }
             let mut words = split(line.run.as_deref().unwrap_or_default()).ok()?;
             // Bütün adlar tek komuta yazılır; hiç yoksa komut gerekmez.
-            if let Some(at) = words.iter().position(|word| word == "{unused}") {
-                let names = values("unused")?;
+            let listed = |word: &String| {
+                let mut lists = ["unused", "sources"].into_iter();
+                lists.find(|name| *word == format!("{{{name}}}"))
+            };
+            let found = words.iter().enumerate();
+            let mut found = found.filter_map(|(at, word)| Some((at, listed(word)?)));
+            if let Some((at, name)) = found.next() {
+                let names = values(name)?;
                 if names.is_empty() {
                     continue;
                 }
@@ -328,7 +383,10 @@ impl Ground<'_> {
                 "@no-password" => true,
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => self.family == Family::Dnf,
-                "@no-ntp" | "@resolved" | "@once" | "@sshd" => false,
+                "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" => false,
+                "@release" | "@to-fedora" | "@shell" => true,
+                "@to-debian" => !self.ubuntu,
+                "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
             };
         };
@@ -354,8 +412,25 @@ impl Ground<'_> {
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
             "@resolved" => seen.resolved,
             "@sshd" => seen.ssh.installed,
+            "@release" => seen.release.is_some(),
+            "@to-debian" => seen.is_behind() && !self.ubuntu,
+            "@to-ubuntu" => seen.is_behind() && self.ubuntu,
+            "@to-fedora" => seen.is_behind(),
+            "@shell" => !seen.shells.is_empty(),
+            "@no-scripts" => seen.no_scripts,
             name => seen.has(name),
         }
+    }
+}
+
+/// Geçilecek sürümün komutlardaki yerleri.
+fn of_next(next: &Next, name: &str) -> Vec<String> {
+    let codenames = next.codenames.iter();
+    match name {
+        "release" => vec![next.version.clone()],
+        "codename" => codenames.map(|(now, _)| now.to_string()).collect(),
+        "next_codename" => codenames.map(|(_, next)| next.to_string()).collect(),
+        _ => next.sources.clone(),
     }
 }
 
@@ -403,7 +478,7 @@ fn repeated(
 
 #[cfg(test)]
 mod tests {
-    use super::super::seen::{Person, Ssh};
+    use super::super::seen::{Person, Release, Shell, Ssh, Wrote};
     use super::*;
     use crate::command_line::join;
 
@@ -441,6 +516,7 @@ mod tests {
             answer: None,
             known: Known::default(),
             old_lists: false,
+            ubuntu: false,
             lang: "tr",
         }
     }
@@ -455,6 +531,9 @@ mod tests {
             Step::Place(file) => format!("+ {}: {}", file.path, file.lines.join(" / ")),
             Step::Sweep(folder) => format!("- {} {}", folder.path.display(), folder.older),
             Step::Keys(file) => format!("{}: {}", file.home.display(), file.keys.join(" / ")),
+            Step::Section(section) => {
+                format!("{} {}", section.path.display(), section.lines.len())
+            }
             step => panic!("{step:?}"),
         };
         jobs.iter().map(say).collect()
@@ -634,6 +713,188 @@ mod tests {
             first(&seen, Family::Apt),
             "+ /etc/fail2ban/jail.d/nova.local: [sshd] / enabled = true / backend = systemd"
         );
+    }
+
+    fn debian(sources: &[&str]) -> Seen {
+        let next = Next {
+            name: "Debian 13".into(),
+            version: "13".into(),
+            codenames: Some(("bookworm", "trixie")),
+            sources: sources.iter().map(|path| path.to_string()).collect(),
+        };
+        Seen {
+            release: Some(Release {
+                now: "Debian 12".into(),
+                next: Some(next),
+                ended: false,
+            }),
+            ..server()
+        }
+    }
+
+    const UPGRADE: [&str; 3] = [
+        "sudo apt update",
+        "sudo apt upgrade -y --without-new-pkgs -o Dpkg::Options::=--force-confold",
+        "sudo apt full-upgrade -y -o Dpkg::Options::=--force-confold",
+    ];
+
+    /// Yarım kalan yükseltmede kaynaklar çoktan değişmiştir; gerisi sürer.
+    #[test]
+    fn debian_is_upgraded_and_an_interrupted_one_goes_on() {
+        let seen = debian(&["/etc/apt/sources.list", "/etc/apt/sources.list.d/a b.list"]);
+        let steps = run(&ground(&seen, Family::Apt), "release");
+        let files = "/etc/apt/sources.list '/etc/apt/sources.list.d/a b.list'";
+        assert_eq!(
+            steps[..2],
+            [
+                format!("sudo cp --backup=numbered -t /var/backups {files}"),
+                format!("sudo sed -i s/bookworm/trixie/g {files}"),
+            ]
+        );
+        assert_eq!(steps[2..], UPGRADE);
+        let seen = debian(&[]);
+        assert_eq!(run(&ground(&seen, Family::Apt), "release"), UPGRADE);
+    }
+
+    #[test]
+    fn each_system_moves_to_its_next_release_its_own_way() {
+        let mut seen = server();
+        let released = |next: Option<&str>| {
+            Some(Release {
+                now: "x".into(),
+                next: next.map(|version| Next {
+                    version: version.into(),
+                    ..Next::default()
+                }),
+                ended: false,
+            })
+        };
+        seen.release = released(Some("45"));
+        assert_eq!(
+            run(&ground(&seen, Family::Dnf), "release"),
+            [
+                "sudo dnf system-upgrade download -y --releasever=45",
+                "sudo dnf system-upgrade reboot",
+            ]
+        );
+        let ubuntu = Ground {
+            ubuntu: true,
+            ..ground(&seen, Family::Apt)
+        };
+        assert_eq!(run(&ubuntu, "release"), ["sudo do-release-upgrade"]);
+        // Geçilecek sürüm yoksa yapılacak bir şey de yoktur.
+        seen.release = released(None);
+        for family in [Family::Apt, Family::Dnf] {
+            for ubuntu in [false, true] {
+                let ground = Ground {
+                    ubuntu,
+                    ..ground(&seen, family)
+                };
+                assert_eq!(run(&ground, "release"), [""; 0], "{family:?}");
+            }
+        }
+        // Başka bir makineden bakana örnek gösterilir.
+        let away = |family, ubuntu| {
+            let ground = Ground {
+                seen: None,
+                ubuntu,
+                ..ground(&seen, family)
+            };
+            said(&ground.sample(task("release")).steps)
+        };
+        assert_eq!(away(Family::Apt, true), ["sudo do-release-upgrade"]);
+        assert_eq!(away(Family::Apt, false).len(), 5);
+        assert_eq!(away(Family::Dnf, false).len(), 2);
+    }
+
+    #[test]
+    fn a_task_waits_for_its_flag_too() {
+        let mut seen = server();
+        let release = task("release");
+        assert!(!ground(&seen, Family::Apt).has_the_tool(release));
+        seen.release = Some(Release::default());
+        assert!(ground(&seen, Family::Apt).has_the_tool(release));
+        assert!(!ground(&seen, Family::Windows).has_the_tool(task("wsl")));
+    }
+
+    #[test]
+    fn every_shell_found_gets_its_own_lines() {
+        let shell = |file: &str, id: &str| Shell {
+            file: file.into(),
+            lines: settings().shell(id),
+            wrote: Wrote::Nothing,
+        };
+        let count = |id: &str| settings().shell(id).len();
+        let mut seen = server();
+        assert!(!ground(&seen, Family::Apt).has_the_tool(task("shell")));
+        seen.shells = vec![shell("/home/ayse/.bashrc", "bash")];
+        let debian = ground(&seen, Family::Apt);
+        assert!(debian.has_the_tool(task("shell")));
+        let written = format!("/home/ayse/.bashrc {}", count("bash"));
+        assert_eq!(run(&debian, "shell"), [written]);
+        assert_eq!(undo(&debian, "shell"), ["/home/ayse/.bashrc 0"]);
+
+        seen.shells = vec![shell("a.ps1", "powershell"), shell("b.ps1", "powershell")];
+        let windows = [
+            format!("a.ps1 {}", count("powershell")),
+            format!("b.ps1 {}", count("powershell")),
+        ];
+        assert_eq!(run(&ground(&seen, Family::Windows), "shell"), windows);
+        // İzin alınamazsa açılışta hata verecek dosya da yazılmaz.
+        seen.no_scripts = true;
+        let steps = run(&ground(&seen, Family::Windows), "shell");
+        assert_eq!(
+            steps[0],
+            "powershell -NoProfile -Command 'Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force'"
+        );
+        assert_eq!(steps[1..], windows);
+        assert_eq!(
+            undo(&ground(&seen, Family::Windows), "shell"),
+            ["a.ps1 0", "b.ps1 0"]
+        );
+
+        let away = |family| {
+            let ground = Ground {
+                seen: None,
+                ..ground(&seen, family)
+            };
+            said(&ground.sample(task("shell")).steps)
+        };
+        assert_eq!(away(Family::Dnf), [format!("~/.bashrc {}", count("bash"))]);
+        assert_eq!(away(Family::Mac), [format!("~/.zshrc {}", count("zsh"))]);
+        assert_eq!(
+            away(Family::Windows),
+            [format!("$PROFILE {}", count("powershell"))]
+        );
+    }
+
+    /// Paketin kendi ayarı kalırsa zram bir sonraki açılışta geri gelirdi.
+    #[test]
+    fn taking_zram_back_takes_its_package_too() {
+        let seen = server();
+        let apt = ground(&seen, Family::Apt);
+        let file = "+ /etc/systemd/zram-generator.conf.d/nova.conf: # Nova / [zram0] / zram-size = min(ram / 2, 4096) / compression-algorithm = zstd";
+        assert_eq!(
+            run(&apt, "zram"),
+            [
+                "sudo apt install -y systemd-zram-generator",
+                file,
+                "sudo systemctl daemon-reload",
+                "sudo systemctl start dev-zram0.swap",
+            ]
+        );
+        assert_eq!(
+            undo(&apt, "zram"),
+            [
+                "sudo systemctl stop systemd-zram-setup@zram0.service",
+                "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+                "sudo apt remove -y systemd-zram-generator",
+                "sudo systemctl daemon-reload",
+            ]
+        );
+        for family in [Family::Dnf, Family::Pacman] {
+            assert_eq!(run(&ground(&seen, family), "zram")[1], file);
+        }
     }
 
     /// Arch'ta listeyi yenileyip tek program kurmak öbürlerini bozar; liste
@@ -898,6 +1159,7 @@ mod tests {
                 answer: None,
                 known: Known::default(),
                 old_lists: false,
+                ubuntu: false,
                 lang: "tr",
             };
             for task in settings().tasks() {
@@ -917,6 +1179,7 @@ mod tests {
                 answer,
                 known: Known::default(),
                 old_lists: false,
+                ubuntu: false,
                 lang: "tr",
             };
             said(&ground.sample(task(id)).steps)

@@ -18,17 +18,26 @@ impl Seen {
         self.can_sudo = self.root || admin;
         self.people = self.user.iter().map(|name| account(name, admin)).collect();
 
-        // Hiç yazılmamış tercih macOS'un varsayılanıdır: kapalı.
-        let on = |domain, name| {
+        // Hiç yazılmamış tercih macOS'un varsayılanıdır; Nova onu değiştirmiş
+        // sayılmaz.
+        let is = |domain, name, wanted: [&str; 3]| {
             let (code, text) = eyes.run(&["defaults", "read", domain, name])?;
             let text = text.trim().to_lowercase();
-            Some(code == 0 && ["1", "true", "yes"].contains(&text.as_str()))
+            Some(code == 0 && wanted.contains(&text.as_str()))
         };
+        let on = |domain, name| is(domain, name, ["1", "true", "yes"]);
+        let off = |domain, name| is(domain, name, ["0", "false", "no"]);
         self.switch("hidden-files", on("com.apple.finder", "AppleShowAllFiles"));
         self.switch(
             "file-extensions",
             on("NSGlobalDomain", "AppleShowAllExtensions"),
         );
+        self.switch("path-bar", on("com.apple.finder", "ShowPathbar"));
+        self.switch(
+            "animations",
+            off("NSGlobalDomain", "NSAutomaticWindowAnimationsEnabled"),
+        );
+        self.switch("fixed-spaces", off("com.apple.dock", "mru-spaces"));
         self.switch("homebrew", Some(eyes.has("brew")));
         self.switch("dock", on("com.apple.dock", "autohide"));
         self.switch("system-firewall", wall(eyes));
@@ -91,6 +100,9 @@ mod tests {
     const HIDDEN: &str = "defaults read com.apple.finder AppleShowAllFiles";
     const EXTENSIONS: &str = "defaults read NSGlobalDomain AppleShowAllExtensions";
     const DOCK: &str = "defaults read com.apple.dock autohide";
+    const PATH_BAR: &str = "defaults read com.apple.finder ShowPathbar";
+    const MOTION: &str = "defaults read NSGlobalDomain NSAutomaticWindowAnimationsEnabled";
+    const SPACES: &str = "defaults read com.apple.dock mru-spaces";
     const NONE: &str = "The domain/default pair of (com.apple.dock, autohide) does not exist\n";
     const PORTS: &str = "netstat -an -p tcp";
     const BREW: &str = "env HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --quiet";
@@ -106,6 +118,9 @@ mod tests {
                 (HIDDEN, 1, NONE),
                 (EXTENSIONS, 1, NONE),
                 (DOCK, 1, NONE),
+                (PATH_BAR, 1, NONE),
+                (MOTION, 1, NONE),
+                (SPACES, 1, NONE),
                 (PORTS, 0, "Active Internet connections\ntcp4  0  0  *.445  *.*  LISTEN\ntcp4  0  0  10.0.0.2.51022  1.2.3.4.22  ESTABLISHED\n"),
                 ("df -Pk /", 0, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/disk3s1s1 480000000 11000000 120000000 9% /\n"),
                 (BREW, 0, "git\nripgrep\nfirefox\n"),
@@ -142,10 +157,13 @@ mod tests {
         assert_eq!(
             switches,
             [
+                ("animations", false),
                 ("dock", false),
                 ("file-extensions", false),
+                ("fixed-spaces", false),
                 ("hidden-files", false),
                 ("homebrew", true),
+                ("path-bar", false),
                 ("remote-login", false),
                 ("system-firewall", false),
             ]
@@ -167,6 +185,9 @@ mod tests {
         answer(&mut eyes, HIDDEN, 0, "TRUE\n");
         answer(&mut eyes, EXTENSIONS, 0, "1\n");
         answer(&mut eyes, DOCK, 0, "YES\n");
+        answer(&mut eyes, PATH_BAR, 0, "1\n");
+        answer(&mut eyes, MOTION, 0, "0\n");
+        answer(&mut eyes, SPACES, 0, "false\n");
         answer(&mut eyes, PORTS, 0, "tcp6  0  0  *.22  *.*  LISTEN\n");
         answer(&mut eyes, BREW, 0, "");
         let seen = look(&eyes);

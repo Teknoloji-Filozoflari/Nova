@@ -27,6 +27,19 @@ pub fn resolve_program(name: &str) -> PathBuf {
     which::which(name).unwrap_or_else(|_| PathBuf::from(name))
 }
 
+/// Programı başlatacak komut.
+///
+/// PowerShell 7, modüllerinin klasörünü içinden açılan her programa geçirir.
+/// Windows'la gelen PowerShell oradakileri açamaz ve `Get-ExecutionPolicy`
+/// gibi kendi komutlarını bulamaz; değişken yoksa kendi klasörlerine bakar.
+pub fn command(program: &str) -> Command {
+    let mut command = Command::new(resolve_program(program));
+    if program == "powershell" {
+        command.env_remove("PSModulePath");
+    }
+    command
+}
+
 /// Yönetici programlarının klasörleri.
 ///
 /// Homebrew yeni Mac'lerde kendi klasörüne kurulur; terminal ayar dosyasına
@@ -331,6 +344,21 @@ mod tests {
             with_written_folders(&joined(&["eski"]), "bin"),
             Some(joined(&["eski"]))
         );
+    }
+
+    /// PowerShell 7'nin modül klasörleri Windows'la gelen PowerShell'e
+    /// geçerse o, kendi komutlarının bir kısmını bulamaz.
+    #[test]
+    fn the_powershell_of_windows_gets_its_own_modules() {
+        let changed = |program: &str| {
+            let command = command(program);
+            let envs = command.get_envs();
+            envs.map(|(name, value)| (name.to_owned(), value.map(OsStr::to_owned)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(changed("powershell"), [("PSModulePath".into(), None)]);
+        assert_eq!(changed("winget"), []);
+        assert_eq!(changed("pwsh"), []);
     }
 
     #[test]

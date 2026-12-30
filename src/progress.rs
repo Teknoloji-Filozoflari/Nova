@@ -6,7 +6,7 @@
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
@@ -111,7 +111,7 @@ pub fn run_command_streaming(
     envs: &[(&str, &str)],
     on_line: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
-    let mut cmd = Command::new(crate::process::resolve_program(program));
+    let mut cmd = crate::process::command(program);
     cmd.args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -199,7 +199,7 @@ pub fn run_until(
 ) -> Result<ExitStatus, String> {
     let failed = |error: std::io::Error| crate::process::spawn_error_message(program, &error);
     let mut output = Output::new().map_err(failed)?;
-    let mut command = Command::new(crate::process::resolve_program(program));
+    let mut command = crate::process::command(program);
     command
         .args(args)
         .envs(envs.iter().copied())
@@ -242,7 +242,7 @@ pub fn capture(
     limit: Duration,
 ) -> Option<(i32, String)> {
     let mut output = Output::new().ok()?;
-    let mut command = Command::new(crate::process::resolve_program(program));
+    let mut command = crate::process::command(program);
     command
         .args(args)
         .envs(envs.iter().copied())

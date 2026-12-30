@@ -12,12 +12,12 @@ use crate::command_line::join;
 use crate::content::settings::View;
 use crate::desktop::download::Download;
 use crate::detection::resolve;
-use crate::process::{learn_new_folders, resolve_program, run_in_foreground, spawn_error_message};
+use crate::process::{command, learn_new_folders, run_in_foreground, spawn_error_message};
 use crate::settings::files::{KeyFile, Ready, RootFile};
+use crate::settings::section::Section;
 use crate::settings::sweep::Folder;
 use crate::startup::autostart::Autostart;
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -44,6 +44,8 @@ pub enum Step {
     Keys(KeyFile),
     /// Bir klasörün içini boşaltır.
     Sweep(Folder),
+    /// Kabuğun ayar dosyasında Nova'nın bölümünü yazar ya da siler.
+    Section(Section),
     /// Oturumla başlayan programı açar ya da kapatır.
     Autostart(Autostart),
     /// Masaüstü uygulamasının paketini indirir ve doğrular.
@@ -99,6 +101,7 @@ impl Step {
         match self {
             Self::Place(file) => Some(file.path.clone()),
             Self::Autostart(file) => Some(file.path.clone()),
+            Self::Section(section) => Some(section.path.display().to_string()),
             Self::Keys(file) => Some(format!("{}/.ssh/authorized_keys", file.home.display())),
             _ => None,
         }
@@ -148,7 +151,7 @@ impl Step {
         match self {
             Self::Run(plan) => !plan.uses_sudo() && !plan.method.needs_elevated_tty(),
             Self::Order(order) => order.cut,
-            Self::Place(_) | Self::Keys(_) | Self::Autostart(_) => false,
+            Self::Place(_) | Self::Keys(_) | Self::Autostart(_) | Self::Section(_) => false,
             _ => true,
         }
     }
@@ -234,11 +237,7 @@ pub fn run_in_view(step: &Step) -> Result<(), Problem> {
     let Some((program, args)) = argv.split_first() else {
         return Ok(());
     };
-    let status = run_in_foreground(
-        Command::new(resolve_program(program))
-            .args(args)
-            .envs(environment(method)),
-    );
+    let status = run_in_foreground(command(program).args(args).envs(environment(method)));
     if method == InstallMethod::Winget {
         learn_new_folders();
     }
@@ -323,6 +322,11 @@ pub fn run(
         Step::Autostart(file) => {
             let failed = |error| Problem::Other(format!("{}: {error}", file.path));
             file.write().map_err(failed)?;
+            Ok(None)
+        }
+        Step::Section(section) => {
+            let failed = |error| Problem::Other(format!("{}: {error}", section.path.display()));
+            section.write().map_err(failed)?;
             Ok(None)
         }
         Step::Fetch(download) => {
@@ -630,6 +634,29 @@ mod tests {
         std::fs::remove_dir_all(&home).unwrap();
         let ended = output(&Step::Keys(file)).0;
         assert!(matches!(ended, Err(Problem::Other(why)) if why.contains(".ssh")));
+    }
+
+    #[test]
+    fn a_shell_file_is_written_by_nova_itself() {
+        let path = std::env::temp_dir().join(format!("nova-adim-rc-{}", std::process::id()));
+        std::fs::write(&path, "a\n").unwrap();
+        let step = |lines: &[&str]| {
+            Step::Section(Section {
+                path: path.clone(),
+                lines: lines.iter().map(|line| line.to_string()).collect(),
+            })
+        };
+        let write = step(&["x"]);
+        assert!(!write.needs_root() && !write.can_be_cut() && write.shown().is_none());
+        assert_eq!(write.writes(), Some(path.display().to_string()));
+        assert_eq!(output(&write).0, Ok(()));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("\nx\n"));
+        assert_eq!(output(&step(&[])).0, Ok(()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\n");
+        std::fs::write(&path, "# >>> nova >>>\n").unwrap();
+        let name = path.display().to_string();
+        assert!(matches!(output(&write).0, Err(Problem::Other(why)) if why.starts_with(&name)));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

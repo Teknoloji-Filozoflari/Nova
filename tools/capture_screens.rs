@@ -15,7 +15,9 @@ use nova::catalog::{Catalog, CATEGORIES};
 use nova::commands::CommandsBrowseMode;
 use nova::detection::InstalledStatus;
 use nova::machine::{Machine, Meter, Readings, Role, System};
-use nova::settings::seen::{Clock, Daemon, Hardened, Person, Ssh, Updates, Wall};
+use nova::settings::seen::{
+    Clock, Daemon, Hardened, Person, Release, Shell, Ssh, Updates, Wall, Wrote, Zram,
+};
 use nova::settings::Seen;
 use nova::startup::{Starter, Startup, State, Switch};
 use nova::store::way::InstallHost;
@@ -132,6 +134,16 @@ fn new_server() -> Seen {
         auto_update: Some(false),
         fail2ban: Some(Daemon::Missing),
         hardened: Some(Hardened::No),
+        zram: Some(Zram::Off),
+        release: Some(Release {
+            now: "Debian 13".into(),
+            ..Release::default()
+        }),
+        shells: vec![Shell {
+            file: "/home/ayse/.bashrc".into(),
+            lines: nova::content::settings().shell("bash"),
+            wrote: Wrote::Nothing,
+        }],
         zone: Some("Europe/Istanbul".into()),
         name: Some("evsunucu".into()),
         clock: Some(Clock::Synced),
@@ -147,6 +159,8 @@ fn full_computer() -> Seen {
     let mut seen = new_server();
     seen.present.extend(["flatpak", "docker"].map(String::from));
     seen.unused = Some(vec!["libeski".into()]);
+    // Arch'ta sürüm yoktur.
+    seen.release = None;
     seen.sizes = [
         ("package-cache", 3200 * MB),
         ("flatpak-unused", 2600 * MB),

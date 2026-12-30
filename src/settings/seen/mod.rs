@@ -11,9 +11,14 @@ use super::Eyes;
 use crate::machine::Family;
 
 mod mac;
+mod release;
+mod shell;
 mod space;
 mod termux;
 mod windows;
+
+pub use release::{Next, Release};
+pub use shell::{Shell, Wrote};
 
 /// Bu kadar gün yenilenmemiş paket listesine göre "güncel" denmez.
 const LISTS_KEPT: u64 = 7 * DAY;
@@ -51,6 +56,8 @@ pub struct Seen {
     /// Paket listesi eski; güncelleme görünmemesi "güncel" demek değildir.
     pub old_lists: bool,
     pub reboot: bool,
+    /// Kurulu sürüm; yükseltmesinin yolu bilinmiyorsa yoktur.
+    pub release: Option<Release>,
     pub ssh: Ssh,
     pub wall: Option<Wall>,
     /// Dışarıdan bağlantı bekleyen kapılar.
@@ -61,6 +68,8 @@ pub struct Seen {
     /// anlaşılmıyorsa yoktur.
     pub guarded: Option<Vec<(u16, u16)>>,
     pub hardened: Option<Hardened>,
+    /// Belleğin sıkıştırılan bölümü; okunamadıysa yoktur.
+    pub zram: Option<Zram>,
     pub zone: Option<String>,
     /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
@@ -90,6 +99,10 @@ pub struct Seen {
     /// Açık ya da kapalı duran ayarlar, işin kimliğiyle: iş yapılmış mı?
     /// Okunamayan burada yoktur.
     pub switches: BTreeMap<&'static str, bool>,
+    /// Nova'yı çalıştıran hesabın kabukları; Windows'ta iki PowerShell olabilir.
+    pub shells: Vec<Shell>,
+    /// Windows PowerShell kendi ayar dosyasını bile çalıştırmıyor.
+    pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
 }
@@ -129,6 +142,15 @@ pub enum Hardened {
     /// Dosyası var ama çekirdekte başka değerler duruyor.
     Partly,
     No,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Zram {
+    /// Nova'nın dosyasıyla açık.
+    Nova,
+    /// Sistemle açık geldi ya da başka biri açtı.
+    Other,
+    Off,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,6 +221,8 @@ const ASK_SSH: &[&str] = &[
 ];
 /// cloud-init'in ayarı; bulut makinesinin ilk hesabını adıyla yazar.
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
+/// Nova'nın zram ayarı.
+const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -224,6 +248,9 @@ impl Seen {
             Family::Windows => seen.see_windows(eyes),
             Family::Termux => seen.see_termux(eyes),
         }
+        if family != Family::Windows {
+            seen.see_shells(eyes, family);
+        }
         seen
     }
 
@@ -247,6 +274,7 @@ impl Seen {
                 Family::Pacman => has_lost_its_kernel(eyes),
                 _ => has_newer_kernel(eyes),
             };
+        seen.release = release::release(eyes);
         seen.auto_update = auto_update(eyes, &units, family);
         seen.fail2ban = units.known.then(|| {
             if !eyes.has("fail2ban-client") {
@@ -259,6 +287,14 @@ impl Seen {
         });
         seen.guarded = guarded(eyes);
         seen.hardened = Some(hardened(eyes));
+        seen.zram = eyes.read("/proc/swaps").map(|swaps| {
+            let on = swaps.lines().any(|line| line.starts_with("/dev/zram"));
+            match on {
+                false => Zram::Off,
+                true if eyes.read(ZRAM).is_some() => Zram::Nova,
+                true => Zram::Other,
+            }
+        });
         seen.see_time(eyes);
         seen.name = eyes
             .read("/proc/sys/kernel/hostname")
@@ -309,6 +345,10 @@ impl Seen {
 
     /// Yavaş okunanlar: paket yöneticisi ve SSH.
     pub fn finish(&mut self, eyes: &dyn Eyes, family: Family) {
+        // PowerShell'in açılması uzun sürer.
+        if family == Family::Windows {
+            self.see_shells(eyes, family);
+        }
         match family {
             Family::Apt => {
                 self.updates = eyes
@@ -493,6 +533,12 @@ impl Seen {
     /// Program ya da yol burada mı?
     pub fn has(&self, condition: &str) -> bool {
         self.present.contains(condition)
+    }
+
+    /// Geçilecek yeni bir sürüm var mı?
+    pub fn is_behind(&self) -> bool {
+        let release = self.release.as_ref();
+        release.is_some_and(|release| release.next.is_some())
     }
 
     pub fn has_person(&self, name: &str) -> bool {
@@ -1295,6 +1341,27 @@ mod tests {
         assert!(seen.resolved);
         assert_eq!(seen.address.as_deref(), Some("172.17.0.2"));
         assert!(!seen.docker && !seen.flathub && seen.web.is_empty());
+    }
+
+    /// Fedora ve CachyOS zram'i açık getirir; onu Nova açmış sayılmaz.
+    #[test]
+    fn who_turned_zram_on_is_told_by_its_file() {
+        let seen = |swaps: Option<&'static str>, nova| {
+            let mut eyes = ubuntu();
+            eyes.files.extend(swaps.map(|text| ("/proc/swaps", text)));
+            if nova {
+                eyes.files.push((ZRAM, "# Nova\n[zram0]\n"));
+            }
+            look(&eyes, Family::Apt).zram
+        };
+        const HEAD: &str = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n";
+        const DISK: &str = "Filename Type Size Used Priority\n/swap.img file 2097148 0 -2\n";
+        const ON: &str = "Filename Type Size Used Priority\n/swap.img file 2097148 0 -2\n/dev/zram0 partition 1004540 0 100\n";
+        assert_eq!(seen(None, false), None);
+        assert_eq!(seen(Some(HEAD), false), Some(Zram::Off));
+        assert_eq!(seen(Some(DISK), true), Some(Zram::Off), "dosya yetmez");
+        assert_eq!(seen(Some(ON), false), Some(Zram::Other));
+        assert_eq!(seen(Some(ON), true), Some(Zram::Nova));
     }
 
     #[test]
