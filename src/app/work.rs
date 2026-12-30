@@ -207,6 +207,8 @@ pub struct World {
     pub desktop: Arc<FindPrograms>,
     /// Makineyle birlikte başlayanlar; adları verilen dildedir.
     pub startup: Arc<FindStartup>,
+    /// Adresi tarayıcıda açar.
+    pub visit: fn(&str) -> Result<(), String>,
 }
 
 impl World {
@@ -245,6 +247,7 @@ impl World {
             known: |choices, ask, answer| choices.known(&Here, ask, answer),
             desktop: Arc::new(|system, language| desktop::programs(&Here, system, language)),
             startup: Arc::new(|system, language| startup(&Here, system, language)),
+            visit: crate::browser::open_https_url,
         }
     }
 }

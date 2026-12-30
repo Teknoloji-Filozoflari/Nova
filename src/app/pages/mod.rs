@@ -176,6 +176,8 @@ pub enum Action {
     Switch(String),
     /// Sistemin kendi açılış ayarlarını aç.
     StartupSettings,
+    /// Adresi tarayıcıda aç.
+    Visit(String),
     /// Süren işi durdur.
     Stop,
     /// Kurulumun bu adımını atla.

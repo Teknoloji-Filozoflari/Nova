@@ -47,6 +47,8 @@ uygulamalar da kurulabilmeli, bilgisayarda zaten olanlar kaldırılabilmeli.
 - Depolarda olmadıkları için GitHub’daki son sürümden iner. Dosyanın adı ve özeti
   aynı sürümün `SHA256SUMS` dosyasından okunur; tutmayan dosya silinir, kurulmaz.
   `SHA256SUMS` yayımlamayan uygulama listeye alınmaz.
+- Dağıtıma uygun paket yoksa AppImage kurulur: dosya kullanıcının kendi
+  klasörüne, kaydı uygulama menüsüne konur; yönetici yetkisi istenmez.
 - Paketi dağıtımın paket yöneticisi kurar; kaldırma öbür uygulamalarla aynıdır.
   Depoda olmayanı sistem güncellemesi yenilemediğinden yalnızca bunların
   **Güncelle** satırı vardır.

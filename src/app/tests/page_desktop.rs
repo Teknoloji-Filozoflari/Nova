@@ -9,6 +9,7 @@ use crate::app::work::{Goal, Problem, Step};
 use crate::desktop::{Program, Source};
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
+use crate::store::way::InstallHost;
 use crossterm::event::KeyCode;
 use std::sync::Mutex;
 
@@ -118,7 +119,15 @@ fn our_apps_are_listed_with_what_runs_on_a_server() {
     app.saw(crate::settings::Seen::default());
     open(&mut app, PageId::DesktopKind("ours".into()));
     let found = names(&app);
-    assert_eq!(found[..3], ["Dilhane", "İzlek", "Piksel Atölyesi"]);
+    let ours = [
+        "Dilhane",
+        "İzlek",
+        "Piksel Atölyesi",
+        "Piksel Nonogram",
+        "Veri Ufku",
+        "SQL Atlası",
+    ];
+    assert_eq!(found[..6], ours);
     assert!(app
         .page()
         .items
@@ -143,6 +152,72 @@ fn our_apps_are_listed_with_what_runs_on_a_server() {
     );
     app.nav.open(PageId::DesktopKind("ours".into()));
     assert_eq!(app.page().rows().len(), 3, "{:?}", names(&app));
+}
+
+#[test]
+fn a_preview_says_so() {
+    let (mut app, ..) = desk(Vec::new());
+    open(&mut app, PageId::DesktopKind("ours".into()));
+    let word = app.say(Msg::DeskPreview);
+    assert!(row_of(&app, "Veri Ufku").note.contains(word));
+    assert!(!row_of(&app, "Dilhane").note.contains(word));
+    open(&mut app, app_page("veri-ufku"));
+    let text = text_on(&app);
+    assert!(text.contains(app.say(Msg::DeskPreviewNote)), "{text}");
+}
+
+#[test]
+fn a_web_page_is_opened_and_never_installed() {
+    let (mut app, ..) = desk(Vec::new());
+    app.world.visit = |url| {
+        assert_eq!(url, "https://teknoloji-filozoflari.github.io/SQL-Atlasi");
+        Ok(())
+    };
+    open(&mut app, app_page("sql-atlasi"));
+    assert_eq!(names(&app), [app.say(Msg::DeskVisit)]);
+    let visit = row_of(&app, app.say(Msg::DeskVisit));
+    app.run_action(visit.action);
+    let site = "teknoloji-filozoflari.github.io/SQL-Atlasi";
+    let told = app.say_with(Msg::DeskVisited, &[("site", site)]);
+    assert_eq!(app.status_message, told);
+
+    // Tarayıcı açılmadıysa nedeni söylenir.
+    app.world.visit = |_| Err("xdg-open yok".into());
+    let visit = row_of(&app, app.say(Msg::DeskVisit));
+    app.run_action(visit.action);
+    let told = app.status_message.clone();
+    assert!(told.contains("xdg-open yok"), "{told}");
+}
+
+#[test]
+fn an_appimage_is_installed_and_removed_without_a_password() {
+    let (mut app, here, log) = desk(Vec::new());
+    app.machine.system = System::Arch;
+    app.install_host = InstallHost::elsewhere(System::Arch);
+    open(&mut app, app_page("veri-ufku"));
+    assert!(commands_on(&app).is_empty());
+    let text = text_on(&app);
+    assert!(text.contains(app.say(Msg::DeskImageNote)), "{text}");
+    let install = row_of(&app, app.say(Msg::AppInstall));
+    assert_eq!(install.note, app.say(Msg::StoreNoPassword));
+    here.lock().unwrap().push(program(
+        "Veri_Ufku",
+        Source::AppImage,
+        "veri-ufku",
+        Some("veri-ufku"),
+    ));
+    app.run_action(install.action);
+    finish(&mut app);
+    settle(&mut app);
+    assert_eq!(log.lock().unwrap()[0], "indir Veri_Ufku-x86_64.AppImage");
+
+    app.nav.open(app_page("veri-ufku"));
+    let text = text_on(&app);
+    assert!(text.contains("AppImage"), "{text}");
+    app.run_action(row_of(&app, app.say(Msg::AppUninstall)).action);
+    let text = text_on(&app);
+    let deletes = app.say_with(Msg::ConfirmDiscard, &[("names", "Veri_Ufku")]);
+    assert!(text.contains(&deletes), "{text}");
 }
 
 #[test]

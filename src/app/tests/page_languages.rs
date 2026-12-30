@@ -132,7 +132,7 @@ fn everything_installed(app: &mut App) {
 /// Yalnızca Türkçede (ve ona yakın dillerde) bulunan harfler. Bizim
 /// uygulamaların adları her dilde aynıdır.
 fn turkish(text: &str) -> bool {
-    let own = ["İzlek", "Teknoloji Filozofları"];
+    let own = ["İzlek", "SQL Atlası", "Teknoloji Filozofları"];
     let text = own
         .iter()
         .fold(text.to_string(), |text, name| text.replace(name, ""));

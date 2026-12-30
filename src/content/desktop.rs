@@ -52,6 +52,9 @@ pub struct DesktopApp {
     /// ARM işlemcili Linux'ta yoktur.
     #[serde(default)]
     pub no_arm: bool,
+    /// Kurulmaz; `site` tarayıcıda açılır.
+    #[serde(default)]
+    pub web: bool,
 }
 
 /// Dağıtımın paketi.
@@ -72,6 +75,8 @@ pub enum Package {
 #[serde(deny_unknown_fields)]
 pub struct Release {
     pub repo: String,
+    /// Daha sürümü çıkmadıysa önizlemenin durduğu sayfanın etiketi.
+    pub preview: Option<String>,
     /// Dağıtımın paket yöneticisindeki adı.
     pub package: String,
     pub flatpak_id: Option<String>,
@@ -79,6 +84,7 @@ pub struct Release {
     pub rpm: Option<String>,
     pub pacman: Option<String>,
     pub flatpak: Option<String>,
+    pub appimage: Option<String>,
     pub exe: Option<String>,
     pub dmg_arm: Option<String>,
     pub dmg_intel: Option<String>,
@@ -116,6 +122,12 @@ impl Desktop {
 }
 
 impl DesktopApp {
+    /// Daha asıl sürümü çıkmamış mı?
+    pub fn is_preview(&self) -> bool {
+        let release = self.release.as_ref();
+        release.is_some_and(|release| release.preview.is_some())
+    }
+
     /// Bu dağıtımın kendi paketi.
     pub fn package(&self, system: System) -> Option<&Package> {
         match system {
@@ -194,11 +206,13 @@ mod tests {
             if let Some(release) = &app.release {
                 assert!(safe(&release.package), "{}", app.id);
                 assert!(release.repo.split('/').all(safe), "{}", app.id);
+                assert!(release.preview.iter().all(|tag| safe(tag)), "{}", app.id);
                 let files = [
                     &release.deb,
                     &release.rpm,
                     &release.pacman,
                     &release.flatpak,
+                    &release.appimage,
                 ];
                 let others = [&release.exe, &release.dmg_arm, &release.dmg_intel];
                 for file in files.into_iter().chain(others).flatten() {

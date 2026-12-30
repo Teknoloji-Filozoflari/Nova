@@ -30,6 +30,7 @@ fn tool_name(source: Source) -> &'static str {
         Source::Winget => "winget",
         Source::Registry => "Windows",
         Source::Appx => "Microsoft Store",
+        Source::AppImage => "AppImage",
         Source::Folder | Source::Release => "",
     }
 }
@@ -43,7 +44,7 @@ impl App {
         let host = self.shown_host();
         let apps = content::desktop().apps().iter();
         apps.filter(|app| {
-            desktop::install(app, &host).is_some() || self.copies(app).next().is_some()
+            app.web || desktop::install(app, &host).is_some() || self.copies(app).next().is_some()
         })
         .collect()
     }
@@ -151,12 +152,16 @@ impl App {
     pub(super) fn desktop_row(&self, app: &DesktopApp) -> Row {
         let installed = self.copies(app).next().is_some();
         let about = app.about.pick(self.ui_lang().id());
+        let mut note = about.trim_end_matches('.').to_string();
+        if app.is_preview() {
+            note = format!("{note}, {}", self.say(Msg::DeskPreview));
+        }
         Row::new(
             app.name.as_str(),
             Action::Open(PageId::DesktopApp(app.id.clone())),
         )
         .mark(installed.then_some(Mark::Done))
-        .note(about.trim_end_matches('.'))
+        .note(note)
     }
 
     /// Listedeki uygulamanın sayfası: kur, yenile, kaldır.
@@ -173,8 +178,21 @@ impl App {
         page.text = vec![
             Block::Title(app.name.clone()),
             Block::Para(sentence(about), Tone::Text),
-            Block::Gap,
         ];
+        if app.is_preview() {
+            let note = self.say(Msg::DeskPreviewNote).into();
+            page.text.push(Block::Para(note, Tone::Warn));
+        }
+        page.text.push(Block::Gap);
+        if app.web {
+            let from = self.say(Msg::DeskWeb);
+            page.text.push(self.fact(Msg::FactFrom, from, Tone::Text));
+            page.text
+                .push(self.fact(Msg::FactSite, &app.site, Tone::Dim));
+            let visit = Action::Visit(app.site.clone());
+            page.row(Row::new(self.say(Msg::DeskVisit), visit).verb(Msg::PageKeyOpen));
+            return page;
+        }
         page.text.extend(self.program_fact(!copies.is_empty()));
         let from = match (&copies[..], &way) {
             ([], Some((source, _))) => self.origin(*source),
@@ -236,10 +254,12 @@ impl App {
         let commands: Vec<String> = commands.map(|text| rights.command(text)).collect();
         page.text.push(Block::Gap);
         let by_nova = (source == Source::Release).then_some(Msg::StoreByNova);
+        let image = steps.iter().any(|step| matches!(step, Step::Image(..)));
+        let image = image.then_some(Msg::DeskImageNote);
         let brew = self.needs_brew(steps.iter()).then_some(Msg::StoreNeedsBrew);
         let lines = commands.iter().cloned().map(Block::Command);
         page.text.extend(lines);
-        for note in by_nova.into_iter().chain(brew) {
+        for note in by_nova.into_iter().chain(image).chain(brew) {
             page.text
                 .push(Block::Para(self.say(note).into(), Tone::Dim));
         }

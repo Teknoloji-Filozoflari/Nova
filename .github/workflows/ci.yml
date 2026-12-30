@@ -24,6 +24,10 @@ jobs:
       # Deneme servisi koyar, kapatır, açar; makine sonra atılır.
       - name: Açılışta başlayanları dene
         run: cargo test --locked --test startup_test -- --ignored --nocapture
+      # Yayındaki dosyaları indirir, kurar, kaldırır.
+      - name: AppImage kurmayı dene
+        timeout-minutes: 15
+        run: cargo test --locked --test appimage_test -- --ignored --nocapture
 
   # Ayarlar ve Mağaza orada da gerçek komutlar çalıştırır; tür denetimi yetmez.
   others:

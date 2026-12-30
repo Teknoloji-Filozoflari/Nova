@@ -122,7 +122,7 @@ web, Python, bulut ve diğerleri) birkaç uygulamayı bir kerede kurar.
   <img alt="Nova’da masaüstü uygulamalarının türleri" src="docs/screenshots/desktop.png" width="820">
 </p>
 
-Tarayıcı, ofis, müzik, oyun: pencereli 78 uygulama da **Mağazadan uygulama kur →
+Tarayıcı, ofis, müzik, oyun: pencereli 81 uygulama da **Mağazadan uygulama kur →
 Masaüstü uygulamaları** altındadır; bilgisayarında kurulabilenler görünür. Debian, Ubuntu, Fedora ve Arch’ta dağıtımın
 kendi paketiyle, orada yoksa Flathub’dan; Windows’ta `winget`, macOS’ta `brew`
 ile kurulur.
@@ -134,8 +134,10 @@ dosya yöneticisi gibi sistemin kendi parçaları listede yoktur: yanlışlıkla
 kaldırılırsa masaüstü bozulur.
 
 **Teknoloji Filozofları** satırında Nova’yı yapanların öbür uygulamaları durur:
-Dilhane, İzlek ve Piksel Atölyesi. Bunlar depolarda olmadığından Nova GitHub’daki
-son sürümü indirir, `SHA256SUMS` ile doğrular ve paket yöneticine kurdurur.
+Dilhane, İzlek, Piksel Atölyesi, Piksel Nonogram ve Veri Ufku. Bunlar depolarda
+olmadığından Nova GitHub’daki son sürümü indirir, `SHA256SUMS` ile doğrular ve
+paket yöneticine kurdurur. Dağıtımına uygun paket yoksa AppImage’ını kendi
+klasörüne koyar, uygulama menüne ekler. SQL Atlası web sayfasıdır, tarayıcıda açılır.
 Dilhane ile İzlek’in sunucuları ve Sahife (BookOrbit’in değiştirilmiş, resmî
 olmayan bir sürümü) Debian, Fedora ya da Arch sunucuna da kurulur; bunun için önce
 **Docker’ı kur** ayarı gerekir.

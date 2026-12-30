@@ -84,7 +84,8 @@ fn from_lists(listed: &str, known: Option<&str>) -> Vec<Program> {
 /// Windows'taki adı bu uygulamanınki mi? Sonunda sürüm ya da dil yazabilir:
 /// "Mozilla Firefox (x64 tr)".
 fn is_called(app: &DesktopApp, name: &str) -> bool {
-    let name = name.to_lowercase();
+    // "Veri_Ufku version 0.1.0" da aynı uygulamadır.
+    let name = name.to_lowercase().replace('_', " ");
     let makers = ["mozilla ", "microsoft "];
     let short = makers.iter().find_map(|maker| name.strip_prefix(maker));
     let own = [Some(&app.name), app.app.as_ref()];
@@ -151,6 +152,12 @@ mod tests {
         let other = from_lists("R\tx\tZoomIt v9\r\nR\ty\tVLC\r\n", None);
         assert_eq!(other[0].app, None, "adı yalnızca benziyor");
         assert_eq!(other[1].app.as_deref(), Some("vlc"));
+    }
+
+    #[test]
+    fn an_underscore_in_the_name_is_a_space() {
+        let found = from_lists("R\t{41C5}_is1\tVeri_Ufku version 0.1.0\r\n", None);
+        assert_eq!(found[0].app.as_deref(), Some("veri-ufku"));
     }
 
     /// Terminal'in Başlat menüsündeki adı "Terminal"; winget'inkiyle iki satır

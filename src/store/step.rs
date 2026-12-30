@@ -4,12 +4,13 @@
 //! indirir, doğrular ve kullanıcının klasörüne açar.
 
 use super::host::InstallPlan;
-use super::http::HttpDownloader;
+use super::http::{AppDownloader, HttpDownloader};
 use super::install::{self, InstallError, InstallOutcome};
 use super::manifest::{ConditionalRelease, ReleaseProvider, ReleaseSource, ResolvedRelease};
 use super::{native_cli, path, CpuArch, InstallMethod, StoreEntry};
 use crate::command_line::join;
 use crate::content::settings::View;
+use crate::desktop::appimage::AppImage;
 use crate::desktop::download::Download;
 use crate::detection::resolve;
 use crate::process::{command, learn_new_folders, run_in_foreground, spawn_error_message};
@@ -50,6 +51,10 @@ pub enum Step {
     Autostart(Autostart),
     /// Masaüstü uygulamasının paketini indirir ve doğrular.
     Fetch(Download),
+    /// İndirilen AppImage'ı yerine koyar, menüye ekler.
+    Image(AppImage, PathBuf),
+    /// Yerine konmuş AppImage'ı siler.
+    DropImage(AppImage),
     /// İndirilen paketi siler.
     Clear(PathBuf),
 }
@@ -152,6 +157,7 @@ impl Step {
             Self::Run(plan) => !plan.uses_sudo() && !plan.method.needs_elevated_tty(),
             Self::Order(order) => order.cut,
             Self::Place(_) | Self::Keys(_) | Self::Autostart(_) | Self::Section(_) => false,
+            Self::Image(..) | Self::DropImage(_) => false,
             _ => true,
         }
     }
@@ -330,8 +336,16 @@ pub fn run(
             Ok(None)
         }
         Step::Fetch(download) => {
-            let fetched = download.fetch(&HttpDownloader::new());
+            let fetched = download.fetch(&AppDownloader { stop });
             fetched.map_err(|error| Problem::Other(error.to_string()))?;
+            Ok(None)
+        }
+        Step::Image(image, from) => {
+            image.install(from).map_err(Problem::Other)?;
+            Ok(None)
+        }
+        Step::DropImage(image) => {
+            image.remove().map_err(Problem::Other)?;
             Ok(None)
         }
         Step::Clear(file) => {

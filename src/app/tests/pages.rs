@@ -83,6 +83,7 @@ pub(super) fn page_app() -> App {
         known: |_, _, _| Known::default(),
         desktop: Arc::new(|_, _| Vec::new()),
         startup: Arc::new(|_, _| Default::default()),
+        visit: |url| panic!("testte tarayıcı açılmaz: {url}"),
     };
     app.machine = Machine {
         system: System::Debian,

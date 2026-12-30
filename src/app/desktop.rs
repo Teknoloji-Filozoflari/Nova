@@ -3,6 +3,7 @@
 use super::work::{Goal, Step};
 use super::App;
 use crate::desktop::{self, Program};
+use crate::i18n::Msg;
 use crate::machine::Role;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -100,6 +101,16 @@ impl App {
             found.retain(|program| program.id() != id);
             self.set_programs(found);
         }
+    }
+
+    /// Web sayfası olan uygulamayı tarayıcıda açar. Açılmazsa adres yine
+    /// okunur.
+    pub(super) fn visit(&mut self, site: &str) {
+        let told = match (self.world.visit)(&format!("https://{site}")) {
+            Ok(()) => self.say_with(Msg::DeskVisited, &[("site", site)]),
+            Err(why) => format!("{} {why}", self.say(Msg::ErrorPrefix)),
+        };
+        self.notice(told);
     }
 
     /// Masaüstü uygulamasının adı ve bu işteki adımları.

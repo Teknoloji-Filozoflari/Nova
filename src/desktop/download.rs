@@ -2,6 +2,9 @@
 //!
 //! Dosyanın o sürümdeki adı ve özeti aynı sayfadaki `SHA256SUMS`ta yazar;
 //! özeti tutmayan dosya diskte kalmaz.
+//!
+//! Yalnızca önizlemesi çıkmış uygulamanın "son sürüm" sayfası yoktur; o zaman
+//! önizlemenin kendi sayfasına bakılır.
 
 use crate::store::install::{verify_checksum, Downloader, InstallError};
 use std::path::PathBuf;
@@ -11,22 +14,21 @@ use std::path::PathBuf;
 pub struct Download {
     /// "sahip/depo".
     pub repo: String,
+    /// Daha sürümü çıkmadıysa önizlemenin durduğu sayfanın etiketi.
+    pub preview: Option<String>,
     /// Dosyanın adı; `*` sürüm yerinedir.
     pub file: String,
     pub to: PathBuf,
 }
 
 const SUMS: &str = "SHA256SUMS";
+/// Bazı depolar listeyi bu adla yayımlar.
+const SUMS_TXT: &str = "SHA256SUMS.txt";
 
 impl Download {
     /// Son sürümün dosyasını indirir. Özeti tutmuyorsa siler.
     pub fn fetch(&self, downloader: &dyn Downloader) -> Result<(), InstallError> {
-        let page = format!("https://github.com/{}/releases/latest/download", self.repo);
-        let list = self.to.with_extension("sha256");
-        downloader.download(&format!("{page}/{SUMS}"), &list)?;
-        let sums = std::fs::read_to_string(&list);
-        let _ = std::fs::remove_file(&list);
-        let sums = sums.map_err(|error| InstallError::Download(format!("{SUMS}: {error}")))?;
+        let (page, sums) = self.sums(downloader)?;
         let Some((sum, name)) = self.find_in(&sums) else {
             let why = format!("{SUMS} içinde {} yok", self.file);
             return Err(InstallError::Download(why));
@@ -35,6 +37,34 @@ impl Download {
         verify_checksum(&self.to, sum).inspect_err(|_| {
             let _ = std::fs::remove_file(&self.to);
         })
+    }
+
+    /// Dosyaların durduğu sayfa ve oradaki özetler. Yalnızca yerinde olmayan
+    /// liste başka yerde aranır; hepsi yoksa ilkinin hatası söylenir.
+    fn sums(&self, downloader: &dyn Downloader) -> Result<(String, String), InstallError> {
+        let releases = format!("https://github.com/{}/releases", self.repo);
+        let preview = self.preview.as_ref();
+        let preview = preview.map(|tag| format!("{releases}/download/{tag}"));
+        let pages = [Some(format!("{releases}/latest/download")), preview];
+        let list = self.to.with_extension("sha256");
+        let mut first = None;
+        for page in pages.into_iter().flatten() {
+            for name in [SUMS, SUMS_TXT] {
+                match downloader.download(&format!("{page}/{name}"), &list) {
+                    Ok(_) => {
+                        let sums = std::fs::read_to_string(&list);
+                        let _ = std::fs::remove_file(&list);
+                        let failed = |error| InstallError::Download(format!("{name}: {error}"));
+                        return Ok((page, sums.map_err(failed)?));
+                    }
+                    Err(error) if is_missing(&error) => {
+                        first.get_or_insert(error);
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+        Err(first.unwrap_or_else(|| InstallError::Internal("sayfa yok".into())))
     }
 
     /// Dosyanın özeti ve o sürümdeki adı.
@@ -56,21 +86,36 @@ impl Download {
     }
 }
 
+/// Sunucu yanıt verdi ama dosya orada yok.
+fn is_missing(error: &InstallError) -> bool {
+    matches!(error, InstallError::Network(why) if why.ends_with("http status: 404"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::path::Path;
 
     const PAGE: &str = "https://github.com/Teknoloji-Filozoflari/Deneme/releases/latest/download";
+    const PREVIEW: &str =
+        "https://github.com/Teknoloji-Filozoflari/Deneme/releases/download/onizleme";
 
     /// İnternet yerine bellek.
     struct Shelf(Vec<(&'static str, &'static str)>);
 
     impl Downloader for Shelf {
         fn download(&self, url: &str, to: &Path) -> Result<PathBuf, InstallError> {
-            let name = url.strip_prefix(PAGE).unwrap().trim_start_matches('/');
+            // Önizlemenin dosyaları rafta "onizleme/…" diye durur.
+            let name = match url.strip_prefix(PREVIEW) {
+                Some(name) => format!("onizleme{name}"),
+                None => url.strip_prefix(PAGE).unwrap()[1..].into(),
+            };
             let found = self.0.iter().find(|(file, _)| *file == name);
-            let (_, text) = found.ok_or_else(|| InstallError::Network(format!("404 {name}")))?;
+            let missing = format!("'{url}' indirilemedi: http status: 404");
+            let (_, text) = found.ok_or(InstallError::Network(missing))?;
+            if *text == "kopuk" {
+                return Err(InstallError::Network("bağlantı koptu".into()));
+            }
             std::fs::create_dir_all(to.parent().unwrap()).unwrap();
             std::fs::write(to, text).unwrap();
             Ok(to.into())
@@ -85,9 +130,57 @@ mod tests {
         let _ = std::fs::remove_dir_all(&folder);
         Download {
             repo: "Teknoloji-Filozoflari/Deneme".into(),
+            preview: None,
             file: file.into(),
             to: folder.join("deneme.deb"),
         }
+    }
+
+    const SUMS_OF_ABC: &str =
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  deneme.deb\n";
+
+    fn fetched(test: &str, preview: bool, shelf: Vec<(&'static str, &'static str)>) -> String {
+        let mut wanted = download(test, "deneme.deb");
+        wanted.preview = preview.then(|| "onizleme".into());
+        let done = wanted.fetch(&Shelf(shelf));
+        let text = done.map(|()| std::fs::read_to_string(&wanted.to).unwrap());
+        let _ = std::fs::remove_dir_all(wanted.to.parent().unwrap());
+        text.unwrap_or_else(|error| error.to_string())
+    }
+
+    /// Bazı depolar aynı listeyi `.txt` uzantısıyla yayımlar.
+    #[test]
+    fn the_list_may_end_with_txt() {
+        let shelf = vec![("SHA256SUMS.txt", SUMS_OF_ABC), ("deneme.deb", "abc")];
+        assert_eq!(fetched("txt", false, shelf), "abc");
+    }
+
+    /// Önizlemenin sayfası "son sürüm" sayılmaz; asıl sürüm çıkınca o kurulur.
+    #[test]
+    fn a_preview_is_used_until_there_is_a_version() {
+        let preview = ("onizleme/SHA256SUMS", SUMS_OF_ABC);
+        let shelf = vec![preview, ("onizleme/deneme.deb", "abc")];
+        assert_eq!(fetched("onizleme", true, shelf.clone()), "abc");
+        let missing = fetched("onizlemesiz", false, shelf);
+        assert!(missing.contains("status: 404"), "{missing}");
+        let both = vec![
+            preview,
+            ("onizleme/deneme.deb", "eski"),
+            ("SHA256SUMS", SUMS_OF_ABC),
+            ("deneme.deb", "abc"),
+        ];
+        assert_eq!(fetched("surum", true, both), "abc");
+    }
+
+    /// Bağlantı koptuysa eski önizleme kurulmaz, hata söylenir.
+    #[test]
+    fn a_lost_connection_does_not_lead_to_the_preview() {
+        let shelf = vec![
+            ("SHA256SUMS", "kopuk"),
+            ("onizleme/SHA256SUMS", SUMS_OF_ABC),
+            ("onizleme/deneme.deb", "abc"),
+        ];
+        assert_eq!(fetched("kopuk", true, shelf), "ağ hatası: bağlantı koptu");
     }
 
     #[test]
