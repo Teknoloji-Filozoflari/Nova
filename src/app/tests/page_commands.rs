@@ -3,7 +3,7 @@
 use super::page_apps::{install, names, row_of};
 use super::pages::{copied, press};
 use super::*;
-use crate::app::pages::{Action, Block, Item, Mark, Page, PageId, Row, Tone};
+use crate::app::pages::{Action, Block, Mark, Page, PageId, Row, Tone};
 use crate::i18n::Msg;
 use crate::machine::System;
 use crossterm::event::KeyCode;
@@ -580,6 +580,48 @@ fn lessons_of_another_system_have_no_practice_here() {
 }
 
 #[test]
+fn windows_lessons_teach_powershell() {
+    let mut app = on(System::Windows);
+    open(&mut app, PageId::Commands);
+    let row = row_of(&app, "Derslere baştan başla");
+    assert_eq!(row.note, "9 kısa ders");
+    app.run_action(row.action);
+    let listed = rows(&app);
+    assert_eq!(listed.len(), 9);
+    assert_eq!(listed[0].title, "Terminal temelleri");
+    assert_eq!(listed[1].title, "Windows klasörleri");
+
+    for (i, row) in listed.iter().enumerate() {
+        app.run_action(row.action.clone());
+        assert_eq!(app.page().progress, Some((i + 1, 9)));
+        // Bankadaki uzun konu Linux'u anlatır; sıradaki ders yeter.
+        let next: Vec<String> = names(&app);
+        match listed.get(i + 1) {
+            Some(after) => assert_eq!(next, [format!("Sıradaki ders: {}", after.title)]),
+            None => assert!(next.is_empty(), "{next:?}"),
+        }
+    }
+    app.run_action(listed[0].action.clone());
+    let text = text_of(&app.page().text);
+    assert!(text.contains("PS C:\\Users"), "{text}");
+}
+
+/// `$` Linux ve macOS'un istemidir; Windows'ta satır `>` ile biter.
+#[test]
+fn a_command_stands_after_the_prompt_of_its_system() {
+    for (system, lesson, shown) in [
+        (System::Windows, "windows-folders", "> cd .."),
+        (System::Debian, "linux-directory-structure", "$ cd .."),
+        (System::MacOs, "linux-directory-structure", "$ cd .."),
+    ] {
+        let mut app = viewing(system);
+        open(&mut app, PageId::Lesson(lesson.into()));
+        let screen = screen(&app, 100, 72);
+        assert!(screen.contains(shown), "{system:?}: {screen}");
+    }
+}
+
+#[test]
 fn a_long_text_scrolls_with_the_page_keys() {
     let mut app = page_app();
     open(&mut app, PageId::Lesson("terminal-basics".into()));
@@ -828,10 +870,6 @@ fn another_system_is_one_row_away() {
     open(&mut app, PageId::Commands);
     let titles = names(&app);
     assert!(!titles.iter().any(|t| t == "Güvenli klasörde dene"));
-    assert!(
-        !titles.iter().any(|t| t == "Derslere baştan başla"),
-        "dersi yok"
-    );
     let page = command_page(&mut app, "get-process");
     let first = page.rows()[0].clone();
     assert!(matches!(first.action, Action::Copy(_)));
@@ -968,13 +1006,11 @@ fn a_wide_window_shows_the_examples_beside_the_command() {
 }
 
 #[test]
-fn nothing_to_learn_leaves_no_empty_heading() {
+fn a_system_without_topics_has_no_empty_row() {
     let mut app = page_app();
     app.commands_bank.concepts.clear();
     app.nav.viewing = Some(System::Windows);
     open(&mut app, PageId::Commands);
-    let page = app.page();
-    let learn = Item::Heading(app.say(Msg::CmdLearn).into());
-    assert!(!page.items.contains(&learn), "{:?}", page.items[0]);
-    assert!(!page.rows().iter().any(|row| row.note.starts_with("0 ")));
+    assert_eq!(names(&app)[0], "Derslere baştan başla");
+    assert!(!rows(&app).iter().any(|row| row.note.starts_with("0 ")));
 }

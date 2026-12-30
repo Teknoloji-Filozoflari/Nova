@@ -9,6 +9,7 @@ use super::theme::PageColors;
 use crate::app::pages::{Action, Block, Item, Mark, Page, Parts, Row, SideList, Tone};
 use crate::app::App;
 use crate::i18n::Msg;
+use crate::machine::System;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -98,6 +99,8 @@ struct Beside {
 /// Bir karenin yerleşimi. Çizim de fare de bunu kullanır.
 struct Screen {
     colors: PageColors,
+    /// Bakılan sistemde komutun önünde duran istem işareti.
+    shell: &'static str,
     narrow: bool,
     /// Sayfalar üç sütunda yan yana mı?
     columns: bool,
@@ -131,6 +134,10 @@ impl Screen {
     fn new(app: &App, area: Rect) -> Self {
         let page = app.page();
         let colors = app.ui_theme().page_colors();
+        let shell = match app.system() {
+            System::Windows => "> ",
+            _ => "$ ",
+        };
         let height = area.height;
         let narrow = area.width < NARROW_BELOW;
         let wide = area.width >= WIDE_FROM && page.text.is_empty() && page.has_previews();
@@ -221,7 +228,7 @@ impl Screen {
             Some(most) => {
                 let height = |row: &&Row| {
                     let blocks = explanation(row, narrow);
-                    lines(&blocks, width.saturating_sub(2), &colors).len()
+                    lines(&blocks, width.saturating_sub(2), &colors, shell).len()
                 };
                 let needed = page.rows().iter().map(height).max().unwrap_or(0);
                 rows_of(most.min(needed.max(1)))
@@ -231,7 +238,7 @@ impl Screen {
         let detail_rows = wanted.min(room.saturating_sub(kept + 1));
         let content = room - if detail_rows > 0 { detail_rows + 1 } else { 0 };
 
-        let text = lines(&page.text, width.min(TEXT_MAX), &colors);
+        let text = lines(&page.text, width.min(TEXT_MAX), &colors, shell);
         let text_top = y;
         let (text_rows, gap) = if text.is_empty() {
             (0, 0)
@@ -314,6 +321,7 @@ impl Screen {
 
         Self {
             colors,
+            shell,
             narrow,
             columns: area.width >= COLUMNS_FROM,
             edge,
@@ -896,7 +904,7 @@ fn draw_detail(pen: &mut Pen, screen: &Screen) {
         if screen.list.page.reading {
             blocks.truncate(blocks.len() - row.detail.len());
         }
-        let shown = lines(&blocks, width, &screen.colors);
+        let shown = lines(&blocks, width, &screen.colors, screen.shell);
         for (i, line) in shown.iter().take(usize::from(rows)).enumerate() {
             pen.line(x, top + rows_of(i), line, screen.right);
         }
@@ -906,7 +914,9 @@ fn draw_detail(pen: &mut Pen, screen: &Screen) {
         // Görünmeyecek satırlar sütunların enini belirlemesin.
         let seen = &blocks[..blocks.len().min(usize::from(side.height))];
         let width = usize::from(side.width).min(TEXT_MAX);
-        for (y, line) in (side.top()..side.bottom()).zip(&lines(seen, width, &screen.colors)) {
+        for (y, line) in
+            (side.top()..side.bottom()).zip(&lines(seen, width, &screen.colors, screen.shell))
+        {
             pen.line(side.x, y, line, side.right());
         }
     }
@@ -1118,7 +1128,13 @@ impl PageColors {
 }
 
 /// Metni verilen genişlikte satırlara böler.
-fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'static>> {
+/// `shell` komutun önündeki istem işaretidir.
+fn lines(
+    blocks: &[Block],
+    width: usize,
+    colors: &PageColors,
+    shell: &'static str,
+) -> Vec<Line<'static>> {
     let bold = |tone: Tone| colors.of(tone).add_modifier(Modifier::BOLD);
     let label_width = blocks
         .iter()
@@ -1186,7 +1202,7 @@ fn lines(blocks: &[Block], width: usize, colors: &PageColors) -> Vec<Line<'stati
                     Block::Outcome(_, false) => ("! ", Tone::Warn, bold(Tone::Warn)),
                     Block::File(_) => ("+ ", Tone::Accent, code),
                     Block::Sweep(_) => ("- ", Tone::Accent, code),
-                    _ => ("$ ", Tone::Accent, code),
+                    _ => (shell, Tone::Accent, code),
                 };
                 for (i, line) in wrap(text, width.saturating_sub(2)).into_iter().enumerate() {
                     let sign = if i == 0 { sign } else { "  " };
@@ -1663,7 +1679,7 @@ mod tests {
 
     fn shown(blocks: &[Block], width: usize) -> Vec<String> {
         let colors = crate::ui::theme::UiTheme::Default.page_colors();
-        let lines = lines(blocks, width, &colors);
+        let lines = lines(blocks, width, &colors, "$ ");
         lines
             .iter()
             .map(|line| line.to_string().trim_end().to_string())
@@ -1707,7 +1723,7 @@ mod tests {
     #[test]
     fn styled_text_keeps_its_colors() {
         let colors = crate::ui::theme::UiTheme::Default.page_colors();
-        let lines = lines(&[rich("", "yaz `ls` ve bak")], 40, &colors);
+        let lines = lines(&[rich("", "yaz `ls` ve bak")], 40, &colors, "$ ");
         let code: String = lines[0]
             .spans
             .iter()

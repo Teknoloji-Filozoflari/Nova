@@ -24,7 +24,7 @@ impl App {
             intro.truncate(1);
             page.row(
                 Row::new(
-                    self.topic_name(&lesson.topic),
+                    self.lesson_name(lesson),
                     Action::Open(PageId::Lesson(lesson.topic.clone())),
                 )
                 .mark(Some(Mark::Number(i + 1)))
@@ -50,7 +50,7 @@ impl App {
         page.text.extend(self.lesson_text(lesson));
 
         if let Some(next) = lessons.get(at + 1) {
-            let name = self.topic_name(&next.topic);
+            let name = self.lesson_name(next);
             page.row(
                 Row::new(
                     self.say_with(Msg::CmdNextLesson, &[("name", &name)]),
@@ -75,6 +75,13 @@ impl App {
             );
         }
         page
+    }
+
+    fn lesson_name(&self, lesson: &Lesson) -> String {
+        match &lesson.name {
+            Some(name) => name.pick(self.ui_lang().id()).into(),
+            None => self.topic_name(&lesson.topic),
+        }
     }
 
     fn lesson_text(&self, lesson: &Lesson) -> Vec<Block> {

@@ -45,7 +45,7 @@ jobs:
       - name: Ayarları dene
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: cargo test --locked --no-fail-fast --test real_machine_test --test startup_test -- --ignored --nocapture --test-threads 1
+        run: cargo test --locked --no-fail-fast --test real_machine_test --test startup_test --test windows_lessons_test -- --ignored --nocapture --test-threads 1
 
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.

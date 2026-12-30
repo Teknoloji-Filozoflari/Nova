@@ -148,7 +148,8 @@ Sunucuda ve Android’de pencereli uygulamalar gösterilmez.
   <img alt="Nova’da tar komutunun sayfası" src="docs/screenshots/command.png" width="820">
 </p>
 
-Dokuz kısa ders terminali hiç bilmeyene baştan anlatır. 422 komutun her birinde
+Dokuz kısa ders terminali hiç bilmeyene baştan anlatır; Windows’un dersleri
+ayrıdır ve PowerShell öğretir. 422 komutun her birinde
 Enter ile kopyalanan hazır örnekler vardır; Nova yalnızca makinende işe yarayan
 komutları listeler. Başka bir sisteme bakmak istersen **Ayar değiştir → Sistem
 değiştir**.

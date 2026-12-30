@@ -7,6 +7,10 @@
 #   name + text    bir adın karşılığı: "/etc", "755"
 #   text           paragraf; `warn = true` uyarı rengindedir
 # `on` yalnızca o sistemlerde, `without` o sistemler dışında gösterir.
+#
+# Windows'un dersleri en sondadır: komutları da klasörleri de başkadır. Bankada
+# konusu olmayan dersin adı `name` ile yazılır. Komutlar Windows ile gelen
+# PowerShell 5.1'de de çalışmalıdır; `tests/windows_lessons_test.rs` dener.
 # Metinde `komut` ters tırnak içinde yazılır.
 
 [[lessons]]
@@ -218,4 +222,209 @@ parts = [
   { run = "journalctl -u nginx -n 20", text = { tr = "Servisin günlüğündeki son 20 satır. Hatanın nedeni çoğu zaman burada yazar.", en = "The last 20 lines in the log of the service. The reason is usually written here." } },
   { run = "journalctl -f", text = { tr = "Bütün günlüğü canlı izler. Ctrl+C ile çıkarsın.", en = "Watches the whole log live. Leave with Ctrl+C." } },
   { warn = true, text = { tr = "Uzaktan bağlıysan SSH servisini durdurma. Bağlantı bir kez kopunca geri giremezsin.", en = "Do not stop the SSH service while connected remotely. Once the connection drops, you cannot get back in." } },
+]
+
+[[lessons]]
+topic = "windows-terminal"
+name = { tr = "Terminal temelleri", en = "Terminal basics" }
+question = { tr = "Komut nedir, nasıl yazılır?", en = "What is a command, how is it written?" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Terminal, bilgisayara yazarak iş yaptırdığın yerdir. Bir satır yazar, Enter’a basarsın. Komut işini bitirince yeni satır gelir.", en = "The terminal is where you give the computer orders by typing. You write one line and press Enter. When the command is done, a new line appears." } },
+  { text = { tr = "Açmak için Başlat’a sağ tıkla, `Terminal` ya da `Windows PowerShell` satırını seç.", en = "To open it, right-click Start and choose `Terminal` or `Windows PowerShell`." } },
+  { title = { tr = "Satırın başındaki yazı", en = "The text at the start of the line" } },
+  { text = { tr = "`PS C:\\Users\\ayse>` gibi bir yazı görürsün. `PS` PowerShell’de olduğunu, gerisi hangi klasörde olduğunu söyler. Başında `PS` yoksa eski Komut İstemi’ndesin: `powershell` yazıp Enter’a bas.", en = "You see something like `PS C:\\Users\\ayse>`. `PS` says you are in PowerShell, the rest is the folder you are in. Without `PS` you are in the old Command Prompt: type `powershell` and press Enter." } },
+  { title = { tr = "Komutun parçaları", en = "The parts of a command" } },
+  { text = { tr = "PowerShell komutları bir fiil ve bir addan oluşur: `Get-Process` çalışanları getirir, `Stop-Process` durdurur. Sonra neyin üzerinde çalışacağı ve `-` ile başlayan seçenekler gelir.", en = "PowerShell commands are a verb and a noun: `Get-Process` gets what is running, `Stop-Process` stops it. Then comes what to work on, and options that start with `-`." } },
+  { run = "Get-ChildItem C:\\Windows -Directory", text = { tr = "`Get-ChildItem` klasörü listeler, `C:\\Windows` bakılacak klasördür, `-Directory` yalnızca klasörleri ister.", en = "`Get-ChildItem` lists a folder, `C:\\Windows` is the folder to look at, `-Directory` asks for folders only." } },
+  { run = "ls C:\\Windows", text = { tr = "Aynı işin kısa adı. Çok kullanılan komutların böyle kısaları vardır.", en = "The short name for the same job. Commands used a lot have short names like this." } },
+  { run = "cd \"C:\\Program Files\"", text = { tr = "Adında boşluk olan klasör tırnak içinde yazılır. Büyük ve küçük harf fark etmez.", en = "A folder with a space in its name goes in quotes. Upper and lower case do not matter." } },
+  { title = { tr = "Takılınca", en = "When you are stuck" } },
+  { run = "Get-Help Get-Process", text = { tr = "Komutun kısa yardımını yazar.", en = "Prints the short help of the command." } },
+  { run = "Get-Command -Noun Service", text = { tr = "Adını bilmediğin komutu bulur: servislerle ilgili olanların hepsi.", en = "Finds a command you do not know by name: all those about services." } },
+  { name = "Ctrl+C", text = { tr = "Süren komutu durdurur.", en = "Stops the running command." } },
+  { name = "Tab", text = { tr = "Yarım yazdığın adı tamamlar.", en = "Finishes a name you started." } },
+  { name = "↑", text = { tr = "Önceki komutu geri getirir.", en = "Brings the previous command back." } },
+  { title = { tr = "Hata çıkarsa", en = "When you get an error" } },
+  { text = { tr = "Hata kırmızı yazılır. Windows PowerShell’de son satırlarında şunlardan biri geçer.", en = "Errors are red. In Windows PowerShell the last lines contain one of these." } },
+  { name = "CommandNotFound", text = { tr = "Bu adda bir komut yok. Yanlış yazmış olabilirsin ya da program kurulu değildir.", en = "There is no command with this name. You may have mistyped it, or the program is not installed." } },
+  { name = "PathNotFound", text = { tr = "Dosya ya da klasör orada değil. Adına ve bulunduğun klasöre bak.", en = "The file or folder is not there. Check its name and the folder you are in." } },
+  { name = "PermissionDenied", text = { tr = "Buna iznin yok. Dosya başkasınındır ya da iş yönetici ister.", en = "You are not allowed. The file belongs to someone else, or the job needs the administrator." } },
+]
+
+[[lessons]]
+topic = "windows-folders"
+name = { tr = "Windows klasörleri", en = "Windows folders" }
+question = { tr = "Dosyalar nerede durur?", en = "Where do files live?" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Her diskin bir harfi vardır; Windows çoğunlukla `C:` diskindedir. Klasör adları `\\` ile ayrılır.", en = "Every disk has a letter; Windows is usually on `C:`. Folder names are separated by `\\`." } },
+  { name = "C:\\Users", text = { tr = "Kullanıcıların klasörleri. Senin dosyaların burada.", en = "The folders of the users. Your files are here." } },
+  { name = "C:\\Program Files", text = { tr = "Kurulu programlar.", en = "Installed programs." } },
+  { name = "C:\\ProgramData", text = { tr = "Programların ortak ayarları. Gizlidir.", en = "Settings programs share. It is hidden." } },
+  { name = "C:\\Windows", text = { tr = "Sistemin kendisi.", en = "The system itself." } },
+  { name = "~", text = { tr = "Senin klasörün: C:\\Users\\ayse gibi.", en = "Your own folder, like C:\\Users\\ayse." } },
+  { name = "$env:APPDATA", text = { tr = "Programların sana ait ayarları.", en = "The settings programs keep for you." } },
+  { name = "$env:TEMP", text = { tr = "Geçici dosyalar.", en = "Temporary files." } },
+  { text = { tr = "Dosya Gezgini bazı adları çevirerek gösterir: “İndirilenler” klasörünün gerçek adı `Downloads`, “Belgeler” klasörününki `Documents`.", en = "File Explorer may show some names translated. In the terminal you write the real ones, such as `Downloads` and `Documents`." } },
+  { title = { tr = "Klasörlerde gezmek", en = "Moving around" } },
+  { run = "pwd", text = { tr = "Şu an hangi klasördesin?", en = "Which folder are you in right now?" } },
+  { run = "ls", text = { tr = "Bu klasörde ne var? Gizli olanları da görmek için `ls -Force` yaz.", en = "What is in this folder? Type `ls -Force` to see the hidden ones too." } },
+  { run = "cd ~\\Downloads", text = { tr = "İndirilenler klasörüne geçer. `cd ~` kendi klasörüne döndürür.", en = "Goes to your downloads. `cd ~` takes you back to your own folder." } },
+  { run = "cd ..", text = { tr = "Bir üst klasöre çıkar.", en = "Goes one folder up." } },
+  { run = "explorer .", text = { tr = "Bulunduğun klasörü Dosya Gezgini’nde açar.", en = "Opens the folder you are in with File Explorer." } },
+  { title = { tr = "Dosyalarla çalışmak", en = "Working with files" } },
+  { run = "mkdir backup", text = { tr = "Yeni bir klasör açar.", en = "Makes a new folder." } },
+  { run = "copy notes.txt backup", text = { tr = "Dosyayı klasöre kopyalar. Taşımak için `move` yaz.", en = "Copies the file into the folder. Use `move` to move it." } },
+  { run = "del notes.txt", text = { tr = "Dosyayı siler.", en = "Deletes the file." } },
+  { warn = true, text = { tr = "`del` ile silinen dosya Geri Dönüşüm Kutusu’na gitmez, geri getiremezsin. `C:\\Windows` içinde hiçbir şeyi silme.", en = "A file deleted with `del` does not go to the Recycle Bin, you cannot bring it back. Delete nothing inside `C:\\Windows`." } },
+]
+
+[[lessons]]
+topic = "windows-find"
+name = { tr = "Dosya arama", en = "Finding files" }
+question = { tr = "Kaybettiğin dosyayı bul", en = "Find a file you lost" }
+on = ["windows"]
+parts = [
+  { text = { tr = "`ls` tek klasöre bakar. `-Recurse` eklersen altındaki bütün klasörlere de bakar. `~` kendi klasörün demektir.", en = "`ls` looks in one folder. Add `-Recurse` and it looks in every folder below it too. `~` means your own folder." } },
+  { run = "ls ~ -Recurse -Filter *.pdf", text = { tr = "Kendi klasöründeki bütün PDF dosyaları. `*` “ne olursa olsun” demektir.", en = "All PDF files in your own folder. `*` means “anything”." } },
+  { run = "ls ~ -Recurse -Filter *photo*", text = { tr = "Adında photo geçenler.", en = "Names that contain photo." } },
+  { run = "ls ~ -Recurse -File | where Length -gt 500MB", text = { tr = "500 MB’tan büyük dosyalar. Disk dolunca işe yarar.", en = "Files larger than 500 MB. Useful when the disk is full." } },
+  { run = "ls ~ -Recurse -File | where LastWriteTime -gt (Get-Date).AddDays(-1)", text = { tr = "Son bir günde değişenler.", en = "What changed in the last day." } },
+  { title = { tr = "Adını değil, içindekini hatırlıyorsan", en = "If you remember the text, not the name" } },
+  { run = "ls ~ -Recurse -Filter *.txt | Select-String \"invoice\"", text = { tr = "Metin dosyalarında invoice yazan satırları, dosya adı ve satır numarasıyla gösterir.", en = "Shows the lines that contain invoice in your text files, with file name and line number." } },
+  { title = { tr = "Program nerede?", en = "Where is a program?" } },
+  { run = "where.exe notepad", text = { tr = "Komutun hangi dosyadan çalıştığını yazar. Sondaki `.exe` gereklidir; `where` tek başına başka bir komuttur.", en = "Prints the file the command runs from. The `.exe` is needed; `where` alone is another command." } },
+  { text = { tr = "Kırmızı “erişim engellendi” satırları bakmaya iznin olmayan klasörlerdir. `ls` komutuna `-ErrorAction SilentlyContinue` eklersen görünmezler.", en = "Red “access is denied” lines are folders you may not look into. Add `-ErrorAction SilentlyContinue` to `ls` to hide them." } },
+]
+
+[[lessons]]
+topic = "windows-permissions"
+name = { tr = "İzinler ve yönetici", en = "Permissions and administrator" }
+question = { tr = "Kim neyi açabilir?", en = "Who can open what?" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Her dosyanın bir izin listesi vardır: kim, ne yapabilir? Dosyalar bu listeyi çoğunlukla içinde durdukları klasörden alır.", en = "Every file has a list of permissions: who may do what? Files usually take this list from the folder they are in." } },
+  { run = "icacls notes.txt", text = { tr = "Listeyi yazar. Her satırda bir kullanıcı ya da grup, yanında parantez içinde izni durur.", en = "Prints the list. Each line has a user or group and, in brackets, the permission." } },
+  { name = "(R)", text = { tr = "Okuyabilir.", en = "May read." } },
+  { name = "(RX)", text = { tr = "Okuyabilir ve çalıştırabilir.", en = "May read and run." } },
+  { name = "(M)", text = { tr = "Değiştirebilir ve silebilir.", en = "May change and delete." } },
+  { name = "(F)", text = { tr = "Her şeyi yapabilir, izinleri de değiştirir.", en = "May do anything, including changing permissions." } },
+  { name = "(I)", text = { tr = "Bu izin klasörden gelmiş.", en = "This permission comes from the folder." } },
+  { title = { tr = "İzni değiştirmek", en = "Changing permissions" } },
+  { run = "icacls notes.txt /grant ayse:R", text = { tr = "ayse adlı kullanıcıya okuma izni verir.", en = "Lets the user ayse read the file." } },
+  { run = "icacls notes.txt /remove ayse", text = { tr = "Verdiğin izni geri alır.", en = "Takes the permission back." } },
+  { run = "icacls notes.txt /reset", text = { tr = "Bütün izinleri klasörden gelen haline döndürür. Bir şeyi bozduysan bunu kullan.", en = "Puts all permissions back to those of the folder. Use it when you broke something." } },
+  { title = { tr = "Yönetici olmak", en = "Acting as the administrator" } },
+  { text = { tr = "Sistemi değiştiren işler yönetici ister. Başlat’a sağ tıkla, yanında “Yönetici” yazan terminal satırını seç; Windows bir pencereyle onay sorar.", en = "Jobs that change the system need the administrator. Right-click Start and choose the terminal line marked “Admin”; Windows asks you to confirm in a window." } },
+  { title = { tr = "Betik çalıştırmak", en = "Running scripts" } },
+  { text = { tr = "Windows ilk halinde `.ps1` betiklerini çalıştırmaz. Kendi betiğini çalıştırmak için bir kez izin verirsin.", en = "Out of the box, Windows does not run `.ps1` scripts. To run your own, you allow it once." } },
+  { run = "Get-ExecutionPolicy", text = { tr = "Şu anki kural. `Restricted` hiçbir betik çalışmaz demektir.", en = "The current rule. `Restricted` means no script runs." } },
+  { run = "Set-ExecutionPolicy RemoteSigned -Scope CurrentUser", text = { tr = "Yalnızca senin için: kendi betiklerin çalışır, internetten inen imzasızlar çalışmaz.", en = "For you only: your own scripts run, unsigned ones from the internet do not." } },
+  { run = ".\\script.ps1", text = { tr = "Bulunduğun klasördeki betiği çalıştırır. Baştaki `.\\` gereklidir.", en = "Runs the script in the folder you are in. The `.\\` in front is needed." } },
+  { warn = true, text = { tr = "Ne yaptığını bilmediğin betiği yönetici terminalinde çalıştırma.", en = "Do not run a script you do not understand in an administrator terminal." } },
+]
+
+[[lessons]]
+topic = "windows-pipes"
+name = { tr = "Borular ve yönlendirme", en = "Pipes and redirection" }
+question = { tr = "Komutları birbirine bağla", en = "Join commands together" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Küçük komutlar birlikte büyük iş yapar. `|` işareti, soldaki komutun bulduklarını sağdakine verir.", en = "Small commands do big jobs together. The `|` sign hands what the left command found to the right one." } },
+  { run = "ls C:\\Windows | measure", text = { tr = "`C:\\Windows` içinde kaç şey olduğunu sayar.", en = "Counts how many things are in `C:\\Windows`." } },
+  { run = "Get-Service | where Status -eq Running", text = { tr = "Servislerden yalnızca çalışanları bırakır. `-eq` “eşittir” demektir.", en = "Of the services, keeps only the running ones. `-eq` means “equals”." } },
+  { run = "Get-Process | sort WorkingSet -Descending | select -First 5", text = { tr = "En çok bellek kullanan beş program: sırala, sonra ilk beşini al.", en = "The five programs using the most memory: sort, then take the first five." } },
+  { name = "where", text = { tr = "Koşula uyanları bırakır.", en = "Keeps those that match." } },
+  { name = "sort", text = { tr = "Sıralar.", en = "Sorts." } },
+  { name = "select", text = { tr = "İlk birkaçını ya da istediğin sütunları alır.", en = "Takes the first few, or the columns you want." } },
+  { name = "measure", text = { tr = "Sayar, toplar.", en = "Counts and adds up." } },
+  { title = { tr = "Sonucu saklamak", en = "Keeping the result" } },
+  { run = "ls > list.txt", text = { tr = "Ekrana değil dosyaya yazar. Dosya varsa eski içi silinir.", en = "Writes to a file instead of the screen. If the file exists, its old content is lost." } },
+  { run = "Get-Date >> list.txt", text = { tr = "Dosyanın sonuna ekler, eskisi durur.", en = "Adds to the end of the file, the old content stays." } },
+  { run = "cat list.txt", text = { tr = "Dosyanın içini ekrana yazar.", en = "Prints the content of the file." } },
+  { run = "ipconfig | clip", text = { tr = "Sonucu panoya kopyalar; istediğin yere Ctrl+V ile yapıştırırsın.", en = "Copies the result to the clipboard; paste it anywhere with Ctrl+V." } },
+  { title = { tr = "Arka arkaya çalıştırmak", en = "One after the other" } },
+  { run = "mkdir photos; cd photos", text = { tr = "`;` ilk komut bitince ikincisini çalıştırır.", en = "`;` runs the second command when the first one is done." } },
+  { text = { tr = "İnternette `&&` ile yazılmış satırlar da görürsün. O yalnızca PowerShell 7’de çalışır; Windows ile gelen PowerShell 5.1 hata verir.", en = "On the internet you will also see lines with `&&`. It works only in PowerShell 7; PowerShell 5.1, which comes with Windows, gives an error." } },
+]
+
+[[lessons]]
+topic = "windows-processes"
+name = { tr = "Çalışan programlar", en = "Running programs" }
+question = { tr = "Ne çalışıyor, nasıl durur?", en = "What is running, how do I stop it?" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Çalışan her programa süreç denir. Her birinin bir numarası (Id) vardır; durdururken bu numarayı kullanırsın.", en = "Every running program is called a process. Each has a number (Id); you use this number to stop it." } },
+  { run = "Get-Process", text = { tr = "Çalışan her şey. Numarası `Id`, adı `ProcessName` sütunundadır.", en = "Everything that is running. The number is in the `Id` column, the name in `ProcessName`." } },
+  { run = "Get-Process *edge*", text = { tr = "Adında edge geçenler.", en = "Those with edge in the name." } },
+  { run = "Get-Process | sort CPU -Descending | select -First 10", text = { tr = "Açıldığından beri işlemciyi en çok kullanan on program.", en = "The ten programs that have used the most processor time since they started." } },
+  { run = "taskmgr", text = { tr = "Görev Yöneticisi’ni açar: aynı liste, pencereli ve canlı.", en = "Opens Task Manager: the same list in a window, live." } },
+  { title = { tr = "Durdurmak", en = "Stopping one" } },
+  { run = "taskkill /pid 1234", text = { tr = "1234 numaralı programa kapanmasını söyler. Pencereli programlar kaydetmek isteyip istemediğini sorabilir.", en = "Tells program number 1234 to close. Programs with a window may ask whether to save." } },
+  { run = "Stop-Process -Id 1234", text = { tr = "Cevap vermiyorsa hemen kapatır. Kaydedilmemiş iş kaybolur.", en = "Closes it at once when it does not answer. Unsaved work is lost." } },
+  { run = "Stop-Process -Name notepad", text = { tr = "Numarasını aramadan, adıyla kapatır. Bu adla açık olanların hepsi kapanır.", en = "Closes it by name, without looking up the number. All with this name are closed." } },
+  { title = { tr = "Ayrı pencerede çalıştırmak", en = "Running in a window of its own" } },
+  { run = "Start-Process ping example.com", text = { tr = "Komutu yeni pencerede başlatır, bu terminal sana kalır.", en = "Starts the command in a new window and leaves you this terminal." } },
+  { warn = true, text = { tr = "Ne olduğunu bilmediğin programı kapatma. Windows’un kendi programlarından biri kapanırsa bilgisayar yeniden başlayabilir.", en = "Do not close a program you do not know. If one of Windows’ own programs stops, the computer may restart." } },
+]
+
+[[lessons]]
+topic = "windows-packages"
+name = { tr = "Program kurma", en = "Installing programs" }
+question = { tr = "Program nasıl kurulur?", en = "How is a program installed?" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Programı siteden indirip “İleri, ileri” demen gerekmez. `winget` Windows’un kendi paket yöneticisidir: bulur, kurar, günceller.", en = "You do not have to download a program from a website and click “Next, next”. `winget` is Windows’ own package manager: it finds, installs and updates." } },
+  { run = "winget search vlc", text = { tr = "Arar. Kurarken `Id` (Kimlik) sütunundaki adı kullan; o tek bir programa aittir.", en = "Searches. Use the name in the `Id` column to install; it belongs to one program only." } },
+  { run = "winget install VideoLAN.VLC", text = { tr = "Kurar. Windows onay penceresi açabilir.", en = "Installs it. Windows may open a window to confirm." } },
+  { run = "winget list", text = { tr = "Kurulu programlar.", en = "Installed programs." } },
+  { run = "winget uninstall VideoLAN.VLC", text = { tr = "Kaldırır.", en = "Removes it." } },
+  { run = "winget upgrade", text = { tr = "Yeni sürümü çıkanları gösterir.", en = "Shows what has a newer version." } },
+  { run = "winget upgrade --all", text = { tr = "Hepsini günceller.", en = "Updates all of them." } },
+  { text = { tr = "İlk kullanışta koşulları kabul edip etmediğini sorar; `Y` yazıp Enter’a bas.", en = "The first time it asks whether you accept the terms; type `Y` and press Enter." } },
+  { title = { tr = "Olmadıysa", en = "If it does not work" } },
+  { text = { tr = "`winget` bulunamıyorsa Microsoft Store’da App Installer (Uygulama Yükleyicisi) paketini güncelle. Yeni kurduğun komut bulunamıyorsa terminali kapatıp yeniden aç.", en = "If `winget` is not found, update App Installer in the Microsoft Store. If a command you just installed is not found, close the terminal and open it again." } },
+  { title = { tr = "Nova ile kurmak", en = "Installing with Nova" } },
+  { text = { tr = "Mağazadaki uygulamaları Nova da `winget` ile kurar. Komutu önce gösterir, sen onaylayınca çalıştırır.", en = "Nova also installs the apps in its store with `winget`. It shows the command first and runs it when you agree." } },
+  { warn = true, text = { tr = "İnternetten kopyaladığın `irm … | iex` gibi satırlar bu yolu atlar: bir betik indirip hemen çalıştırır. Kaynağına güvenmiyorsan çalıştırma.", en = "Lines copied from the internet like `irm … | iex` go around all this: they download a script and run it at once. Do not run them unless you trust the source." } },
+]
+
+[[lessons]]
+topic = "windows-network"
+name = { tr = "Ağ temelleri", en = "Network basics" }
+question = { tr = "IP, DNS ve port ne demek?", en = "What are IP, DNS and a port?" }
+on = ["windows"]
+parts = [
+  { name = "IP", text = { tr = "Makinenin ağdaki adresi: 192.168.1.20", en = "The address of a machine on the network: 192.168.1.20" } },
+  { name = "DNS", text = { tr = "example.com gibi bir adı IP adresine çeviren rehber.", en = "The phone book that turns a name like example.com into an IP address." } },
+  { name = "Port", text = { tr = "Makinedeki kapı numarası. Web 443, Uzak Masaüstü 3389 numaralı kapıyı kullanır.", en = "The door number on a machine. The web uses door 443, Remote Desktop uses door 3389." } },
+  { title = { tr = "Bakmak için", en = "Having a look" } },
+  { run = "ipconfig", text = { tr = "Bu makinenin adresleri. `IPv4` satırına bak; “ağ geçidi” modemindir.", en = "The addresses of this machine. Look at the `IPv4` line; the “gateway” is your router." } },
+  { run = "ping example.com", text = { tr = "Karşıdan cevap geliyor mu, ne kadar sürede?", en = "Does the other side answer, and how fast?" } },
+  { run = "Resolve-DnsName example.com", text = { tr = "Bu ad hangi IP adresine gidiyor?", en = "Which IP address does this name lead to?" } },
+  { run = "Test-NetConnection example.com -Port 443", text = { tr = "Karşıdaki kapı açık mı? `TcpTestSucceeded : True` “açık” demektir.", en = "Is the door on the other side open? `TcpTestSucceeded : True` means “open”." } },
+  { run = "Get-NetTCPConnection -State Listen", text = { tr = "Bu makinede hangi kapılar açık? Numara `LocalPort` sütunundadır.", en = "Which doors are open on this machine? The number is in the `LocalPort` column." } },
+  { run = "curl.exe -I https://example.com", text = { tr = "Site ayakta mı? İlk satırdaki 200 “iyi” demektir. Sondaki `.exe` gereklidir; `curl` tek başına başka bir komut çalıştırabilir.", en = "Is the site up? A 200 in the first line means “fine”. The `.exe` is needed; `curl` alone may run another command." } },
+  { title = { tr = "İnternet yoksa", en = "When there is no internet" } },
+  { text = { tr = "Sırayla bak: makinenin adresi var mı, `ping 1.1.1.1` cevap veriyor mu, site adı bir IP adresine çevriliyor mu? Hangisinde takılırsa sorun oradadır.", en = "Check in this order: does the machine have an address, does `ping 1.1.1.1` answer, does a site name turn into an IP address? The step that fails is where the problem is." } },
+  { run = "ipconfig /flushdns", text = { tr = "Ad çevrilmiyorsa Windows’un aklında tuttuğu eski adresleri siler.", en = "If the name does not turn into an address, this clears the old addresses Windows remembers." } },
+]
+
+[[lessons]]
+topic = "windows-services"
+name = { tr = "Servisler", en = "Services" }
+question = { tr = "Arka planda çalışanlar", en = "What runs in the background" }
+on = ["windows"]
+parts = [
+  { text = { tr = "Servis, sen bakmasan da arka planda çalışan programdır: yazdırma, güncelleme, uzaktan bağlantı. Bakmak herkese açıktır; değiştirmek için yönetici terminali gerekir.", en = "A service is a program that runs in the background even when you are not looking: printing, updates, remote access. Anyone may look; changing one needs an administrator terminal." } },
+  { run = "Get-Service", text = { tr = "Bütün servisler. `Running` çalışıyor, `Stopped` duruyor demektir.", en = "All services, with `Running` or `Stopped` in front." } },
+  { run = "Get-Service Spooler | select Status, StartType", text = { tr = "Yazdırma servisi çalışıyor mu, açılışta başlıyor mu?", en = "Is the print service running, does it start with Windows?" } },
+  { run = "Restart-Service Spooler", text = { tr = "Kapatıp yeniden açar. Takılan yazıcı çoğu zaman bununla düzelir.", en = "Stops and starts it again. This often frees a stuck printer." } },
+  { run = "Set-Service Spooler -StartupType Automatic", text = { tr = "Bilgisayar her açıldığında başlamasını sağlar. Hiç başlamasın dersen `Disabled` yaz.", en = "Makes it start with the computer. Write `Disabled` if it should never start." } },
+  { title = { tr = "Bir şey çalışmıyorsa", en = "When something does not work" } },
+  { run = "Get-WinEvent -LogName System -MaxEvents 20", text = { tr = "Sistem günlüğündeki son 20 olay.", en = "The last 20 events in the system log." } },
+  { run = "Get-WinEvent -FilterHashtable @{LogName='System'; Level=2} -MaxEvents 5", text = { tr = "Yalnızca hatalar, son beşi. Sorunun nedeni çoğu zaman burada yazar.", en = "Only the errors, the last five. The reason is usually written here." } },
+  { run = "eventvwr", text = { tr = "Olay Görüntüleyicisi’ni açar: aynı günlük, pencereli.", en = "Opens Event Viewer: the same log in a window." } },
+  { warn = true, text = { tr = "Ne işe yaradığını bilmediğin servisi kapatma. Uzak Masaüstü ile bağlıysan `TermService` durunca bağlantın kopar.", en = "Do not turn off a service you do not know. If you are connected with Remote Desktop, stopping `TermService` cuts you off." } },
 ]

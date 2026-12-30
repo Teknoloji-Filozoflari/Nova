@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Windows için sıfırdan dersler.** PowerShell’i hiç bilmeyene dokuz kısa ders:
+  terminal, klasörler, dosya arama, izinler, borular, çalışan programlar,
+  winget, ağ ve servisler. Komutlar Windows ile gelen PowerShell 5.1’de de
+  çalışır.
+- Windows’un komutları `$` yerine `>` işaretiyle gösterilir; terminalde de öyle
+  görünürler.
+
 ## [0.8.0] — 2026-12-30
 
 Nova artık geniş ekranı dolduruyor, Arch ailesinin ayarlarını yapıyor ve
