@@ -1119,6 +1119,7 @@ mod tests {
     fn version_ordering() {
         assert!(Version::parse("0.1.0").unwrap() < Version::parse("0.2.0").unwrap());
         assert!(Version::parse("1.0.0").unwrap() > Version::parse("0.9.9").unwrap());
+        assert!(Version::parse("0.10.0").unwrap() > Version::parse("0.9.0").unwrap());
         assert!(Version::parse("1.0.0-alpha").unwrap() < Version::parse("1.0.0").unwrap());
         assert_eq!(
             Version::parse("1.0.0").unwrap(),

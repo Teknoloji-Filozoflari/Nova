@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-30
+
+Nova artık sistemi yeni sürümüne geçiriyor, az belleği uzatıyor ve terminali
+rahatlatıyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Çekirdek ayarlarını sıkılaştır.** Sunucu kurulumunda isteğe bağlı yeni bir
   adım, *Ağ ve güvenlik duvarı* altında da durur. Ağdan gelen sahte yol
@@ -494,6 +499,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.10.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.10.0
 [0.9.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.9.0
 [0.8.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.7.0
