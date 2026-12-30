@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-30
+
+Nova artık Windows’ta da terminali sıfırdan öğretiyor. Önceki sürümün ayarları
+olduğu gibi kullanılır.
+
 ### Eklendi
 - **Windows için sıfırdan dersler.** PowerShell’i hiç bilmeyene dokuz kısa ders:
   terminal, klasörler, dosya arama, izinler, borular, çalışan programlar,
   winget, ağ ve servisler. Komutlar Windows ile gelen PowerShell 5.1’de de
   çalışır.
+
+### Değişti
 - Windows’un komutları `$` yerine `>` işaretiyle gösterilir; terminalde de öyle
   görünürler.
 
@@ -460,6 +467,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.9.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.9.0
 [0.8.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.6.0
