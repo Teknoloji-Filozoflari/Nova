@@ -11,9 +11,14 @@ use super::Eyes;
 use crate::machine::Family;
 
 mod mac;
+mod release;
+mod shell;
 mod space;
 mod termux;
 mod windows;
+
+pub use release::{Next, Release};
+pub use shell::{Shell, Wrote};
 
 /// Bu kadar gün yenilenmemiş paket listesine göre "güncel" denmez.
 const LISTS_KEPT: u64 = 7 * DAY;
@@ -51,12 +56,20 @@ pub struct Seen {
     /// Paket listesi eski; güncelleme görünmemesi "güncel" demek değildir.
     pub old_lists: bool,
     pub reboot: bool,
+    /// Kurulu sürüm; yükseltmesinin yolu bilinmiyorsa yoktur.
+    pub release: Option<Release>,
     pub ssh: Ssh,
     pub wall: Option<Wall>,
     /// Dışarıdan bağlantı bekleyen kapılar.
     pub doors: Vec<Door>,
     pub auto_update: Option<bool>,
     pub fail2ban: Option<Daemon>,
+    /// fail2ban'in saldırgana kapattığı kapılar, ilki ve sonuncusuyla. Ayarı
+    /// anlaşılmıyorsa yoktur.
+    pub guarded: Option<Vec<(u16, u16)>>,
+    pub hardened: Option<Hardened>,
+    /// Belleğin sıkıştırılan bölümü; okunamadıysa yoktur.
+    pub zram: Option<Zram>,
     pub zone: Option<String>,
     /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
@@ -86,6 +99,10 @@ pub struct Seen {
     /// Açık ya da kapalı duran ayarlar, işin kimliğiyle: iş yapılmış mı?
     /// Okunamayan burada yoktur.
     pub switches: BTreeMap<&'static str, bool>,
+    /// Nova'yı çalıştıran hesabın kabukları; Windows'ta iki PowerShell olabilir.
+    pub shells: Vec<Shell>,
+    /// Windows PowerShell kendi ayar dosyasını bile çalıştırmıyor.
+    pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
 }
@@ -116,6 +133,24 @@ pub struct Ssh {
     pub ports: Vec<u16>,
     /// Parolayla girilebiliyor mu? Sunucunun kendisine sorulur.
     pub password: Option<bool>,
+}
+
+/// Nova'nın yazdığı çekirdek ayarları geçerli mi?
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hardened {
+    Yes,
+    /// Dosyası var ama çekirdekte başka değerler duruyor.
+    Partly,
+    No,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Zram {
+    /// Nova'nın dosyasıyla açık.
+    Nova,
+    /// Sistemle açık geldi ya da başka biri açtı.
+    Other,
+    Off,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,6 +221,8 @@ const ASK_SSH: &[&str] = &[
 ];
 /// cloud-init'in ayarı; bulut makinesinin ilk hesabını adıyla yazar.
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
+/// Nova'nın zram ayarı.
+const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -211,6 +248,9 @@ impl Seen {
             Family::Windows => seen.see_windows(eyes),
             Family::Termux => seen.see_termux(eyes),
         }
+        if family != Family::Windows {
+            seen.see_shells(eyes, family);
+        }
         seen
     }
 
@@ -234,6 +274,7 @@ impl Seen {
                 Family::Pacman => has_lost_its_kernel(eyes),
                 _ => has_newer_kernel(eyes),
             };
+        seen.release = release::release(eyes);
         seen.auto_update = auto_update(eyes, &units, family);
         seen.fail2ban = units.known.then(|| {
             if !eyes.has("fail2ban-client") {
@@ -242,6 +283,16 @@ impl Seen {
                 Daemon::Running
             } else {
                 Daemon::Stopped
+            }
+        });
+        seen.guarded = guarded(eyes);
+        seen.hardened = Some(hardened(eyes));
+        seen.zram = eyes.read("/proc/swaps").map(|swaps| {
+            let on = swaps.lines().any(|line| line.starts_with("/dev/zram"));
+            match on {
+                false => Zram::Off,
+                true if eyes.read(ZRAM).is_some() => Zram::Nova,
+                true => Zram::Other,
             }
         });
         seen.see_time(eyes);
@@ -294,6 +345,10 @@ impl Seen {
 
     /// Yavaş okunanlar: paket yöneticisi ve SSH.
     pub fn finish(&mut self, eyes: &dyn Eyes, family: Family) {
+        // PowerShell'in açılması uzun sürer.
+        if family == Family::Windows {
+            self.see_shells(eyes, family);
+        }
         match family {
             Family::Apt => {
                 self.updates = eyes
@@ -478,6 +533,12 @@ impl Seen {
     /// Program ya da yol burada mı?
     pub fn has(&self, condition: &str) -> bool {
         self.present.contains(condition)
+    }
+
+    /// Geçilecek yeni bir sürüm var mı?
+    pub fn is_behind(&self) -> bool {
+        let release = self.release.as_ref();
+        release.is_some_and(|release| release.next.is_some())
     }
 
     pub fn has_person(&self, name: &str) -> bool {
@@ -917,6 +978,86 @@ fn ssh_ports(eyes: &dyn Eyes, units: &Units, root: bool) -> Vec<u16> {
     ports
 }
 
+/// fail2ban'in SSH'a saldıranlara kapattığı kapılar. Dosyalar onun okuduğu
+/// sırayla okunur; sonra gelen öncekini ezer.
+fn guarded(eyes: &dyn Eyes) -> Option<Vec<(u16, u16)>> {
+    const FOLDER: &str = "/etc/fail2ban/jail.d";
+    let mut names = eyes.names(FOLDER);
+    names.sort();
+    let ending = |end: &'static str| names.iter().filter(move |name| name.ends_with(end));
+    let inside = |name: &String| format!("{FOLDER}/{name}");
+    let own = "/etc/fail2ban/jail.local".to_string();
+    let first = ending(".conf").map(inside);
+    let paths = first.chain([own]).chain(ending(".local").map(inside));
+    let (mut port, mut everywhere) = ("ssh".to_string(), false);
+    for text in paths.filter_map(|path| eyes.read(&path)) {
+        let mut section = "";
+        for line in text.lines().map(str::trim) {
+            if let Some(name) = line.strip_prefix('[') {
+                section = name.split(']').next().unwrap_or_default();
+            }
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            // Satır sonundaki açıklama değerden sayılmaz.
+            let value = value.split(" #").next().unwrap_or_default().trim();
+            match (section, key.trim()) {
+                ("sshd", "port") => port = value.into(),
+                ("sshd", "action") => return None,
+                ("sshd" | "DEFAULT", "banaction") => {
+                    everywhere = value.contains("allports") || value == "ufw";
+                }
+                _ => {}
+            }
+        }
+    }
+    if everywhere {
+        return Some(vec![(0, u16::MAX)]);
+    }
+    let number = |text: &str| match text {
+        "ssh" => Some(22),
+        text => text.parse().ok(),
+    };
+    let ports = port.split([',', ' ']).filter(|part| !part.is_empty());
+    ports
+        .map(|part| match part.split_once(':') {
+            Some((first, last)) => Some((number(first)?, number(last)?)),
+            None => number(part).map(|port| (port, port)),
+        })
+        .collect()
+}
+
+/// Nova'nın yazdığı çekirdek ayarları.
+const HARDENING: &str = "/etc/sysctl.d/99-nova.conf";
+
+/// Dosyadaki değerler çekirdekte de geçerli mi?
+fn hardened(eyes: &dyn Eyes) -> Hardened {
+    let Some(text) = eyes.read(HARDENING) else {
+        return Hardened::No;
+    };
+    let wanted = text.lines().filter_map(|line| line.split_once('='));
+    let holds = |(key, value): (&str, &str)| {
+        let (path, value) = (key.trim().replace('.', "/"), value.trim());
+        // Yıldız bütün ağ kartlarıdır; ikisi şimdikilere ve sonrakilere yeter.
+        ["all", "default"].iter().all(|card| {
+            let path = format!("/proc/sys/{}", path.replace('*', card));
+            // Bu çekirdekte olmayan ayar eksik sayılmaz.
+            eyes.read(&path).is_none_or(|now| {
+                let number = |text: &str| text.trim().parse::<i64>().ok();
+                match (number(&now), number(value)) {
+                    // Daha sıkısı da olur.
+                    (Some(now), Some(value)) if value > 0 => now >= value,
+                    (now, value) => now == value,
+                }
+            })
+        })
+    };
+    match wanted.into_iter().all(holds) {
+        true => Hardened::Yes,
+        false => Hardened::Partly,
+    }
+}
+
 /// Nova'nın içinde çalıştığı SSH bağlantısı.
 struct Connection {
     client: IpAddr,
@@ -1200,6 +1341,27 @@ mod tests {
         assert!(seen.resolved);
         assert_eq!(seen.address.as_deref(), Some("172.17.0.2"));
         assert!(!seen.docker && !seen.flathub && seen.web.is_empty());
+    }
+
+    /// Fedora ve CachyOS zram'i açık getirir; onu Nova açmış sayılmaz.
+    #[test]
+    fn who_turned_zram_on_is_told_by_its_file() {
+        let seen = |swaps: Option<&'static str>, nova| {
+            let mut eyes = ubuntu();
+            eyes.files.extend(swaps.map(|text| ("/proc/swaps", text)));
+            if nova {
+                eyes.files.push((ZRAM, "# Nova\n[zram0]\n"));
+            }
+            look(&eyes, Family::Apt).zram
+        };
+        const HEAD: &str = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n";
+        const DISK: &str = "Filename Type Size Used Priority\n/swap.img file 2097148 0 -2\n";
+        const ON: &str = "Filename Type Size Used Priority\n/swap.img file 2097148 0 -2\n/dev/zram0 partition 1004540 0 100\n";
+        assert_eq!(seen(None, false), None);
+        assert_eq!(seen(Some(HEAD), false), Some(Zram::Off));
+        assert_eq!(seen(Some(DISK), true), Some(Zram::Off), "dosya yetmez");
+        assert_eq!(seen(Some(ON), false), Some(Zram::Other));
+        assert_eq!(seen(Some(ON), true), Some(Zram::Nova));
     }
 
     #[test]
@@ -1615,6 +1777,94 @@ mod tests {
         let mut eyes = Fake::default();
         eyes.files.push(("/run/reboot-required", ""));
         assert!(look(&eyes, Family::Apt).reboot);
+    }
+
+    /// fail2ban'in ayarı birkaç dosyadan okunur; sonraki öncekini ezer.
+    #[test]
+    fn the_doors_fail2ban_guards_are_read() {
+        let guarded = |names: &'static [&str], files: &[(&'static str, &'static str)]| {
+            let mut eyes = ubuntu();
+            eyes.folders.push(("/etc/fail2ban/jail.d", names));
+            eyes.files.extend(files);
+            look(&eyes, Family::Apt).guarded
+        };
+        const NOVA: &str = "/etc/fail2ban/jail.d/nova.local";
+        const OWN: &str = "/etc/fail2ban/jail.local";
+        const DEBIAN: &str = "/etc/fail2ban/jail.d/defaults-debian.conf";
+        let old = "[sshd]\nenabled = true\nbackend = systemd\n";
+        assert_eq!(guarded(&[], &[]), Some(vec![(22, 22)]));
+        assert_eq!(
+            guarded(
+                &["defaults-debian.conf", "nova.local"],
+                &[
+                    (NOVA, old),
+                    (
+                        DEBIAN,
+                        "[DEFAULT]\nbanaction = nftables\n[sshd]\nenabled = true\n"
+                    )
+                ]
+            ),
+            Some(vec![(22, 22)])
+        );
+        let own = (
+            OWN,
+            "# port = 1\n[sshd]\nport=ssh, 2200:2210 # ev\n[nginx]\nport = 80\n",
+        );
+        assert_eq!(guarded(&[], &[own]), Some(vec![(22, 22), (2200, 2210)]));
+        let new = (NOVA, "[sshd]\nenabled = true\nport = 22,2222\n");
+        assert_eq!(
+            guarded(&["nova.local"], &[new, own]),
+            Some(vec![(22, 22), (2222, 2222)]),
+            "jail.d'deki .local en son okunur"
+        );
+        // Bütün kapıları kapatan ve ne kapattığı anlaşılmayan ayarlar.
+        for whole in [
+            "[DEFAULT]\nbanaction = nftables[type=allports]\n",
+            "[DEFAULT]\nbanaction = iptables-allports\n",
+            "[sshd]\nbanaction = ufw\n",
+            "[sshd]\nport = 0:65535\n",
+        ] {
+            assert_eq!(
+                guarded(&[], &[(OWN, whole)]),
+                Some(vec![(0, 65535)]),
+                "{whole}"
+            );
+        }
+        for unknown in ["[sshd]\nport = %(kapi)s\n", "[sshd]\naction = kendi[x=1]\n"] {
+            assert_eq!(guarded(&[], &[(OWN, unknown)]), None, "{unknown}");
+        }
+    }
+
+    /// Dosya ne istiyorsa çekirdekte o mu var?
+    #[test]
+    fn a_hardened_kernel_is_noticed() {
+        const FILE: &str = "/etc/sysctl.d/99-nova.conf";
+        let wanted = "# Nova\nnet.ipv4.conf.*.send_redirects = 0\nkernel.kptr_restrict = 1\n\
+            kernel.yama.ptrace_scope=1\n";
+        let all = "/proc/sys/net/ipv4/conf/all/send_redirects";
+        let new = "/proc/sys/net/ipv4/conf/default/send_redirects";
+        let kernel = "/proc/sys/kernel/kptr_restrict";
+        let hardened = |files: &[(&'static str, &'static str)]| {
+            let mut eyes = ubuntu();
+            eyes.files.extend(files);
+            look(&eyes, Family::Apt).hardened
+        };
+        let live = [(all, "0\n"), (new, "0\n"), (kernel, "1\n")];
+        // Dosya yoksa değerler yeniden başlayınca kalmaz.
+        assert_eq!(hardened(&live), Some(Hardened::No));
+        // Bu çekirdekte olmayan ayar (yama) eksik sayılmaz.
+        let done = [&live[..], &[(FILE, wanted)]].concat();
+        assert_eq!(hardened(&done), Some(Hardened::Yes));
+        // Başkası daha da sıktıysa Nova gevşek demez.
+        let tighter = [(kernel, "2\n"), (all, "0\n"), (new, "0\n"), (FILE, wanted)];
+        assert_eq!(hardened(&tighter), Some(Hardened::Yes));
+        for loose in [(all, "1\n"), (new, "1\n"), (kernel, "0\n")] {
+            let files: Vec<_> = done
+                .iter()
+                .map(|file| if file.0 == loose.0 { loose } else { *file })
+                .collect();
+            assert_eq!(hardened(&files), Some(Hardened::Partly), "{}", loose.0);
+        }
     }
 
     #[test]

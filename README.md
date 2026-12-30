@@ -54,10 +54,10 @@ birlikte gelir.
 ### Sunucumu kur ve koru
 
 <p align="center">
-  <img alt="Nova’da yeni sunucunun on adımı" src="docs/screenshots/setup.png" width="820">
+  <img alt="Nova’da yeni sunucunun on bir adımı" src="docs/screenshots/setup.png" width="820">
 </p>
 
-Yeni sunucuda yapılacak on iş, sırasıyla. Nova her adımın yanına makinende
+Yeni sunucuda yapılacak on bir iş, sırasıyla. Nova her adımın yanına makinende
 gördüğünü yazar: “14 güncelleme, 13 tanesi güvenlik”, “Parolayla
 girilebiliyor”. Yarıda bırakırsan kaldığın yerden sürer, istemediğin adımı
 atlarsın. Bilgisayarda liste masaüstü için altı adımdır.
@@ -172,7 +172,7 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 
 | Başlık | İçindekiler |
 | --- | --- |
-| **Güncelleme** | sistemi güncelleme, otomatik güncelleme |
+| **Güncelleme** | sistemi güncelleme, otomatik güncelleme, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
 | **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, çöp kutusu, Docker |
 | **Açılışta başlayanlar** | bilgisayarla birlikte başlayan programlar ve servisler |
 | **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma |
@@ -180,8 +180,9 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
 | **Disk ve yedek** | doluluk, büyük dosyalar, yedek alma |
 | **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
-| **Saat, ad ve sistem** | saat dilimi, makine adı, yeniden başlatma |
-| **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm (Windows, macOS) |
+| **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yeniden başlatma |
+| **Terminal** | uzun geçmiş ve kısayollar; Windows’ta WSL ve uzun dosya yolları |
+| **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm, animasyonlar, Başlat’ta web araması (Windows, macOS) |
 
 **Yer aç** neyin ne kadar yer kapladığını yazar. Silinmesi bir şey kaybettirmeyen
 artıkları tek işte ya da tek tek temizler, bitince ne kadar yer boşaldığını
@@ -192,6 +193,16 @@ dokunulmaz.
 <p align="center">
   <img alt="Nova’da neyin ne kadar yer kapladığı" src="docs/screenshots/space.png" width="820">
 </p>
+
+**Terminali rahatlat** bash, zsh ve PowerShell’in son 50.000 komutunu saklar.
+Birkaç harf yazıp yukarı tuşuna basınca öyle başlayanlar gelir; `..` üst klasöre
+çıkar, `ll` ve `la` listeler, `mkcd` klasör açıp içine girer. Nova bunları
+kabuğunun ayar dosyasının sonuna, kendi işaretleri arasına yazar. Senin
+satırlarına dokunmaz, geri alınca yalnızca kendi bölümünü siler.
+
+**Yeni sürüme geç** Debian 12’yi 13’e, Ubuntu’yu ve Fedora’yı bir sonraki sürüme
+taşır; sürümün artık güncelleme almıyorsa onu da söyler. Geri dönüşü yoktur,
+önce yedek al.
 
 **Açılışta başlayanlar** bilgisayarla birlikte kendiliğinden başlayan programları,
 Linux’ta servisleri de gösterir; Enter kapatır ya da açar. Hiçbir şey silinmez,
@@ -629,6 +640,7 @@ kapalı tut: açık bir oturum kapanırken kendi durumunu yazar.
 - `sudo` yalnızca komutun tamamını görüp onayladığın işte çalışır: paket yöneticisiyle kurulumda ve ayarlarda. Kabuk yoktur; program ve argümanları ayrı geçirilir.
 - Parolayı `sudo` ya da `su` kendisi sorar; Nova görmez, saklamaz. Makineye bakarken parola istenmez, bir şey değişmez.
 - root’un dosyasına yazılacak satırlar önce ekranda gösterilir, geçici dosyaya yazılır ve `sudo install` ile yerine konur. Var olan SSH ayar dosyan değiştirilmez, Nova yanına kendi dosyasını koyar.
+- Kabuğunun ayar dosyasında yalnızca Nova’nın işaretleri arasındaki satırlar yazılır ve silinir.
 - Yapıştırılan metin özel (gizli) anahtarsa ekrandan silinir, saklanmaz ve kullanılmaz.
 - Özel araçlar mevcut kullanıcı yetkileriyle çalışır; Nova onların güvenliğini garanti etmez.
 
@@ -642,9 +654,13 @@ README’deki görseller `ratatui` `TestBackend` ile gerçek `ui::draw`
 ## Teşekkür
 
 Hangi ayarların bir araya gelmesi gerektiğini seçerken
-[winutil](https://github.com/ChrisTitusTech/winutil) ve
-[linutil](https://github.com/ChrisTitusTech/linutil) (Chris Titus Tech, MIT)
-incelendi. Metinler, komutlar ve tasarım Nova’nındır.
+[winutil](https://github.com/ChrisTitusTech/winutil),
+[linutil](https://github.com/ChrisTitusTech/linutil) ve
+[macutil](https://github.com/ChrisTitusTech/macutil), çekirdek ayarlarını
+seçerken [secure-linux](https://github.com/ChrisTitusTech/secure-linux), terminal
+kısayollarını seçerken [mybash](https://github.com/ChrisTitusTech/mybash) ve
+[powershell-profile](https://github.com/ChrisTitusTech/powershell-profile)
+incelendi (hepsi Chris Titus Tech, MIT). Metinler, komutlar ve tasarım Nova’nındır.
 
 ## Katkı ve lisans
 

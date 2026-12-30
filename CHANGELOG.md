@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Çekirdek ayarlarını sıkılaştır.** Sunucu kurulumunda isteğe bağlı yeni bir
+  adım, *Ağ ve güvenlik duvarı* altında da durur. Ağdan gelen sahte yol
+  tariflerini dinlemez, çekirdeğin iç bilgisini sıradan kullanıcılardan gizler.
+  Debian, Fedora ve Arch ailelerinde çalışır, geri alınabilir.
+- **Yeni sürüme geç.** Debian 12’yi 13’e, Ubuntu’yu ve Fedora’yı bir sonraki
+  sürüme taşır. Kaynak listelerini önce yedekler, eklediğin depolara dokunmaz.
+  Fedora’nın desteği bittiyse bunu söyler. Geri dönüşü yoktur.
+- **Az belleği uzat (zram).** Belleği az sunucularda programların kapanmasını
+  geciktirir. Debian, Fedora ve Arch ailelerinde çalışır, geri alınabilir.
+- **Terminali rahatlat.** bash, zsh ve PowerShell son 50.000 komutu hatırlar,
+  yukarı tuşu yazdığın harflerle başlayanları getirir; `..`, `ll`, `la` ve `mkcd`
+  kısayolları eklenir. Nova dosyana yalnızca kendi bölümünü yazar, geri alınca
+  onu siler.
+- **Windows ayarları:** Başlat’ta web araması, görev çubuğundan programı
+  sonlandırma, reklam kimliği, uzun dosya yolları ve WSL’i kurma.
+- **Mac ayarları:** animasyonları azaltma, Finder’da klasör yolu ve yer
+  değiştirmeyen masaüstleri.
+
+### Düzeltildi
+- PowerShell 7’den açılan Nova’da Windows PowerShell komutlarının bir kısmının
+  çalışmaması.
+- fail2ban’in, SSH 22’den başka bir kapıdaysa o kapıyı korumaması. Engellenen
+  adres oradan denemeyi sürdürebiliyordu. Nova artık SSH’ın bütün kapılarını
+  yazar; eski ayar duruyorsa hangi kapının korunmadığını söyler, işi bir kez
+  daha uygulamak yeter.
+
 ## [0.9.0] — 2026-12-30
 
 Nova artık Windows’ta da terminali sıfırdan öğretiyor. Önceki sürümün ayarları

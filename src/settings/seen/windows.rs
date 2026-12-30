@@ -31,6 +31,20 @@ impl Seen {
         self.switch("file-extensions", changed(explorer, "HideFileExt"));
         self.switch("dark-mode", changed(colors, "AppsUseLightTheme"));
         self.switch("hibernation", is_off(power, "HibernateEnabled"));
+        let search = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Search";
+        let taskbar = format!(r"{explorer}\TaskbarDeveloperSettings");
+        let ads = r"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
+        let files = r"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem";
+        let turned_on = |key, value| Some(number(eyes, key, value)? == Some(1));
+        self.switch("web-search", changed(search, "BingSearchEnabled"));
+        self.switch("end-task", turned_on(&taskbar, "TaskbarEndTask"));
+        self.switch("ad-id", changed(ads, "Enabled"));
+        self.switch("long-paths", turned_on(files, "LongPathsEnabled"));
+        // `wsl` kendisine sorulmaz: kurulu değilken kurmayı önerip yanıt
+        // bekleyebilir.
+        let linux = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss";
+        let linux = eyes.run(&["reg", "query", linux, "/v", "DefaultDistribution"]);
+        self.switch("wsl", linux.map(|(code, _)| code == 0));
         self.switch("system-firewall", wall(eyes));
         if let Some((code, text)) = eyes.run(&["sc.exe", "query", "sshd"]) {
             self.ssh.installed = code == 0;
@@ -117,6 +131,17 @@ mod tests {
     const LIGHT: &str = "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize /v AppsUseLightTheme";
     const HIBERNATE: &str =
         "reg query HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power /v HibernateEnabled";
+    const BING: &str =
+        "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search /v BingSearchEnabled";
+    const END_TASK: &str = "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings /v TaskbarEndTask";
+    const AD_ID: &str =
+        "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo /v Enabled";
+    const LONG_PATHS: &str =
+        "reg query HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem /v LongPathsEnabled";
+    /// Kurulu bir Linux var mı? `wsl` kurulu değilken ona sorulmaz: kurmayı
+    /// önerip yanıt bekleyebilir.
+    const LINUX: &str =
+        "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss /v DefaultDistribution";
     const PUBLIC: &str = "reg query HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile /v EnableFirewall";
     const PRIVATE: &str = "reg query HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile /v EnableFirewall";
     const DOMAIN: &str = "reg query HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\DomainProfile /v EnableFirewall";
@@ -140,6 +165,11 @@ mod tests {
                 (EXTENSIONS, 1, NONE),
                 (LIGHT, 1, NONE),
                 (HIBERNATE, 0, ON),
+                (BING, 1, NONE),
+                (END_TASK, 1, NONE),
+                (AD_ID, 0, ON),
+                (LONG_PATHS, 0, OFF),
+                (LINUX, 1, NONE),
                 (PUBLIC, 0, ON),
                 (PRIVATE, 0, ON),
                 (DOMAIN, 0, OFF),
@@ -179,11 +209,16 @@ mod tests {
         assert_eq!(
             switches,
             [
+                ("ad-id", false),
                 ("dark-mode", false),
+                ("end-task", false),
                 ("file-extensions", false),
                 ("hibernation", false),
+                ("long-paths", false),
                 ("remote-login", false),
                 ("system-firewall", false),
+                ("web-search", false),
+                ("wsl", false),
             ]
         );
         assert!(!seen.ssh.installed);
@@ -204,6 +239,12 @@ mod tests {
         answer(&mut eyes, EXTENSIONS, 0, OFF);
         answer(&mut eyes, LIGHT, 0, OFF);
         answer(&mut eyes, HIBERNATE, 0, OFF);
+        answer(&mut eyes, BING, 0, OFF);
+        answer(&mut eyes, END_TASK, 0, ON);
+        answer(&mut eyes, AD_ID, 0, OFF);
+        answer(&mut eyes, LONG_PATHS, 0, ON);
+        let ubuntu = "\r\nHKEY_CURRENT_USER\\...\r\n    DefaultDistribution    REG_SZ    {5f0b1c3a-0000-4000-8000-000000000000}\r\n";
+        answer(&mut eyes, LINUX, 0, ubuntu);
         answer(&mut eyes, DOMAIN, 0, ON);
         // Türkçe Windows: "DURUM".
         let running = "\r\nHİZMET_ADI: sshd \r\n        TÜR                : 10  WIN32_OWN_PROCESS  \r\n        DURUM              : 4  RUNNING \r\n";

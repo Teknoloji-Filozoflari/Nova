@@ -9,7 +9,7 @@ use crate::app::work::Goal;
 use crate::content;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
-use crate::settings::seen::{Daemon, Ssh, Updates, Wall};
+use crate::settings::seen::{Daemon, Hardened, Ssh, Updates, Wall};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
@@ -75,6 +75,7 @@ fn finished() -> Seen {
     seen.wall = Some(Wall::Ufw);
     seen.auto_update = Some(true);
     seen.fail2ban = Some(Daemon::Running);
+    seen.hardened = Some(Hardened::Yes);
     seen.zone = Some("Europe/Istanbul".into());
     seen.monitor = Some("btop");
     seen
@@ -110,11 +111,12 @@ fn screen(app: &App, width: u16, height: u16) -> String {
 // ------------------------------------------------------------------- Liste
 
 #[test]
-fn the_ten_steps_are_numbered_and_tell_how_they_are_now() {
+fn the_steps_are_numbered_and_tell_how_they_are_now() {
     let mut seen = fresh();
     seen.zone = Some("UTC".into());
     seen.auto_update = Some(false);
     seen.fail2ban = Some(Daemon::Missing);
+    seen.hardened = Some(Hardened::No);
     let (app, _) = on_list(seen);
     let page = app.page();
     assert_eq!(page.path, "sunucu");
@@ -124,7 +126,7 @@ fn the_ten_steps_are_numbered_and_tell_how_they_are_now() {
         "Sırayla git. Her adımı önce anlatır, sen onaylayınca yapar."
     );
     assert!(page.numbered);
-    assert_eq!(page.progress, Some((2, 10)));
+    assert_eq!(page.progress, Some((2, 11)));
     let said: Vec<(Mark, &str, &str, Tone)> = steps(&page)
         .iter()
         .map(|row| (row.mark.unwrap(), &*row.title, &*row.note, row.note_tone))
@@ -162,17 +164,23 @@ fn the_ten_steps_are_numbered_and_tell_how_they_are_now() {
             ),
             (
                 Mark::Number(8),
+                "Çekirdek ayarlarını sıkılaştır",
+                "Varsayılan ayarlarda",
+                dim
+            ),
+            (
+                Mark::Number(9),
                 "Saat dilimi ve makine adı",
                 "UTC, debian",
                 dim
             ),
             (
-                Mark::Number(9),
+                Mark::Number(10),
                 "Yedek al, geri yüklemeyi dene",
                 "Kayıtlı yedek yok",
                 dim
             ),
-            (Mark::Number(10), "Sunucunu izle", "İzleme aracı yok", dim),
+            (Mark::Number(11), "Sunucunu izle", "İzleme aracı yok", dim),
         ]
     );
     // Seçili adımın altında neden gerektiği yazar.
@@ -195,9 +203,9 @@ fn numbers_stand_under_each_other_and_the_line_shows_the_progress() {
             .position(|(at, _)| line[at..].starts_with(title))
     };
     assert!(line("Sistemi güncelle").starts_with("  ▌  1 "), "{screen}");
-    assert!(line("Sunucunu izle").starts_with("    10 "), "{screen}");
+    assert!(line("Sunucunu izle").starts_with("    11 "), "{screen}");
     assert_eq!(place("Sistemi güncelle"), place("Sunucunu izle"));
-    assert!(line("━").trim_end().ends_with("2/10"), "{screen}");
+    assert!(line("━").trim_end().ends_with("2/11"), "{screen}");
 }
 
 #[test]
@@ -270,7 +278,7 @@ fn before_the_first_look_nothing_is_called_done() {
     let mut app = page_app();
     app.run_action(Action::Open(PageId::Setup));
     let page = app.page();
-    assert_eq!(steps(&page).len(), 10);
+    assert_eq!(steps(&page).len(), 11);
     assert_eq!(page.progress, None);
     assert_eq!(selected(&app), "Sistemi güncelle");
     assert_eq!(row(&page, "Güvenlik duvarını aç").note, "");
@@ -281,7 +289,7 @@ fn when_everything_is_done_the_list_says_so() {
     let (mut app, _) = on_list(finished());
     with_backup(&mut app);
     let page = app.page();
-    assert_eq!(page.progress, Some((10, 10)));
+    assert_eq!(page.progress, Some((11, 11)));
     assert!(steps(&page).iter().all(|row| row.mark == Some(Mark::Done)));
     assert_eq!(selected(&app), "Güvenlik kontrolü yap");
     app.nav.home();
@@ -356,7 +364,7 @@ fn another_systems_steps_are_only_shown() {
     app.nav.viewing = Some(System::Fedora);
     let home = app.page();
     assert!(headings(&home).is_empty(), "başka sistem için öneri yok");
-    assert_eq!(row(&home, "Sunucumu kur ve koru").note, "10 adım");
+    assert_eq!(row(&home, "Sunucumu kur ve koru").note, "11 adım");
     app.run_action(Action::Open(PageId::Setup));
     let page = app.page();
     assert_eq!(page.progress, None);
@@ -382,7 +390,7 @@ fn another_systems_steps_are_only_shown() {
 fn a_step_can_be_skipped_and_taken_back() {
     let (mut app, _) = on_step(fresh(), "firewall");
     let page = app.page();
-    assert_eq!(page.progress, Some((2, 10)), "adımda da görünür");
+    assert_eq!(page.progress, Some((2, 11)), "adımda da görünür");
     assert_eq!(
         titles(&page),
         ["Uygula", "Komutları kopyala", "Bu adımı atla"]
@@ -400,7 +408,7 @@ fn a_step_can_be_skipped_and_taken_back() {
         (skipped.note_tone, skipped.mark),
         (Tone::Dim, Some(Mark::Number(5)))
     );
-    assert_eq!(page.progress, Some((3, 10)));
+    assert_eq!(page.progress, Some((3, 11)));
     assert!(!app.passed("update") && app.passed("firewall"));
 
     app.run_action(skipped.action);
@@ -412,7 +420,7 @@ fn a_step_can_be_skipped_and_taken_back() {
     app.run_action(row(&page, "Atlamayı geri al").action);
     assert_eq!(app.nav.current(), &setting("firewall"), "sayfada kalınır");
     assert!(titles(&app.page()).contains(&"Bu adımı atla".into()));
-    assert_eq!(app.page().progress, Some((2, 10)));
+    assert_eq!(app.page().progress, Some((2, 11)));
 }
 
 #[test]
@@ -550,7 +558,7 @@ fn after_a_step_the_next_one_comes_first() {
     assert_eq!(page.path, "sunucu");
     assert_eq!(
         page.progress,
-        Some((4, 10)),
+        Some((4, 11)),
         "komutları değil adımları sayar"
     );
     assert_eq!(titles(&page), ["Sıradaki adım", "Geri al", "Listeye dön"]);
@@ -591,7 +599,7 @@ fn after_the_firewall_you_try_to_log_in_before_going_on() {
     assert_eq!(fine.note, "listeye dön");
     app.run_action(fine.action);
     assert_eq!(app.nav.current(), &PageId::Setup);
-    assert_eq!(app.page().progress, Some((10, 10)));
+    assert_eq!(app.page().progress, Some((11, 11)));
 }
 
 /// Dışarıda bırakabilecek iş arkada biterken de girmeyi denemesi istenir.
@@ -739,7 +747,7 @@ fn the_next_step_belongs_to_the_list() {
     finish(&mut app);
     let page = app.page();
     assert_eq!(titles(&page), ["Listeye dön", "Geri al"]);
-    assert_ne!(page.progress, Some((3, 10)));
+    assert_ne!(page.progress, Some((3, 11)));
 }
 
 /// Listeden aranıp kurulan uygulama bir adım değildir.
@@ -784,10 +792,10 @@ fn home_suggests_at_most_two_urgent_steps() {
     assert_eq!(first.action, Action::Open(setting("update")));
     assert_eq!(selected(&app), "Sistemi güncelle");
     let list = row(&page, "Sunucumu kur ve koru");
-    assert_eq!(list.note, "10 adım, 2 tanesi tamam");
+    assert_eq!(list.note, "11 adım, 2 tanesi tamam");
     assert_eq!(
         text_of(&list.detail),
-        "Yeni sunucuda sırayla yapılacak 10 iş. Yarıda bırakırsan kaldığın yerden sürer."
+        "Yeni sunucuda sırayla yapılacak 11 iş. Yarıda bırakırsan kaldığın yerden sürer."
     );
 }
 
@@ -813,7 +821,7 @@ fn without_a_suggestion_there_are_no_headings() {
     // Acil olmayan adım önerilmez, listede bekler.
     assert_eq!(
         row(&page, "Sunucumu kur ve koru").note,
-        "10 adım, 9 tanesi tamam"
+        "11 adım, 10 tanesi tamam"
     );
 }
 
@@ -844,7 +852,7 @@ fn a_suggestion_waits_for_the_whole_look() {
     settle(&mut app);
     let page = app.page();
     assert!(headings(&page).is_empty());
-    assert_eq!(row(&page, "Sunucumu kur ve koru").note, "10 adım");
+    assert_eq!(row(&page, "Sunucumu kur ve koru").note, "11 adım");
 }
 
 /// İstenmeyen öneri kapatılabilir; onun yüzünden önerilen de gelmez.

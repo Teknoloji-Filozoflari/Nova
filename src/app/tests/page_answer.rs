@@ -1187,7 +1187,7 @@ fn the_way_goes_through_the_question() {
     app.run_action(Action::Open(question("backup")));
     let page = app.page();
     assert_eq!(page.path, "sunucu");
-    assert_eq!(page.progress, Some((1, 10)));
+    assert_eq!(page.progress, Some((1, 11)));
     app.run_action(give("backup", "/mnt/usb/yedek"));
     assert_eq!(titles(&app.page())[0], "Uygula");
     assert!(titles(&app.page()).contains(&"Bu adımı atla".into()));

@@ -51,16 +51,25 @@ fn do_steps(id: &str, undo: bool) -> bool {
         answer: None,
         known: Known::default(),
         old_lists: false,
+        ubuntu: false,
         lang: "tr",
     };
     let plan = ground.plan(task(id)).unwrap();
     let jobs = if undo { plan.undo } else { plan.steps };
     let never = AtomicBool::new(false);
     jobs.iter().all(|job| {
-        let Step::Order(order) = &job.step else {
-            panic!("{id}: {:?}", job.step)
+        let empty = Vec::new();
+        let keep = match &job.step {
+            Step::Order(order) => {
+                println!("$ {}", order.argv.join(" "));
+                &order.keep
+            }
+            Step::Section(section) => {
+                println!("+ {}", section.path.display());
+                &empty
+            }
+            step => panic!("{id}: {step:?}"),
         };
-        println!("$ {}", order.argv.join(" "));
         let mut silent = true;
         let mut show = |line: &str| {
             silent = false;
@@ -69,8 +78,31 @@ fn do_steps(id: &str, undo: bool) -> bool {
         let result = run(&job.step, &mut show, &never);
         println!("  → {result:?}");
         // Süzgeç yanlışsa komut çalışır ama sayfa boş kalır.
-        let empty = silent && !order.keep.is_empty();
-        result.is_ok() && !empty
+        let nothing = silent && !keep.is_empty();
+        result.is_ok() && !nothing
+    })
+}
+
+/// Yeni açılan kabuk Nova'nın satırlarını hatasız okuyor mu?
+fn shells_know_mkcd() -> bool {
+    let ask: Vec<Vec<String>> = if cfg!(windows) {
+        let line = "mkcd nova-klasor; Get-Location";
+        let ask = |program| [program, "-Command", line].map(String::from).into();
+        ["powershell", "pwsh"].map(ask).into()
+    } else {
+        let shell = std::env::var("SHELL").unwrap();
+        vec![[&shell, "-lic", "mkcd nova-klasor; pwd"]
+            .map(String::from)
+            .into()]
+    };
+    ask.iter().all(|argv| {
+        let mut command = nova::process::command(&argv[0]);
+        let command = command.args(&argv[1..]).current_dir(std::env::temp_dir());
+        let output = command.output().unwrap();
+        let said = String::from_utf8_lossy(&output.stdout);
+        let wrong = String::from_utf8_lossy(&output.stderr);
+        println!("  {argv:?}: {said}{wrong}");
+        said.contains("nova-klasor") && (!cfg!(windows) || wrong.trim().is_empty())
     })
 }
 
@@ -78,8 +110,26 @@ fn do_steps(id: &str, undo: bool) -> bool {
 #[ignore = "makinenin ayarlarını değiştirir"]
 fn settings_are_applied_seen_and_taken_back() {
     let ids: &[&str] = match FAMILY {
-        Family::Windows => &["file-extensions", "dark-mode", "system-firewall"],
-        _ => &["file-extensions", "hidden-files", "dock", "system-firewall"],
+        Family::Windows => &[
+            "file-extensions",
+            "dark-mode",
+            "web-search",
+            "end-task",
+            "ad-id",
+            "long-paths",
+            "shell",
+            "system-firewall",
+        ],
+        _ => &[
+            "file-extensions",
+            "hidden-files",
+            "path-bar",
+            "dock",
+            "animations",
+            "fixed-spaces",
+            "shell",
+            "system-firewall",
+        ],
     };
     let mut wrong = Vec::new();
     let mut expect = |id: &str, what: &str, good: bool| {
@@ -95,6 +145,9 @@ fn settings_are_applied_seen_and_taken_back() {
         expect(id, "geri alınmış görünmüyor", is_done(id) == Some(false));
         expect(id, "uygulanamadı", do_steps(id, false));
         expect(id, "uygulanmış görünmüyor", is_done(id) == Some(true));
+        if *id == "shell" {
+            expect(id, "kabuk satırları okumuyor", shells_know_mkcd());
+        }
         if before == Some(false) {
             do_steps(id, true);
         }
@@ -110,7 +163,7 @@ fn what_only_looks_works() {
     let seen = look();
     println!("{seen:#?}");
     assert!(seen.disk.is_some(), "disk");
-    let known = if cfg!(windows) { 5 } else { 6 };
+    let known = if cfg!(windows) { 10 } else { 9 };
     assert_eq!(seen.switches.len(), known, "{:?}", seen.switches);
     assert!(!seen.me.is_empty());
     let mut failed = Vec::new();

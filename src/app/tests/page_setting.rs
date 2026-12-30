@@ -9,7 +9,7 @@ use crate::app::work::{Goal, Problem, Step};
 use crate::content;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
-use crate::settings::seen::{Door, Ssh, Updates, Wall};
+use crate::settings::seen::{Door, Shell, Ssh, Updates, Wall, Wrote};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
@@ -128,7 +128,7 @@ fn settings_are_listed_by_subject() {
 
     let updates = row(&page, "Güncelleme");
     let look = row(&page, "Saat, ad ve sistem");
-    assert_eq!(look.note, "Saat dilimi, makinenin adı, yeniden başlatma.");
+    assert_eq!(look.note, "Saat dilimi, makinenin adı, bellek.");
     assert_eq!(updates.action, Action::Open(folder("updates")));
     assert_eq!(
         text_of(&updates.detail),
@@ -277,7 +277,7 @@ fn only_what_can_be_done_here_is_listed() {
     assert!(!all.contains(&"flathub".into()));
 
     let common = ["disk", "live-log", "zone", "ssh-key", "ports"];
-    let named = ["firewall", "update", "fail2ban", "monitor"];
+    let named = ["firewall", "update", "fail2ban", "kernel", "monitor"];
     let (suse, _) = on(System::OpenSuse, fresh());
     let suse = ids(&suse);
     assert!(named.iter().all(|id| !suse.contains(&id.to_string())));
@@ -300,6 +300,7 @@ fn only_what_can_be_done_here_is_listed() {
         "restart-service",
         "zone",
         "fail2ban",
+        "kernel",
         "ssh-password",
         "reboot",
     ] {
@@ -758,6 +759,52 @@ fn another_system_is_only_copied() {
     let page = open(&mut app, "firewall");
     assert_eq!(titles(&page), ["Komutları kopyala"]);
     finish(&mut app);
+}
+
+/// Kabuğun dosyasını Nova'nın kendisi yazar; ne yazacağı ve neyi sileceği
+/// yine görünür.
+#[test]
+fn a_shell_file_is_shown_copied_and_taken_back() {
+    let with = |wrote| {
+        let mut seen = fresh();
+        seen.shells = vec![Shell {
+            file: "/home/ayse/.bashrc".into(),
+            lines: content::settings().shell("bash"),
+            wrote,
+        }];
+        seen
+    };
+    let (mut app, _) = server_app(with(Wrote::Nothing));
+    let page = open(&mut app, "shell");
+    let file = Block::File("/home/ayse/.bashrc".into());
+    let at = page.text.iter().position(|block| *block == file).unwrap();
+    let line = |text: &str| Block::Raw(format!("  {text}"), Tone::Dim);
+    assert_eq!(page.text[at + 1], line("HISTSIZE=50000"));
+    assert_eq!(titles(&page), ["Uygula", "Komutu kopyala"]);
+    app.run_action(row(&page, "Komutu kopyala").action);
+    let text = copied().last().unwrap().clone();
+    assert!(text.starts_with("cat >> /home/ayse/.bashrc <<'EOF'\n\n# >>> nova >>>\nHISTSIZE"));
+    assert!(text.ends_with("\n# <<< nova <<<\nEOF"), "{text}");
+
+    let (mut app, _) = server_app(with(Wrote::Same));
+    let page = open(&mut app, "shell");
+    assert_eq!(titles(&page), ["Komutu kopyala", "Geri al"]);
+    assert_eq!(
+        fact(&page, "geri al").as_deref(),
+        Some("+ /home/ayse/.bashrc")
+    );
+    let told: Vec<&str> = page
+        .text
+        .iter()
+        .filter_map(|block| match block {
+            Block::Fact { value, .. } => Some(value.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        told.contains(&"- # >>> nova >>> … # <<< nova <<<"),
+        "{told:?}"
+    );
 }
 
 /// Bakış bitince satırlar değişir. Tam o sırada basılan Enter, görülmemiş

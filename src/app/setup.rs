@@ -340,6 +340,7 @@ impl App {
             known: Known::default(),
             old_lists: here
                 && (self.install_host.old_lists || seen.is_some_and(|seen| seen.old_lists)),
+            ubuntu: self.system() == System::Ubuntu,
             lang: self.ui_lang().id(),
         })
     }

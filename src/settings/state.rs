@@ -4,7 +4,7 @@
 //! yerlere ne yazılacağı belirlenir. Bilinmeyen durum söylenmez.
 
 use super::fill::fill;
-use super::seen::{Clock, Daemon, Person, Seen, Trim, Updates, Wall, DAY};
+use super::seen::{Clock, Daemon, Hardened, Person, Seen, Trim, Updates, Wall, Wrote, Zram, DAY};
 use crate::config::state::Backup;
 use crate::content::settings::Task;
 
@@ -104,9 +104,41 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         },
         "auto-update" => either(seen.auto_update?, "off"),
         "fail2ban" => match seen.fail2ban? {
-            Daemon::Running => good("good"),
+            Daemon::Running => match unguarded(seen) {
+                ports if ports.is_empty() => good("good"),
+                ports => open("other-port").with("ssh_port", ports),
+            },
             Daemon::Stopped => open("stopped"),
             Daemon::Missing => open("none"),
+        },
+        "kernel" => match seen.hardened? {
+            Hardened::Yes => good("good"),
+            Hardened::Partly => open("partly"),
+            Hardened::No => open("none"),
+        },
+        "release" => {
+            let release = seen.release.as_ref()?;
+            let state = match &release.next {
+                _ if release.ended => urgent("ended"),
+                Some(next) => open("next").with("next", &next.name),
+                None => good("good"),
+            };
+            state.with("now", &release.now)
+        }
+        "shell" => {
+            let has = |wrote| seen.shells.iter().any(|shell| shell.wrote == wrote);
+            match () {
+                () if seen.shells.is_empty() => return None,
+                () if has(Wrote::Nothing) => open("none"),
+                () if has(Wrote::Older) => open("old"),
+                () => good("good"),
+            }
+        }
+        "zram" => match seen.zram? {
+            Zram::Nova => good("good"),
+            // Açan Nova değilse geri almak da onun işi değildir.
+            Zram::Other => good("other"),
+            Zram::Off => open("off"),
         },
         "clock" => {
             let done = zone(seen)?.is_good() && name(seen)?.is_good();
@@ -255,6 +287,20 @@ fn ssh_password(seen: &Seen) -> Option<State> {
     })
 }
 
+/// fail2ban'in kapatmadığı SSH kapıları.
+fn unguarded(seen: &Seen) -> String {
+    let Some(guarded) = seen.guarded.as_ref().filter(|_| seen.ssh.installed) else {
+        return String::new();
+    };
+    let is_guarded = |port| {
+        guarded
+            .iter()
+            .any(|(first, last)| (first..=last).contains(&port))
+    };
+    let ports = seen.ssh.ports.iter().filter(|port| !is_guarded(*port));
+    ports.map(u16::to_string).collect::<Vec<_>>().join(", ")
+}
+
 fn zone(seen: &Seen) -> Option<State> {
     let zone = seen.zone.as_ref()?;
     Some(either(zone != "UTC", "utc").with("zone", zone))
@@ -336,9 +382,10 @@ pub fn ports(seen: &Seen) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::seen::Shell;
     use std::collections::BTreeSet;
 
-    use super::super::seen::Ssh;
+    use super::super::seen::{Next, Release, Ssh};
     use super::*;
     use crate::content::settings;
 
@@ -373,6 +420,10 @@ mod tests {
             wall: Some(Wall::Ufw),
             auto_update: Some(true),
             fail2ban: Some(Daemon::Running),
+            hardened: Some(Hardened::Yes),
+            zram: Some(Zram::Nova),
+            shells: vec![shell(Wrote::Same)],
+            release: on("Debian 13", None, false),
             zone: Some("Europe/Istanbul".into()),
             name: Some("evsunucu".into()),
             clock: Some(Clock::Synced),
@@ -409,6 +460,9 @@ mod tests {
             wall: Some(Wall::Off),
             auto_update: Some(false),
             fail2ban: Some(Daemon::Missing),
+            hardened: Some(Hardened::No),
+            zram: Some(Zram::Off),
+            release: on("Fedora 43", Some("Fedora 45"), true),
             zone: Some("UTC".into()),
             name: Some("localhost".into()),
             clock: Some(Clock::ByHand),
@@ -424,6 +478,35 @@ mod tests {
             dns: Some(vec![]),
             ..cared_for()
         }
+    }
+
+    fn on(now: &str, next: Option<&str>, ended: bool) -> Option<Release> {
+        Some(Release {
+            now: now.into(),
+            next: next.map(|name| Next {
+                name: name.into(),
+                ..Next::default()
+            }),
+            ended,
+        })
+    }
+
+    #[test]
+    fn a_release_without_support_is_urgent() {
+        let seen = |release| Seen {
+            release,
+            ..cared_for()
+        };
+        let old = seen(on("Fedora 43", Some("Fedora 45"), true));
+        let old = said("release", &old, None).unwrap();
+        assert_eq!(
+            old,
+            ("Fedora 43 artık güncelleme almıyor".into(), Verdict::Urgent)
+        );
+        let next = seen(on("Debian 12", Some("Debian 13"), false));
+        let next = said("release", &next, None).unwrap();
+        assert_eq!(next, ("Debian 13 çıktı".into(), Verdict::Open));
+        assert_eq!(said("release", &seen(None), None), None);
     }
 
     fn backup(days: u64) -> Backup {
@@ -467,6 +550,14 @@ mod tests {
             "phone-files",
             "ssh-client",
             "homebrew",
+            "web-search",
+            "end-task",
+            "ad-id",
+            "long-paths",
+            "wsl",
+            "path-bar",
+            "animations",
+            "fixed-spaces",
         ];
         Seen {
             switches: ids.map(|id| (id, done)).into(),
@@ -510,6 +601,31 @@ mod tests {
     ];
 
     /// Durumları birbirinden ayrı makineler.
+    fn shell(wrote: Wrote) -> Shell {
+        Shell {
+            file: "/home/ayse/.bashrc".into(),
+            lines: &[],
+            wrote,
+        }
+    }
+
+    #[test]
+    fn a_shell_is_ready_when_every_file_has_novas_lines() {
+        let said = |wrote: &[Wrote]| {
+            let seen = Seen {
+                shells: wrote.iter().map(|wrote| shell(*wrote)).collect(),
+                ..Seen::default()
+            };
+            state_of("shell", &seen, None).map(|state| (state.key, state.is_good()))
+        };
+        use Wrote::{Nothing, Older, Same};
+        assert_eq!(said(&[]), None);
+        assert_eq!(said(&[Same]), Some(("good", true)));
+        assert_eq!(said(&[Nothing]), Some(("none", false)));
+        assert_eq!(said(&[Same, Older]), Some(("old", false)));
+        assert_eq!(said(&[Older, Nothing]), Some(("none", false)));
+    }
+
     fn samples() -> Vec<(Seen, Option<u64>)> {
         let change = |change: &dyn Fn(&mut Seen)| {
             let mut seen = cared_for();
@@ -532,6 +648,10 @@ mod tests {
                     seen.wall = Some(Wall::Other);
                     seen.ssh.active = false;
                     seen.fail2ban = Some(Daemon::Stopped);
+                    seen.hardened = Some(Hardened::Partly);
+                    seen.zram = Some(Zram::Other);
+                    seen.shells = vec![shell(Wrote::Older)];
+                    seen.release = on("Debian 12", Some("Debian 13"), false);
                     seen.clock = Some(Clock::NoProgram);
                     seen.trim = Some(Trim::Unneeded);
                     seen.monitor = Some("htop");
@@ -543,6 +663,7 @@ mod tests {
                 change(&|seen| {
                     seen.updates = Some(Updates::default());
                     seen.auto_update = Some(false);
+                    seen.shells = vec![shell(Wrote::Same), shell(Wrote::Nothing)];
                     seen.root = true;
                     seen.people[0].no_password = true;
                     seen.people[0].keys = Some(0);
@@ -558,6 +679,7 @@ mod tests {
                 }),
                 None,
             ),
+            (change(&|seen| seen.guarded = Some(vec![(80, 80)])), None),
             // Arch: güncel, ama kendiliğinden güncellenmek diye bir şey yok.
             (
                 change(&|seen| {
@@ -726,6 +848,28 @@ mod tests {
             seen.present.insert(file.into());
             assert!(is_good(id, &seen), "{id}");
         }
+    }
+
+    /// Çalışan ama SSH'ın kapısını bilmeyen fail2ban bitmiş iş değildir.
+    #[test]
+    fn a_fail2ban_that_misses_the_ssh_port_is_not_done() {
+        let mut seen = cared_for();
+        let said = |seen: &Seen| said("fail2ban", seen, None).unwrap();
+        seen.ssh.ports = vec![22, 2222, 2205];
+        seen.guarded = Some(vec![(22, 22), (2200, 2210)]);
+        assert_eq!(
+            said(&seen),
+            ("2222 kapısını korumuyor".into(), Verdict::Open)
+        );
+        let good = ("fail2ban çalışıyor".to_string(), Verdict::Good);
+        seen.guarded = Some(vec![(0, 65535)]);
+        assert_eq!(said(&seen), good);
+        // Anlaşılmayan ayara bir şey denmez.
+        seen.guarded = None;
+        assert_eq!(said(&seen), good);
+        seen.guarded = Some(vec![(80, 80)]);
+        seen.ssh.installed = false;
+        assert_eq!(said(&seen), good);
     }
 
     #[test]

@@ -9,6 +9,7 @@ pub mod eyes;
 pub mod files;
 mod fill;
 pub mod plan;
+pub mod section;
 pub mod seen;
 pub mod state;
 pub mod sweep;

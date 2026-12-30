@@ -13,6 +13,7 @@ use crate::content::settings::{Ask, Folder, Own, Risk, Task, View};
 use crate::i18n::Msg;
 use crate::machine::Family;
 use crate::settings::answer::checked;
+use crate::settings::section;
 use crate::settings::state::{in_words, size, weight};
 use crate::settings::{Job, Plan, State, Verdict};
 
@@ -21,8 +22,10 @@ const NAMED: usize = 3;
 /// Silinecek paketlerden adı yazılanlar.
 const PACKAGES: usize = 8;
 
-/// Servis yöneticisi olmayan makinede (kapta) çalışmayan programlar.
-const OF_SYSTEMD: [&str; 5] = [
+/// Servis yöneticisi olmayan makinede (kapta) çalışmayan programlar. Kabın
+/// çekirdeği de kendisinin değildir.
+const OF_SYSTEMD: [&str; 6] = [
+    "sysctl",
     "systemctl",
     "journalctl",
     "timedatectl",
@@ -50,11 +53,7 @@ impl App {
         if task.own.is_some() {
             return ground.family.is_linux();
         }
-        let Some(way) = task.way(ground.family) else {
-            return false;
-        };
-        let missing = |tool: &String| ground.seen.is_some_and(|seen| !seen.has(tool));
-        if way.tool.as_ref().is_some_and(missing) {
+        if task.way(ground.family).is_none() || !ground.has_the_tool(task) {
             return false;
         }
         let services = ground.seen.is_none_or(|seen| seen.systemd);
@@ -933,10 +932,15 @@ fn step_blocks(step: &Step) -> Vec<Block> {
     let lines = match step {
         Step::Place(file) => &file.lines[..],
         Step::Keys(file) => &file.keys,
+        Step::Section(section) => &section.lines,
         _ => &[],
     };
     let lines = lines.iter();
     blocks.extend(lines.map(|line| Block::Raw(format!("  {line}"), Tone::Dim)));
+    if matches!(step, Step::Section(section) if section.lines.is_empty()) {
+        let gone = format!("  - {} … {}", section::START, section::END);
+        blocks.push(Block::Raw(gone, Tone::Dim));
+    }
     blocks
 }
 
@@ -946,6 +950,7 @@ pub(super) fn copied<'a>(steps: impl IntoIterator<Item = &'a Step>) -> Vec<Strin
     let lines = steps.iter().enumerate().flat_map(|(at, step)| match step {
         // Paketinden önce yazılan dosyanın klasörü daha yoktur.
         Step::Place(file) => file.pasted(steps[at..].iter().any(|step| step.is_about_packages())),
+        Step::Section(section) => section.pasted(),
         step => step.shown().into_iter().collect(),
     });
     lines.collect()
