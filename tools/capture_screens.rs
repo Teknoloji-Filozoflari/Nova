@@ -236,6 +236,15 @@ fn capture_pages(out: &Path) {
     app.saw(full_computer());
     app.run_action(Action::Open(PageId::SettingKind("space".into())));
     dump(&mut app, 100, 28, out.join("page-space.json"));
+    // Geniş pencere: liste, içi ve açıklaması yan yana.
+    let mut app = page_app();
+    app.machine.system = System::Arch;
+    app.machine.name = "CachyOS".into();
+    app.machine.role = Role::Desktop;
+    app.saw(full_computer());
+    app.run_action(Action::Open(PageId::Settings));
+    select(&mut app, "Yer aç");
+    dump(&mut app, 180, 26, out.join("page-wide.json"));
     let mut app = page_app();
     app.saw_startup(services());
     app.run_action(Action::Open(PageId::Startup));
