@@ -13,10 +13,11 @@ use std::process::Command;
 
 /// Çalıştırılmaz, yalnızca adı ve seçenekleri denetlenir: pencere açar,
 /// program kurar ya da kapatır, bir ayarı değiştirir, denenen makinenin ağına
-/// göre değişir.
-const ONLY_CHECKED: [&str; 18] = [
+/// göre değişir. Edge'i açık olmayan makinede onu aramak boş döner.
+const ONLY_CHECKED: [&str; 19] = [
     "explorer .",
     "Set-ExecutionPolicy RemoteSigned -Scope CurrentUser",
+    "Get-Process *edge*",
     "taskmgr",
     "taskkill /pid 1234",
     "Stop-Process -Id 1234",
@@ -60,6 +61,9 @@ fn runs_in(shell: &str) {
     let status = Command::new(shell)
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script])
         .arg(&file)
+        // Testi başlatan PowerShell 7'nin modül yolu 5.1'e geçerse 5.1 kendi
+        // modüllerini yükleyemez. Terminalden açılan kabuk bu yolu almaz.
+        .env_remove("PSModulePath")
         .status()
         .unwrap();
     assert!(status.success(), "{shell}: yukarıdaki satırlara bak");
