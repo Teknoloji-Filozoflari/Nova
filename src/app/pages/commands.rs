@@ -96,10 +96,6 @@ impl App {
             let row = open(Msg::CmdTopics, PageId::Topics, note, Msg::CmdTopicsDetail);
             page.row(row);
         }
-        if page.items.len() == 1 {
-            // Altında satırı olmayan başlık yazılmaz.
-            page.items.clear();
-        }
 
         page.heading(self.say(Msg::CmdRemember));
         let language = self.ui_lang().id();

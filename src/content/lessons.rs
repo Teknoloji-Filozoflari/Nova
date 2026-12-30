@@ -15,12 +15,19 @@ pub struct Lessons {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lesson {
-    /// Bankadaki konu; ayrıntısı orada okunur.
+    /// Bankadaki konu; ayrıntısı orada okunur. Windows'un derslerinin bankada
+    /// karşılığı yoktur, oradaki konular Linux'u anlatır.
     pub topic: String,
+    /// Bankada konusu olmayan dersin adı.
+    #[serde(default)]
+    pub name: Option<Text>,
     pub question: Text,
     /// Güvenli klasörde denenecek komut.
     #[serde(default)]
     pub practice: Option<String>,
+    /// Yalnızca bu sistemlerin dersi; boşsa hepsinin.
+    #[serde(default)]
+    on: Vec<String>,
     /// Dersin bir şey anlatmadığı sistemler.
     #[serde(default)]
     without: Vec<String>,
@@ -52,7 +59,7 @@ impl Lessons {
     /// Bu sistemin dersleri, sırayla.
     pub fn on(&self, system: System) -> impl Iterator<Item = &Lesson> {
         let lessons = self.lessons.iter();
-        lessons.filter(move |lesson| is_shown(&[], &lesson.without, system))
+        lessons.filter(move |lesson| is_shown(&lesson.on, &lesson.without, system))
     }
 
     pub fn get(&self, topic: &str, system: System) -> Option<&Lesson> {
@@ -90,8 +97,13 @@ mod tests {
             assert_eq!(topics[0], "terminal-basics");
         }
         for lesson in &lessons().lessons {
-            assert!(bank.concepts.iter().any(|c| c.id == lesson.topic));
-            assert!(commands().topic(&lesson.topic).is_some());
+            // Adı ya bankadaki konudan gelir ya da dersin kendisinde yazar.
+            let is_topic = bank.concepts.iter().any(|c| c.id == lesson.topic);
+            assert_eq!(is_topic, commands().topic(&lesson.topic).is_some());
+            assert_eq!(is_topic, lesson.name.is_none(), "{}", lesson.topic);
+            if let Some(name) = &lesson.name {
+                assert_plain(&lesson.topic, name);
+            }
             assert_plain(&lesson.topic, &lesson.question);
             if let Some(id) = &lesson.practice {
                 let command = bank.commands.iter().find(|c| &c.id == id).unwrap();
@@ -117,7 +129,28 @@ mod tests {
         assert!(shown("systemd", System::Fedora).contains("status sshd\n"));
         // macOS'ta servisleri başka bir program yönetir.
         assert!(lessons().get("systemd", System::MacOs).is_none());
-        assert_eq!(lessons().on(System::Windows).count(), 0);
+    }
+
+    #[test]
+    fn windows_has_lessons_of_its_own() {
+        let ids = |system| -> Vec<&str> {
+            let lessons = lessons().on(system);
+            lessons.map(|lesson| lesson.topic.as_str()).collect()
+        };
+        let windows = ids(System::Windows);
+        assert_eq!(windows.len(), 9);
+        assert_eq!(windows[0], "windows-terminal");
+        for system in System::ALL.into_iter().filter(|s| *s != System::Windows) {
+            assert!(!ids(system).iter().any(|id| windows.contains(id)));
+        }
+        for lesson in lessons().on(System::Windows) {
+            for part in lesson.parts(System::Windows) {
+                let run = part.run.as_deref().unwrap_or_default();
+                for word in ["sudo", "grep", "chmod", "/etc", " && "] {
+                    assert!(!run.contains(word), "{}: {run}", lesson.topic);
+                }
+            }
+        }
     }
 
     #[test]
