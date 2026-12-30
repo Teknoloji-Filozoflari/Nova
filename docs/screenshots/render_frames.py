@@ -97,6 +97,7 @@ def main() -> int:
         "page-settings.json": "nova-settings.png",
         "page-space.json": "space.png",
         "page-startup.json": "startup.png",
+        "page-wide.json": "wide.png",
         # Eski görünüm
         "01-main-list.json": "main-list.png",
         "02-store.json": "store.png",

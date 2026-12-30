@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-30
+
+Nova artık geniş ekranı dolduruyor, Arch ailesinin ayarlarını yapıyor ve
+NixOS’u tanıyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Geniş pencerede üç sütun.** 170 sütundan itibaren liste, içinde ne olduğu
   ve açıklaması yan yana durur. Sağ ok ilerler, sol ok döner, sütunlar kayar.
@@ -27,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Komut rehberinde eski listelerin kalması. Eskiden indirilmiş bir kopya, yeni
   Nova ile gelen listenin yerine geçiyordu; Windows’ta “0 konu” yazıyordu.
   Artık hangisi yeniyse o kullanılır.
+- Bir ayar uygulanamayınca yalnızca çıkış kodunun yazması. Ne yapılacağı
+  biliniyorsa artık o yazar.
 
 ## [0.7.0] — 2026-12-29
 
@@ -445,6 +452,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.8.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.5.0
