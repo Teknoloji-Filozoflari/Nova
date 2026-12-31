@@ -7,10 +7,12 @@
 
 mod answer;
 mod apps;
+mod changes;
 mod columns;
 mod commands;
 mod desktop;
 mod exercise;
+mod explain;
 mod folder;
 mod home;
 mod input;
@@ -45,6 +47,7 @@ use super::App;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
 use crate::ui::UiTheme;
+pub use explain::Found;
 use std::path::PathBuf;
 
 /// Hangi arayüz çiziliyor?
@@ -597,6 +600,7 @@ impl App {
             PageId::SettingKind(id) => self.setting_kind_page(id),
             PageId::Startup => self.startup_page(),
             PageId::StartupParts => self.startup_parts_page(),
+            PageId::Changes => self.changes_page(),
             PageId::Setting(id) => self.setting_page(id),
             PageId::Answer(id) => self.answer_page(id),
             PageId::NovaTheme => self.theme_page(),
@@ -683,6 +687,7 @@ impl App {
                 format!("{}/{word}", self.say(Msg::SettingsPath))
             }
             PageId::Startup | PageId::StartupParts => setting(Msg::StartPath),
+            PageId::Changes => setting(Msg::ChangesPath),
             PageId::NovaTheme => setting(Msg::ThemePath),
             PageId::NovaLanguage => setting(Msg::LanguagePath),
             PageId::NovaTerminal => setting(Msg::TerminalPath),

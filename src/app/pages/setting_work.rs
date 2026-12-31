@@ -25,7 +25,12 @@ impl App {
         }
         let ended = !work.running() && !self.waits_for_terminal();
         if work.goal == Goal::Look {
-            text.extend(ended.then(|| self.look_result(work, task)).flatten());
+            if ended {
+                text.extend(match &work.found {
+                    Some(found) => self.found_text(found),
+                    None => self.look_result(work, task).into_iter().collect(),
+                });
+            }
             for item in &work.items {
                 text.push(Block::Gap);
                 text.extend(self.look_text(work, item));

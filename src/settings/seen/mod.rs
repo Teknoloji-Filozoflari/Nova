@@ -87,6 +87,7 @@ pub struct Seen {
     /// tuttukları (`local`) nerede?
     pub places: BTreeMap<&'static str, String>,
     pub trim: Option<Trim>,
+    pub disks: Option<Disks>,
     pub monitor: Option<&'static str>,
     pub flathub: bool,
     pub docker: bool,
@@ -105,6 +106,15 @@ pub struct Seen {
     pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
+}
+
+/// Linux'ta sağlığı sorulabilecek diskler.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Disks {
+    /// `/dev/sda` gibi.
+    pub names: Vec<String>,
+    /// Makinenin sanal diski var; onun sağlığı içeriden görünmez.
+    pub virtual_: bool,
 }
 
 /// Makinede açılmış bir hesap.
@@ -308,6 +318,7 @@ impl Seen {
         seen.disk = eyes
             .text(&["df", "--output=pcent", "/"])
             .and_then(|text| text.lines().last()?.trim().strip_suffix('%')?.parse().ok());
+        seen.disks = disks(eyes);
         seen.trim = units.known.then(|| {
             if units.is_enabled("fstrim.timer") && can_trim(eyes) {
                 Trim::On
@@ -1093,6 +1104,54 @@ fn takes_password(eyes: &dyn Eyes, port: u16, name: &str) -> Option<bool> {
         .next()?;
     let mut ways = ways.split(',');
     Some(ways.any(|way| ["password", "keyboard-interactive"].contains(&way)))
+}
+
+/// Sanal diskin yapımcı ya da model adında geçenler.
+const VIRTUAL: &[&str] = &[
+    "qemu",
+    "vmware",
+    "vbox",
+    "virtual",
+    "msft",
+    "google",
+    "persistentdisk",
+    "amazon",
+    "nvme_card",
+];
+
+/// Diskler: hangilerinin sağlığı sorulabilir? Çıkarılabilen belleklerin ve
+/// hafıza kartlarının ölçümü yoktur.
+fn disks(eyes: &dyn Eyes) -> Option<Disks> {
+    let mut found = Disks::default();
+    let names = eyes.names("/sys/block");
+    if names.is_empty() {
+        return None;
+    }
+    for name in names {
+        if ["vd", "xvd"].iter().any(|start| name.starts_with(start)) {
+            found.virtual_ = true;
+            continue;
+        }
+        let read = |file: &str| eyes.read(&format!("/sys/block/{name}/{file}"));
+        if !["sd", "hd", "nvme"]
+            .iter()
+            .any(|start| name.starts_with(start))
+            || read("removable").is_some_and(|text| text.trim() == "1")
+        {
+            continue;
+        }
+        let maker = ["device/vendor", "device/model"]
+            .iter()
+            .filter_map(|file| read(file));
+        let maker = maker.collect::<String>().to_lowercase();
+        if VIRTUAL.iter().any(|known| maker.contains(known)) {
+            found.virtual_ = true;
+        } else {
+            found.names.push(format!("/dev/{name}"));
+        }
+    }
+    found.names.sort();
+    Some(found)
 }
 
 /// Disklerden biri boş alan bildirimini biliyor mu?

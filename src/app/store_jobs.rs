@@ -2,6 +2,7 @@
 //! güncellemesi ve terminal isteyen paket yöneticisi komutları.
 
 use super::*;
+use crate::config::state::Deed;
 
 impl App {
     /// Kuyruktaki bir sonraki işi (kurulum ya da güncelleme), önceki iş
@@ -563,6 +564,7 @@ impl App {
     /// Kurulum/güncelleme sonucunu mağaza durumuna işler.
     pub(super) fn apply_install_outcome(&mut self, outcome: crate::store::install::InstallOutcome) {
         self.record_installed(&outcome.app_id, Some(&outcome.version));
+        self.remember_outcome(Deed::Installed, &outcome.app_id);
         self.status_message = format!("✓ {}", outcome.summary);
         self.refresh_detection();
     }
@@ -598,6 +600,7 @@ impl App {
         outcome: crate::store::install::InstallOutcome,
     ) {
         self.record_removed(&outcome.app_id);
+        self.remember_outcome(Deed::Removed, &outcome.app_id);
         self.status_message = format!("✓ {}", outcome.summary);
         self.refresh_detection();
     }

@@ -67,6 +67,10 @@ impl App {
     /// Yanıtı saklar ve ayarın sayfasını gösterir.
     pub(super) fn give_answer(&mut self, task: String, value: String) {
         let ask = content::settings().task(&task).and_then(|task| task.ask);
+        // Yanıt soru sayfasından gelmediyse seçenekler başka bir işindir.
+        if *self.nav.current() == PageId::Changes {
+            self.read_choices(&task);
+        }
         let known = ask.map(|ask| (self.world.known)(&self.setup.choices, ask, &value));
         self.setup
             .known

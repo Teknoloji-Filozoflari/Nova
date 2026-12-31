@@ -24,6 +24,8 @@ jobs:
       # Deneme servisi koyar, kapatır, açar; makine sonra atılır.
       - name: Açılışta başlayanları dene
         run: cargo test --locked --test startup_test -- --ignored --nocapture
+      - name: Yazılanı okumayı dene
+        run: cargo test --locked --test diagnosis_test -- --ignored --nocapture --test-threads 1
       # Yayındaki dosyaları indirir, kurar, kaldırır.
       - name: AppImage kurmayı dene
         timeout-minutes: 15
@@ -49,7 +51,7 @@ jobs:
       - name: Ayarları dene
         if: ${{ !cancelled() }}
         timeout-minutes: 15
-        run: cargo test --locked --no-fail-fast --test real_machine_test --test startup_test --test windows_lessons_test -- --ignored --nocapture --test-threads 1
+        run: cargo test --locked --no-fail-fast --test real_machine_test --test diagnosis_test --test startup_test --test windows_lessons_test -- --ignored --nocapture --test-threads 1
 
   msrv:
     # Cargo.toml `rust-version` ile aynı tutulmalı.

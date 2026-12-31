@@ -4,6 +4,7 @@
 use super::pages::Action;
 use super::work::{reason, Goal, Problem, Step};
 use super::App;
+use crate::config::state::Deed;
 use crate::i18n::Msg;
 use crate::machine::System;
 use crate::startup::{is_known, Starter, Startup};
@@ -129,6 +130,8 @@ impl App {
                 self.notice(format!("✓ {}.", self.say_with(done, &named)));
                 let row = Action::Switch(id.into());
                 self.starter_changed(id, on);
+                let deed = if on { Deed::TurnedOn } else { Deed::TurnedOff };
+                self.write_change(deed, id, &name, None, false);
                 self.select_row(|other| other.action == row);
             }
             Err(why) => {

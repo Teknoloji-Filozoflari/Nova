@@ -32,6 +32,7 @@ impl App {
         if !machine.is_empty() {
             page.subtitle = self.say(Msg::SettingsText).into();
         }
+        machine.extend(self.changes_row());
         for row in machine {
             page.row(row);
         }

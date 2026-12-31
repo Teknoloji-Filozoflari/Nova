@@ -41,6 +41,8 @@ pub enum PageId {
     SettingKind(String),
     /// Bilgisayarla birlikte başlayan programlar ve servisler.
     Startup,
+    /// Nova'nın bu makinede değiştirdikleri.
+    Changes,
     /// Sistemin başlattıkları.
     StartupParts,
     /// Tek ayar, onarım ya da kontrol: içerikteki işin kimliği.
@@ -181,6 +183,7 @@ impl PageId {
             | Self::SettingKind(_)
             | Self::Startup
             | Self::StartupParts
+            | Self::Changes
             | Self::Setting(_)
             | Self::Answer(_) => Some(Kind::Setting),
             Self::System
@@ -230,6 +233,7 @@ impl PageId {
                 | Self::SettingKind(_)
                 | Self::Setting(_)
                 | Self::Answer(_)
+                | Self::Changes
                 | Self::DesktopKind(_)
                 | Self::DesktopApp(_)
         )

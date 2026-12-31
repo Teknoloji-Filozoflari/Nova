@@ -118,10 +118,11 @@ fn settings_are_listed_by_subject() {
     // Masaüstü klasörü sunucuda yoktur.
     let space = first.iter().position(|title| *title == "Yer aç").unwrap();
     first.insert(space + 1, app.say(Msg::StartTitle));
-    assert_eq!(titles(&page)[..9], first[..9]);
+    first.insert(9, app.say(Msg::ChangesTitle));
+    assert_eq!(titles(&page)[..10], first[..10]);
     // Nova'nın kendi ayarları en altta, kendi başlığıyla durur.
-    let Item::Heading(own) = &page.items[9] else {
-        panic!("{:?}", page.items[9]);
+    let Item::Heading(own) = &page.items[10] else {
+        panic!("{:?}", page.items[10]);
     };
     assert_eq!(own, app.say(Msg::SettingsNova));
     assert!(titles(&page).contains(&"Sistem değiştir".to_string()));

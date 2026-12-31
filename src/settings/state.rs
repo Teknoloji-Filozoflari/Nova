@@ -149,6 +149,12 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         "zone" => zone(seen)?,
         "name" => name(seen)?,
         "backup" | "check-backup" => backed_up(backup, now),
+        "disk-reader" => either(seen.has("smartctl"), "none"),
+        "disk-health" => match seen.disks.as_ref()? {
+            disks if !disks.names.is_empty() => return None,
+            disks if disks.virtual_ => good("virtual"),
+            _ => good("silent"),
+        },
         "monitor" => match seen.monitor {
             Some("btop") => good("good").with("app", "btop"),
             // Başkasını Nova kurmadı; geri almak da onun işi değildir.
@@ -385,7 +391,7 @@ mod tests {
     use super::super::seen::Shell;
     use std::collections::BTreeSet;
 
-    use super::super::seen::{Next, Release, Ssh};
+    use super::super::seen::{Disks, Next, Release, Ssh};
     use super::*;
     use crate::content::settings;
 
@@ -706,6 +712,23 @@ mod tests {
                 change(&|seen| seen.sizes = EVERY_SIZE.map(|id| (id, 0)).into()),
                 None,
             ),
+            (
+                change(&|seen| {
+                    seen.present.insert("smartctl".into());
+                    seen.disks = Some(Disks::default());
+                }),
+                None,
+            ),
+            (
+                change(&|seen| {
+                    seen.present.remove("smartctl");
+                    seen.disks = Some(Disks {
+                        names: Vec::new(),
+                        virtual_: true,
+                    });
+                }),
+                None,
+            ),
             (another(true), None),
             (another(false), None),
         ]
@@ -895,6 +918,7 @@ mod tests {
             "backup",
             "check-backup",
             "monitor",
+            "disk-reader",
             "ssh-server",
             "ssh-password",
             "check-ssh",

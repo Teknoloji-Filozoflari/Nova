@@ -174,6 +174,8 @@ fn what_only_looks_works() {
         "services",
         "no-internet",
         "flush-dns",
+        "why-off",
+        "disk-health",
     ] {
         if task(id).way(FAMILY).is_some() {
             println!("== {id}");

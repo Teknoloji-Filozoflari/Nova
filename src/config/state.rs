@@ -119,6 +119,57 @@ pub struct StateFile {
     /// açıldığında bu seviyeye göre başlar; soru bir daha sorulmaz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commands_level: Option<u8>,
+    /// Nova'nın bu makinede değiştirdikleri, **en yeni önce**.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changes: Vec<Change>,
+}
+
+/// Değişiklik listesinde en fazla tutulacak kayıt sayısı.
+pub const CHANGES_KEPT: usize = 200;
+
+/// Nova'nın yaptığı işin türü.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Deed {
+    Installed,
+    Updated,
+    Removed,
+    /// Ayar uygulandı.
+    Applied,
+    /// Ayar geri alındı.
+    Undone,
+    /// Açılışta başlaması istendi.
+    TurnedOn,
+    TurnedOff,
+}
+
+/// Nova'nın bu makinede yaptığı bir değişiklik.
+///
+/// Komutlar ve çıktıları **yazılmaz**; SSH anahtarı da yazılmaz.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Change {
+    pub deed: Deed,
+    /// Ayarın, uygulamanın ya da açılışta başlayanın kimliği.
+    pub id: String,
+    /// O günkü adı; listeden kalkanın da ne olduğu anlaşılsın.
+    #[serde(default)]
+    pub name: String,
+    /// Ayarın sorusuna verilen yanıt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// Yapıldığı an (UNIX saniye).
+    pub at: u64,
+    /// Bir adımı olmadı ve yapılanlar geri alınmadı.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub partly: bool,
+}
+
+impl StateFile {
+    /// Değişikliği listenin başına yazar; en eskiler düşer.
+    pub fn remember_change(&mut self, change: Change) {
+        self.changes.insert(0, change);
+        self.changes.truncate(CHANGES_KEPT);
+    }
 }
 
 /// Kullanıcının adlandırdığı checklist hedefi (manuel izleme).

@@ -38,7 +38,7 @@ windows = ["apps-update", "system-firewall", "file-extensions"]
 mac = ["homebrew", "apps-update", "system-firewall", "file-extensions", "hidden-files"]
 termux = ["apps-update", "phone-files", "ssh-client"]
 repairs = [
-  "no-internet", "flush-dns", "reset-network", "ssh-fails", "service-fails",
+  "no-internet", "why-off", "flush-dns", "reset-network", "ssh-fails", "service-fails",
   "disk", "repair-files", "broken-packages", "mirror", "wrong-time",
 ]
 checks = [
@@ -123,7 +123,7 @@ now = [{ task = "failed-services" }]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
-tasks = ["disk", "big-files", "trim", "hibernation", "restore-point", "backup"]
+tasks = ["disk", "disk-health", "big-files", "trim", "hibernation", "restore-point", "backup"]
 now = [{ task = "disk" }]
 
 [[folders]]
@@ -403,6 +403,7 @@ release = { tr = "45", en = "45" }
 sources = { tr = "/etc/apt/sources.list", en = "/etc/apt/sources.list" }
 codename = { tr = "bookworm", en = "bookworm" }
 next_codename = { tr = "trixie", en = "trixie" }
+disk = { tr = "/dev/sda", en = "/dev/sda" }
 ssh_port = { tr = "22", en = "22" }
 service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
@@ -1445,17 +1446,21 @@ run = ["sudo systemctl reboot"]
 [[tasks]]
 id = "ports"
 title = { tr = "Açık portları gör", en = "See open ports" }
-why = { tr = "Bağlantı bekleyen programları ve kapılarını listeler.", en = "Lists the programs waiting for connections, and their ports." }
-words = "açık portlar, hangi port açık, portu kim kullanıyor, dinleyen portlar, open ports, listening ports, ss, netstat"
+why = { tr = "Hangi kapıyı hangi program açmış, dışarıdan ulaşılıyor mu?", en = "Which program opened which port, and can it be reached from outside?" }
+words = "açık portlar, hangi port açık, portu kim kullanıyor, dinleyen portlar, bu kapıyı kim açtı, port meşgul, open ports, listening ports, who opened this port, port in use, ss, netstat"
 read = { tr = "0.0.0.0, * ya da [::] ile başlayan satırlar dışarıya açıktır. Tanımadığın bir program varsa araştır.", en = "Lines starting with 0.0.0.0, * or [::] can be reached from outside. Look into any program you don’t know." }
 word = "port"
+explain = "doors"
 
 [tasks.any]
-run = ["sudo ss -tulpn"]
+run = [
+  "sudo ss -tulpn",
+  { run = "sudo docker ps --format '{{.ID}} {{.Names}} {{.Ports}}'", when = ["docker"] },
+]
 
 [tasks.windows]
-run = ["powershell -NoProfile -Command 'Get-NetTCPConnection -State Listen | Select-Object LocalAddress,LocalPort,OwningProcess'"]
-read = { tr = "LocalAddress 0.0.0.0 ya da :: olanlar ağdaki herkese açıktır. OwningProcess programın numarasıdır.", en = "Those with LocalAddress 0.0.0.0 or :: are open to the whole network. OwningProcess is the program’s number." }
+run = ["powershell -NoProfile -Command '$s = Get-CimInstance Win32_Service; Get-NetTCPConnection -State Listen | Sort-Object LocalPort | ForEach-Object { $c = $_; [string]::Join([char]124, @($c.LocalAddress; $c.LocalPort; (Get-Process -Id $c.OwningProcess).ProcessName; ($s | Where-Object ProcessId -eq $c.OwningProcess).Name -join [char]44)) }'"]
+read = { tr = "Sırayla adres, kapı, program ve servis. Adresi 0.0.0.0 ya da :: olanlar ağdaki herkese açıktır.", en = "In order: address, port, program and service. Addresses 0.0.0.0 and :: are open to the whole network." }
 
 [tasks.mac]
 run = ["sudo lsof -iTCP -sTCP:LISTEN -n -P"]
@@ -1730,6 +1735,57 @@ run = ["df -h /data/data/com.termux/files/home"]
 read = { tr = "Avail telefonunda kalan boş yerdir.", en = "Avail is the free space left on your phone." }
 
 [[tasks]]
+id = "disk-health"
+title = { tr = "Disk sağlam mı?", en = "Is the disk healthy?" }
+why = { tr = "Diskin kendi ölçümlerini okur: bozuluyorsa dosyaların gitmeden öğrenirsin.", en = "Reads the disk’s own measurements, so you hear about a failing disk before your files are gone." }
+words = "disk sağlam mı, disk sağlığı, disk bozuldu, disk bozuluyor, ssd ömrü, smart, smartctl, disk health, disk failing, bad sectors, ssd life"
+need = ["disk-reader"]
+need_why = { tr = "diskin ölçümlerini o okur", en = "it reads the disk’s measurements" }
+read = { tr = "PASSED disk kendini sağlam buluyor demektir. Reallocated ve Pending satırlarının sonu 0 olmalı.", en = "PASSED means the disk finds itself healthy. The Reallocated and Pending lines should end in 0." }
+fix = ["backup"]
+explain = "disks"
+
+[tasks.states]
+virtual = { tr = "Disk sanal, sağlayıcın bakar", en = "Virtual disk, your provider’s job" }
+silent = { tr = "Bu disk sağlığını söylemiyor", en = "This disk doesn’t report its health" }
+
+[tasks.any]
+# Çıkış kodunun her biti bir uyarıdır; disk bozuluyorsa komut "olmadı" sayılmaz.
+run = [{ run = "sudo smartctl -H -A {disk}", when = ["smartctl"], fine = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60] }]
+
+[tasks.windows]
+run = ["powershell -NoProfile -Command 'Get-PhysicalDisk | ForEach-Object { [string]::Join([char]124, @($_.HealthStatus; $_.FriendlyName)) }'"]
+read = { tr = "Healthy sağlam, Warning bozulma belirtisi, Unhealthy bozuluyor demektir.", en = "Healthy is fine, Warning is an early sign, Unhealthy means the disk is failing." }
+
+[tasks.mac]
+run = [{ run = "diskutil info -all", keep = ["Device Identifier:", "Whole:", "Device / Media Name:", "Protocol:", "SMART Status:", "Virtual:"] }]
+read = { tr = "SMART Status satırında Verified yazıyorsa disk sağlamdır.", en = "The disk is healthy if SMART Status says Verified." }
+
+[[tasks]]
+id = "disk-reader"
+title = { tr = "Disk ölçümlerini okut", en = "Read the disk’s measurements" }
+why = { tr = "smartmontools’u kurar. Disk sağlığı onunla okunur.", en = "Installs smartmontools, which reads the disk’s health." }
+words = "smartmontools, smartctl kur, install smartctl"
+minutes = 1
+risk = "low"
+
+[tasks.states]
+good = { tr = "smartmontools kurulu", en = "smartmontools is installed" }
+none = { tr = "smartmontools yok", en = "smartmontools is missing" }
+
+[tasks.apt]
+run = ["sudo apt install -y smartmontools"]
+undo = ["sudo apt remove -y smartmontools"]
+
+[tasks.dnf]
+run = ["sudo dnf install -y smartmontools"]
+undo = ["sudo dnf remove -y smartmontools"]
+
+[tasks.pacman]
+run = ["sudo pacman -S --needed --noconfirm smartmontools"]
+undo = ["sudo pacman -Rs --noconfirm smartmontools"]
+
+[[tasks]]
 id = "big-files"
 title = { tr = "En çok ne yer kaplıyor?", en = "What takes up the most space?" }
 short = { tr = "En çok ne yer kaplıyor?", en = "What takes the most space?" }
@@ -1823,6 +1879,30 @@ fix = ["ssh-server", "ssh-key"]
 
 [tasks.own]
 unix = ["ssh -v {ssh}{user}@{address}"]
+
+[[tasks]]
+id = "why-off"
+title = { tr = "Makine neden kapandı?", en = "Why did the machine turn off?" }
+why = { tr = "Son kapanışın kaydını okur: biri mi kapattı, bellek mi bitti, birden mi kesildi?", en = "Reads the record of the last shutdown: did someone ask for it, did memory run out, was it cut off?" }
+words = "makine neden kapandı, bilgisayar kapandı, kendi kendine kapandı, yeniden başladı, elektrik gitti, çöktü, dondu, mavi ekran, why turned off, shut down, crashed, rebooted, froze, blue screen"
+read = { tr = "Son satırlara bak. Düzgün kapanan makine “Shutdown” ya da “Reboot” yazar.", en = "Look at the last lines. A clean shutdown writes “Shutdown” or “Reboot”." }
+word = "log"
+explain = "stops"
+
+[tasks.any]
+run = [
+  { run = "sudo journalctl --list-boots --no-pager", fine = [1] },
+  { run = "sudo journalctl -b -1 -k -g 'out of memory|kernel panic|critical temperature|thermal shutdown|temperature too high' -n 20 -o short-iso --no-pager", fine = [1] },
+  { run = "sudo journalctl -b -1 -n 100 -o short-iso --no-pager", fine = [1] },
+]
+
+[tasks.windows]
+run = [{ run = "powershell -NoProfile -Command 'Get-WinEvent -FilterHashtable @{ LogName = (Write-Output System); Id = 41, 1074, 2004 } -MaxEvents 20 -ErrorAction SilentlyContinue | ForEach-Object { [string]::Join([char]32, @($_.Id; $_.TimeCreated.ToString([string][char]115); $_.Properties.Value -join [char]124)) }'", fine = [1] }]
+read = { tr = "En yenisi üsttedir. 41 birden kapandı, 1074 biri kapattı, 2004 bellek bitti demektir.", en = "Newest first. 41 means it was cut off, 1074 that someone asked for it, 2004 that memory ran out." }
+
+[tasks.mac]
+run = ["log show --last boot --style syslog --predicate 'eventMessage CONTAINS \"Previous shutdown cause\" AND process != \"log\"'"]
+read = { tr = "Sondaki sayı nedendir: 5 düzgün kapanma, 3 basılı tutulan düğme, 0 kesilen elektrik.", en = "The last number is the cause: 5 a clean shutdown, 3 a held button, 0 lost power." }
 
 [[tasks]]
 id = "service-fails"

@@ -329,10 +329,10 @@ fn a_written_file_is_shown_by_its_path() {
 #[test]
 fn a_look_shows_what_each_command_wrote() {
     let (mut app, server) = server_app(fresh());
-    app.run_action(start(Goal::Look, "ports"));
+    app.run_action(start(Goal::Look, "address"));
     finish(&mut app);
     let text = app.page().text;
-    let task = crate::content::settings().task("ports").unwrap();
+    let task = crate::content::settings().task("address").unwrap();
     assert_eq!(text[0], Block::Title(task.title.pick("tr").into()));
     let read = task.read.as_ref().unwrap().pick("tr");
     assert!(text_on(&app).contains(read), "nasıl okunacağı yazar");
