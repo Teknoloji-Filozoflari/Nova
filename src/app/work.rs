@@ -389,7 +389,7 @@ fn keep_unlocked(unlocked: fn() -> bool) -> Sender<()> {
 
 /// Güncelleme komutu daha yenisini bulamadı mı? Paket yöneticileri bunu
 /// yazar ama hata saymaz.
-fn nothing_newer(log: &[String]) -> bool {
+pub(super) fn nothing_newer(log: &[String]) -> bool {
     log.iter().any(|line| {
         let line = line.trim().to_lowercase();
         // apt; "10 upgraded" ile karışmasın diye satırın başına bakılır.
@@ -797,6 +797,7 @@ impl App {
                         item.problem = Some(problem);
                     }
                 }
+                self.remember_change(i);
             }
         }
     }

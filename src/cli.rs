@@ -18,7 +18,7 @@
 //! kullanım hatası; `launch` aracın kendi kodunu döndürür.
 
 use crate::catalog::{Catalog, CatalogEntry, WorkingDirectory};
-use crate::config::state::StateFile;
+use crate::config::state::{Change, Deed, StateFile};
 use crate::config::transfer::{self, TransferCommand};
 use crate::config::LaunchKind;
 use crate::store::install::InstallOutcome;
@@ -596,6 +596,7 @@ fn install(ctx: &CliContext, sys: &mut dyn CliSystem, id: &str, yes: bool) -> i3
             if let Some(warning) = register_in_catalog(ctx, entry) {
                 sys.err(&format!("Uyarı: {warning}\n"));
             }
+            remember_install(ctx, entry);
             EXIT_OK
         }
         Err(e) => {
@@ -632,6 +633,26 @@ fn register_in_catalog(ctx: &CliContext, entry: &StoreEntry) -> Option<String> {
     crate::config::state::save_state(path, &state)
         .err()
         .map(|e| format!("'{}' Araçlarım'a eklenemedi: {e}", entry.name))
+}
+
+/// Kurulumu "Nova ne değiştirdi?" listesine yazar. Yazılamaması kurulumu
+/// etkilemez. Dosya daha yoksa oluşturulmaz: arayüz ilk açılışı ondan anlar.
+fn remember_install(ctx: &CliContext, entry: &StoreEntry) {
+    let Some(path) = ctx.state_path.as_deref() else {
+        return;
+    };
+    let Ok((mut state, true)) = transfer::read_state(path) else {
+        return;
+    };
+    state.remember_change(Change {
+        deed: Deed::Installed,
+        id: entry.id.clone(),
+        name: entry.name.clone(),
+        answer: None,
+        at: crate::app::now_secs(),
+        partly: false,
+    });
+    let _ = crate::config::state::save_state(path, &state);
 }
 
 /// Gerçek sistem: süreçler, terminal, PATH ve kurulum.

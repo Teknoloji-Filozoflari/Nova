@@ -435,6 +435,7 @@ impl App {
             Action::Open(PageId::Checks) => Msg::FindChecks,
             Action::Open(PageId::Repairs) => Msg::FindRepairs,
             Action::Open(PageId::Startup) => Msg::FindStartup,
+            Action::Open(PageId::Changes) => Msg::FindChanges,
             Action::Open(PageId::Settings) => Msg::FindSettings,
             Action::Open(PageId::NovaTheme) => Msg::FindTheme,
             Action::Open(PageId::NovaLanguage) => Msg::FindLanguage,

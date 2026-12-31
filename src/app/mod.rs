@@ -48,6 +48,7 @@ use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod changes;
 mod commands_tab;
 mod desktop;
 pub mod fetch;

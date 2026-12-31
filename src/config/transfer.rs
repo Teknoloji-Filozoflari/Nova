@@ -10,9 +10,9 @@
 //! (terminal, çalışma dizini, tema, dil, varsayılan uygulamalar, geçmiş
 //! sınırı, taslak gizleme, Komut Rehberi seviyesi).
 //!
-//! **Taşınmayanlar:** başlatma geçmişi (makinenin günlüğüdür), sunucu
-//! güvenlik checklist ilerlemesi (o makinenin durumudur), panel boyutları
-//! (ekrana özgüdür) ve `config.toml` (kullanıcının kendi dosyasıdır; olduğu
+//! **Taşınmayanlar:** başlatma geçmişi ve Nova'nın yaptığı değişiklikler
+//! (makinenin günlüğüdür), sunucu güvenlik checklist ilerlemesi (o makinenin
+//! durumudur), panel boyutları (ekrana özgüdür) ve `config.toml` (kullanıcının kendi dosyasıdır; olduğu
 //! gibi kopyalanabilir).
 //!
 //! İçe aktarma **birleştirir**: favoriler, gizlenenler ve proje dizinleri
