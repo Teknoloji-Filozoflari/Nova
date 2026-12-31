@@ -121,6 +121,7 @@ kind = "ours"
 site = "github.com/Teknoloji-Filozoflari/Pixel_Color_Game"
 about = { tr = "Sayılara göre piksel boyama oyunu", en = "Color pixel pictures by number" }
 words = "piksel renk oyunu, boyama, pixel color game, coloring"
+vendor = ["piksel-atolyesi-bin"]
 no_arm = true
 
 [apps.release]

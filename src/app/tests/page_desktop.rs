@@ -220,6 +220,33 @@ fn an_appimage_is_installed_and_removed_without_a_password() {
     assert!(text.contains(&deletes), "{text}");
 }
 
+/// Oyunun kendi Arch tarifi pacman paketi kurar. Nova'nın "Güncelle"si onun
+/// yanına bir de AppImage koyardı.
+#[test]
+fn a_copy_from_another_package_is_known_but_not_updated() {
+    let (mut app, here, _) = desk(Vec::new());
+    app.machine.system = System::Arch;
+    app.install_host = InstallHost::elsewhere(System::Arch);
+    let update = app.say(Msg::AppUpdate).to_string();
+    let copy = |source, package: &str| {
+        let game = crate::content::desktop().app("piksel-atolyesi").unwrap();
+        let known = source == Source::AppImage || game.is_package(package);
+        assert!(known, "{package}");
+        program("Piksel Atölyesi", source, package, Some("piksel-atolyesi"))
+    };
+    *here.lock().unwrap() = vec![copy(Source::Pacman, "piksel-atolyesi-bin")];
+    open(&mut app, app_page("piksel-atolyesi"));
+    assert!(names(&app).contains(&app.say(Msg::AppUninstall).to_string()));
+    assert!(!names(&app).contains(&update), "{:?}", names(&app));
+
+    let (mut app, here, _) = desk(Vec::new());
+    app.machine.system = System::Arch;
+    app.install_host = InstallHost::elsewhere(System::Arch);
+    *here.lock().unwrap() = vec![copy(Source::AppImage, "piksel-atolyesi")];
+    open(&mut app, app_page("piksel-atolyesi"));
+    assert!(names(&app).contains(&update), "{:?}", names(&app));
+}
+
 #[test]
 fn an_app_is_installed_with_the_command_on_its_page() {
     let (mut app, here, log) = desk(Vec::new());

@@ -17,6 +17,14 @@ const OURS: &str = "ours";
 const HOSTING: &str = "hosting";
 const SERVER: &str = "server-";
 
+/// Bu adımlar kurulu olanın yerine mi geçer? AppImage ile paket yan yana durur.
+fn renews(steps: &[Step], copies: &[&Program]) -> bool {
+    let image = steps.iter().any(|step| matches!(step, Step::Image(..)));
+    copies
+        .iter()
+        .all(|copy| (copy.source == Source::AppImage) == image)
+}
+
 /// Paketi kuran aracın adı.
 fn tool_name(source: Source) -> &'static str {
     match source {
@@ -215,7 +223,8 @@ impl App {
                 self.offer_install(&mut page, work, source, &steps, free);
             }
             // Depoda olmayan uygulamayı sistem güncellemesi yenilemez.
-            Some((Source::Release, _)) if free => {
+            // Başka türden kurulmuşsa yenilemez, yanına ikincisini koyardı.
+            Some((Source::Release, steps)) if free && renews(&steps, &copies) => {
                 let ask = self.ask_first(Goal::Update, work);
                 let row = Row::new(self.say(Msg::AppUpdate), ask);
                 page.row(row.note(self.say(Msg::AppUpdateNote)));
