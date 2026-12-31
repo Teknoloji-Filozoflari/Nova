@@ -96,7 +96,7 @@ title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
 tasks = [
   "firewall", "system-firewall", "open-port", "docker-wall", "ports", "address",
-  "fail2ban", "kernel",
+  "dns-choose", "fail2ban", "kernel",
 ]
 
 [[folders.now]]
@@ -246,6 +246,32 @@ title = { tr = "Bildirim hangi konuya gitsin?", en = "Which topic gets the notif
 text = { tr = "Telefonuna ntfy uygulamasını kur, bu adla bir konuya abone ol. Kendi ntfy sunucun varsa adresini yaz.", en = "Install the ntfy app on your phone and subscribe to a topic with this name. If you run your own ntfy server, type its address." }
 wrong = { tr = "En az 8 harf ya da rakam yaz. Tire ve alt çizgi de olur.", en = "Type at least 8 letters or digits. Dashes and underscores are fine too." }
 care = { tr = "Konunun adını bilen herkes bildirimlerini okuyabilir. Kolay tahmin edilen bir ad seçme.", en = "Anyone who knows the topic’s name can read your notifications. Don’t pick one that’s easy to guess." }
+
+[questions.dns]
+title = { tr = "Hangi DNS kullanılsın?", en = "Which DNS should be used?" }
+text = { tr = "Listeden seç ya da kendi sunucunun adresini yaz. Örnek: 192.168.1.5", en = "Pick one from the list, or type your own server’s address. Example: 192.168.1.5" }
+wrong = { tr = "Listedeki bir adı ya da bir IP adresi yaz. Birden çoksa arasına boşluk koy.", en = "Type a name from the list or an IP address. Put a space between several." }
+
+# Herkese açık DNS sunucuları, sayfadaki sırasıyla.
+[[resolvers]]
+name = "Cloudflare"
+note = { tr = "hızlı, hiçbir siteyi kesmez", en = "fast, blocks nothing" }
+servers = ["1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001"]
+
+[[resolvers]]
+name = "Quad9"
+note = { tr = "zararlı siteleri açmaz", en = "keeps harmful sites from opening" }
+servers = ["9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"]
+
+[[resolvers]]
+name = "AdGuard"
+note = { tr = "reklamları ve izleyicileri keser", en = "blocks ads and trackers" }
+servers = ["94.140.14.14", "94.140.15.15", "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff"]
+
+[[resolvers]]
+name = "Google"
+note = { tr = "yaygın, hiçbir siteyi kesmez", en = "widely used, blocks nothing" }
+servers = ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844"]
 
 # Saat dilimlerinin adları İngilizcedir. Ülkesini ya da şehrini kendi dilinde
 # yazan da bulsun; sözler küçük harflidir, virgülle ayrılır.
@@ -437,6 +463,11 @@ machine = { tr = "sunucu", en = "server" }
 swap_mb = { tr = "2048", en = "2048" }
 swap_size = { tr = "2 GB", en = "2 GB" }
 user_home = { tr = "/home/ayse", en = "/home/ayse" }
+dns = { tr = "Cloudflare", en = "Cloudflare" }
+dns_servers = { tr = "1.1.1.1", en = "1.1.1.1" }
+dns_comma = { tr = "1.1.1.1,1.0.0.1", en = "1.1.1.1,1.0.0.1" }
+dns_space = { tr = "1.1.1.1 1.0.0.1", en = "1.1.1.1 1.0.0.1" }
+network = { tr = "Wi-Fi", en = "Wi-Fi" }
 
 # Nova'nın yazdığı dosyaların içindeki sözler.
 [says]
@@ -1034,6 +1065,63 @@ guard = { tr = "Önce yedek al. İndirme bitince yeniden başlatmayı sorar. Yü
 run = [
   "sudo dnf system-upgrade download -y --releasever={release}",
   { run = "sudo dnf system-upgrade reboot", when = ["@to-fedora"], view = "ask" },
+]
+
+[[tasks]]
+id = "dns-choose"
+title = { tr = "DNS seç", en = "Choose a DNS" }
+why = { tr = "DNS, site adlarını adreslere çevirir. Sağlayıcınınki yavaşsa ya da bozuksa başkasına sorabilirsin.", en = "DNS turns site names into addresses. If your provider’s is slow or broken, you can ask another one." }
+words = "dns değiştir, dns seç, reklam engelle, hızlı dns, cloudflare, quad9, adguard, google dns, change dns, pihole"
+minutes = 1
+risk = "medium"
+ask = "dns"
+again = { tr = "Başka bir DNS seç", en = "Choose another DNS" }
+guard = { tr = "İş ya da okul ağındaysan değiştirme: oranın kendi siteleri açılmayabilir.", en = "Don’t change it on a work or school network: its own sites may stop opening." }
+fix = ["no-internet"]
+
+[tasks.states]
+good = { tr = "{names}", en = "{names}" }
+off = { tr = "Otomatik", en = "Automatic" }
+
+[tasks.each]
+tool = "@can-dns"
+run = [
+  { file = "/etc/systemd/resolved.conf.d/nova-dns.conf", lines = ["[Resolve]", "DNS={dns_space}", "Domains=~."], when = ["@dns-resolved"] },
+  { run = "sudo systemctl restart systemd-resolved", when = ["@dns-resolved"] },
+  { file = "/etc/NetworkManager/conf.d/nova-dns.conf", lines = ["[global-dns]", "", "[global-dns-domain-*]", "servers={dns_comma}"], unless = ["@dns-resolved"] },
+  { run = "sudo systemctl reload NetworkManager", unless = ["@dns-resolved"] },
+  { run = "getent hosts debian.org", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo rm -f /etc/systemd/resolved.conf.d/nova-dns.conf /etc/NetworkManager/conf.d/nova-dns.conf",
+  { run = "sudo systemctl restart systemd-resolved", when = ["@dns-resolved"] },
+  { run = "sudo systemctl reload NetworkManager", unless = ["@dns-resolved"] },
+]
+
+[tasks.mac]
+guard = { tr = "Elle yazdığın bir DNS varsa not al: geri alınca otomatiğe döner. İş ya da okul ağında değiştirme.", en = "If you typed in a DNS yourself, write it down: undo goes back to automatic. Don’t change it on a work or school network." }
+run = [
+  "sudo networksetup -setdnsservers {network} {dns_servers}",
+  "sudo dscacheutil -flushcache",
+  "sudo killall -HUP mDNSResponder",
+  { run = "host debian.org", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo networksetup -setdnsservers {network} Empty",
+  "sudo dscacheutil -flushcache",
+  "sudo killall -HUP mDNSResponder",
+]
+
+[tasks.windows]
+guard = { tr = "Elle yazdığın bir DNS varsa not al: geri alınca otomatiğe döner. İş ya da okul ağında değiştirme.", en = "If you typed in a DNS yourself, write it down: undo goes back to automatic. Don’t change it on a work or school network." }
+run = [
+  { run = "sudo powershell -NoProfile -Command 'Get-NetRoute -DestinationPrefix 0.0.0.0/0 -ErrorAction Stop | Set-DnsClientServerAddress -ServerAddresses {dns_comma} -ErrorAction Stop'", fail = { tr = "Bağlı bir ağ yok ya da yönetici izni verilmedi. Hiçbir şey değişmedi.", en = "No network is connected, or admin rights weren’t given. Nothing changed." } },
+  "ipconfig /flushdns",
+  { run = "powershell -NoProfile -Command 'Resolve-DnsName debian.org -ErrorAction Stop'", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo powershell -NoProfile -Command 'Get-NetRoute -DestinationPrefix 0.0.0.0/0 -ErrorAction Stop | Set-DnsClientServerAddress -ResetServerAddresses -ErrorAction Stop'",
+  "ipconfig /flushdns",
 ]
 
 [[tasks]]
@@ -2559,7 +2647,7 @@ why = { tr = "Sırayla bakar: ağ kartı açık mı, dışarı çıkılıyor mu,
 words = "internet yok, internet çalışmıyor, bağlantı yok, site açılmıyor, no internet, not connected, dns, ping"
 read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
 fine = { tr = "İnternet çalışıyor. Tek bir site açılmıyorsa sorun o sitede olabilir.", en = "The internet works. If only one site fails, the problem may be on its side." }
-fix = ["flush-dns", "reset-network"]
+fix = ["flush-dns", "dns-choose", "reset-network"]
 
 [tasks.any]
 run = [
@@ -2874,7 +2962,7 @@ title = { tr = "DNS ve VPN", en = "DNS and VPN" }
 why = { tr = "Yanlış bir DNS sunucusu seni sahte sitelere götürebilir.", en = "A wrong DNS server can send you to fake sites." }
 words = "dns ayarı, vpn, dns, wireguard, check dns"
 read = { tr = "İlk komuttaki adresler DNS sunucularındır. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The addresses from the first command are your DNS servers. If you don’t know them, check the network settings or your router." }
-fix = ["no-internet"]
+fix = ["dns-choose", "no-internet"]
 
 [tasks.states]
 good = { tr = "DNS: {names}", en = "DNS: {names}" }

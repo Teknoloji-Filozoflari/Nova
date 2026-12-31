@@ -52,6 +52,7 @@ impl Seen {
             self.switch("remote-login", Some(self.ssh.active));
         }
         self.disk = disk(eyes);
+        self.dns_set = dns(eyes);
         let places = [("temp", "TEMP"), ("local", "LOCALAPPDATA")];
         let places = places.map(|(name, variable)| Some((name, self.place(eyes, variable)?)));
         self.places = places.into_iter().flatten().collect();
@@ -106,6 +107,32 @@ fn is_running(text: &str) -> bool {
             .then_some(value)
     });
     values.into_iter().nth(1) == Some(RUNNING)
+}
+
+/// İnternete çıkan ağlara elle yazılmış DNS sunucuları. VPN'in kendi yazdığı
+/// sayılmaz; onun ağ geçidi yoktur.
+fn dns(eyes: &dyn Eyes) -> Option<Vec<String>> {
+    let networks = r"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces";
+    let text = eyes.text(&["reg", "query", networks, "/s"])?;
+    let (mut goes_out, mut servers) = (false, Vec::new());
+    for line in text.lines() {
+        if line.starts_with("HKEY_") {
+            if goes_out && !servers.is_empty() {
+                break;
+            }
+            (goes_out, servers) = (false, Vec::new());
+            continue;
+        }
+        let mut words = line.split_whitespace();
+        let (name, _, value) = (words.next(), words.next(), words.next());
+        let Some(value) = value else { continue };
+        match name {
+            Some("DefaultGateway" | "DhcpDefaultGateway") => goes_out = true,
+            Some("NameServer") => servers = value.split(',').map(str::to_string).collect(),
+            _ => {}
+        }
+    }
+    Some(if goes_out { servers } else { Vec::new() })
 }
 
 fn disk(eyes: &dyn Eyes) -> Option<u8> {
@@ -290,6 +317,24 @@ mod tests {
         ] {
             assert!(places(bad).is_empty(), "{bad}");
         }
+    }
+
+    #[test]
+    fn dns_servers_typed_in_are_seen() {
+        const ASK: &str =
+            r"reg query HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces /s";
+        let mut eyes = new();
+        assert_eq!(look(&eyes).dns_set, None);
+        let vpn = "\r\nHKEY_LOCAL_MACHINE\\...\\{1}\r\n    NameServer    REG_SZ    10.2.0.1\r\n";
+        answer(&mut eyes, ASK, 0, vpn);
+        assert_eq!(look(&eyes).dns_set, Some(vec![]), "VPN'inki sayılmaz");
+        let automatic = "\r\nHKEY_LOCAL_MACHINE\\...\\{1}\r\n    NameServer    REG_SZ    10.2.0.1\r\n\r\nHKEY_LOCAL_MACHINE\\...\\{2}\r\n    NameServer    REG_SZ    \r\n    DhcpDefaultGateway    REG_MULTI_SZ    192.168.1.1\r\n";
+        answer(&mut eyes, ASK, 0, automatic);
+        assert_eq!(look(&eyes).dns_set, Some(vec![]));
+        let typed = "\r\nHKEY_LOCAL_MACHINE\\...\\{2}\r\n    NameServer    REG_SZ    1.1.1.1,1.0.0.1\r\n    DhcpDefaultGateway    REG_MULTI_SZ    192.168.1.1\r\n\r\nHKEY_LOCAL_MACHINE\\...\\{3}\r\n    Domain    REG_SZ    \r\n";
+        answer(&mut eyes, ASK, 0, typed);
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["1.1.1.1", "1.0.0.1"]);
     }
 
     #[test]

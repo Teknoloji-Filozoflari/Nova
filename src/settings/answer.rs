@@ -55,6 +55,7 @@ pub fn checked(ask: Ask, text: &str) -> Result<String, Wrong> {
         Ask::Key => key(text),
         Ask::Away => away(text),
         Ask::Phone => phone(text),
+        Ask::Dns => super::dns::chosen(text),
     };
     answer.ok_or(Wrong::No)
 }

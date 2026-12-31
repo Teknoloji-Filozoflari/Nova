@@ -1,5 +1,7 @@
 //! macOS'a bakış: tercihler, güvenlik duvarı ve Homebrew.
 
+use std::net::IpAddr;
+
 use super::{Eyes, Person, Seen, Text, LISTS_KEPT};
 
 const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
@@ -52,6 +54,27 @@ impl Seen {
         self.ssh.active = login == Some(true);
         self.switch("remote-login", login);
         self.disk = super::disk_from_df(eyes, "/");
+        self.see_networks(eyes);
+    }
+
+    /// Ağlar ve onlara elle yazılmış DNS sunucuları.
+    fn see_networks(&mut self, eyes: &dyn Eyes) {
+        let Some(text) = eyes.text(&["networksetup", "-listallnetworkservices"]) else {
+            return;
+        };
+        // İlk satır açıklamadır, kapalı ağın adı yıldızla başlar.
+        let names = text.lines().skip(1).map(str::trim);
+        let names = names.filter(|name| !name.is_empty() && !name.starts_with('*'));
+        self.networks = names.map(str::to_string).collect();
+        let written = |name: &String| {
+            let text = eyes.text(&["networksetup", "-getdnsservers", name])?;
+            // Yazılmamışsa bir cümle gelir.
+            let servers = text.lines().map(str::trim);
+            let servers = servers.filter(|line| line.parse::<IpAddr>().is_ok());
+            let servers: Vec<String> = servers.map(str::to_string).collect();
+            (!servers.is_empty()).then_some(servers)
+        };
+        self.dns_set = Some(self.networks.iter().find_map(written).unwrap_or_default());
     }
 }
 
@@ -201,6 +224,25 @@ mod tests {
         // Eski listeye göre "güncel" denmez.
         eyes.changed = vec![(LISTS, NOW - 8 * DAY)];
         assert_eq!(look(&eyes).apps, None);
+    }
+
+    #[test]
+    fn dns_servers_typed_in_are_seen() {
+        const NETWORKS: &str = "networksetup -listallnetworkservices";
+        const WIFI: &str = "networksetup -getdnsservers Wi-Fi";
+        const LAN: &str = "networksetup -getdnsservers USB 10/100 LAN";
+        const NO: &str = "There aren't any DNS Servers set on Wi-Fi.\n";
+        let mut eyes = new();
+        assert_eq!(look(&eyes).dns_set, None);
+        answer(&mut eyes, NETWORKS, 0, "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n*Thunderbolt Bridge\nUSB 10/100 LAN\n");
+        answer(&mut eyes, WIFI, 0, NO);
+        answer(&mut eyes, LAN, 0, NO);
+        let seen = look(&eyes);
+        assert_eq!(seen.networks, ["Wi-Fi", "USB 10/100 LAN"]);
+        assert_eq!(seen.dns_set, Some(vec![]));
+        answer(&mut eyes, LAN, 0, "9.9.9.9\n2620:fe::fe\n");
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["9.9.9.9", "2620:fe::fe"]);
     }
 
     #[test]

@@ -395,6 +395,10 @@ impl App {
             }
             Ask::Zone => seen.zone.as_deref() == Some(text),
             Ask::Name => seen.name.as_deref() == Some(text),
+            Ask::Dns => {
+                let now = seen.dns_set.as_deref();
+                now.is_some_and(|now| settings::dns::is(text, now))
+            }
             Ask::Port | Ask::Service | Ask::Place | Ask::Key | Ask::Away | Ask::Phone => false,
         }
     }
@@ -608,7 +612,9 @@ impl App {
         // Sorulan ayarda istenenin kendisi olmuş mu? Başkasının yönetici olması
         // yetmez; seçilen saat dilimi de UTC olabilir.
         let as_wanted = |state: &settings::State| match about.answer() {
-            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name, _)) => self.is_already(answer),
+            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name | Ask::Dns, _)) => {
+                self.is_already(answer)
+            }
             _ => state.is_good(),
         };
         match (work.goal, state) {

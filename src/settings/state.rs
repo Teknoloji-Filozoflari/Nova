@@ -252,6 +252,10 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             true => good("none"),
             false => open("some").with("names", seen.web.join(", ")),
         },
+        "dns-choose" => match seen.dns_set.as_deref()? {
+            [] => open("off"),
+            servers => good("good").with("names", super::dns::name(servers)),
+        },
         "check-dns" => {
             let servers = seen.dns.as_ref()?;
             either(!servers.is_empty(), "none").with("names", servers.join(", "))
@@ -489,6 +493,7 @@ mod tests {
             monitor: Some("btop"),
             flathub: true,
             dns: Some(vec!["1.1.1.1".into()]),
+            dns_set: Some(vec!["1.1.1.1".into()]),
             ..Seen::default()
         }
     }
@@ -531,6 +536,7 @@ mod tests {
             docker: true,
             web: vec!["nginx", "Caddy"],
             dns: Some(vec![]),
+            dns_set: Some(vec![]),
             ..cared_for()
         }
     }

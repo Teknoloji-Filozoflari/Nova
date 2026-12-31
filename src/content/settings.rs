@@ -37,6 +37,9 @@ pub struct Settings {
     questions: BTreeMap<Ask, Question>,
     #[serde(default)]
     zones: BTreeMap<String, String>,
+    /// Seçilebilecek DNS sunucuları.
+    #[serde(default)]
+    pub resolvers: Vec<Resolver>,
     /// Kabukların ayar dosyasına yazılacak satırlar.
     shells: BTreeMap<String, Vec<String>>,
     /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
@@ -80,6 +83,15 @@ impl Folder {
     }
 }
 
+/// Herkese açık bir DNS sunucusu.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Resolver {
+    pub name: String,
+    pub note: Text,
+    pub servers: Vec<String>,
+}
+
 /// Bilmeyen için: işte geçen bir sözcüğün tek satırlık anlamı.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -108,6 +120,8 @@ pub enum Ask {
     Away,
     /// Bildirimin gideceği konu ya da adres.
     Phone,
+    /// Adları çözecek sunucu: bilinen birinin adı ya da adresler.
+    Dns,
 }
 
 impl Ask {
@@ -123,13 +137,14 @@ impl Ask {
             Self::Key => "key",
             Self::Away => "away",
             Self::Phone => "phone",
+            Self::Dns => "dns",
         }
     }
 
     /// Geri almak için yanıt gerekmez: iş kendi dosyalarını siler. Nova
     /// yeniden açılınca yanıt unutulmuştur, geri alma unutulmaz.
     pub fn undone_alone(self) -> bool {
-        matches!(self, Self::Away | Self::Phone)
+        matches!(self, Self::Away | Self::Phone | Self::Dns)
     }
 }
 
@@ -514,6 +529,11 @@ mod tests {
         "failed",
         "swap_mb",
         "swap_size",
+        "dns",
+        "dns_servers",
+        "dns_comma",
+        "dns_space",
+        "network",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -689,6 +709,9 @@ mod tests {
         for word in settings.words.values() {
             short("sözlük", &word.name, 12);
             short("sözlük", &word.means, 60);
+        }
+        for resolver in &settings.resolvers {
+            short("DNS", &resolver.note, 46);
         }
         for question in settings.questions.values() {
             short("soru", &question.title, 46);
@@ -1126,7 +1149,9 @@ mod tests {
                 assert_ne!(words[at], "sc", "{}: {run}", task.id);
                 if words[at] == "powershell" {
                     assert_eq!(words[at + 1..at + 3], ["-NoProfile", "-Command"], "{run}");
-                    assert!(places(run).is_empty(), "{run}");
+                    // DNS adresleri yazı değil, okunup yeniden yazılmış IP'dir.
+                    let mut answers = places(run).into_iter();
+                    assert!(answers.all(|place| place == "dns_comma"), "{run}");
                 }
                 // Yol, Linux'ta yazılan örnekte de eksiksiz kalmalıdır.
                 assert_eq!(

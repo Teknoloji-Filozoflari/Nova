@@ -6,8 +6,9 @@
 
 use super::answer::away_parts;
 use super::choices::Known;
+use super::dns;
 use super::fill::{fill, places};
-use super::seen::{Clock, Next, Second, Seen, Swap, Wall};
+use super::seen::{Clock, DnsVia, Next, Second, Seen, Swap, Wall};
 use crate::command_line::split;
 use crate::content::settings;
 use crate::content::settings::{Ask, Line, ShellWork, Task};
@@ -32,6 +33,10 @@ const FLAGS: &[&str] = &[
     "@firewalld",
     // Adları systemd-resolved çözüyor.
     "@resolved",
+    // DNS sunucusu buradan değiştirilebilir; ilki systemd-resolved ile, öbürü
+    // NetworkManager ile.
+    "@can-dns",
+    "@dns-resolved",
     // SSH sunucusu kurulu.
     "@sshd",
     // Sürüm yükseltmesinin yolu biliniyor.
@@ -227,6 +232,16 @@ impl Ground<'_> {
                 Some(part.to_string())
             }
             "phone" => answered(&[Ask::Phone]),
+            "dns" => answered(&[Ask::Dns]),
+            "dns_servers" | "dns_comma" | "dns_space" => {
+                let servers = dns::servers(&answered(&[Ask::Dns])?);
+                match name {
+                    "dns_servers" => return Some(servers),
+                    "dns_comma" => Some(servers.join(",")),
+                    _ => Some(servers.join(" ")),
+                }
+            }
+            "network" => return Some(self.seen?.networks.clone()),
             "machine" => {
                 let name = self.seen?.name.as_deref()?;
                 let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
@@ -382,7 +397,7 @@ impl Ground<'_> {
             let mut words = split(line.run.as_deref().unwrap_or_default()).ok()?;
             // Bütün adlar tek komuta yazılır; hiç yoksa komut gerekmez.
             let listed = |word: &String| {
-                let mut lists = ["unused", "sources"].into_iter();
+                let mut lists = ["unused", "sources", "dns_servers"].into_iter();
                 lists.find(|name| *word == format!("{{{name}}}"))
             };
             let found = words.iter().enumerate();
@@ -462,7 +477,8 @@ impl Ground<'_> {
                 "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
                 | "@second-trying" | "@rolling" | "@btrfs" => false,
-                "@can-swap" | "@release" | "@to-fedora" | "@shell" => true,
+                "@can-swap" | "@can-dns" | "@dns-resolved" | "@release" | "@to-fedora"
+                | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -489,6 +505,8 @@ impl Ground<'_> {
             "@ufw" => seen.wall == Some(Wall::Ufw),
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
             "@resolved" => seen.resolved,
+            "@can-dns" => seen.dns_via.is_some(),
+            "@dns-resolved" => seen.dns_via == Some(DnsVia::Resolved),
             "@sshd" => seen.ssh.installed,
             "@rolling" => seen.rolling,
             "@can-swap" => {
@@ -630,6 +648,59 @@ mod tests {
 
     fn undo(ground: &Ground, id: &str) -> Vec<String> {
         said(&ground.plan(task(id)).unwrap().undo)
+    }
+
+    /// DNS, onu kim belirliyorsa oradan değişir; belirsizse hiç sunulmaz.
+    #[test]
+    fn a_dns_server_is_written_where_it_counts() {
+        let mut seen = server();
+        assert!(!ground(&seen, Family::Apt).has_the_tool(task("dns-choose")));
+        seen.dns_via = Some(DnsVia::Resolved);
+        let mut resolved = ground(&seen, Family::Apt);
+        assert!(resolved.has_the_tool(task("dns-choose")));
+        resolved.answer = Some((Ask::Dns, "192.168.1.5"));
+        assert_eq!(
+            run(&resolved, "dns-choose"),
+            [
+                "+ /etc/systemd/resolved.conf.d/nova-dns.conf: [Resolve] / DNS=192.168.1.5 / Domains=~.",
+                "sudo systemctl restart systemd-resolved",
+                "getent hosts debian.org",
+            ]
+        );
+        let mut seen = server();
+        seen.dns_via = Some(DnsVia::NetworkManager);
+        let mut manager = ground(&seen, Family::Dnf);
+        manager.answer = Some((Ask::Dns, "9.9.9.9 1.1.1.1"));
+        let steps = run(&manager, "dns-choose");
+        assert_eq!(
+            steps[0],
+            "+ /etc/NetworkManager/conf.d/nova-dns.conf: [global-dns] /  / [global-dns-domain-*] / servers=9.9.9.9,1.1.1.1"
+        );
+        assert_eq!(steps[1], "sudo systemctl reload NetworkManager");
+        // Yanıt unutulmuş olsa da geri alınır.
+        manager.answer = None;
+        let undo: Vec<String> = said(&manager.undo(task("dns-choose")).unwrap());
+        assert_eq!(undo.len(), 2, "{undo:?}");
+    }
+
+    #[test]
+    fn every_network_of_a_mac_gets_the_dns() {
+        let mut seen = server();
+        seen.networks = vec!["Wi-Fi".into(), "USB 10/100 LAN".into()];
+        let mut mac = ground(&seen, Family::Mac);
+        mac.answer = Some((Ask::Dns, "9.9.9.9 1.1.1.1"));
+        let steps = run(&mac, "dns-choose");
+        assert_eq!(
+            steps[..2],
+            [
+                "sudo networksetup -setdnsservers Wi-Fi 9.9.9.9 1.1.1.1",
+                "sudo networksetup -setdnsservers 'USB 10/100 LAN' 9.9.9.9 1.1.1.1",
+            ]
+        );
+        assert_eq!(
+            undo(&mac, "dns-choose")[1],
+            "sudo networksetup -setdnsservers 'USB 10/100 LAN' Empty"
+        );
     }
 
     /// Boş bir ev yolu, `rm -rf /.cache` demek olurdu.
