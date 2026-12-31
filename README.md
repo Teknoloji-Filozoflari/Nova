@@ -100,6 +100,9 @@ yarayanı görünür; hepsi geri alınır.
 - **SSH’ye ikinci adım:** anahtarın çalınsa da telefonundaki kod olmadan
   hesabına girilmez.
 
+Rocky, Alma ve RHEL’de yedekler ve SSH’nin ikinci adımı için EPEL deposu
+gerekir; yoksa Nova hiçbir şeyi değiştirmeden durur ve bunu söyler.
+
 ### Bir şey bozuldu
 
 <p align="center">

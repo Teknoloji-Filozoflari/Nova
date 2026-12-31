@@ -614,6 +614,7 @@ off = { tr = "Yalnızca anahtar yetiyor", en = "The key alone is enough" }
 
 [tasks.apt]
 run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
   { run = "sudo apt install -y libpam-google-authenticator", unless = ["google-authenticator"] },
   { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
   { file = "/etc/systemd/system/nova-way-back.service", lines = [
@@ -664,6 +665,7 @@ undo = [
 
 [tasks.dnf]
 run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
   { run = "sudo dnf install -y google-authenticator", unless = ["google-authenticator"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
   { file = "/etc/systemd/system/nova-way-back.service", lines = [
@@ -713,6 +715,7 @@ undo = [
 
 [tasks.pacman]
 run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
   { run = "sudo pacman -S --needed --noconfirm libpam-google-authenticator", unless = ["google-authenticator"] },
   { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
   { file = "/etc/systemd/system/nova-way-back.service", lines = [
@@ -1035,7 +1038,7 @@ run = [
 
 [tasks.dnf]
 run = [
-  { run = "sudo dnf install -y restic", unless = ["restic"] },
+  { run = "sudo dnf install -y restic", unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
@@ -1136,8 +1139,9 @@ none = { tr = "Kapalı", en = "Off" }
 
 [tasks.each]
 run = [
+  { run = "grep -q SFTP /usr/bin/ssh-copy-id", fail = { tr = "Bu makinede ssh-copy-id yok ya da eski; yedek başka yere alınamaz. Hiçbir şey değişmedi.", en = "ssh-copy-id is missing or too old here, so backups can’t go to another place. Nothing was changed." } },
   { run = "sudo apt install -y restic", when = ["@apt"], unless = ["restic"] },
-  { run = "sudo dnf install -y restic", when = ["@dnf"], unless = ["restic"] },
+  { run = "sudo dnf install -y restic", when = ["@dnf"], unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo pacman -S --needed --noconfirm restic", when = ["@pacman"], unless = ["restic"] },
   "sudo install -d -m 755 /etc/nova",
   { run = "sudo install -d -m 700 /root/.ssh", unless = ["/root/.ssh"] },
