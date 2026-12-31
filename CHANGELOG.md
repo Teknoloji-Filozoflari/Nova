@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-31
+
+Nova artık paketi olmayan uygulamaları da AppImage’ından kuruyor. Teknoloji
+Filozofları’nın üç uygulaması daha listede. Önceki sürümün ayarları olduğu gibi
+kullanılır.
+
 ### Eklendi
 - **AppImage kurma.** Dağıtımına uygun paketi olmayan uygulamayı Nova kendisi
   kurar: dosyayı indirir, doğrular, kendi klasörüne koyar ve uygulama menüne
@@ -514,6 +520,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.11.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.11.0
 [0.10.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.10.0
 [0.9.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.9.0
 [0.8.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.8.0
