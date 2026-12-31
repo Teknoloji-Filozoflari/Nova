@@ -12,6 +12,7 @@ mod columns;
 mod commands;
 mod desktop;
 mod exercise;
+mod explain;
 mod folder;
 mod home;
 mod input;
@@ -46,6 +47,7 @@ use super::App;
 use crate::i18n::{Language, Msg};
 use crate::machine::{Role, System};
 use crate::ui::UiTheme;
+pub use explain::Found;
 use std::path::PathBuf;
 
 /// Hangi arayüz çiziliyor?

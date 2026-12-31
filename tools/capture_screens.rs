@@ -221,8 +221,8 @@ fn capture_pages(out: &Path) {
         ),
         (
             Some(PageId::Settings),
-            "Açılışta başlayanlar",
-            30,
+            "Nova ne değiştirdi?",
+            31,
             "settings",
         ),
         (Some(PageId::Setup), "Sistemi güncelle", 27, "setup"),
@@ -232,7 +232,12 @@ fn capture_pages(out: &Path) {
             28,
             "setting",
         ),
-        (Some(PageId::Repairs), "Servis açılmıyor", 18, "repairs"),
+        (
+            Some(PageId::Repairs),
+            "Makine neden kapandı?",
+            19,
+            "repairs",
+        ),
     ] {
         let mut app = page_app();
         if let Some(page) = page {

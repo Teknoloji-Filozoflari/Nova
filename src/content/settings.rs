@@ -131,6 +131,18 @@ pub enum Risk {
     Medium,
 }
 
+/// Bakan işin çıktısından hangi soru yanıtlanır?
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Explain {
+    /// Makine neden kapandı?
+    Stops,
+    /// Kapıları kim açtı?
+    Doors,
+    /// Diskler sağlam mı?
+    Disks,
+}
+
 /// Bir ayar, onarım ya da kontrol.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -175,6 +187,8 @@ pub struct Task {
     pub brief: Option<Text>,
     /// Çıkan yazı nasıl okunur?
     pub read: Option<Text>,
+    /// Komutların yazdıklarından Nova'nın çıkaracağı sonuç.
+    pub explain: Option<Explain>,
     /// Komutların hepsi olduysa varılan sonuç.
     pub fine: Option<Text>,
     /// Buradan gidilecek düzeltmeler.
@@ -424,6 +438,7 @@ mod tests {
         "me",
         "group",
         "port",
+        "disk",
         "ssh_port",
         "service",
         "zone",
@@ -505,7 +520,7 @@ mod tests {
         let settings = settings();
         assert_eq!(settings.setup.len(), 11);
         assert_eq!(settings.checks.len(), 10);
-        assert_eq!(settings.repairs.len(), 10);
+        assert_eq!(settings.repairs.len(), 11);
         assert_eq!(settings.folders.len(), 10);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
@@ -553,7 +568,9 @@ mod tests {
                 .iter()
                 .flat_map(Folder::all)
                 .chain(lists.iter().flat_map(|(_, list)| *list))
-                .chain(settings.tasks().iter().flat_map(|task| &task.parts));
+                .chain(settings.tasks().iter().flat_map(|task| &task.parts))
+                // Yalnızca başka bir işin istediği araç.
+                .chain(settings.tasks().iter().flat_map(|task| &task.need));
             assert!(
                 listed.into_iter().any(|id| *id == task.id),
                 "{}: hiçbir listede yok",

@@ -83,12 +83,23 @@ günlükler. Yalnızca bakar, düzeltmesi yanında durur.
 ### Bir şey bozuldu
 
 <p align="center">
-  <img alt="Nova’da sık çıkan altı sorun" src="docs/screenshots/repairs.png" width="820">
+  <img alt="Nova’da sık çıkan yedi sorun" src="docs/screenshots/repairs.png" width="820">
 </p>
 
-İnternet yok, SSH ile giremiyorum, servis açılmıyor, disk doldu, paket kurulumu
-yarım kaldı, saat yanlış. Sorununu seçersin, Nova bakılacak komutları sırayla
-çalıştırır ve çıkan yazının ne dediğini açıklar.
+İnternet yok, makine kapandı, SSH ile giremiyorum, servis açılmıyor, disk doldu,
+paket kurulumu yarım kaldı, saat yanlış. Sorununu seçersin, Nova bakılacak
+komutları sırayla çalıştırır ve çıkan yazının ne dediğini açıklar.
+
+Üç soruda sonucu kendisi söyler, komutların yazdığı altında durur:
+
+- **Makine neden kapandı?** Biri mi kapattı, bellek mi bitti, kayıt birden mi
+  kesildi? Kayıt yoksa ya da nedeni yazmıyorsa Nova tahmin etmez, bunu söyler.
+- **Açık portları gör:** hangi kapıyı hangi program, servis ya da konteyner
+  açmış, dışarıdan ulaşılıyor mu? **Ayar değiştir → Ağ ve güvenlik duvarı**
+  altındadır.
+- **Disk sağlam mı?** Diskin kendi ölçümlerini okur. **Ayar değiştir → Disk ve
+  yedek** altındadır. Linux’ta `smartmontools` ister, yoksa kurmayı önerir.
+  Sanal sunucuda diske sağlayıcın bakar.
 
 ### Uygulamalarımı aç
 
@@ -180,11 +191,16 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 | **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma |
 | **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, açık portlar, adresin |
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
-| **Disk ve yedek** | doluluk, büyük dosyalar, yedek alma |
+| **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, yedek alma |
 | **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yeniden başlatma |
 | **Terminal** | uzun geçmiş ve kısayollar; Windows’ta WSL ve uzun dosya yolları |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm, animasyonlar, Başlat’ta web araması (Windows, macOS) |
+
+**Nova ne değiştirdi?** Nova’nın kurduğu, kaldırdığı ve ayarladığı her şeyi
+tarihiyle listeler. Birini seçince sayfası açılır; geri alınabiliyorsa oradan geri
+alırsın. Liste yalnızca bu makinede durur, eski sürümlerin yaptıkları içinde
+yoktur.
 
 **Yer aç** neyin ne kadar yer kapladığını yazar. Silinmesi bir şey kaybettirmeyen
 artıkları tek işte ya da tek tek temizler, bitince ne kadar yer boşaldığını

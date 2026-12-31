@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Eklendi
+- **Makine neden kapandı?** *Bir şey bozuldu* altında durur. Önceki kapanışın
+  kaydını okur ve söyler: biri mi kapattı, bellek mi bitti, sistem mi çöktü,
+  kayıt birden mi kesildi? Kayıt yoksa tahmin etmez. Linux, Windows ve macOS.
+- **Bu kapıyı kim açtı?** *Açık portları gör* artık kapıları “dışarıya açık” ve
+  “yalnızca bu makineye açık” diye ayırır; yanına programını, servisini ya da
+  konteynerini yazar. Docker’ın güvenlik duvarını atlayan kapılarını söyler.
+- **Disk sağlam mı?** *Disk ve yedek* altında durur. Diskin kendi ölçümlerini
+  okur, bozuluyorsa yedek almanı söyler. Linux’ta `smartmontools` ister, yoksa
+  kurmayı önerir.
+- **Nova ne değiştirdi?** *Ayar değiştir* altında durur. Bundan sonra Nova’nın
+  kurduğu, kaldırdığı ve ayarladığı her şeyi tarihiyle listeler; geri alınabileni
+  oradan geri alırsın.
+
 ## [0.11.0] — 2026-12-31
 
 Nova artık paketi olmayan uygulamaları da AppImage’ından kuruyor. Teknoloji

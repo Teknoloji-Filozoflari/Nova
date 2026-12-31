@@ -10,6 +10,7 @@ mod page_changes;
 mod page_columns;
 mod page_commands;
 mod page_desktop;
+mod page_explain;
 mod page_forms;
 mod page_languages;
 mod page_nova;

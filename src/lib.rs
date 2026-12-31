@@ -27,6 +27,7 @@ pub mod config;
 pub mod content;
 pub mod desktop;
 pub mod detection;
+pub mod diagnosis;
 pub mod error;
 pub mod event;
 pub mod file_picker;

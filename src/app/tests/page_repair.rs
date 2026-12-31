@@ -52,6 +52,7 @@ fn a_problem_is_chosen_by_its_name() {
     );
     let problems = [
         "İnternet yok",
+        "Makine neden kapandı?",
         "SSH ile giremiyorum",
         "Servis açılmıyor",
         "Disk ne kadar dolu?",
@@ -92,6 +93,7 @@ fn every_system_has_its_own_problems() {
             System::Windows,
             &[
                 "İnternet yok",
+                "Makine neden kapandı?",
                 "Bir site açılmıyor",
                 "Ağ ayarlarını sıfırla",
                 "Disk ne kadar dolu?",
@@ -100,7 +102,12 @@ fn every_system_has_its_own_problems() {
         ),
         (
             System::MacOs,
-            &["İnternet yok", "Bir site açılmıyor", "Disk ne kadar dolu?"],
+            &[
+                "İnternet yok",
+                "Makine neden kapandı?",
+                "Bir site açılmıyor",
+                "Disk ne kadar dolu?",
+            ],
         ),
         (
             System::Android,
@@ -175,7 +182,7 @@ fn another_systems_problems_are_only_read() {
     let (mut app, _) = server_app(fresh());
     app.run_action(Action::View(System::Fedora));
     let page = show(&mut app, PageId::Repairs);
-    assert_eq!(titles(&page).len(), 6);
+    assert_eq!(titles(&page).len(), 7);
     let warning = "Bu makine Debian 13. Komutu kopyala, Fedora üzerinde çalıştır.";
     assert_eq!(page.subtitle, warning);
     let page = show(&mut app, PageId::Checks);

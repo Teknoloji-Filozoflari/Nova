@@ -6,7 +6,7 @@
 //! baştan bir kez bırakılır.
 
 use super::fetch::Lists;
-use super::pages::{Block, PageId};
+use super::pages::{Block, Found, PageId};
 use super::setup::{About, Rights};
 use super::App;
 use crate::content::settings::{Ask, Line, View};
@@ -155,6 +155,8 @@ pub struct Work {
     leaving: bool,
     /// Sonuç görüldü mü?
     seen: bool,
+    /// Bakan işin yazdıklarından anlaşılan.
+    pub(super) found: Option<Found>,
 }
 
 /// Çalışan işin bildirdikleri; sayılar uygulamanın ve adımın sırasıdır.
@@ -207,6 +209,9 @@ pub struct World {
     pub desktop: Arc<FindPrograms>,
     /// Makineyle birlikte başlayanlar; adları verilen dildedir.
     pub startup: Arc<FindStartup>,
+    /// Çalışan programın hangi servise ya da konteynere ait olduğu
+    /// (`/proc/<pid>/cgroup`).
+    pub unit: fn(u32) -> Option<String>,
     /// Adresi tarayıcıda açar.
     pub visit: fn(&str) -> Result<(), String>,
 }
@@ -247,6 +252,7 @@ impl World {
             known: |choices, ask, answer| choices.known(&Here, ask, answer),
             desktop: Arc::new(|system, language| desktop::programs(&Here, system, language)),
             startup: Arc::new(|system, language| startup(&Here, system, language)),
+            unit: |pid| std::fs::read_to_string(format!("/proc/{pid}/cgroup")).ok(),
             visit: crate::browser::open_https_url,
         }
     }
@@ -655,6 +661,7 @@ impl App {
             asked_to_leave: None,
             leaving: false,
             seen: true,
+            found: None,
         });
         if matches!(self.nav.current(), PageId::Confirm { .. }) {
             self.nav.back();
@@ -834,6 +841,7 @@ impl App {
     }
 
     fn end_work(&mut self) {
+        let found = self.find_out();
         let host = (self.world.host)(self.machine.system);
         let here = self.nav.current() == &PageId::Work;
         let Some(work) = &mut self.work else {
@@ -841,6 +849,7 @@ impl App {
         };
         work.phase = Phase::Ended;
         work.seen = here;
+        work.found = found;
         for item in &mut work.items {
             // İşi yapan iş parçacığı çöktüyse sonuç gelmemiştir.
             if item.state == State::Running {

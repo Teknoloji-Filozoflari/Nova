@@ -193,6 +193,31 @@ bulunulan sayfayı alır; PATH sabittir.
 Bir işin sorusu (`ask`) kendi sayfasında sorulur, yazılan metin
 `settings::answer::checked` denetiminden geçmeden komuta giremez.
 
+### Yazılanı okumak (`diagnosis`, `app::pages::explain`)
+
+Yalnızca bakan üç iş çıkan yazıyı yorumlar: `settings.toml` içinde
+`explain = "stops" | "doors" | "disks"` yazar. `diagnosis` komutların yazdığını
+alıp sonuca çevirir; komut çalıştırmaz, saf işlevlerden oluşur. İş bitince
+`find_out` bir kez çağrılır, sonucu `Work.found` içinde kalır; sayfa her
+çizilişte yeniden okumaz. Sonuç üstte, komutların kendi yazısı altta durur.
+
+- Kayıt yoksa ya da nedeni yazmıyorsa sonuç da bunu söyler. Birden kesilen kayıt
+  elektrik kesilmesi de donma da olabilir; Nova birini seçmez.
+- Komut çalışamadıysa ya da `sudo` izin vermediyse sonuç çıkarılmaz, nedeni yazar.
+- Kapının servisi ya da konteyneri `/proc/<pid>/cgroup` dosyasından okunur.
+- `smartctl` bozulan diskte sıfırdan başka bir kodla çıkar. Bu kodlar `fine`
+  içindedir: komut başarısız olmamış, haber vermiştir.
+- Bunların hiçbiri Nova açılırken çalışmaz; yalnızca disklerin adı makineye
+  bakılırken `/sys/block` altından okunur.
+
+### Yapılanların kaydı (`app::changes`)
+
+Biten her kurma, kaldırma, uygulama ve geri alma `state.toml` içindeki `changes`
+listesine yazılır: ne, ne zaman, hangi yanıtla. Komut ve parola yazılmaz. Geri
+alma kayıttan değil işin kendi planından gelir; makinenin o anki hâli geri almaya
+uymuyorsa satır yalnızca sayfayı açar. Liste makineye özeldir, `nova export`
+dosyasına girmez.
+
 ### Masaüstü uygulamaları (`desktop`, `app::desktop`)
 
 Liste `assets/content/desktop.toml` dosyasındadır; Mağaza kataloğundan ayrıdır,

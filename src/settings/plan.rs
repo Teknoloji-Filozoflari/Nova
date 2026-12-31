@@ -178,6 +178,7 @@ impl Ground<'_> {
                 let ports = answered(&[Ask::Port])?;
                 return Some(ports.split(", ").map(str::to_string).collect());
             }
+            "disk" => return self.seen?.disks.clone().map(|disks| disks.names),
             "unused" => return self.seen?.unused.clone(),
             "release" | "sources" | "codename" | "next_codename" => {
                 let next = self.seen?.release.as_ref()?.next.as_ref();
@@ -1167,7 +1168,9 @@ mod tests {
                 let has_steps = task.way(family).is_some();
                 assert_eq!(!plan.steps.is_empty(), has_steps, "{}: {family:?}", task.id);
                 for line in said(&plan.steps).iter().chain(&said(&plan.undo)) {
-                    assert!(!line.replace("{{", "").contains('{'), "{}: {line}", task.id);
+                    // PowerShell kendi bloklarını "{ …" diye boşlukla açar.
+                    let line = line.replace("{{", "").replace("{ ", "");
+                    assert!(!line.contains('{'), "{}: {line}", task.id);
                 }
             }
         }
