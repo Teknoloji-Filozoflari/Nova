@@ -15,9 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker run --rm -v "$PWD/tools/deneme:/d:ro" ${{ matrix.image }} bash /d/yokla.sh 2>&1
-  windows:
-    runs-on: windows-latest
+  mac:
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-      - run: powershell -NoProfile -File tools/deneme/windows.ps1 2>&1
-        shell: bash
+      - run: bash tools/deneme/mac.sh 2>&1
