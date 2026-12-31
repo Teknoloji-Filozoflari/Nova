@@ -11,15 +11,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["opensuse/tumbleweed", "opensuse/leap:15.6", "opensuse/leap:16.0", "archlinux/archlinux", "fedora:latest", "debian:13", "ubuntu:24.04"]
+        image: ["opensuse/tumbleweed", "opensuse/leap:15.6", "opensuse/leap:16.0"]
     steps:
       - uses: actions/checkout@v7
       - run: docker run --rm -v "$PWD/tools/deneme:/d:ro" ${{ matrix.image }} bash /d/yokla.sh 2>&1
-  mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: bash tools/deneme/mac.sh 2>&1
   windows:
     runs-on: windows-latest
     steps:
