@@ -1758,7 +1758,7 @@ run = ["powershell -NoProfile -Command 'Get-PhysicalDisk | ForEach-Object { [str
 read = { tr = "Healthy sağlam, Warning bozulma belirtisi, Unhealthy bozuluyor demektir.", en = "Healthy is fine, Warning is an early sign, Unhealthy means the disk is failing." }
 
 [tasks.mac]
-run = [{ run = "diskutil info -all", keep = ["   Device Identifier:", "   Whole:", "   Device / Media Name:", "   Protocol:", "   SMART Status:", "   Virtual:"] }]
+run = [{ run = "diskutil info -all", keep = ["Device Identifier:", "Whole:", "Device / Media Name:", "Protocol:", "SMART Status:", "Virtual:"] }]
 read = { tr = "SMART Status satırında Verified yazıyorsa disk sağlamdır.", en = "The disk is healthy if SMART Status says Verified." }
 
 [[tasks]]
@@ -1897,11 +1897,11 @@ run = [
 ]
 
 [tasks.windows]
-run = [{ run = "powershell -NoProfile -Command 'Get-WinEvent -FilterHashtable @{ LogName = (Write-Output System); Id = 41, 1074, 2004 } -MaxEvents 20 -ErrorAction SilentlyContinue | ForEach-Object { [string]::Join([char]32, @($_.Id; $_.TimeCreated.ToString([char]115); $_.Properties.Value -join [char]124)) }'", fine = [1] }]
+run = [{ run = "powershell -NoProfile -Command 'Get-WinEvent -FilterHashtable @{ LogName = (Write-Output System); Id = 41, 1074, 2004 } -MaxEvents 20 -ErrorAction SilentlyContinue | ForEach-Object { [string]::Join([char]32, @($_.Id; $_.TimeCreated.ToString([string][char]115); $_.Properties.Value -join [char]124)) }'", fine = [1] }]
 read = { tr = "En yenisi üsttedir. 41 birden kapandı, 1074 biri kapattı, 2004 bellek bitti demektir.", en = "Newest first. 41 means it was cut off, 1074 that someone asked for it, 2004 that memory ran out." }
 
 [tasks.mac]
-run = ["log show --last boot --style syslog --predicate 'eventMessage CONTAINS \"Previous shutdown cause\"'"]
+run = ["log show --last boot --style syslog --predicate 'eventMessage CONTAINS \"Previous shutdown cause\" AND process != \"log\"'"]
 read = { tr = "Sondaki sayı nedendir: 5 düzgün kapanma, 3 basılı tutulan düğme, 0 kesilen elektrik.", en = "The last number is the cause: 5 a clean shutdown, 3 a held button, 0 lost power." }
 
 [[tasks]]

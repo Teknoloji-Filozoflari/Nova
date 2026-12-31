@@ -41,6 +41,8 @@ fn written(id: &str) -> Vec<String> {
         let result = run(&job.step, &mut keep, &AtomicBool::new(false));
         let text = lines.join("\n");
         println!("$ {:?}\n{text}\n→ {result:?}", job.step.shown());
+        // PowerShell hatalı satırı yazıp yine de başarıyla bitebilir.
+        assert!(!text.contains("CategoryInfo"), "{text}");
         text
     };
     plan.steps.iter().map(write).collect()
@@ -80,6 +82,9 @@ fn the_last_stop_is_read() {
         _ => stops::from_journal(&written[0], &written[2], &written[1]),
     };
     println!("{stop:#?}");
+    if cfg!(windows) && written[0].contains("1074 ") {
+        assert_ne!(stop.how, stops::How::Unknown);
+    }
 }
 
 #[cfg(any(windows, target_os = "macos"))]
