@@ -5,7 +5,8 @@
 
 use super::fill::fill;
 use super::seen::{
-    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Trim, Updates, Wall, Wrote, Zram, DAY,
+    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Swap, Trim, Updates, Wall, Wrote, Zram,
+    DAY,
 };
 use crate::config::state::Backup;
 use crate::content::settings::Task;
@@ -143,6 +144,12 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             // Açan Nova değilse geri almak da onun işi değildir.
             Zram::Other => good("other"),
             Zram::Off => open("off"),
+        },
+        "swap-file" => match seen.swap? {
+            Swap::Nova(bytes) => good("good").with("size", size(bytes)),
+            Swap::Other(bytes) => good("other").with("size", size(bytes)),
+            Swap::Idle => urgent("broken"),
+            Swap::Off => open("off"),
         },
         "clock" => {
             let done = zone(seen)?.is_good() && name(seen)?.is_good();
@@ -468,6 +475,7 @@ mod tests {
             fail2ban: Some(Daemon::Running),
             hardened: Some(Hardened::Yes),
             zram: Some(Zram::Nova),
+            swap: Some(Swap::Nova(2_147_479_552)),
             shells: vec![shell(Wrote::Same)],
             release: on("Debian 13", None, false),
             zone: Some("Europe/Istanbul".into()),
@@ -508,6 +516,7 @@ mod tests {
             fail2ban: Some(Daemon::Missing),
             hardened: Some(Hardened::No),
             zram: Some(Zram::Off),
+            swap: Some(Swap::Off),
             release: on("Fedora 43", Some("Fedora 45"), true),
             zone: Some("UTC".into()),
             name: Some("localhost".into()),
@@ -696,6 +705,7 @@ mod tests {
                     seen.fail2ban = Some(Daemon::Stopped);
                     seen.hardened = Some(Hardened::Partly);
                     seen.zram = Some(Zram::Other);
+                    seen.swap = Some(Swap::Other(1_073_737_728));
                     seen.shells = vec![shell(Wrote::Older)];
                     seen.release = on("Debian 12", Some("Debian 13"), false);
                     seen.clock = Some(Clock::NoProgram);
@@ -726,6 +736,7 @@ mod tests {
                 None,
             ),
             (change(&|seen| seen.guarded = Some(vec![(80, 80)])), None),
+            (change(&|seen| seen.swap = Some(Swap::Idle)), None),
             // Arch: güncel, ama kendiliğinden güncellenmek diye bir şey yok.
             (
                 change(&|seen| {

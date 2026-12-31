@@ -7,7 +7,7 @@
 use super::answer::away_parts;
 use super::choices::Known;
 use super::fill::{fill, places};
-use super::seen::{Clock, Next, Second, Seen, Wall};
+use super::seen::{Clock, Next, Second, Seen, Swap, Wall};
 use crate::command_line::split;
 use crate::content::settings;
 use crate::content::settings::{Ask, Line, ShellWork, Task};
@@ -50,6 +50,10 @@ const FLAGS: &[&str] = &[
     "@second-trying",
     // openSUSE'nin sürümü olmayan, sürekli yenilenen türü: Tumbleweed.
     "@rolling",
+    // Kök diskte takas dosyası açılabilir ya da zaten bir takas alanı var.
+    "@can-swap",
+    // Kök disk btrfs.
+    "@btrfs",
     // Dört ailede ortak adımların içinde paket yöneticisi.
     "@apt",
     "@dnf",
@@ -244,6 +248,11 @@ impl Ground<'_> {
             }
             "temp" | "local" => self.seen.and_then(|seen| seen.places.get(name).cloned()),
             "address" => self.seen.and_then(|seen| seen.address.clone()),
+            "swap_mb" => self.seen?.swap_mb.map(|mb| mb.to_string()),
+            "swap_size" => {
+                let gigabytes = self.seen?.swap_mb? / 1024;
+                Some(format!("{gigabytes} GB"))
+            }
             "ssh" => Some(self.other_port()),
             "ssh_port" => {
                 let ssh = &self.seen?.ssh;
@@ -452,8 +461,8 @@ impl Ground<'_> {
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
-                | "@second-trying" | "@rolling" => false,
-                "@release" | "@to-fedora" | "@shell" => true,
+                | "@second-trying" | "@rolling" | "@btrfs" => false,
+                "@can-swap" | "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -482,6 +491,10 @@ impl Ground<'_> {
             "@resolved" => seen.resolved,
             "@sshd" => seen.ssh.installed,
             "@rolling" => seen.rolling,
+            "@can-swap" => {
+                seen.swap.is_some_and(|swap| swap != Swap::Off) || seen.swap_mb.is_some()
+            }
+            "@btrfs" => seen.btrfs,
             "@release" => seen.release.is_some(),
             "@to-debian" => seen.is_behind() && !self.ubuntu,
             "@to-ubuntu" => seen.is_behind() && self.ubuntu,
@@ -938,6 +951,43 @@ mod tests {
             away(Family::Windows),
             [format!("$PROFILE {}", count("powershell"))]
         );
+    }
+
+    /// btrfs'te dosya kendi bölümünde durur; geri alınca yer de boşalır.
+    #[test]
+    fn a_swap_file_is_made_the_way_its_disk_needs() {
+        let mut seen = Seen {
+            swap: Some(Swap::Off),
+            swap_mb: Some(2048),
+            ..server()
+        };
+        let steps = |seen: &Seen| run(&ground(seen, Family::Dnf), "swap-file");
+        let plain = steps(&seen);
+        assert_eq!(plain[0], "sudo mkdir -p /swap.nova");
+        assert_eq!(
+            plain[2],
+            "sudo dd if=/dev/zero of=/swap.nova/file bs=1M count=2048 status=none"
+        );
+        seen.btrfs = true;
+        let btrfs = steps(&seen);
+        assert_eq!(btrfs[0], "sudo btrfs subvolume create /swap.nova");
+        assert_eq!(btrfs[2], "sudo chattr +C /swap.nova/file");
+        // Yarım kalan iş bir daha başlatılabilir.
+        seen.present.insert("/swap.nova".into());
+        assert!(steps(&seen)[0].starts_with("sudo install"));
+        assert_eq!(
+            undo(&ground(&seen, Family::Dnf), "swap-file")[2..4],
+            [
+                "sudo rm -f /etc/systemd/system/swap.nova-file.swap /swap.nova/file",
+                "sudo rmdir /swap.nova",
+            ]
+        );
+        let offered = |seen: &Seen| ground(seen, Family::Dnf).has_the_tool(task("swap-file"));
+        assert!(offered(&seen));
+        seen.swap_mb = None;
+        assert!(!offered(&seen), "yer yok");
+        seen.swap = Some(Swap::Nova(1));
+        assert!(offered(&seen), "geri alınabilmeli");
     }
 
     /// Paketin kendi ayarı kalırsa zram bir sonraki açılışta geri gelirdi.

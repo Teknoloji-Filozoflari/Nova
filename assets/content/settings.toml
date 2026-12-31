@@ -128,7 +128,7 @@ now = [{ task = "failed-services" }]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
-tasks = ["disk", "disk-health", "big-files", "trim", "hibernation", "restore-point", "backup", "backup-nightly", "backup-away"]
+tasks = ["disk", "disk-health", "big-files", "trim", "swap-file", "hibernation", "restore-point", "backup", "backup-nightly", "backup-away"]
 now = [{ task = "disk" }]
 
 [[folders]]
@@ -434,6 +434,8 @@ away_host = { tr = "sunucu-adresi", en = "server-address" }
 away_port = { tr = "22", en = "22" }
 phone = { tr = "https://ntfy.sh/konunun-adi", en = "https://ntfy.sh/your-topic" }
 machine = { tr = "sunucu", en = "server" }
+swap_mb = { tr = "2048", en = "2048" }
+swap_size = { tr = "2 GB", en = "2 GB" }
 user_home = { tr = "/home/ayse", en = "/home/ayse" }
 
 # Nova'nın yazdığı dosyaların içindeki sözler.
@@ -1946,10 +1948,59 @@ run = [
 ]
 
 [[tasks]]
+id = "swap-file"
+title = { tr = "Takas dosyası aç", en = "Add a swap file" }
+why = { tr = "Bellek dolunca sistem programları kapatmaya başlar. Takas dosyası, az kullanılanları diske alıp onlara yer açar.", en = "When memory fills up, the system starts killing programs. A swap file moves what’s rarely used to the disk to make room." }
+words = "takas dosyası, takas alanı, swap dosyası, bellek doldu, ram yetmiyor, program kendi kapanıyor, swap file, swapfile, add swap, out of memory, oom, low memory"
+minutes = 1
+risk = "low"
+guard = { tr = "Diskten {swap_size} ayrılır. Disk bellekten yavaştır: bellek hep doluysa makine kapanmaz ama ağırlaşır.", en = "Takes {swap_size} of disk space. Disks are slower than memory: if memory is always full, the machine survives but gets slow." }
+fix = ["zram"]
+
+[tasks.states]
+good = { tr = "Açık, {size}", en = "On, {size}" }
+other = { tr = "Takas alanı zaten var, {size}", en = "Swap is already there, {size}" }
+broken = { tr = "Dosyası var ama kullanılmıyor", en = "The file is there but not in use" }
+off = { tr = "Takas alanı yok", en = "No swap" }
+
+# btrfs’te takas dosyası olan bölümün anlık görüntüsü alınamaz; bu yüzden
+# dosya kendi bölümünde durur ve üstüne kopya yazılmaz (`+C`).
+[tasks.each]
+tool = "@can-swap"
+run = [
+  { run = "sudo mkdir -p /swap.nova", unless = ["@btrfs"] },
+  { run = "sudo btrfs subvolume create /swap.nova", when = ["@btrfs"], unless = ["/swap.nova"] },
+  "sudo install -m 600 /dev/null /swap.nova/file",
+  { run = "sudo chattr +C /swap.nova/file", when = ["@btrfs"] },
+  "sudo dd if=/dev/zero of=/swap.nova/file bs=1M count={swap_mb} status=none",
+  "sudo mkswap /swap.nova/file",
+  { file = "/etc/systemd/system/swap.nova-file.swap", lines = [
+    "[Unit]",
+    "Description=Nova: swap file",
+    "",
+    "[Swap]",
+    "What=/swap.nova/file",
+    "",
+    "[Install]",
+    "WantedBy=swap.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable swap.nova-file.swap",
+  { run = "sudo systemctl start swap.nova-file.swap", fail = { tr = "Bu makinede takas dosyası açılamıyor; kiralık sunucuların bazısında böyledir. Ayrılan yeri boşaltmak için ayarı geri al.", en = "This machine can’t use a swap file; some rented servers are like that. Undo the setting to get the disk space back." } },
+]
+undo = [
+  { run = "sudo systemctl stop swap.nova-file.swap", fail = { tr = "Takastakiler belleğe sığmıyor. Önce çok yer tutan bir programı kapat.", en = "What’s in the swap file doesn’t fit in memory. Close a program that uses a lot of it first." } },
+  "sudo systemctl disable swap.nova-file.swap",
+  "sudo rm -f /etc/systemd/system/swap.nova-file.swap /swap.nova/file",
+  "sudo rmdir /swap.nova",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
 id = "zram"
 title = { tr = "Az belleği uzat", en = "Stretch a small memory" }
 why = { tr = "Bellek dolunca az kullanılanları sıkıştırıp yine bellekte tutar (zram). 1-4 GB bellekli sunucuda program çökmesini azaltır.", en = "When memory fills up, it squeezes what’s rarely used and keeps it in memory (zram). Fewer crashes on servers with 1-4 GB." }
-words = "zram, bellek, ram, ram yetmiyor, bellek doldu, takas, takas alanı, swap, out of memory, oom, low memory, more ram"
+words = "zram, bellek, ram, ram yetmiyor, bellek doldu, takas, swap, out of memory, oom, low memory, more ram"
 minutes = 2
 risk = "low"
 

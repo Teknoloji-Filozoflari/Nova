@@ -72,6 +72,12 @@ pub struct Seen {
     pub hardened: Option<Hardened>,
     /// Belleğin sıkıştırılan bölümü; okunamadıysa yoktur.
     pub zram: Option<Zram>,
+    /// Diskteki takas alanı; okunamadıysa yoktur.
+    pub swap: Option<Swap>,
+    /// Açılacak takas dosyasının boyu, MB; açılamıyorsa yoktur.
+    pub swap_mb: Option<u64>,
+    /// Kök disk btrfs.
+    pub btrfs: bool,
     pub zone: Option<String>,
     /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
@@ -170,6 +176,17 @@ pub enum Zram {
     Off,
 }
 
+/// Diskteki takas alanı; boyu bayttır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Swap {
+    /// Nova'nın dosyası kullanılıyor.
+    Nova(u64),
+    /// Nova'nın dosyası duruyor ama kullanılmıyor.
+    Idle,
+    Other(u64),
+    Off,
+}
+
 /// Nova'nın kurduğu, systemd'nin her gece çalıştırdığı yedek.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Nightly {
@@ -258,6 +275,16 @@ const ASK_SSH: &[&str] = &[
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
 /// Nova'nın zram ayarı.
 const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
+/// Nova'nın takas dosyası.
+const SWAP: &str = "/swap.nova/file";
+/// Makinenin bir kap olduğunu gösterenler.
+const BOXES: [&str; 3] = [
+    "/run/systemd/container",
+    "/run/.containerenv",
+    "/.dockerenv",
+];
+/// Takas dosyasının açılabildiği dosya sistemleri.
+const SWAPS_ON: [&str; 4] = ["ext4", "ext3", "xfs", "btrfs"];
 /// SSH girişinde neyin sorulacağı.
 const PAM_SSH: &str = "/etc/pam.d/sshd";
 /// openSUSE'nin hazır dosyası; `/etc` altındaki yoksa geçerlidir.
@@ -345,9 +372,15 @@ impl Seen {
         seen.failed = eyes
             .text(&["systemctl", "--failed", "--plain", "--no-legend"])
             .map(|text| failed(&text));
-        seen.disk = eyes
-            .text(&["df", "--output=pcent", "/"])
-            .and_then(|text| text.lines().last()?.trim().strip_suffix('%')?.parse().ok());
+        let root = eyes.text(&["df", "-B1", "--output=pcent,avail,fstype", "/"]);
+        let root = root.as_deref().and_then(root_disk);
+        seen.disk = root.map(|root| root.full);
+        seen.btrfs = root.is_some_and(|root| root.kind == "btrfs");
+        seen.swap = eyes.read("/proc/swaps").map(|swaps| swap(eyes, &swaps));
+        // Kabın takas alanı onu çalıştıran makinenindir.
+        if units.known && !BOXES.iter().any(|path| eyes.changed(path).is_some()) {
+            seen.swap_mb = root.and_then(|root| room_for_swap(eyes, root));
+        }
         seen.disks = disks(eyes);
         seen.trim = units.known.then(|| {
             if units.is_enabled("fstrim.timer") && can_trim(eyes) {
@@ -1301,6 +1334,60 @@ fn is_cloud_account(eyes: &dyn Eyes, name: &str) -> bool {
     named.is_some_and(|known| known.trim() == name)
 }
 
+/// `df`in kök disk için yazdığı satır.
+#[derive(Debug, Clone, Copy)]
+struct RootDisk<'a> {
+    /// Yüzde.
+    full: u8,
+    /// Boş yer, bayt.
+    free: u64,
+    /// Dosya sistemi.
+    kind: &'a str,
+}
+
+fn root_disk(text: &str) -> Option<RootDisk<'_>> {
+    let mut words = text.lines().last()?.split_whitespace();
+    Some(RootDisk {
+        full: words.next()?.strip_suffix('%')?.parse().ok()?,
+        free: words.next()?.parse().ok()?,
+        kind: words.next()?,
+    })
+}
+
+/// `/proc/swaps`taki alanlar; zram bellektedir, sayılmaz.
+fn swap(eyes: &dyn Eyes, swaps: &str) -> Swap {
+    let rows = swaps.lines().skip(1).map(|line| {
+        let mut words = line.split_whitespace();
+        let name = words.next().unwrap_or_default();
+        let size: u64 = words.nth(1).and_then(|size| size.parse().ok()).unwrap_or(0);
+        (name, size * 1024)
+    });
+    let rows: Vec<(&str, u64)> = rows
+        .filter(|(name, _)| !name.is_empty() && !name.starts_with("/dev/zram"))
+        .collect();
+    let ours = rows.iter().find(|(name, _)| *name == SWAP);
+    match (ours, rows.iter().map(|(_, size)| size).sum()) {
+        (Some((_, size)), _) => Swap::Nova(*size),
+        _ if eyes.changed(SWAP).is_some() => Swap::Idle,
+        (None, 0) => Swap::Off,
+        (None, size) => Swap::Other(size),
+    }
+}
+
+/// Takas dosyasının boyu, MB: bellek kadar, 2 ile 4 GB arasında. Boş yerin
+/// dörtte birinden çoğunu almaz; 1 GB'a yer yoksa hiç açılmaz.
+fn room_for_swap(eyes: &dyn Eyes, root: RootDisk) -> Option<u64> {
+    const GB: u64 = 1024 * 1024 * 1024;
+    let memory = eyes.read("/proc/meminfo")?;
+    let total = memory
+        .lines()
+        .find_map(|line| line.strip_prefix("MemTotal:"))?;
+    let total: u64 = total.split_whitespace().next()?.parse().ok()?;
+    let wanted = (total * 1024).div_ceil(GB).clamp(2, 4);
+    let size = wanted.min(root.free / 4 / GB);
+    (size > 0 && SWAPS_ON.contains(&root.kind)).then_some(size * 1024)
+}
+
 /// Makineye dışarıdan bağlanılan adres.
 fn address(eyes: &dyn Eyes) -> Option<String> {
     if let Some(connection) = connection(eyes) {
@@ -1397,7 +1484,7 @@ mod tests {
                 ("systemctl --failed --plain --no-legend", 0, ""),
                 ("ss -tulnH", 0, "tcp LISTEN 0      4096   0.0.0.0:22 0.0.0.0:*\nudp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*\n"),
                 ("timedatectl show -p Timezone -p CanNTP -p NTP", 0, "Timezone=Etc/UTC\nCanNTP=yes\nNTP=yes\n"),
-                ("df --output=pcent /", 0, "Use%\n 64%\n"),
+                ("df -B1 --output=pcent,avail,fstype /", 0, "Use%       Avail Type\n 64% 13958643712 ext4\n"),
                 ("ip -br address", 0, "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neth0@if30        UP             172.17.0.2/16 fe80::42/64 \n"),
                 ("apt-config dump APT::Periodic::Unattended-Upgrade", 0, "APT::Periodic::Unattended-Upgrade \"1\";\n"),
                 (APT_UPGRADE, 0, UPGRADE),
@@ -1547,6 +1634,60 @@ mod tests {
         assert_eq!(seen(Some(DISK), true), Some(Zram::Off), "dosya yetmez");
         assert_eq!(seen(Some(ON), false), Some(Zram::Other));
         assert_eq!(seen(Some(ON), true), Some(Zram::Nova));
+    }
+
+    #[test]
+    fn a_swap_file_is_offered_where_it_can_work() {
+        let seen = |changes: &dyn Fn(&mut Fake)| {
+            let mut eyes = ubuntu();
+            eyes.files
+                .push(("/proc/meminfo", "MemTotal:  981204 kB\nMemFree: 1 kB\n"));
+            changes(&mut eyes);
+            look(&eyes, Family::Apt)
+        };
+        let df = |eyes: &mut Fake, text| {
+            eyes.answers
+                .retain(|(command, ..)| !command.starts_with("df "));
+            let command = "df -B1 --output=pcent,avail,fstype /";
+            eyes.answers.push((command, 0, text));
+        };
+        let small = seen(&|_| {});
+        assert_eq!((small.swap, small.swap_mb), (None, Some(2048)));
+        assert_eq!(small.disk, Some(64));
+        assert!(!small.btrfs);
+        let big = seen(&|eyes| {
+            eyes.files.retain(|(path, _)| *path != "/proc/meminfo");
+            eyes.files
+                .push(("/proc/meminfo", "MemTotal: 32614380 kB\n"));
+            df(eyes, "Use% Avail Type\n 10% 429496729600 btrfs\n");
+        });
+        assert_eq!((big.swap_mb, big.btrfs), (Some(4096), true));
+        let full = seen(&|eyes| df(eyes, "Use% Avail Type\n 97% 3000000000 ext4\n"));
+        assert_eq!((full.swap_mb, full.disk), (None, Some(97)));
+        let zfs = seen(&|eyes| df(eyes, "Use% Avail Type\n 10% 429496729600 zfs\n"));
+        assert_eq!(zfs.swap_mb, None);
+        let boxed = seen(&|eyes| eyes.files.push(("/run/systemd/container", "lxc")));
+        assert_eq!(boxed.swap_mb, None);
+
+        const HEAD: &str = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n";
+        const ZRAM_ONLY: &str =
+            "Filename Type Size Used Priority\n/dev/zram0 partition 1004540 0 100\n";
+        const DISK: &str = "Filename Type Size Used Priority\n/dev/sda2 partition 1048572 0 -2\n/dev/zram0 partition 1004540 0 100\n";
+        const OURS: &str = "Filename Type Size Used Priority\n/swap.nova/file file 2097148 0 -2\n";
+        let swap = |text: &'static str, there: bool| {
+            let seen = seen(&|eyes| {
+                eyes.files.push(("/proc/swaps", text));
+                if there {
+                    eyes.files.push((SWAP, ""));
+                }
+            });
+            seen.swap
+        };
+        assert_eq!(swap(HEAD, false), Some(Swap::Off));
+        assert_eq!(swap(ZRAM_ONLY, false), Some(Swap::Off));
+        assert_eq!(swap(DISK, false), Some(Swap::Other(1048572 * 1024)));
+        assert_eq!(swap(HEAD, true), Some(Swap::Idle));
+        assert_eq!(swap(OURS, true), Some(Swap::Nova(2097148 * 1024)));
     }
 
     #[test]

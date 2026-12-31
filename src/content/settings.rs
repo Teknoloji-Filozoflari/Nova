@@ -512,6 +512,8 @@ mod tests {
         "machine",
         "user_home",
         "failed",
+        "swap_mb",
+        "swap_size",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -877,7 +879,8 @@ mod tests {
                 };
                 let paths = words[at + 1..].iter().filter(|word| !word.starts_with('-'));
                 for path in paths {
-                    let ours = path.starts_with("/etc/") || path.starts_with("/opt/");
+                    let ours = ["/etc/", "/opt/", "/swap.nova/"];
+                    let ours = ours.iter().any(|start| path.starts_with(start));
                     assert!(
                         ours || PLACES.contains(&path.as_str()),
                         "{}: {path}",
