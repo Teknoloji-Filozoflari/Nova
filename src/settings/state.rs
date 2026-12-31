@@ -4,12 +4,16 @@
 //! yerlere ne yazılacağı belirlenir. Bilinmeyen durum söylenmez.
 
 use super::fill::fill;
-use super::seen::{Clock, Daemon, Hardened, Person, Seen, Trim, Updates, Wall, Wrote, Zram, DAY};
+use super::seen::{
+    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Trim, Updates, Wall, Wrote, Zram, DAY,
+};
 use crate::config::state::Backup;
 use crate::content::settings::Task;
 
 /// Bu kadar günden eski yedek eskimiş sayılır.
 const BACKUP_KEPT: u64 = 7;
+/// Her gece alınması gereken yedek bundan eskiyse alınmıyordur.
+const NIGHT_KEPT: u64 = 2;
 /// Bu yüzdeden sonra diskte yer açmak gerekir.
 const FULL_DISK: u8 = 90;
 
@@ -148,7 +152,24 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         }
         "zone" => zone(seen)?,
         "name" => name(seen)?,
-        "backup" | "check-backup" => backed_up(backup, now),
+        "backup" => backed_up([backup.map(|b| b.at), done(seen.nightly)], now),
+        "check-backup" => {
+            let at = [backup.map(|b| b.at), done(seen.nightly), done(seen.away)];
+            backed_up(at, now)
+        }
+        "backup-nightly" => nightly(seen, seen.nightly?, "nova-backup", now),
+        "backup-away" => nightly(seen, seen.away?, "nova-backup-away", now),
+        "ssh-second" => match seen.second? {
+            Second::On => good("good"),
+            // Yapılacak olan onaylamaktır, bir daha kurmak değil.
+            Second::Trying => good("trying"),
+            Second::Off => open("off"),
+        },
+        "ssh-second-keep" => match seen.second? {
+            Second::On => good("good"),
+            Second::Trying => urgent("trying"),
+            Second::Off => return None,
+        },
         "disk-reader" => either(seen.has("smartctl"), "none"),
         "disk-health" => match seen.disks.as_ref()? {
             disks if !disks.names.is_empty() => return None,
@@ -317,12 +338,31 @@ fn name(seen: &Seen) -> Option<State> {
     Some(either(!name.starts_with("localhost"), "none").with("name", name))
 }
 
-fn backed_up(backup: Option<&Backup>, now: u64) -> State {
+/// Sorunsuz biten son gece yedeği.
+fn done(nightly: Option<Nightly>) -> Option<u64> {
+    nightly?.at
+}
+
+/// Kendiliğinden alınan yedek çalışıyor mu?
+fn nightly(seen: &Seen, nightly: Nightly, name: &str, now: u64) -> State {
+    let failed = seen.failed.iter().flatten().any(|unit| unit == name);
+    let age = nightly.at.map(|at| now.saturating_sub(at) / DAY);
+    match age {
+        _ if !nightly.on => open("none"),
+        _ if failed => urgent("broken"),
+        None => urgent("broken"),
+        Some(days) if days > NIGHT_KEPT => urgent("late").with("n", days),
+        Some(_) => good("good"),
+    }
+}
+
+/// Yedeklerin en yenisi ne kadar eski?
+fn backed_up<const N: usize>(at: [Option<u64>; N], now: u64) -> State {
     // Klasörü açılmış ama içine daha yazılmamış yedek, yedek değildir.
-    let Some(backup) = backup.filter(|backup| backup.at > 0) else {
+    let Some(at) = at.into_iter().flatten().max().filter(|at| *at > 0) else {
         return open("none");
     };
-    match now.saturating_sub(backup.at) / DAY {
+    match now.saturating_sub(at) / DAY {
         0 => good("today"),
         days => either(days <= BACKUP_KEPT, "old").with("n", days),
     }
@@ -731,7 +771,37 @@ mod tests {
             ),
             (another(true), None),
             (another(false), None),
+            (change(&|seen| guard(seen, Second::On, 0)), None),
+            (change(&|seen| guard(seen, Second::Trying, 9)), None),
+            (change(&|seen| seen.second = Some(Second::Off)), None),
+            (
+                change(&|seen| seen.nightly = Some(Nightly::default())),
+                None,
+            ),
+            (change(&|seen| seen.away = Some(Nightly::default())), None),
+            (
+                change(&|seen| {
+                    seen.failed = Some(vec!["nova-backup".into(), "nova-backup-away".into()]);
+                    let night = Some(Nightly { on: true, at: None });
+                    (seen.nightly, seen.away) = (night, night);
+                    seen.switches.insert("tell-phone", false);
+                    seen.switches.insert("docker-wall", false);
+                }),
+                None,
+            ),
         ]
+    }
+
+    /// Koruyucuların hepsi kurulu, son gece yedeği `days` gün önce.
+    fn guard(seen: &mut Seen, second: Second, days: u64) {
+        let night = Nightly {
+            on: true,
+            at: Some(NOW - days * DAY),
+        };
+        (seen.nightly, seen.away, seen.second) = (Some(night), Some(night), Some(second));
+        for name in ["tell-phone", "docker-wall"] {
+            seen.switches.insert(name, true);
+        }
     }
 
     #[test]

@@ -900,6 +900,8 @@ fn a_known_place_needs_no_answer() {
         [
             "Yeni yedek al",
             "Yedek nereye yazılsın?",
+            "Kendiliğinden yedek",
+            "Yedeği başka yere al",
             "Komutları kopyala"
         ]
     );
@@ -1203,13 +1205,16 @@ fn every_question_has_a_whole_page() {
         let asking: Vec<(&str, Ask)> = tasks
             .filter_map(|task| Some((task.id.as_str(), task.ask?)))
             .collect();
-        assert_eq!(asking.len(), 10);
+        assert_eq!(asking.len(), 12);
         for (id, asks) in asking {
             let page = ask(&mut app, id);
             assert_eq!(app.nav.current(), &question(id));
             assert!(!page.title.is_empty() && !page.subtitle.is_empty(), "{id}");
             assert!(page.rows().iter().all(|row| !row.title.is_empty()), "{id}");
-            let typed = matches!(asks, Ask::User | Ask::Name | Ask::Key);
+            let typed = matches!(
+                asks,
+                Ask::User | Ask::Name | Ask::Key | Ask::Away | Ask::Phone
+            );
             assert_eq!(page.rows().is_empty(), typed, "{id}: {:?}", titles(&page));
         }
     }

@@ -528,6 +528,7 @@ mod tests {
             lines: vec!["bir = 1".into()],
             swap: None,
             sudo: false,
+            private: false,
         };
         assert_eq!(run_in_view(&Step::Place(file)), Ok(()));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "bir = 1\n");
@@ -615,6 +616,7 @@ mod tests {
             lines: vec!["a no".into()],
             swap: None,
             sudo: false,
+            private: false,
         };
         let step = Step::Place(file.clone());
         assert_eq!(step.shown(), None);

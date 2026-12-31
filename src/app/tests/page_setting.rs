@@ -1151,6 +1151,7 @@ fn after_a_look_come_the_fixes() {
             "Parolayla girişi kapat",
             "SSH anahtarını ekle",
             "Deneme saldırılarını engelle",
+            "SSH’ye ikinci adım",
             "Listeye dön",
             "Yeniden bak"
         ]

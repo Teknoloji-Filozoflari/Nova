@@ -1095,6 +1095,7 @@ messages! {
     AnswerUniversal => "answer_universal",
     AnswerWebsite => "answer_website",
     AnswerListening => "answer_listening",
+    AnswerOwnTopic => "answer_own_topic",
     AnswerTcp => "answer_tcp",
     AnswerUdp => "answer_udp",
     AnswerFailed => "answer_failed",

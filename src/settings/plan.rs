@@ -4,9 +4,10 @@
 //! sözcüklerine ayrılır, yerler sonra dolar: yanıtın içindeki boşluk ya da
 //! `;` komutu bölemez.
 
+use super::answer::away_parts;
 use super::choices::Known;
 use super::fill::{fill, places};
-use super::seen::{Clock, Next, Seen, Wall};
+use super::seen::{Clock, Next, Second, Seen, Wall};
 use crate::command_line::split;
 use crate::content::settings;
 use crate::content::settings::{Ask, Line, ShellWork, Task};
@@ -43,6 +44,14 @@ const FLAGS: &[&str] = &[
     "@shell",
     // Windows PowerShell kendi ayar dosyasını çalıştırmıyor.
     "@no-scripts",
+    // Docker ile ufw birlikte: kapların kapıları duvarı atlar.
+    "@docker-ufw",
+    // SSH'nin ikinci adımı açık ama daha onaylanmadı.
+    "@second-trying",
+    // Üç ailede ortak adımların içinde paket yöneticisi.
+    "@apt",
+    "@dnf",
+    "@pacman",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -97,6 +106,11 @@ impl Ground<'_> {
             steps: self.jobs(task, &way.run, false)?,
             undo: self.jobs(task, &way.undo, false)?,
         })
+    }
+
+    /// Yalnızca geri alma; sorunun yanıtına bakmaz.
+    pub fn undo(&self, task: &'static Task) -> Option<Vec<Job>> {
+        self.jobs(task, &task.way(self.family)?.undo, false)
     }
 
     /// Aynı adımlar, bilinmeyenlerin yerinde örneklerle. Yalnızca gösterilir.
@@ -188,6 +202,39 @@ impl Ground<'_> {
             "zone" => answered(&[Ask::Zone]),
             "name" => answered(&[Ask::Name]),
             "place" => answered(&[Ask::Place]).or_else(|| self.backup.map(str::to_string)),
+            // systemd dosyasında ters bölü, tırnak ve yüzde işareti özeldir.
+            "place_unit" => {
+                let place = self.values("place")?.into_iter().next()?;
+                let place = place.replace('\\', r"\\").replace('"', "\\\"");
+                Some(place.replace('%', "%%"))
+            }
+            "away" => answered(&[Ask::Away]),
+            "away_user" | "away_host" | "away_port" => {
+                let answer = self.answer.filter(|(ask, _)| *ask == Ask::Away)?;
+                let (user, host, port) = away_parts(answer.1)?;
+                let part = match name {
+                    "away_user" => user,
+                    "away_host" => host,
+                    _ => port,
+                };
+                Some(part.to_string())
+            }
+            "phone" => answered(&[Ask::Phone]),
+            "machine" => {
+                let name = self.seen?.name.as_deref()?;
+                let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
+                Some(name.chars().filter(|c| plain(*c)).collect())
+            }
+            "user_home" => {
+                let user = self.values("user")?;
+                let mut people = self.seen?.people.iter();
+                Some(
+                    people
+                        .find(|person| user == [person.name.as_str()])?
+                        .home
+                        .clone(),
+                )
+            }
             "home" => {
                 let home = self.seen.and_then(Seen::home);
                 home.map(str::to_string)
@@ -200,7 +247,9 @@ impl Ground<'_> {
                 let ports = ssh.ports.iter().filter(|_| ssh.installed);
                 return Some(ports.map(u16::to_string).collect());
             }
-            _ => None,
+            name => settings()
+                .says(name)
+                .map(|text| text.pick(self.lang).to_string()),
         };
         value.map(|value| vec![value])
     }
@@ -290,9 +339,17 @@ impl Ground<'_> {
             if let Some(path) = &line.file {
                 push(Step::Place(RootFile {
                     path: path.clone(),
-                    lines: written(&line.lines, &values)?,
+                    lines: match &line.script {
+                        Some(name) => settings()
+                            .script(name)?
+                            .into_iter()
+                            .map(Into::into)
+                            .collect(),
+                        None => written(&line.lines, &values)?,
+                    },
                     swap: line.swap.clone(),
                     sudo: !self.is_bare(),
+                    private: line.private,
                 }));
             }
             if let Some(path) = &line.clear {
@@ -378,13 +435,20 @@ impl Ground<'_> {
         if let Some(name) = condition.strip_prefix("user:") {
             return self.seen.is_some_and(|seen| seen.has_person(name));
         }
+        match condition {
+            "@apt" => return self.family == Family::Apt,
+            "@dnf" => return self.family == Family::Dnf,
+            "@pacman" => return self.family == Family::Pacman,
+            _ => {}
+        }
         let Some(seen) = self.seen else {
             // Bakan işin araçları var, kuran işinkiler yok sayılır.
             return match condition {
                 "@no-password" => true,
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => self.family == Family::Dnf,
-                "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" => false,
+                "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
+                | "@second-trying" => false,
                 "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
@@ -419,6 +483,8 @@ impl Ground<'_> {
             "@to-fedora" => seen.is_behind(),
             "@shell" => !seen.shells.is_empty(),
             "@no-scripts" => seen.no_scripts,
+            "@second-trying" => seen.second == Some(Second::Trying),
+            "@docker-ufw" => seen.switches.contains_key("docker-wall"),
             name => seen.has(name),
         }
     }
@@ -1169,7 +1235,8 @@ mod tests {
                 assert_eq!(!plan.steps.is_empty(), has_steps, "{}: {family:?}", task.id);
                 for line in said(&plan.steps).iter().chain(&said(&plan.undo)) {
                     // PowerShell kendi bloklarını "{ …" diye boşlukla açar.
-                    let line = line.replace("{{", "").replace("{ ", "");
+                    // `${…}` systemd'nin ve betiğin kendi değişkenidir.
+                    let line = line.replace("{{", "").replace("{ ", "").replace("${", "");
                     assert!(!line.contains('{'), "{}: {line}", task.id);
                 }
             }

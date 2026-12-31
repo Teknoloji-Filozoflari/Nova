@@ -321,6 +321,8 @@ fn around_the_machine(language: &str, mut look: impl FnMut(&App, &str)) {
                         Ask::Port => "8080/tcp",
                         Ask::Service => "nginx.service",
                         Ask::Place => "/mnt/yedek",
+                        Ask::Away => "yedek@203.0.113.7:2222",
+                        Ask::Phone => "nova-0123456789abcdef",
                         Ask::Key => "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGFh ev",
                     };
                     app.run_action(Action::Answer {

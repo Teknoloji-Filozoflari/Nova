@@ -74,6 +74,11 @@ pub struct Seen {
     /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
     pub clock: Option<Clock>,
+    /// Kendiliğinden alınan yedek: bu makineye ve başka bir yere.
+    pub nightly: Option<Nightly>,
+    pub away: Option<Nightly>,
+    /// SSH girişinde anahtardan sonra kod soruluyor mu?
+    pub second: Option<Second>,
     /// Hata veren servisler.
     pub failed: Option<Vec<String>>,
     /// Kök diskin doluluğu, yüzde.
@@ -163,6 +168,23 @@ pub enum Zram {
     Off,
 }
 
+/// Nova'nın kurduğu, systemd'nin her gece çalıştırdığı yedek.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Nightly {
+    pub on: bool,
+    /// Sorunsuz biten son yedeğin zamanı.
+    pub at: Option<u64>,
+}
+
+/// SSH'nin ikinci adımı.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Second {
+    Off,
+    /// Açık ama onaylanmadı; süresi dolunca kendiliğinden kapanır.
+    Trying,
+    On,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wall {
     Off,
@@ -206,7 +228,8 @@ pub enum Trim {
 const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service \
     firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
-    systemd-resolved.service firewall.service";
+    systemd-resolved.service firewall.service nova-backup.timer \
+    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
 /// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
@@ -233,6 +256,8 @@ const ASK_SSH: &[&str] = &[
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
 /// Nova'nın zram ayarı.
 const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
+/// SSH girişinde neyin sorulacağı.
+const PAM_SSH: &str = "/etc/pam.d/sshd";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -352,6 +377,34 @@ impl Seen {
         .collect();
         seen.see_names(eyes, &units);
         seen.address = address(eyes);
+        if units.known {
+            seen.see_guards(eyes, &units);
+        }
+    }
+
+    /// Nova'nın kurduğu, systemd'nin çalıştırdığı koruyucular.
+    fn see_guards(&mut self, eyes: &dyn Eyes, units: &Units) {
+        let nightly = |timer: &str, name: &str| {
+            Some(Nightly {
+                on: units.is_enabled(timer),
+                at: eyes.changed(&format!("/var/lib/{name}/done")),
+            })
+        };
+        self.nightly = nightly("nova-backup.timer", "nova-backup");
+        self.away = nightly("nova-backup-away.timer", "nova-backup-away");
+        let asks = eyes.read(PAM_SSH);
+        self.second = asks.map(|text| match text.lines().any(asks_for_a_code) {
+            false => Second::Off,
+            true if units.is_active("nova-way-back.timer") => Second::Trying,
+            true => Second::On,
+        });
+        let tells = eyes.changed("/etc/systemd/system/nova-tell@.service");
+        self.switch("tell-phone", Some(tells.is_some()));
+        // Kapların kapıları yalnızca ufw'yi atlar; firewalld'yi Docker sorar.
+        let closed = units.is_enabled("nova-docker-wall.service");
+        if closed || (self.docker && self.wall == Some(Wall::Ufw)) {
+            self.switch("docker-wall", Some(closed));
+        }
     }
 
     /// Yavaş okunanlar: paket yöneticisi ve SSH.
@@ -747,6 +800,13 @@ impl Units {
             .filter(|unit| unit.active)
             .flat_map(|unit| unit.listens.iter().copied())
     }
+}
+
+/// Nova'nın yazdığı, telefondaki kodu soran satır mı?
+fn asks_for_a_code(line: &str) -> bool {
+    line.starts_with("auth ")
+        && line.contains("pam_google_authenticator.so")
+        && line.trim_end().ends_with("# nova")
 }
 
 /// Sıfırla biten komutun yazdıkları.

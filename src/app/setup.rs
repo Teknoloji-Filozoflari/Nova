@@ -394,7 +394,7 @@ impl App {
             }
             Ask::Zone => seen.zone.as_deref() == Some(text),
             Ask::Name => seen.name.as_deref() == Some(text),
-            Ask::Port | Ask::Service | Ask::Place | Ask::Key => false,
+            Ask::Port | Ask::Service | Ask::Place | Ask::Key | Ask::Away | Ask::Phone => false,
         }
     }
 
@@ -443,7 +443,11 @@ impl App {
             }
         }
         let answer = self.task_answer(task);
-        let undo = self.ground_of(task)?.plan(task)?.undo;
+        let ground = self.ground_of(task)?;
+        let undo = match task.ask {
+            Some(ask) if answer.is_none() && ask.undone_alone() => ground.undo(task)?,
+            _ => ground.plan(task)?.undo,
+        };
         let answer = answer.map(|(ask, text)| (ask, text.to_string()));
         Some((answer, undo.into_iter().map(|job| job.step).collect()))
     }

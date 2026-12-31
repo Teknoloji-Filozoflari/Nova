@@ -913,6 +913,7 @@ answer_all_admins = "Барлық тіркелгі әлдеқашан әкімш
 answer_universal = "дүниежүзілік уақыт"
 answer_website = "веб-сайт"
 answer_listening = "қазір тыңдалып тұр"
+answer_own_topic = "ешкім таба алмайтын атау"
 answer_tcp = "бағдарламалардың көбі"
 answer_udp = "VPN, ойын, дауыстық байланыс"
 answer_failed = "қате берді"

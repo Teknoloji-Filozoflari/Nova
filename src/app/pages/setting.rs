@@ -13,6 +13,7 @@ use crate::content::settings::{Ask, Folder, Own, Risk, Task, View};
 use crate::i18n::Msg;
 use crate::machine::Family;
 use crate::settings::answer::checked;
+use crate::settings::files::RootFile;
 use crate::settings::section;
 use crate::settings::state::{in_words, size, weight};
 use crate::settings::{Job, Plan, State, Verdict};
@@ -307,6 +308,8 @@ impl App {
         // Bitmiş işin sorusu yeni bir istektir. Yedeğin yeri bellidir.
         let again = self.is_settled(task) && task.ask != Some(Ask::Place);
         let waits = task.ask.is_some() && answer.is_none() && (plan.is_none() || again);
+        // Önce yapılması gereken iş bitmeden yeri bilinmeyenler de örnektir.
+        let waits = waits || (plan.is_none() && self.need_row(task).is_some());
         let sample = || ground.map(|ground| ground.sample(task));
         let plan = plan.filter(|_| !waits).or_else(sample);
         Shown {
@@ -725,17 +728,16 @@ impl App {
         if self.is_foreign() || self.running_row(task).is_some() {
             return offers;
         }
+        // Yanıtlanınca çalışacak olanların yetkisi baştan bilinir.
         if steps.waits {
-            // Yanıtlanınca çalışacak olanların yetkisi baştan bilinir.
             offers.rights = self.rights_for(steps.plan.steps.iter().map(|job| &job.step));
-            return offers;
         }
         let mut offered = |row: Row, steps: &[Step]| {
             let rights = self.rights_for(steps);
             offers.rights = offers.rights.max(rights);
             rights.may_try().then_some(row)
         };
-        let start = self.start_row(task);
+        let start = self.start_row(task).filter(|_| !steps.waits);
         let start = start.and_then(|(row, steps)| offered(row, &steps));
         let steps = self.steps_to_undo_here(task);
         let undo = (!steps.is_empty()).then(|| {
@@ -843,11 +845,12 @@ impl App {
     fn steps_to_undo_here(&self, task: &'static Task) -> Vec<Step> {
         let applied = match self.state_to_show(task) {
             _ if task.ask == Some(Ask::Person) => self.is_settled(task),
-            Some(state) => state.key == "good",
+            Some(state) => UNDONE.contains(&state.key),
             None => task.states.is_empty(),
         };
         // Yanıt yokken kimin ya da neyin geri alınacağı belli değildir.
-        let clear = task.ask.is_none() || self.task_answer(task).is_some();
+        let alone = task.ask.is_none_or(Ask::undone_alone);
+        let clear = alone || self.task_answer(task).is_some();
         if self.is_foreign() || self.seen().is_none() || !applied || !clear {
             return Vec::new();
         }
@@ -886,6 +889,10 @@ impl App {
         ]
     }
 }
+
+/// Nova'nın uyguladığı ayarın durumları. Bozulan ya da daha onaylanmayan da
+/// geri alınabilir.
+const UNDONE: [&str; 4] = ["good", "trying", "broken", "late"];
 
 /// Komutları aynı olan sistemler.
 const OWN_UNIX: &str = "Linux, macOS";
@@ -930,18 +937,37 @@ fn step_blocks(step: &Step) -> Vec<Block> {
     blocks.extend(step.writes().map(Block::File));
     blocks.extend(step.empties().map(Block::Sweep));
     let lines = match step {
-        Step::Place(file) => &file.lines[..],
-        Step::Keys(file) => &file.keys,
-        Step::Section(section) => &section.lines,
-        _ => &[],
+        Step::Place(file) => telling(file),
+        Step::Keys(file) => file.keys.iter().map(String::as_str).collect(),
+        Step::Section(section) => section.lines.iter().map(String::as_str).collect(),
+        _ => Vec::new(),
     };
-    let lines = lines.iter();
+    let lines = lines.into_iter();
     blocks.extend(lines.map(|line| Block::Raw(format!("  {line}"), Tone::Dim)));
     if matches!(step, Step::Section(section) if section.lines.is_empty()) {
         let gone = format!("  - {} … {}", section::START, section::END);
         blocks.push(Block::Raw(gone, Tone::Dim));
     }
     blocks
+}
+
+/// Bundan uzun dosyanın yalnızca ne yaptığını söyleyen satırları görünür.
+/// Bütünü "Komutları kopyala" ile alınır.
+const WHOLE_FILE: usize = 7;
+
+/// Dosyanın ekranda görünen satırları.
+fn telling(file: &RootFile) -> Vec<&str> {
+    let lines = file.lines.iter().map(String::as_str);
+    if file.lines.len() <= WHOLE_FILE {
+        return lines.collect();
+    }
+    // systemd dosyasında ne çalışacağı ve ne zaman çalışacağı.
+    let of_systemd = file.path.starts_with("/etc/systemd/");
+    let tells = |line: &&str| {
+        let keys = ["Exec", "On", "Path"];
+        of_systemd && keys.iter().any(|key| line.starts_with(key))
+    };
+    lines.filter(tells).chain(["…"]).collect()
 }
 
 /// Adımların terminale yapıştırılınca aynı işi yapan hâli.

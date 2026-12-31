@@ -913,6 +913,7 @@ answer_all_admins = "Все учётные записи уже админист�
 answer_universal = "всемирное время"
 answer_website = "веб-сайт"
 answer_listening = "сейчас используется"
+answer_own_topic = "имя, которое не угадать"
 answer_tcp = "большинство программ"
 answer_udp = "VPN, игры, голосовая связь"
 answer_failed = "ошибка"
