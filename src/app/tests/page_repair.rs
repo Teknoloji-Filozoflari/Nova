@@ -340,9 +340,11 @@ fn the_report_is_written_for_the_owner_alone() {
     app.page_tick();
     let save = row(&app.page(), "Raporu dosyaya yaz").action.clone();
     app.run_action(save);
-    assert!(app
-        .status_message
-        .starts_with("Kaydedildi: ~/nova-guvenlik-raporu-"));
+    let said = app.status_message.replace('\\', "/");
+    assert!(
+        said.starts_with("Kaydedildi: ~/nova-guvenlik-raporu-"),
+        "{said}"
+    );
     let files: Vec<_> = std::fs::read_dir(&home).unwrap().flatten().collect();
     assert_eq!(files.len(), 1);
     let text = std::fs::read_to_string(files[0].path()).unwrap();
