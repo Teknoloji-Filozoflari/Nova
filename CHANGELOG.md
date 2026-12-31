@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Nova ne değiştirdi?** *Ayar değiştir* altında durur. Bundan sonra Nova’nın
   kurduğu, kaldırdığı ve ayarladığı her şeyi tarihiyle listeler; geri alınabileni
   oradan geri alırsın.
+- **Kendiliğinden yedek.** Yedek her gece alınır, eskileri silinir. Nova
+  arkada çalışmaz, işi systemd yapar.
+- **Yedeği başka yere al.** Aynı yedeği SSH ile başka bir makineye de gönderir.
+- **Bozulunca haber ver.** Yedek ya da bir servis hata verince telefonuna ntfy
+  ile bildirim gelir.
+- **Docker kapılarını kapat.** Docker’ın açtığı kapılar da `ufw` kurallarına
+  uyar; yalnızca izin verdiklerin dışarıya açık kalır.
+- **SSH’ye ikinci adım.** Anahtardan sonra telefondaki kod da sorulur. Yeni bir
+  pencereden girebildiğini söylemezsen on dakika sonra kendiliğinden kapanır.
+- **Güvenlik raporu.** *Güvenlik kontrolü* geçen seferden beri açılan kapıyı,
+  eklenen kullanıcıyı ve yönetici olan hesabı söyler; sonucu dosyaya yazar.
+  Dosyayı yalnızca sen okuyabilirsin.
 
 ## [0.11.0] — 2026-12-31
 

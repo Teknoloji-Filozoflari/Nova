@@ -201,6 +201,10 @@ pub enum Action {
     SaveSheet {
         pdf: bool,
     },
+    /// Güvenlik raporunu dosyaya yaz.
+    SaveReport,
+    /// Yeni görülen kapıları ve hesapları kullanıcı biliyor.
+    KnowNews,
     /// Nova'nın bir ayarını değiştir.
     Set(Setting),
     /// Listeleri bu sisteme göre getir.

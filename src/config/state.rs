@@ -119,9 +119,28 @@ pub struct StateFile {
     /// açıldığında bu seviyeye göre başlar; soru bir daha sorulmaz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commands_level: Option<u8>,
+    /// Güvenlik kontrolünde en son bilinen kapılar ve hesaplar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub known: Option<Known>,
     /// Nova'nın bu makinede değiştirdikleri, **en yeni önce**.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<Change>,
+}
+
+/// Dışarıya açık kapıların ve hesapların, kullanıcının bildiği son hâli.
+/// Yenilikler buna göre söylenir. Makinenin adı ve adresi **yazılmaz**.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Known {
+    /// Yazıldığı an (UNIX saniye).
+    pub at: u64,
+    /// "22", "53/udp".
+    #[serde(default)]
+    pub doors: BTreeSet<String>,
+    #[serde(default)]
+    pub people: BTreeSet<String>,
+    /// Yönetici olan ya da root kadar yetkili hesaplar.
+    #[serde(default)]
+    pub admins: BTreeSet<String>,
 }
 
 /// Değişiklik listesinde en fazla tutulacak kayıt sayısı.
@@ -478,7 +497,12 @@ pub fn save_state(path: &Path, state: &StateFile) -> Result<(), String> {
     }
     let content =
         toml::to_string_pretty(state).map_err(|e| format!("Durum TOML'a çevrilemedi: {e}"))?;
+    write_private(path, &content)
+}
 
+/// Dosyayı bütün olarak ve yalnızca sahibinin okuyacağı izinle yazar; yarım
+/// kalan yazma eski dosyayı bozmaz.
+pub fn write_private(path: &Path, content: &str) -> Result<(), String> {
     let (tmp, mut file) = create_private_temp_sibling(path).map_err(|e| {
         format!(
             "'{}' için güvenli geçici dosya oluşturulamadı: {e}",

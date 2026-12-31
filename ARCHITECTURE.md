@@ -210,6 +210,38 @@ alıp sonuca çevirir; komut çalıştırmaz, saf işlevlerden oluşur. İş bit
 - Bunların hiçbiri Nova açılırken çalışmaz; yalnızca disklerin adı makineye
   bakılırken `/sys/block` altından okunur.
 
+### Arkada çalışan işler (gece yedeği, bildirim, Docker kapıları)
+
+Nova arkada çalışmaz ve açılırken yeni bir şey okumaz. Gece yedeği, telefona
+haber ve Docker kuralları makineye konan systemd birimleridir; Nova silinse de
+çalışırlar. Metinleri `settings.toml` içinde `file` + `lines` olarak durur, uzun
+olanı ayrı betiktir (`script = "docker-wall"` → `assets/content/docker-wall.sh`).
+Sayfada uzun dosyanın yalnızca ne çalıştırdığı görünür, tamamı **Komutları
+kopyala** içindedir.
+
+- Parola ve anahtar `/etc/nova` altında, yalnızca root'un okuduğu dosyalardadır
+  (`private`). Uzak adres, bildirim konusu ve anahtar değişiklik listesine
+  yazılmaz.
+- **Docker.** Kurallar Docker'ın kendi `DOCKER-USER` zincirinden Nova'nın
+  zincirine gider ve `ufw`'nin dosyalarından türetilir; `ufw` değişince yeniden
+  yazılır. Bunu yapan başka kurallar varsa ya da Docker nftables kullanıyorsa
+  betik hiçbir şeye dokunmadan durur.
+- **SSH'de ikinci adım.** Önce kod sınanır, sonra on dakikalık bir geri dönüş
+  zamanlayıcısı kurulur, en son SSH'nin ayarı değişir. “Girebildim” denince
+  zamanlayıcı kalkar; denmezse ya da makine o sırada yeniden başlarsa ayar
+  kendiliğinden geri alınır. Açık oturumlar kesilmez.
+- Geri alma satırlarının koşulu (`when`) iş başlamadan önceki makineye bakar;
+  işin kendi koyduğu dosyaya bağlanamaz.
+
+### Güvenlik raporu (`app::report`)
+
+Güvenlik kontrolüne ilk girişte dışarıya açık kapılar, hesaplar ve yöneticiler
+`state.toml` içindeki `known` alanına yazılır. Sonraki girişlerde orada olmayan
+her şey sayfanın üstünde durur; kullanıcı “Bunları biliyorum” deyince o hâl
+bilinen hâl olur. Karşılaştırma, sayfanın zaten yaptığı bakışı kullanır, ek komut
+çalışmaz. Rapor belgeler klasörüne `0600` izniyle yazılır; makinenin adı, adresi
+ve anahtarlar içine girmez.
+
 ### Yapılanların kaydı (`app::changes`)
 
 Biten her kurma, kaldırma, uygulama ve geri alma `state.toml` içindeki `changes`

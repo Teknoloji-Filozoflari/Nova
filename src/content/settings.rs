@@ -779,7 +779,13 @@ mod tests {
                     let word = word.strip_prefix("--chdir=").unwrap_or(word);
                     word.starts_with("/opt/") && task.id.starts_with("server-")
                 };
-                let ours = ["sh", "env"].contains(&program) && words.get(2).is_some_and(own);
+                // Ya da işin az önce kendi koyduğu, içeriği görünen betik.
+                let placed = |word: &String| {
+                    let mut files = task.each.iter().flat_map(|way| &way.run);
+                    files.any(|line| line.file.as_ref() == Some(word) && line.script.is_some())
+                };
+                let ours = ["sh", "env"].contains(&program)
+                    && words.get(2).is_some_and(|word| own(word) || placed(word));
                 assert!(
                     ours || !["sh", "bash", "su", "env", "curl", "wget"].contains(&program),
                     "{}: {run}",

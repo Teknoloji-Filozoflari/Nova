@@ -59,7 +59,10 @@ fn leaves_the_test(app: &App) -> bool {
     row.is_some_and(|row| {
         matches!(
             row.action,
-            Action::LookForUpdates | Action::SaveSheet { .. } | Action::MakeFolder { .. }
+            Action::LookForUpdates
+                | Action::SaveSheet { .. }
+                | Action::SaveReport
+                | Action::MakeFolder { .. }
         )
     })
 }

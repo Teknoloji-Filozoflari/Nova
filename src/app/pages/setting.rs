@@ -390,7 +390,11 @@ impl App {
             None => {
                 let example = || Block::Para(self.say(Msg::SetExample).into(), Tone::Dim);
                 text.extend(steps.waits.then(example));
-                text.extend(plan.steps.iter().flat_map(|job| step_blocks(&job.step)));
+                text.extend(
+                    plan.steps
+                        .iter()
+                        .flat_map(|job| self.step_blocks(&job.step)),
+                );
             }
         }
         text
@@ -471,10 +475,39 @@ impl App {
         }
     }
 
+    /// Adımın ekrandaki hâli: komut ya da dosya ve satırları.
+    fn step_blocks(&self, step: &Step) -> Vec<Block> {
+        let mut blocks: Vec<Block> = Vec::new();
+        blocks.extend(step.shown().map(Block::Command));
+        blocks.extend(step.writes().map(Block::File));
+        blocks.extend(step.empties().map(Block::Sweep));
+        let lines = match step {
+            Step::Place(file) => &file.lines[..],
+            Step::Keys(file) => &file.keys,
+            Step::Section(section) => &section.lines,
+            _ => &[],
+        };
+        let shown = match step {
+            Step::Place(file) if lines.len() > WHOLE_FILE => telling(file),
+            _ => lines.iter().map(String::as_str).collect(),
+        };
+        let raw = |line: &str| Block::Raw(format!("  {line}"), Tone::Dim);
+        blocks.extend(shown.iter().map(|line| raw(line)));
+        let left = lines.len() - shown.len();
+        if left > 0 {
+            let left = left.to_string();
+            blocks.push(raw(&self.say_with(Msg::SetMoreLines, &[("n", &left)])));
+        }
+        if matches!(step, Step::Section(section) if section.lines.is_empty()) {
+            blocks.push(raw(&format!("- {} … {}", section::START, section::END)));
+        }
+        blocks
+    }
+
     /// Geri alırken çalışacaklar, alt alta.
     pub(super) fn undo_facts(&self, steps: &[Step]) -> Vec<Block> {
         let mut lines = Vec::new();
-        for block in steps.iter().flat_map(step_blocks) {
+        for block in steps.iter().flat_map(|step| self.step_blocks(step)) {
             lines.push(match block {
                 Block::File(path) => format!("+ {path}"),
                 Block::Sweep(path) => format!("- {path}"),
@@ -822,7 +855,7 @@ impl App {
         fixes.map(|fix| self.fix_row(task, fix)).collect()
     }
 
-    fn fixes(&self, task: &'static Task) -> impl Iterator<Item = &'static Task> + '_ {
+    pub(super) fn fixes(&self, task: &'static Task) -> impl Iterator<Item = &'static Task> + '_ {
         self.tasks_here(&task.fix).filter(|fix| !self.is_done(fix))
     }
 
@@ -930,44 +963,23 @@ fn is_of_systemd(step: &Step) -> bool {
         .is_some_and(|word| OF_SYSTEMD.contains(&word.as_str()))
 }
 
-/// Adımın ekrandaki hâli: komut ya da dosya ve satırları.
-fn step_blocks(step: &Step) -> Vec<Block> {
-    let mut blocks: Vec<Block> = Vec::new();
-    blocks.extend(step.shown().map(Block::Command));
-    blocks.extend(step.writes().map(Block::File));
-    blocks.extend(step.empties().map(Block::Sweep));
-    let lines = match step {
-        Step::Place(file) => telling(file),
-        Step::Keys(file) => file.keys.iter().map(String::as_str).collect(),
-        Step::Section(section) => section.lines.iter().map(String::as_str).collect(),
-        _ => Vec::new(),
-    };
-    let lines = lines.into_iter();
-    blocks.extend(lines.map(|line| Block::Raw(format!("  {line}"), Tone::Dim)));
-    if matches!(step, Step::Section(section) if section.lines.is_empty()) {
-        let gone = format!("  - {} … {}", section::START, section::END);
-        blocks.push(Block::Raw(gone, Tone::Dim));
-    }
-    blocks
-}
-
 /// Bundan uzun dosyanın yalnızca ne yaptığını söyleyen satırları görünür.
 /// Bütünü "Komutları kopyala" ile alınır.
 const WHOLE_FILE: usize = 7;
 
-/// Dosyanın ekranda görünen satırları.
+/// Uzun dosyanın ekranda görünen satırları: systemd'nin neyi, ne zaman
+/// çalıştıracağı.
 fn telling(file: &RootFile) -> Vec<&str> {
-    let lines = file.lines.iter().map(String::as_str);
-    if file.lines.len() <= WHOLE_FILE {
-        return lines.collect();
-    }
-    // systemd dosyasında ne çalışacağı ve ne zaman çalışacağı.
     let of_systemd = file.path.starts_with("/etc/systemd/");
     let tells = |line: &&str| {
         let keys = ["Exec", "On", "Path"];
         of_systemd && keys.iter().any(|key| line.starts_with(key))
     };
-    lines.filter(tells).chain(["…"]).collect()
+    file.lines
+        .iter()
+        .map(String::as_str)
+        .filter(tells)
+        .collect()
 }
 
 /// Adımların terminale yapıştırılınca aynı işi yapan hâli.

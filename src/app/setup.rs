@@ -212,6 +212,7 @@ impl App {
     pub fn saw(&mut self, seen: Seen) {
         let known = self.tells_the_result(&seen);
         self.change_rows(|app| app.setup.take(seen));
+        self.note_first_look();
         self.forget_done_skips();
         if known {
             self.work_checked();

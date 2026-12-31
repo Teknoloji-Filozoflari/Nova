@@ -64,7 +64,7 @@ rules() {
     echo COMMIT
 }
 
-if [ "${1:-on}" = on ]; then
+if [ "${1:-on}" != off ]; then
     # Bu ikisinde aynı işi başkası yapar; kurallar birbirini bozardı.
     if grep -q DOCKER-USER /etc/ufw/after.rules 2>/dev/null; then
         echo 'Rules that do this are already in /etc/ufw/after.rules.' >&2
@@ -73,6 +73,9 @@ if [ "${1:-on}" = on ]; then
     if grep -q '"firewall-backend"[[:space:]]*:[[:space:]]*"nftables"' /etc/docker/daemon.json 2>/dev/null; then
         echo 'Docker uses nftables for its rules; this script is for iptables.' >&2
         exit 4
+    fi
+    if [ "${1:-on}" = check ]; then
+        exit 0
     fi
 fi
 

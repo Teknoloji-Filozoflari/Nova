@@ -132,6 +132,10 @@ impl App {
         blocks
     }
 
+    pub(in crate::app) fn ago_now(&self, at: u64) -> String {
+        self.ago(now_secs(), at)
+    }
+
     /// "3 gün önce". Saat geri alınmışsa "az önce" yazar.
     fn ago(&self, now: u64, at: u64) -> String {
         let minutes = now.saturating_sub(at) / 60;

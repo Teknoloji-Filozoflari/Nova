@@ -300,6 +300,29 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// Parola ve anahtar taşıyan dosya hiçbir an başkasınca okunmaz.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_secret_is_only_for_its_owner_and_leaves_no_copy() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = folder("gizli");
+        let path = dir.join("nova/away.env");
+        for text in ["a=1", "a=2"] {
+            let mut file = file(path.to_str().unwrap(), &[text]);
+            file.private = true;
+            let ready = file.prepare().unwrap().unwrap();
+            let (program, args) = ready.argv.split_first().unwrap();
+            let status = std::process::Command::new(program).args(args).status();
+            assert!(status.unwrap().success());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{text}\n"));
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let names = std::fs::read_dir(dir.join("nova")).unwrap();
+        assert_eq!(names.count(), 1, "eskisi yanında kalmaz");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn sudo_puts_the_file_when_nova_is_not_root() {
         let mut file = file("/nova-boyle-bir-klasor-yok/x.conf", &["a"]);

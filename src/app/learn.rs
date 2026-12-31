@@ -12,7 +12,7 @@ use crate::error::NovaError;
 use crate::i18n::Msg;
 
 /// Basit takvim tarihi (UTC) — dosya başlığı için; ek bağımlılık yok.
-fn today_utc() -> String {
+pub(super) fn today_utc() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -306,12 +306,16 @@ impl App {
     /// Sayfa görünümünde "kaydet" satırı.
     pub(super) fn save_sheet(&mut self, pdf: bool) {
         let (path, result) = self.save_cheat_sheet(pdf);
+        self.tell_saved(&path, result.map_err(|error| error.to_string()));
+    }
+
+    /// Dosyanın nereye yazıldığını ya da neden yazılamadığını söyler.
+    pub(super) fn tell_saved(&mut self, path: &std::path::Path, result: Result<(), String>) {
         let home = self.home_dir.display().to_string();
         let path = path.display().to_string().replacen(&home, "~", 1);
         let text = match result {
             Ok(()) => self.say_with(Msg::CmdSheetSaved, &[("path", &path)]),
-            Err(error) => {
-                let why = error.to_string();
+            Err(why) => {
                 let text = self.say_with(Msg::CmdSheetFailed, &[("path", &path), ("why", &why)]);
                 format!("{} {text}", self.say(Msg::ErrorPrefix))
             }

@@ -413,6 +413,78 @@ mod tests {
     }
 
     #[test]
+    fn another_server_is_a_user_and_a_machine() {
+        rules(
+            Ask::Away,
+            &[
+                ("yedek@ornek.com", "yedek@ornek.com"),
+                ("yedek@ornek.com:22", "yedek@ornek.com"),
+                ("u1234@kutu.ornek.com:23", "u1234@kutu.ornek.com:23"),
+                ("yedek@192.168.1.20", "yedek@192.168.1.20"),
+                ("yedek@192.168.1.20:2222", "yedek@192.168.1.20:2222"),
+                ("yedek@[2001:db8::1]", "yedek@[2001:db8::1]"),
+                ("yedek@[2001:db8::1]:2222", "yedek@[2001:db8::1]:2222"),
+            ],
+            &[
+                "",
+                "ornek.com",
+                "@ornek.com",
+                "yedek@",
+                "yedek@2001:db8::1",
+                "yedek@[ornek.com]",
+                "yedek@ornek.com:",
+                "yedek@ornek.com:0",
+                "yedek@ornek.com:+22",
+                "yedek@ornek.com:70000",
+                "yedek@ornek.com/klasör",
+                // ssh'nin seçeneği gibi okunurdu.
+                "-oProxyCommand=x@ornek.com",
+                "yedek@-ornek.com",
+                "yedek;reboot@ornek.com",
+                "yedek@ornek.com ls",
+            ],
+        );
+        for (answer, parts) in [
+            ("yedek@ornek.com", ("yedek", "ornek.com", "22")),
+            ("yedek@ornek.com:23", ("yedek", "ornek.com", "23")),
+            ("yedek@[2001:db8::1]", ("yedek", "2001:db8::1", "22")),
+            ("yedek@[2001:db8::1]:23", ("yedek", "2001:db8::1", "23")),
+        ] {
+            assert_eq!(away_parts(answer), Some(parts), "{answer}");
+        }
+    }
+
+    #[test]
+    fn a_phone_is_a_topic_or_its_address() {
+        rules(
+            Ask::Phone,
+            &[
+                (
+                    "nova-0123456789abcdef",
+                    "https://ntfy.sh/nova-0123456789abcdef",
+                ),
+                ("https://ntfy.sh/evsunucu", "https://ntfy.sh/evsunucu"),
+                ("https://ntfy.ornek.com/ev/", "https://ntfy.ornek.com/ev"),
+                ("http://192.168.1.20:8080/ev", "http://192.168.1.20:8080/ev"),
+            ],
+            &[
+                "",
+                // Kısa konuyu başkası da tutturur.
+                "evim",
+                "ev sunucum",
+                "https://ntfy.sh",
+                "https://ntfy.sh/",
+                "ftp://ntfy.sh/evsunucu",
+                "file:///etc/passwd",
+                "https://ntfy.sh/ev?x=1",
+                "https://ntfy.sh/ev\nurl=x",
+                "https://ntfy.sh/\"ev",
+                "-o/etc/passwd",
+            ],
+        );
+    }
+
+    #[test]
     fn a_zone_is_a_place_name() {
         assert_eq!(checked(Ask::Zone, "Istanbul"), Err(Wrong::No));
         rules(

@@ -62,6 +62,7 @@ mod navigation;
 pub(crate) mod open_here;
 pub mod pages;
 pub mod palette;
+mod report;
 mod settings_tab;
 pub(crate) mod setup;
 mod startup;

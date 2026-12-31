@@ -290,6 +290,8 @@ impl App {
             Action::Exercise(deed) => self.do_exercise(deed),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
             Action::SaveSheet { pdf } => self.save_sheet(pdf),
+            Action::SaveReport => self.save_report(),
+            Action::KnowNews => self.know_news(),
             Action::Set(setting) => self.apply_setting(setting),
             Action::View(system) => self.view_system(system),
             Action::RenewLists => self.renew_lists(),
@@ -383,6 +385,7 @@ impl App {
             if page.shows_the_machine() {
                 self.look_around();
             }
+            self.note_first_look();
             if page.shows_programs() {
                 self.look_for_programs();
             }
@@ -444,6 +447,8 @@ impl Action {
             | Self::Practice(_)
             | Self::ToggleSheet(_)
             | Self::SaveSheet { .. }
+            | Self::SaveReport
+            | Self::KnowNews
             | Self::Set(_)
             | Self::View(_)
             | Self::RenewLists

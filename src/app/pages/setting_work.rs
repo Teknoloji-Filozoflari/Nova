@@ -120,6 +120,8 @@ impl App {
                 .note(note)
                 .verb(Msg::PageKeyNext);
             let rows = [Some(fine), undo(Msg::SetLockedOut), retry];
+            // Onay zaten ilk satırdır.
+            let fixes = fixes.into_iter().filter(|_| confirm.is_none());
             return rows.into_iter().flatten().chain(fixes).collect();
         }
         if let Some(step) = next {

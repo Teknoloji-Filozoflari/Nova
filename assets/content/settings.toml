@@ -657,8 +657,8 @@ undo = [
   "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
   "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
   "sudo systemctl try-reload-or-restart ssh",
-  { run = "sudo systemctl disable --now nova-way-back.timer", when = ["/etc/systemd/system/nova-way-back.timer"] },
-  "sudo rm -f /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
   "sudo systemctl daemon-reload",
 ]
 
@@ -706,8 +706,8 @@ undo = [
   "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
   "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
   "sudo systemctl try-reload-or-restart sshd",
-  { run = "sudo systemctl disable --now nova-way-back.timer", when = ["/etc/systemd/system/nova-way-back.timer"] },
-  "sudo rm -f /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
   "sudo systemctl daemon-reload",
 ]
 
@@ -755,8 +755,8 @@ undo = [
   "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
   "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
   "sudo systemctl try-reload-or-restart sshd",
-  { run = "sudo systemctl disable --now nova-way-back.timer", when = ["/etc/systemd/system/nova-way-back.timer"] },
-  "sudo rm -f /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
   "sudo systemctl daemon-reload",
 ]
 
@@ -1154,7 +1154,7 @@ run = [
   { run = "sudo ssh-copy-id -s -o StrictHostKeyChecking=accept-new -i /etc/nova/backup-ssh.pub nova-backup", view = "ask", fail = { tr = "Öbür makineye girilemedi. Adresi, hesabı ve parolayı kontrol et.", en = "Couldn’t log in to the other machine. Check the address, the account and the password." } },
   { run = "sudo restic --repo sftp:nova-backup:nova-{machine} init", view = "ask", fine = [1] },
   "sudo install -D -m 600 /proc/sys/kernel/random/uuid /etc/nova/backup-away.key",
-  { run = "sudo restic --repo sftp:nova-backup:nova-{machine} key add --new-password-file /etc/nova/backup-away.key", view = "ask" },
+  { run = "sudo restic --repo sftp:nova-backup:nova-{machine} key add --new-password-file /etc/nova/backup-away.key", view = "ask", fail = { tr = "Yedeğin parolası tutmadı. Öbür makinede bu sunucunun eski bir yedeği varsa onun parolasını yaz.", en = "That isn’t the backup’s password. If the other machine already holds an older backup of this server, use its password." } },
   { file = "/etc/systemd/system/nova-backup-away.service", lines = [
     "[Unit]",
     "Description=Nova: nightly backup to another machine",
@@ -1615,7 +1615,7 @@ words = "dilhane, dilhane sunucusu, kelime defteri, language learning, self host
 minutes = 10
 risk = "low"
 need = ["docker"]
-guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver. Docker kapılarını kapattıysan “Port aç” ile izin ver.", en = "It asks for an address, then shows the address and the password. For the internet, give a domain name. If you closed Docker’s ports, allow it with “Open a port”." }
 undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/dilhane docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/dilhane docker compose down. Your data stays." }
 again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
 
@@ -1658,7 +1658,7 @@ words = "izlek, izlek sunucusu, film takibi, dizi takibi, movie tracker, self ho
 minutes = 5
 risk = "low"
 need = ["docker"]
-guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver. Docker kapılarını kapattıysan “Port aç” ile izin ver.", en = "It asks for an address, then shows the address and the password. For the internet, give a domain name. If you closed Docker’s ports, allow it with “Open a port”." }
 undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/izlek/server docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/izlek/server docker compose down. Your data stays." }
 again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
 
@@ -1837,6 +1837,7 @@ off = { tr = "Güvenlik duvarını atlıyor", en = "They skip the firewall" }
 tool = "@docker-ufw"
 run = [
   { file = "/etc/nova/docker-wall", script = "docker-wall" },
+  { run = "sudo sh /etc/nova/docker-wall check", fail = { tr = "Kurallar eklenmedi. Bunu yapan başka kurallar olabilir ya da Docker nftables kullanıyordur. Hiçbir kapı değişmedi.", en = "The rules weren’t added. Other rules may already do this, or Docker uses nftables. No port has changed." } },
   { file = "/etc/systemd/system/nova-docker-wall.service", lines = [
     "[Unit]",
     "Description=Nova: Docker follows the firewall",
@@ -1873,7 +1874,7 @@ run = [
     "PathChanged=/etc/ufw/ufw.conf",
   ] },
   "sudo systemctl daemon-reload",
-  { run = "sudo systemctl start nova-docker-wall.service", fail = { tr = "Kurallar eklenmedi. Bunu yapan başka kurallar olabilir ya da Docker nftables kullanıyordur. Hiçbir kapı değişmedi.", en = "The rules weren’t added. Other rules may already do this, or Docker uses nftables. No port has changed." } },
+  "sudo systemctl start nova-docker-wall.service",
   "sudo systemctl enable nova-docker-wall.service",
 ]
 undo = [

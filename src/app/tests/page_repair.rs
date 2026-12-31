@@ -10,7 +10,7 @@ use crate::app::work::Goal;
 use crate::content;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
-use crate::settings::seen::{Clock, Wall};
+use crate::settings::seen::{Clock, Door, Person, Wall};
 use crossterm::event::KeyCode;
 
 fn headings(page: &Page) -> Vec<String> {
@@ -220,10 +220,12 @@ fn every_check_tells_what_nova_sees() {
     let mut seen = fresh();
     seen.wall = Some(Wall::Off);
     let (mut app, _) = server_app(seen);
-    let page = show(&mut app, PageId::Checks);
+    show(&mut app, PageId::Checks);
+    app.page_tick();
+    let page = app.page();
     assert_eq!(page.path, "sunucu/kontrol");
     assert_eq!(page.title, "Güvenlik kontrolü");
-    assert_eq!(page.rows().len(), 10);
+    assert_eq!(page.rows().len(), 11);
     for row in page.rows() {
         assert!(!row.note.is_empty(), "{}", row.title);
     }
@@ -268,6 +270,104 @@ fn a_check_with_nothing_to_look_at_has_nothing_to_run() {
     }
 }
 
+/// İlk giriş yalnızca bakar; sonra açılan kapı ve eklenen hesap, kullanıcı
+/// "biliyorum" diyene kadar söylenir.
+#[test]
+fn new_doors_and_accounts_are_told_until_they_are_known() {
+    let (mut app, _) = server_app(fresh());
+    assert_eq!(app.state.file.known, None);
+    show(&mut app, PageId::Setup);
+    app.page_tick();
+    assert_eq!(app.state.file.known, None, "yalnızca kontrol sayfası yazar");
+    show(&mut app, PageId::Checks);
+    app.page_tick();
+    assert!(app.state.file.known.is_some());
+    assert_eq!(headings(&app.page()), ["Rapor"]);
+
+    let mut later = fresh();
+    for port in [8080, 443] {
+        later.doors.push(Door { port, udp: false });
+    }
+    later.people.push(Person {
+        name: "deniz".into(),
+        admin: true,
+        ..Person::default()
+    });
+    app.saw(later.clone());
+    let page = app.page();
+    let heading = "Geçen seferden beri yeni (az önce)";
+    assert_eq!(headings(&page), [heading, "Güvenlik kontrolü", "Rapor"]);
+    let port = row(&page, "Dışarıya açılan kapı: 443, 8080");
+    assert_eq!(port.action, Action::Open(setting("ports")));
+    row(&page, "Eklenen hesap: deniz");
+    row(&page, "Yönetici olan hesap: deniz");
+
+    let known = row(&page, "Bunları biliyorum").action.clone();
+    app.run_action(known);
+    assert_eq!(headings(&app.page()), ["Rapor"]);
+    // Kapanan kapı söylenmez.
+    app.saw(fresh());
+    assert_eq!(headings(&app.page()), ["Rapor"]);
+    // Eskiyen hâlde yeni bir şey olmadığı da söylenir.
+    app.state.file.known.as_mut().unwrap().at -= 3 * 24 * 60 * 60;
+    let none = "Geçen seferden beri yeni kapı ya da hesap yok (3 gün önce)";
+    assert_eq!(headings(&app.page()), [none, "Rapor"]);
+}
+
+/// Rapor kontrollerin hepsini, açık kapıları ve düzeltmeyi yazar; makinenin
+/// adını yazmaz. Dosyayı yalnızca sahibi okur.
+#[test]
+fn the_report_is_written_for_the_owner_alone() {
+    let mut seen = fresh();
+    seen.wall = Some(Wall::Off);
+    seen.name = Some("gizli-makine".into());
+    seen.doors = vec![
+        Door {
+            port: 53,
+            udp: true,
+        },
+        Door {
+            port: 22,
+            udp: false,
+        },
+    ];
+    let (mut app, _) = server_app(seen);
+    let home = std::env::temp_dir().join(format!("nova-rapor-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).unwrap();
+    app.home_dir = home.clone();
+    show(&mut app, PageId::Checks);
+    app.page_tick();
+    let save = row(&app.page(), "Raporu dosyaya yaz").action.clone();
+    app.run_action(save);
+    assert!(app
+        .status_message
+        .starts_with("Kaydedildi: ~/nova-guvenlik-raporu-"));
+    let files: Vec<_> = std::fs::read_dir(&home).unwrap().flatten().collect();
+    assert_eq!(files.len(), 1);
+    let text = std::fs::read_to_string(files[0].path()).unwrap();
+    for wanted in [
+        "# Güvenlik raporu",
+        "! Güvenlik duvarı ve portlar: Kapalı",
+        "Nova’daki düzeltmesi: Güvenlik duvarını aç",
+        "## Dışarıya açık kapılar\n\n22, 53/udp",
+    ] {
+        assert!(text.contains(wanted), "{wanted}: {text}");
+    }
+    assert_eq!(
+        text.lines().filter(|line| line.starts_with("- ")).count(),
+        10
+    );
+    assert!(!text.contains("gizli-makine"), "{text}");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = files[0].metadata().unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+    std::fs::remove_dir_all(&home).unwrap();
+}
+
 #[test]
 fn problems_and_checks_are_found_by_everyday_words() {
     for (typed, wanted) in [
@@ -276,6 +376,7 @@ fn problems_and_checks_are_found_by_everyday_words() {
         ("güvenlik kontrolü", "Güvenlik kontrolü yap"),
         ("sunucuyu denetle", "Güvenlik kontrolü yap"),
         ("internet yok", "İnternet yok"),
+        ("güvenlik raporu", "Güvenlik kontrolü yap"),
     ] {
         let (mut app, _) = server_app(fresh());
         type_text(&mut app, typed);

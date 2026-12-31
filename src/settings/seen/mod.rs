@@ -1402,6 +1402,43 @@ mod tests {
     }
 
     #[test]
+    fn the_guards_nova_set_up_are_read() {
+        let bare = look(&ubuntu(), Family::Apt);
+        let night = Nightly {
+            on: false,
+            at: None,
+        };
+        assert_eq!((bare.nightly, bare.away), (Some(night), Some(night)));
+        assert_eq!(bare.second, None, "PAM dosyası yoksa bilinmez");
+        assert_eq!(bare.switches.get("tell-phone"), Some(&false));
+        assert!(!bare.switches.contains_key("docker-wall"), "Docker yok");
+
+        let with = |pam: &'static str, more: &str| {
+            let mut eyes = ubuntu();
+            let units = format!("{UBUNTU_UNITS}\n{more}");
+            eyes.answers[0].2 = Box::leak(units.into_boxed_str());
+            eyes.files.push((PAM_SSH, pam));
+            eyes.changed.push(("/var/lib/nova-backup/done", NOW - DAY));
+            look(&eyes, Family::Apt)
+        };
+        const ASKS: &str = "@include common-auth\n\
+            auth required pam_google_authenticator.so nullok # nova\n";
+        const BACK: &str = "Id=nova-way-back.timer\nActiveState=active\nUnitFileState=\n";
+        const NIGHT: &str = "Id=nova-backup.timer\nActiveState=active\nUnitFileState=enabled\n";
+        assert_eq!(with("@include common-auth\n", "").second, Some(Second::Off));
+        assert_eq!(with(ASKS, "").second, Some(Second::On));
+        assert_eq!(with(ASKS, BACK).second, Some(Second::Trying));
+        // Kişinin kendi kurduğu ikinci adım Nova'nınki sayılmaz.
+        let own = "auth required pam_google_authenticator.so\n";
+        assert_eq!(with(own, "").second, Some(Second::Off));
+        let on = Nightly {
+            on: true,
+            at: Some(NOW - DAY),
+        };
+        assert_eq!(with("", NIGHT).nightly, Some(on));
+    }
+
+    #[test]
     fn a_fresh_ubuntu_server_is_read() {
         let seen = look(&ubuntu(), Family::Apt);
         assert!(seen.whole && !seen.root && seen.can_sudo && seen.systemd);

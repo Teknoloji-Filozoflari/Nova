@@ -72,13 +72,33 @@ gösterir. **Uygula** deyince komutlar gözünün önünde sırayla çalışır,
 “tamam” demez, neden olmadığını ve nereye bakacağını söyler. Geri alınabilen
 ayarın **Geri al** satırı vardır.
 
-Seni dışarıda bırakabilecek iki işte (parolayla girişi kapatmak, güvenlik
-duvarını açmak) ikinci bir pencereden girmeni ister. Giremediysen **Giremedim,
-geri al** eski hâline döndürür.
+Seni dışarıda bırakabilecek işlerde (parolayla girişi kapatmak, güvenlik
+duvarını açmak, SSH’ye ikinci adım) ikinci bir pencereden girmeni ister.
+Giremediysen **Giremedim, geri al** eski hâline döndürür. SSH’ye ikinci adım,
+girebildiğini söylemezsen on dakika sonra kendiliğinden kapanır.
 
 Kurulum bitince **Güvenlik kontrolü yap** on yere bakar: hesaplar,
 güncellemeler, SSH, portlar, yönetici yetkileri, Docker, sertifika, DNS, yedek,
-günlükler. Yalnızca bakar, düzeltmesi yanında durur.
+günlükler. Yalnızca bakar, düzeltmesi yanında durur. Geçen seferden beri
+dışarıya açılan kapıyı, eklenen kullanıcıyı ve yönetici olan hesabı en üstte
+söyler. **Raporu dosyaya yaz** sonucu saklayabileceğin bir dosyaya koyar.
+
+### Sunucu güvende kalsın
+
+Beş iş kendi başlığında durur, adıyla da aranır. Yalnızca makinende işe
+yarayanı görünür; hepsi geri alınır.
+
+- **Kendiliğinden yedek:** yedek her gece alınır, eskileri silinir. Nova
+  arkada çalışmaz; işi Linux’un kendi zamanlayıcısı (systemd) yapar.
+- **Yedeği başka yere al:** aynı yedeği SSH ile başka bir makineye de gönderir.
+  Sunucu gitse de yedek kalır.
+- **Bozulunca haber ver:** yedek ya da bir servis hata verince telefonuna
+  [ntfy](https://ntfy.sh) ile bildirim gelir. İçinde makinenin ve servisin adı
+  yazar. Kendi ntfy sunucunu da verebilirsin.
+- **Docker kapılarını kapat:** Docker’ın açtığı kapılar güvenlik duvarını
+  atlar. Bu ayar onları `ufw` kurallarına uydurur.
+- **SSH’ye ikinci adım:** anahtarın çalınsa da telefonundaki kod olmadan
+  hesabına girilmez.
 
 ### Bir şey bozuldu
 
@@ -188,10 +208,10 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 | **Güncelleme** | sistemi güncelleme, otomatik güncelleme, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
 | **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, çöp kutusu, Docker |
 | **Açılışta başlayanlar** | bilgisayarla birlikte başlayan programlar ve servisler |
-| **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma |
-| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, açık portlar, adresin |
-| **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük |
-| **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, yedek alma |
+| **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma, SSH’ye ikinci adım |
+| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, Docker kapılarını kapatma, açık portlar, adresin |
+| **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük, telefona haber |
+| **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, yedek alma, her gece ve başka yere yedek |
 | **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yeniden başlatma |
 | **Terminal** | uzun geçmiş ve kısayollar; Windows’ta WSL ve uzun dosya yolları |

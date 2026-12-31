@@ -1219,3 +1219,28 @@ fn every_question_has_a_whole_page() {
         }
     }
 }
+
+/// Hazır konu yalnızca yanıt yazılmamışken önerilir.
+#[test]
+fn a_phone_is_offered_a_topic_nobody_can_guess() {
+    let (mut app, _) = server_app(fresh());
+    app.setup.choices.topic = Some("nova-0123456789abcdef".into());
+    ask(&mut app, "tell-phone");
+    app.setup.choices.topic = Some("nova-0123456789abcdef".into());
+    assert_eq!(values(&app), ["https://ntfy.sh/nova-0123456789abcdef"]);
+    type_text(&mut app, "https://ntfy.ornek.com/ev");
+    assert_eq!(values(&app), ["https://ntfy.ornek.com/ev"]);
+}
+
+#[test]
+fn another_server_fills_the_backup_commands() {
+    let mut seen = fresh();
+    seen.present.insert("restic".into());
+    let (mut app, _) = server_app(seen);
+    let page = answer(&mut app, "backup-away", "yedek@ornek.com:23");
+    let text = text_of(&page.text);
+    for line in ["HostName ornek.com", "Port 23", "User yedek"] {
+        assert!(text.contains(line), "{line}: {text}");
+    }
+    assert!(!text.contains("{away"), "{text}");
+}
