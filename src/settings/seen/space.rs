@@ -82,9 +82,38 @@ impl Seen {
                 self.weighed("unused-packages", unused);
             }
         }
+        self.weigh_dev_caches(eyes, family);
         if eyes.has("docker") {
             self.weighed("docker-unused", docker_leftovers(eyes));
         }
+    }
+
+    /// cargo, npm ve pip'in indirdikleri; yerleri değiştirilmişse sayılmaz.
+    fn weigh_dev_caches(&mut self, eyes: &dyn Eyes, family: Family) {
+        let Some(home) = self.home() else { return };
+        let folders = match (family, self.places.get("local")) {
+            (Family::Windows, None) => return,
+            (Family::Windows, Some(local)) => [
+                format!(r"{home}\.cargo\registry\cache"),
+                format!(r"{home}\.cargo\registry\src"),
+                format!(r"{local}\npm-cache\_cacache"),
+                format!(r"{local}\pip\cache"),
+            ],
+            _ => {
+                let pip = match family {
+                    Family::Mac => "Library/Caches/pip",
+                    _ => ".cache/pip",
+                };
+                [
+                    format!("{home}/.cargo/registry/cache"),
+                    format!("{home}/.cargo/registry/src"),
+                    format!("{home}/.npm/_cacache"),
+                    format!("{home}/{pip}"),
+                ]
+            }
+        };
+        let sizes = folders.iter().map(|dir| eyes.weigh(dir, &|_, _| true));
+        self.weighed("dev-caches", Some(sizes.sum()));
     }
 
     fn weigh_windows(&mut self, eyes: &dyn Eyes) {
@@ -326,6 +355,22 @@ mod tests {
         assert_eq!(look(&eyes, Family::Dnf).size_of("flatpak-unused"), Some(0));
         eyes.answers.clear();
         assert_eq!(look(&eyes, Family::Dnf).size_of("flatpak-unused"), None);
+    }
+
+    #[test]
+    fn what_developers_download_is_weighed() {
+        let mut eyes = linux();
+        let empty = look(&eyes, Family::Apt).size_of("dev-caches");
+        assert_eq!(empty, Some(0));
+        eyes.sizes = vec![
+            ("/home/ayse/.cargo/registry/cache", "serde.crate", 1000, 0),
+            ("/home/ayse/.cargo/registry/src", "serde/lib.rs", 200, 0),
+            ("/home/ayse/.cargo/registry/index", "sparse", 5000, 0),
+            ("/home/ayse/.npm/_cacache", "content", 30, 0),
+            ("/home/ayse/.cache/pip", "http", 4, 0),
+        ];
+        let seen = look(&eyes, Family::Apt);
+        assert_eq!(seen.size_of("dev-caches"), Some(1234), "dizini sayılmaz");
     }
 
     #[test]

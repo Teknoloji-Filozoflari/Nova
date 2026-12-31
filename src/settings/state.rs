@@ -5,8 +5,8 @@
 
 use super::fill::fill;
 use super::seen::{
-    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Swap, Trim, Updates, Wall, Wrote, Zram,
-    DAY,
+    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Swap, TimeMachine, Trim, Updates, Wall,
+    Wrote, Zram, DAY,
 };
 use crate::config::state::Backup;
 use crate::content::settings::Task;
@@ -101,6 +101,9 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         "user" => account(seen)?,
         "ssh-key" => key(seen)?,
         "ssh-password" | "check-ssh" => ssh_password(seen)?,
+        "check-firewall" if seen.switches.contains_key("system-firewall") => {
+            return state("system-firewall", seen, backup, now);
+        }
         "firewall" | "check-firewall" => match seen.wall? {
             Wall::Off => urgent("off"),
             Wall::Ufw | Wall::Firewalld => good("good"),
@@ -160,6 +163,11 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         "zone" => zone(seen)?,
         "name" => name(seen)?,
         "backup" => backed_up([backup.map(|b| b.at), done(seen.nightly)], now),
+        "check-backup" if seen.time_machine.is_some() => match seen.time_machine? {
+            TimeMachine::On => good("mac"),
+            TimeMachine::Paused => open("paused"),
+            TimeMachine::Off => open("none"),
+        },
         "check-backup" => {
             let at = [backup.map(|b| b.at), done(seen.nightly), done(seen.away)];
             backed_up(at, now)
@@ -648,7 +656,8 @@ mod tests {
         ("server-sahife", "/opt/sahife/.env"),
     ];
 
-    const EVERY_SIZE: [&str; 10] = [
+    const EVERY_SIZE: [&str; 11] = [
+        "dev-caches",
         "package-cache",
         "flatpak-unused",
         "old-logs",
@@ -743,6 +752,20 @@ mod tests {
             ),
             (change(&|seen| seen.guarded = Some(vec![(80, 80)])), None),
             (change(&|seen| seen.swap = Some(Swap::Idle)), None),
+            (
+                change(&|seen| {
+                    seen.time_machine = Some(TimeMachine::On);
+                    seen.switches.insert("check-encryption", true);
+                }),
+                None,
+            ),
+            (
+                change(&|seen| {
+                    seen.time_machine = Some(TimeMachine::Paused);
+                    seen.switches.insert("check-encryption", false);
+                }),
+                None,
+            ),
             // Arch: güncel, ama kendiliğinden güncellenmek diye bir şey yok.
             (
                 change(&|seen| {
@@ -887,7 +910,9 @@ mod tests {
             let (text, verdict) = said(id, &cared_for(), Some(0)).unwrap();
             assert_eq!(verdict, Verdict::Good, "{id}: {text}");
         }
-        for id in &settings().checks {
+        // Disk şifresine yalnızca Mac'te bakılır.
+        let mac = |id: &&String| *id == "check-encryption";
+        for id in settings().checks.iter().filter(|id| !mac(id)) {
             let (text, verdict) = said(id, &cared_for(), Some(0)).unwrap();
             assert_eq!(verdict, Verdict::Good, "{id}: {text}");
         }

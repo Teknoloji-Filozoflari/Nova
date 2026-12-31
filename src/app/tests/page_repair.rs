@@ -98,6 +98,8 @@ fn every_system_has_its_own_problems() {
                 "Ağ ayarlarını sıfırla",
                 "Disk ne kadar dolu?",
                 "Windows dosyaları bozuk",
+                "Windows Update çalışmıyor",
+                "winget çalışmıyor",
             ][..],
         ),
         (
@@ -207,6 +209,24 @@ fn the_setup_ends_with_the_security_check() {
     assert_eq!(
         text_of(&last.detail),
         "Hesaplar, SSH, portlar, günlükler ve yedek. Hiçbir şeyi değiştirmez."
+    );
+    // Mac'te kendi denetimleri var, Linux masaüstünün listesinde yok.
+    app.run_action(Action::View(System::MacOs));
+    let page = show(&mut app, PageId::Setup);
+    let last = *page.rows().last().unwrap();
+    assert_eq!(last.note, "3 kontrol, yalnızca bakar");
+    assert_eq!(
+        text_of(&last.detail),
+        "Güvenlik duvarı, disk şifresi ve yedek. Hiçbir şeyi değiştirmez."
+    );
+    let page = show(&mut app, PageId::Checks);
+    assert_eq!(
+        titles(&page),
+        [
+            "Güvenlik duvarı ve portlar",
+            "Disk şifresi",
+            "Yedek ve geri yükleme"
+        ]
     );
     // Bilgisayarın listesinde sunucu denetlenmez.
     let mut desktop = page_app();

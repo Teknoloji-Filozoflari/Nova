@@ -6,7 +6,7 @@ use super::{Action, App, Mark, Page, PageId, Row, Tone};
 use crate::content;
 use crate::content::settings::Task;
 use crate::i18n::Msg;
-use crate::machine::{Role, System};
+use crate::machine::{Family, Role, System};
 use crate::settings::Verdict;
 
 /// Ana ekranda en çok bu kadar iş önerilir.
@@ -98,7 +98,11 @@ impl App {
             row.start = next.is_some_and(|next| next.id == step.id);
             page.row(row);
         }
-        let checks = self.checks_row().filter(|_| !self.is_for_a_computer());
+        // Linux masaüstünün listesi güvenlik kontrolüyle bitmez, Mac'inki biter.
+        let mac = self.system().family() == Family::Mac;
+        let checks = self
+            .checks_row()
+            .filter(|_| mac || !self.is_for_a_computer());
         if let Some(mut row) = checks {
             row.start = next.is_none();
             page.heading(self.say(Msg::ChecksWhen));

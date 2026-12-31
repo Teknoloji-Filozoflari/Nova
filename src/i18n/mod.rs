@@ -1118,6 +1118,7 @@ messages! {
     ChecksRun => "checks_run",
     ChecksNote => "checks_note",
     ChecksDetail => "checks_detail",
+    ChecksDetailMac => "checks_detail_mac",
     FindChecks => "find_checks",
     NewsHeading => "news_heading",
     NewsNone => "news_none",

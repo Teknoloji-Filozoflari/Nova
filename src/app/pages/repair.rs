@@ -5,6 +5,7 @@ use crate::app::report::News;
 use crate::content;
 use crate::content::settings::Task;
 use crate::i18n::Msg;
+use crate::machine::Family;
 use crate::settings::Verdict;
 
 impl App {
@@ -124,6 +125,10 @@ impl App {
         let count = Some(self.checks().count()).filter(|count| *count > 0)?;
         let row = Row::new(self.say(Msg::ChecksRun), Action::Open(PageId::Checks));
         let note = self.say_with(Msg::ChecksNote, &[("n", &count.to_string())]);
-        Some(row.note(note).detail(self.say(Msg::ChecksDetail)))
+        let detail = match self.system().family() {
+            Family::Mac => Msg::ChecksDetailMac,
+            _ => Msg::ChecksDetail,
+        };
+        Some(row.note(note).detail(self.say(detail)))
     }
 }

@@ -49,10 +49,12 @@ fn known_now(seen: &Seen) -> Known {
 }
 
 impl App {
-    /// Tam bakılmış bu makine; başkasının listesine bakarken yoktur.
+    /// Tam bakılmış bu makine; başkasının listesine bakarken yoktur. Kapılar ve
+    /// hesaplar yalnızca Linux'ta okunur.
     fn fully_seen(&self) -> Option<&Seen> {
         let seen = self.seen().filter(|seen| seen.whole)?;
-        (!self.is_foreign() && self.has_checks()).then_some(seen)
+        let linux = self.system().family().is_linux();
+        (linux && !self.is_foreign() && self.has_checks()).then_some(seen)
     }
 
     /// Son bilinen hâlden bu yana değişenler. Bilinen hâl yoksa yoktur.

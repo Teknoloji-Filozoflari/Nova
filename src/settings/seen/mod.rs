@@ -76,6 +76,8 @@ pub struct Seen {
     pub swap: Option<Swap>,
     /// Açılacak takas dosyasının boyu, MB; açılamıyorsa yoktur.
     pub swap_mb: Option<u64>,
+    /// Kap ya da sanal makine değil: kendi donanımı var.
+    pub real: bool,
     /// Kök disk btrfs.
     pub btrfs: bool,
     pub zone: Option<String>,
@@ -113,6 +115,8 @@ pub struct Seen {
     pub dns_set: Option<Vec<String>>,
     /// Linux'ta DNS sunucusunu kim belirliyor? Bilinmiyorsa değiştirilmez.
     pub dns_via: Option<DnsVia>,
+    /// Mac'in kendi yedeği; okunamadıysa yoktur.
+    pub time_machine: Option<TimeMachine>,
     /// Mac'in ağları: "Wi-Fi" gibi.
     pub networks: Vec<String>,
     /// Dışarıdan bağlanılan adres; bilinmiyorsa yoktur.
@@ -126,6 +130,16 @@ pub struct Seen {
     pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
+}
+
+/// Time Machine yedek alıyor mu?
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeMachine {
+    On,
+    /// Diski seçilmiş ama kendiliğinden yedek almıyor.
+    Paused,
+    /// Diski seçilmemiş.
+    Off,
 }
 
 /// Linux'ta DNS sunucusunu belirleyen.
@@ -287,10 +301,12 @@ const ASK_SSH: &[&str] = &[
 ];
 /// cloud-init'in ayarı; bulut makinesinin ilk hesabını adıyla yazar.
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
-/// Nova'nın zram ayarı.
 /// Nova'nın DNS seçimini yazdığı dosyalar.
 const DNS_RESOLVED: &str = "/etc/systemd/resolved.conf.d/nova-dns.conf";
 const DNS_MANAGER: &str = "/etc/NetworkManager/conf.d/nova-dns.conf";
+/// Mac'in disk şifresi; sonradan okunur.
+const ENCRYPTED: &str = "check-encryption";
+/// Nova'nın zram ayarı.
 const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
 /// Nova'nın takas dosyası.
 const SWAP: &str = "/swap.nova/file";
@@ -395,10 +411,13 @@ impl Seen {
         seen.btrfs = root.is_some_and(|root| root.kind == "btrfs");
         seen.swap = eyes.read("/proc/swaps").map(|swaps| swap(eyes, &swaps));
         // Kabın takas alanı onu çalıştıran makinenindir.
-        if units.known && !BOXES.iter().any(|path| eyes.changed(path).is_some()) {
+        let boxed = BOXES.iter().any(|path| eyes.changed(path).is_some());
+        if units.known && !boxed {
             seen.swap_mb = root.and_then(|root| room_for_swap(eyes, root));
         }
         seen.disks = disks(eyes);
+        let hardware = |disks: &Disks| !disks.virtual_ && !disks.names.is_empty();
+        seen.real = !boxed && seen.disks.as_ref().is_some_and(hardware);
         seen.trim = units.known.then(|| {
             if units.is_enabled("fstrim.timer") && can_trim(eyes) {
                 Trim::On
@@ -513,7 +532,7 @@ impl Seen {
                 self.unused = unused.map(|text| rows_of_zypper(&text, "i"));
             }
             Family::Nix | Family::Other => {}
-            Family::Mac => self.apps = mac::outdated(eyes),
+            Family::Mac => self.see_the_rest_of_mac(eyes),
             Family::Windows => self.apps = windows::outdated(eyes),
             Family::Termux => self.apps = termux::outdated(eyes),
         }
@@ -539,6 +558,13 @@ impl Seen {
         self.old_lists = old.old_lists;
         self.unused = old.unused;
         self.apps = old.apps;
+        self.time_machine = old.time_machine;
+        // Mac'te ağlara sonradan bakılır.
+        self.dns_set = self.dns_set.take().or(old.dns_set);
+        if self.networks.is_empty() {
+            self.networks = old.networks;
+        }
+        self.switches.extend(old.switches.get_key_value(ENCRYPTED));
         self.ssh.password = old.ssh.password;
         self.whole = old.whole;
         for (task, size) in old.sizes {
@@ -1710,6 +1736,17 @@ mod tests {
         assert_eq!(seen(Some(DISK), true), Some(Zram::Off), "dosya yetmez");
         assert_eq!(seen(Some(ON), false), Some(Zram::Other));
         assert_eq!(seen(Some(ON), true), Some(Zram::Nova));
+    }
+
+    #[test]
+    fn a_machine_with_its_own_hardware_is_known() {
+        let mut eyes = ubuntu();
+        eyes.folders.retain(|(path, _)| *path != "/sys/block");
+        assert!(!look(&eyes, Family::Apt).real);
+        eyes.folders.push(("/sys/block", &["nvme0n1", "loop0"]));
+        assert!(look(&eyes, Family::Apt).real);
+        eyes.files.push(("/run/systemd/container", "lxc"));
+        assert!(!look(&eyes, Family::Apt).real);
     }
 
     #[test]

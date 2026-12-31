@@ -59,6 +59,8 @@ const FLAGS: &[&str] = &[
     "@can-swap",
     // Kök disk btrfs.
     "@btrfs",
+    // Kap ya da sanal makine değil: kendi donanımı var.
+    "@real",
     // Dört ailede ortak adımların içinde paket yöneticisi.
     "@apt",
     "@dnf",
@@ -477,8 +479,8 @@ impl Ground<'_> {
                 "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
                 | "@second-trying" | "@rolling" | "@btrfs" => false,
-                "@can-swap" | "@can-dns" | "@dns-resolved" | "@release" | "@to-fedora"
-                | "@shell" => true,
+                "@real" | "@can-swap" | "@can-dns" | "@dns-resolved" | "@release"
+                | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -513,6 +515,7 @@ impl Ground<'_> {
                 seen.swap.is_some_and(|swap| swap != Swap::Off) || seen.swap_mb.is_some()
             }
             "@btrfs" => seen.btrfs,
+            "@real" => seen.real,
             "@release" => seen.release.is_some(),
             "@to-debian" => seen.is_behind() && !self.ubuntu,
             "@to-ubuntu" => seen.is_behind() && self.ubuntu,
@@ -1022,6 +1025,26 @@ mod tests {
             away(Family::Windows),
             [format!("$PROFILE {}", count("powershell"))]
         );
+    }
+
+    #[test]
+    fn firmware_is_updated_on_real_machines_only() {
+        let mut seen = server();
+        let real = ground(&seen, Family::Apt).has_the_tool(task("firmware"));
+        assert!(!real, "sanal makinenin donanım yazılımı yok");
+        seen.real = true;
+        assert!(ground(&seen, Family::Apt).has_the_tool(task("firmware")));
+        let steps = |seen: &Seen, family| run(&ground(seen, family), "firmware");
+        assert_eq!(
+            steps(&seen, Family::Zypper),
+            [
+                "sudo zypper --non-interactive install fwupd",
+                "sudo fwupdmgr refresh",
+                "sudo fwupdmgr update --no-reboot-check",
+            ]
+        );
+        seen.present.insert("fwupdmgr".into());
+        assert_eq!(steps(&seen, Family::Pacman).len(), 2);
     }
 
     /// btrfs'te dosya kendi bölümünde durur; geri alınca yer de boşalır.

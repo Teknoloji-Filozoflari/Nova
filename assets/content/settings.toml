@@ -44,11 +44,13 @@ mac = ["homebrew", "apps-update", "system-firewall", "file-extensions", "hidden-
 termux = ["apps-update", "phone-files", "ssh-client"]
 repairs = [
   "no-internet", "why-off", "flush-dns", "reset-network", "ssh-fails", "service-fails",
-  "disk", "repair-files", "broken-packages", "mirror", "wrong-time",
+  "disk", "repair-files", "repair-update", "repair-winget", "broken-packages", "mirror",
+  "wrong-time",
 ]
 checks = [
   "check-accounts", "check-updates", "check-ssh", "check-firewall",
-  "check-admins", "check-docker", "check-web", "check-dns", "check-backup",
+  "check-admins", "check-docker", "check-web", "check-dns", "check-encryption",
+  "check-backup",
   "check-logs",
 ]
 
@@ -58,7 +60,7 @@ title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
 tasks = [
   "update", "nix-config", "auto-update", "release", "homebrew", "apps-update",
-  "system-updates",
+  "system-updates", "firmware",
 ]
 now = [{ task = "update" }, { task = "apps-update" }]
 
@@ -71,7 +73,7 @@ tasks = [
   "unused-packages", "thumbnails", "error-reports", "xcode-leftovers",
 ]
 # Silinen geri gelmez ya da neyin silineceğine kullanıcı karar verir.
-apart = ["trash", "docker-unused", "old-systems", "old-update-files", "big-files"]
+apart = ["trash", "dev-caches", "docker-unused", "old-systems", "old-update-files", "big-files"]
 
 [[folders]]
 id = "people"
@@ -2464,6 +2466,52 @@ run = ["osascript -e 'tell application \"Finder\" to empty trash'"]
 guard = { tr = "Boşaltınca geri gelmez. Mac, Finder’ı yönetmek için izin isterse ver.", en = "There’s no way back. If your Mac asks to let the terminal control Finder, allow it." }
 
 [[tasks]]
+id = "dev-caches"
+title = { tr = "Geliştirici önbelleklerini sil", en = "Delete developer caches" }
+short = { tr = "Geliştirici önbellekleri", en = "Developer caches" }
+brief = { tr = "cargo, npm ve pip’in indirdikleri", en = "what cargo, npm and pip downloaded" }
+why = { tr = "cargo, npm ve pip’in indirip sakladığı paketleri siler. Projelerine ve kurulu programlara dokunmaz.", en = "Deletes the packages cargo, npm and pip downloaded and kept. Your projects and installed programs are not touched." }
+words = "cargo önbelleği, npm önbelleği, pip önbelleği, yer aç, cargo cache, npm cache, pip cache, free up space"
+minutes = 1
+risk = "low"
+guard = { tr = "Bir proje derleniyorsa bitmesini bekle. Paketler sonraki derlemede yeniden iner, internet ister.", en = "If a project is building, wait for it. The packages are downloaded again at the next build, so you’ll need internet." }
+undo_text = { tr = "Gerekince yeniden indirilir.", en = "They are downloaded again when needed." }
+rare = true
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/.cache/pip",
+]
+
+[tasks.mac]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/Library/Caches/pip",
+]
+
+[tasks.termux]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/.cache/pip",
+]
+
+[tasks.windows]
+run = [
+  { clear = '{home}\.cargo\registry\cache' },
+  { clear = '{home}\.cargo\registry\src' },
+  { clear = '{local}\npm-cache\_cacache' },
+  { clear = '{local}\pip\cache' },
+]
+
+[[tasks]]
 id = "docker-unused"
 title = { tr = "Docker’ın kullanmadıklarını sil", en = "Remove what Docker doesn’t use" }
 short = { tr = "Docker’ın kullanmadıkları", en = "Unused by Docker" }
@@ -2880,7 +2928,7 @@ why = { tr = "Her açık kapı, denenecek bir yer demektir. Gerekmeyeni kapat.",
 words = "duvar açık mı, güvenlik duvarı kontrol, açık portlar, check firewall, open ports"
 read = { tr = "Önce programlar, sonra duvarın izin verdikleri yazar. Tanımadığın bir program ya da kapı varsa araştır.", en = "Programs come first, then what the firewall allows. Look into any program or port you don’t know." }
 word = "port"
-fix = ["firewall", "open-port"]
+fix = ["firewall", "system-firewall", "open-port"]
 
 [tasks.states]
 good = { tr = "Açık", en = "On" }
@@ -2897,6 +2945,27 @@ run = [
   { run = "sudo ufw status", when = ["ufw"], unless = ["@firewalld"] },
   { run = "sudo firewall-cmd --list-all", when = ["@firewalld"] },
 ]
+
+[tasks.mac]
+read = { tr = "State = 0 yazıyorsa duvar kapalıdır. Altında, dışarıdan bağlantı alıp alamayacağı ayrıca seçilmiş programlar yazar.", en = "State = 0 means the firewall is off. Below are the programs whose incoming connections were allowed or blocked one by one." }
+run = [
+  "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate",
+  "/usr/libexec/ApplicationFirewall/socketfilterfw --listapps",
+]
+
+[[tasks]]
+id = "check-encryption"
+title = { tr = "Disk şifresi", en = "Disk encryption" }
+why = { tr = "Şifreli disk, Mac’in çalınsa bile parolan olmadan okunamaz.", en = "If your Mac is stolen, an encrypted disk can’t be read without your password." }
+words = "disk şifreli mi, disk şifreleme, filevault, disk encryption, is my disk encrypted, encrypt disk"
+
+[tasks.states]
+good = { tr = "Şifreli", en = "Encrypted" }
+off = { tr = "Şifreli değil", en = "Not encrypted" }
+
+[tasks.mac]
+read = { tr = "FileVault is Off yazıyorsa disk şifreli değildir. Sistem Ayarları’nda Gizlilik ve Güvenlik altındaki FileVault’tan açılır. Verdiği kurtarma anahtarını bir yere yaz.", en = "FileVault is Off means the disk isn’t encrypted. Turn it on under FileVault in Privacy & Security in System Settings. Write down the recovery key it gives you." }
+run = ["fdesetup status"]
 
 [[tasks]]
 id = "check-admins"
@@ -2989,9 +3058,18 @@ today = { tr = "Son yedek bugün", en = "Last backup: today" }
 good = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
 old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
 none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
+mac = { tr = "Time Machine açık", en = "Time Machine is on" }
+paused = { tr = "Otomatik yedek kapalı", en = "Automatic backups are off" }
 
 [tasks.each]
 run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = "ask" }]
+
+[tasks.mac]
+read = { tr = "Önce yedek diski, sonra adında tarihiyle son yedek yazar. No destinations configured yazıyorsa Sistem Ayarları, Genel, Time Machine’den disk seç.", en = "The backup disk comes first, then the newest backup with its date. No destinations configured means you should pick a disk in System Settings, General, Time Machine." }
+run = [
+  "tmutil destinationinfo",
+  { run = "tmutil latestbackup", fail = { tr = "Son yedek okunamadı. Yedek diski takılı olmalı, terminalin de Tam Disk Erişimi izni olmalı.", en = "The newest backup can’t be read. The backup disk must be connected and the terminal needs Full Disk Access." } },
+]
 
 [[tasks]]
 id = "check-logs"
@@ -3410,6 +3488,29 @@ read = { tr = "No new software available yazıyorsa macOS günceldir. Güncellem
 run = ["softwareupdate --list"]
 
 [[tasks]]
+id = "firmware"
+title = { tr = "Donanım yazılımını güncelle", en = "Update the firmware" }
+why = { tr = "Anakartın, diskin ve bağlı aygıtların kendi yazılımıdır; üreticisi açık kapatmak için yeniler. Nova ne geldiğini gösterir, her biri için ayrıca sorulur.", en = "It’s the software inside the board, disk and devices; makers renew it to close holes. You see what’s new and are asked about each one." }
+words = "bios güncelle, uefi güncelleme, donanım yazılımı, aygıt yazılımı, firmware, fwupd, bios update, lvfs"
+minutes = 10
+risk = "medium"
+guard = { tr = "Dizüstünü prize tak ve bitene kadar kapatma. Güncelleme yarıda kesilirse aygıt açılmayabilir.", en = "Plug a laptop in and don’t turn it off until it’s done. A device may not start if its update is cut off." }
+undo_text = { tr = "Geri alınamaz: aygıtın yeni yazılımı kalır.", en = "This can’t be undone: the device keeps its new firmware." }
+fine = { tr = "Bitti. Bir şey kurduysan bilgisayarı yeniden başlat; bazıları açılırken yerine geçer.", en = "Done. If you installed anything, restart the computer; some of it goes in while starting up." }
+desktop = true
+
+[tasks.each]
+tool = "@real"
+run = [
+  { run = "sudo apt-get install -y fwupd", when = ["@apt"], unless = ["fwupdmgr"] },
+  { run = "sudo dnf install -y fwupd", when = ["@dnf"], unless = ["fwupdmgr"] },
+  { run = "sudo zypper --non-interactive install fwupd", when = ["@zypper"], unless = ["fwupdmgr"] },
+  { run = "sudo pacman -S --needed --noconfirm fwupd", when = ["@pacman"], unless = ["fwupdmgr"] },
+  { run = "sudo fwupdmgr refresh", fine = [2], fail = { tr = "Yeni yazılımların listesi indirilemedi. İnternetine bak. Hiçbir şey değişmedi.", en = "The list of new firmware couldn’t be downloaded. Check your internet. Nothing changed." } },
+  { run = "sudo fwupdmgr update --no-reboot-check", view = "ask", fine = [2] },
+]
+
+[[tasks]]
 id = "repair-files"
 title = { tr = "Windows dosyaları bozuk", en = "Windows files are damaged" }
 why = { tr = "Bozulan sistem dosyalarını bulur ve sağlamlarıyla değiştirir. Belgelerine dokunmaz.", en = "Finds damaged system files and replaces them with good ones. Your documents aren’t touched." }
@@ -3424,6 +3525,41 @@ guard = { tr = "Yüzde uzun süre aynı yerde kalabilir, bu olağandır. Pencere
 run = [
   { run = "sudo dism /Online /Cleanup-Image /RestoreHealth", view = "ask" },
   { run = "sudo sfc /scannow", view = "ask" },
+]
+
+[[tasks]]
+id = "repair-update"
+title = { tr = "Windows Update çalışmıyor", en = "Windows Update doesn’t work" }
+why = { tr = "Takılan ya da hata veren güncellemelerin indirme klasörlerini yeniden kurar. Belgelerine ve kurulu güncellemelere dokunmaz.", en = "Rebuilds the download folders of updates that are stuck or failing. Your documents and installed updates aren’t touched." }
+words = "windows güncellenmiyor, güncelleme hatası, güncelleme takıldı, windows update, update stuck, update error, softwaredistribution"
+minutes = 3
+risk = "medium"
+guard = { tr = "Ayarlar’daki güncelleme geçmişi boş görünür, güncellemeler kurulu kalır. Bilgisayar açıldığından beri güncelleme beklediyse önce yeniden başlatmayı dene.", en = "The update history in Settings will look empty; the updates stay installed. If you haven’t restarted since updates began, try that first." }
+undo_text = { tr = "Eski klasörler silinmez, adlarının sonunda .nova ile yanlarında durur. Bir daha onarınca onların yerine yenisi geçer.", en = "The old folders aren’t deleted; they stay next to the new ones with .nova at the end. The next repair replaces them." }
+fine = { tr = "Bitti. Bilgisayarı yeniden başlat, sonra Ayarlar’dan güncellemeleri denetle.", en = "Done. Restart the computer, then check for updates in Settings." }
+fix = ["repair-files"]
+
+[tasks.windows]
+run = [
+  { run = "sudo powershell -NoProfile -Command '$ErrorActionPreference = [string]::Concat([char]83, [char]116, [char]111, [char]112); try { Stop-Service -Force bits,wuauserv,cryptsvc; foreach ($name in (Write-Output SoftwareDistribution System32\\catroot2)) { $dir = Join-Path $env:SystemRoot $name; $old = [IO.Path]::ChangeExtension($dir, (Write-Output nova)); if (Test-Path $old) { cmd /c rd /s /q $old }; if (Test-Path $dir) { Rename-Item $dir $old } } } finally { Start-Service cryptsvc,bits,wuauserv }'", fail = { tr = "Güncelleme servisi durmadı ya da yönetici izni verilmedi. Bilgisayarı yeniden başlatıp bir daha dene.", en = "The update service didn’t stop, or admin rights weren’t given. Restart the computer and try again." } },
+]
+
+[[tasks]]
+id = "repair-winget"
+title = { tr = "winget çalışmıyor", en = "winget doesn’t work" }
+why = { tr = "Windows’un uygulama kurucusunu yeniden kaydeder ve listesini baştan indirir. Kurulu uygulamalara dokunmaz.", en = "Registers the Windows app installer again and downloads its list afresh. Installed apps aren’t touched." }
+words = "winget hatası, winget bulunamadı, uygulama kurulmuyor, winget error, winget not found, app installer"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Geri alınacak bir şey yok, liste yeniden indirilir.", en = "There’s nothing to undo; the list is downloaded again." }
+fine = { tr = "winget yeniden çalışıyor.", en = "winget works again." }
+
+[tasks.windows]
+run = [
+  { run = "powershell -NoProfile -Command 'Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop'", fail = { tr = "Uygulama Yükleyicisi bu bilgisayarda yok. Microsoft Store’dan App Installer’ı kur, sonra yeniden dene.", en = "App Installer isn’t on this computer. Install App Installer from the Microsoft Store, then try again." } },
+  "sudo winget source reset --name winget --force --disable-interactivity",
+  "winget source update --name winget --disable-interactivity",
+  "winget --version",
 ]
 
 [[tasks]]

@@ -2,9 +2,10 @@
 
 use std::net::IpAddr;
 
-use super::{Eyes, Person, Seen, Text, LISTS_KEPT};
+use super::{Eyes, Person, Seen, Text, TimeMachine, ENCRYPTED, LISTS_KEPT};
 
 const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
+const TIME_MACHINE: &str = "/Library/Preferences/com.apple.TimeMachine";
 
 impl Seen {
     pub(super) fn see_mac(&mut self, eyes: &dyn Eyes) {
@@ -54,7 +55,17 @@ impl Seen {
         self.ssh.active = login == Some(true);
         self.switch("remote-login", login);
         self.disk = super::disk_from_df(eyes, "/");
+    }
+
+    /// Yavaş okunanlar.
+    pub(super) fn see_the_rest_of_mac(&mut self, eyes: &dyn Eyes) {
+        self.apps = outdated(eyes);
         self.see_networks(eyes);
+        // "FileVault is On."; yarım kalan şifrelemede ardından yüzdesi yazar.
+        let encrypted = eyes.text(&["fdesetup", "status"]);
+        let encrypted = encrypted.map(|text| text.contains("FileVault is On"));
+        self.switch(ENCRYPTED, encrypted);
+        self.time_machine = time_machine(eyes);
     }
 
     /// Ağlar ve onlara elle yazılmış DNS sunucuları.
@@ -94,8 +105,29 @@ fn wall(eyes: &dyn Eyes) -> Option<bool> {
     Some(!state.starts_with('0'))
 }
 
+/// Son yedeğin tarihi sorulmaz: `tmutil` onu söylemek için diski bağlar.
+fn time_machine(eyes: &dyn Eyes) -> Option<TimeMachine> {
+    let text = eyes.text(&["tmutil", "destinationinfo"])?;
+    // "Name          : Yedek"
+    let chosen = text.lines().any(|line| {
+        let name = line.split_once(':').map(|(name, _)| name.trim());
+        name == Some("ID")
+    });
+    if !chosen {
+        let none = text.contains("No destinations configured");
+        return none.then_some(TimeMachine::Off);
+    }
+    // Tam Disk Erişimi olmayan terminal bunu okuyamaz.
+    let by_itself = eyes.text(&["defaults", "read", TIME_MACHINE, "AutoBackup"]);
+    let paused = by_itself.is_some_and(|text| text.trim() == "0");
+    Some(match paused {
+        true => TimeMachine::Paused,
+        false => TimeMachine::On,
+    })
+}
+
 /// Homebrew ile kurulanlardan kaçının yenisi var?
-pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
+fn outdated(eyes: &dyn Eyes) -> Option<usize> {
     let text = eyes.text(&[
         "env",
         "HOMEBREW_NO_AUTO_UPDATE=1",
@@ -116,7 +148,7 @@ pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::super::super::eyes::fake::{Fake, NOW};
-    use super::super::{Seen, DAY};
+    use super::super::{Seen, TimeMachine, DAY};
     use crate::machine::Family;
 
     const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate";
@@ -243,6 +275,45 @@ mod tests {
         answer(&mut eyes, LAN, 0, "9.9.9.9\n2620:fe::fe\n");
         let found = look(&eyes).dns_set.unwrap();
         assert_eq!(found, ["9.9.9.9", "2620:fe::fe"]);
+    }
+
+    #[test]
+    fn the_safety_of_a_mac_is_seen() {
+        const LOCK: &str = "fdesetup status";
+        const DISK: &str = "tmutil destinationinfo";
+        const BY_ITSELF: &str =
+            "defaults read /Library/Preferences/com.apple.TimeMachine AutoBackup";
+        let mut eyes = new();
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), None);
+        assert_eq!(seen.time_machine, None);
+        answer(&mut eyes, LOCK, 0, "FileVault is Off.\n");
+        answer(&mut eyes, DISK, 0, "tmutil: No destinations configured.\n");
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), Some(&false));
+        assert_eq!(seen.time_machine, Some(TimeMachine::Off));
+        answer(
+            &mut eyes,
+            LOCK,
+            0,
+            "FileVault is On.\nEncryption in progress: Percent completed = 12\n",
+        );
+        answer(&mut eyes, DISK, 0, "====================================================\nName          : Yedek\nKind          : Local\nMount Point   : /Volumes/Yedek\nID            : 1A2B\n");
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), Some(&true));
+        assert_eq!(
+            seen.time_machine,
+            Some(TimeMachine::On),
+            "ayarı okunamayan açık sayılır"
+        );
+        answer(&mut eyes, BY_ITSELF, 0, "0\n");
+        assert_eq!(look(&eyes).time_machine, Some(TimeMachine::Paused));
+        // Bir daha bakarken eskisi durur.
+        let mut again = Seen::glance(&eyes, Family::Mac);
+        assert_eq!(again.time_machine, None);
+        again.complete_from(look(&eyes));
+        assert_eq!(again.time_machine, Some(TimeMachine::Paused));
+        assert_eq!(again.switches.get("check-encryption"), Some(&true));
     }
 
     #[test]

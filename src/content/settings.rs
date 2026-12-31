@@ -592,8 +592,8 @@ mod tests {
     fn every_list_is_there() {
         let settings = settings();
         assert_eq!(settings.setup.len(), 11);
-        assert_eq!(settings.checks.len(), 10);
-        assert_eq!(settings.repairs.len(), 11);
+        assert_eq!(settings.checks.len(), 11);
+        assert_eq!(settings.repairs.len(), 13);
         assert_eq!(settings.folders.len(), 10);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
@@ -783,8 +783,15 @@ mod tests {
                     "{}: adım tek bir iş yapar",
                     task.id
                 );
-                for place in line.clear.iter().flat_map(|path| places(path)) {
-                    assert!(["temp", "local"].contains(&place.as_str()), "{}", task.id);
+                for (path, place) in line
+                    .clear
+                    .iter()
+                    .flat_map(|path| places(path).into_iter().map(move |place| (path, place)))
+                {
+                    // Kişinin klasöründen yalnızca cargo'nun indirdikleri gider.
+                    let cargo = path.starts_with(r"{home}\.cargo\registry\");
+                    let known = ["temp", "local"].contains(&place.as_str());
+                    assert!(known || cargo, "{}: {path}", task.id);
                 }
                 let written = !line.lines.is_empty() || line.script.is_some();
                 assert_eq!(line.file.is_some(), written, "{}", task.id);
@@ -887,7 +894,12 @@ mod tests {
     /// Kullanıcının kendi dosyalarına giden bir silme komutu yazılamaz.
     #[test]
     fn deleting_goes_only_to_known_places() {
-        const PLACES: [&str; 5] = [
+        const PLACES: [&str; 10] = [
+            "{home}/.cargo/registry/cache",
+            "{home}/.cargo/registry/src",
+            "{home}/.npm/_cacache",
+            "{home}/.cache/pip",
+            "{home}/Library/Caches/pip",
             "{home}/.cache/thumbnails",
             "{home}/.local/share/Trash/files",
             "{home}/.local/share/Trash/info",
