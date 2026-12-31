@@ -28,6 +28,10 @@
 # Bir adım düz yazı ya da tablodur. `clear` bir klasörün içini boşaltır; bunu
 # Nova kendisi yapar ve içindeki bağları izlemez. `when` ve `unless` bir program adı, `/yol`,
 # `user:ad` ya da `@işaret` alır (işaretler: `src/settings/plan.rs`). Komutlar kabuktan geçmez: `|`, `>`, `$` yoktur.
+#
+# `file` adımının içeriği `lines` satırlarıdır; bir satıra sığmayanı `script`
+# ile adı verilen betik yazar (`src/content/settings.rs`). `private = true`
+# dosyayı yalnızca root'a açar. `confirm`, denendikten sonra başlatılacak iştir.
 
 setup = [
   "update", "user", "ssh-key", "ssh-password", "firewall",
@@ -74,7 +78,7 @@ title = { tr = "Kullanıcılar ve SSH", en = "Users and SSH" }
 note = { tr = "Kim girer, nasıl girer?", en = "Who gets in, and how?" }
 tasks = [
   "user", "admin", "password", "ssh-server", "ssh-key", "ssh-password",
-  "remote-login", "ssh-client", "logged-in",
+  "ssh-second", "ssh-second-keep", "remote-login", "ssh-client", "logged-in",
 ]
 
 [[folders.now]]
@@ -90,8 +94,8 @@ id = "network"
 title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
 tasks = [
-  "firewall", "system-firewall", "open-port", "ports", "address", "fail2ban",
-  "kernel",
+  "firewall", "system-firewall", "open-port", "docker-wall", "ports", "address",
+  "fail2ban", "kernel",
 ]
 
 [[folders.now]]
@@ -115,7 +119,7 @@ title = { tr = "Servisler ve günlükler", en = "Services and logs" }
 note = { tr = "Arka planda çalışanlar ve kayıtları.", en = "What runs in the background, and its logs." }
 tasks = [
   "services", "failed-services", "restart-service", "start-service",
-  "live-log", "monitor", "stay-awake",
+  "live-log", "monitor", "tell-phone", "stay-awake",
 ]
 now = [{ task = "failed-services" }]
 
@@ -123,7 +127,7 @@ now = [{ task = "failed-services" }]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
-tasks = ["disk", "disk-health", "big-files", "trim", "hibernation", "restore-point", "backup"]
+tasks = ["disk", "disk-health", "big-files", "trim", "hibernation", "restore-point", "backup", "backup-nightly", "backup-away"]
 now = [{ task = "disk" }]
 
 [[folders]]
@@ -179,6 +183,10 @@ means = { tr = "arka planda sürekli çalışan program", en = "a program that k
 name = { tr = "günlük", en = "log" }
 means = { tr = "programların olanı biteni yazdığı kayıt", en = "where programs write down what happens" }
 
+[words.ntfy]
+name = { tr = "ntfy", en = "ntfy" }
+means = { tr = "telefona bildirim gönderen açık kaynaklı uygulama", en = "an open source app that sends notifications to phones" }
+
 [words.kernel]
 name = { tr = "çekirdek", en = "kernel" }
 means = { tr = "sistemin donanımla konuşan en alt parçası", en = "the core of the system that talks to the hardware" }
@@ -226,6 +234,17 @@ title = { tr = "Açık anahtarını yapıştır", en = "Paste your public key" }
 text = { tr = "Kendi bilgisayarında adı .pub ile biten dosyanın içindeki tek satır. ssh-ed25519 ya da ssh-rsa ile başlar.", en = "It’s the single line inside the file ending in .pub on your own computer. It starts with ssh-ed25519 or ssh-rsa." }
 wrong = { tr = "Bu, tek bir açık anahtar değil. Adı .pub ile biten dosyanın içindeki satırı eksiksiz yapıştır.", en = "That’s not one public key. Paste the whole line from the file ending in .pub." }
 care = { tr = "Bu senin gizli anahtarın, kimseye verme. Adı .pub ile biten dosyanın içindekini yapıştır.", en = "That’s your private key; never give it to anyone. Paste what’s inside the file ending in .pub." }
+
+[questions.away]
+title = { tr = "Yedek hangi makineye gitsin?", en = "Which machine should the backup go to?" }
+text = { tr = "SSH ile girebildiğin başka bir makineyi hesap@adres diye yaz. Kapısı farklıysa sonuna ekle. Örnek: yedek@evsunucu:2222", en = "Type another machine you can reach over SSH, as account@address. Add the port if it isn’t 22. Example: backup@homeserver:2222" }
+wrong = { tr = "hesap@adres diye yaz. Bu makinenin kendisi olmaz.", en = "Type it as account@address. This machine itself won’t do." }
+
+[questions.phone]
+title = { tr = "Bildirim hangi konuya gitsin?", en = "Which topic gets the notification?" }
+text = { tr = "Telefonuna ntfy uygulamasını kur, bu adla bir konuya abone ol. Kendi ntfy sunucun varsa adresini yaz.", en = "Install the ntfy app on your phone and subscribe to a topic with this name. If you run your own ntfy server, type its address." }
+wrong = { tr = "En az 8 harf ya da rakam yaz. Tire ve alt çizgi de olur.", en = "Type at least 8 letters or digits. Dashes and underscores are fine too." }
+care = { tr = "Konunun adını bilen herkes bildirimlerini okuyabilir. Kolay tahmin edilen bir ad seçme.", en = "Anyone who knows the topic’s name can read your notifications. Don’t pick one that’s easy to guess." }
 
 # Saat dilimlerinin adları İngilizcedir. Ülkesini ya da şehrini kendi dilinde
 # yazan da bulsun; sözler küçük harflidir, virgülle ayrılır.
@@ -408,6 +427,17 @@ ssh_port = { tr = "22", en = "22" }
 service = { tr = "nginx", en = "nginx" }
 zone = { tr = "Europe/Istanbul", en = "Europe/Istanbul" }
 name = { tr = "evsunucu", en = "homeserver" }
+place_unit = { tr = "/mnt/yedek", en = "/mnt/backup" }
+away_user = { tr = "yedek", en = "backup" }
+away_host = { tr = "sunucu-adresi", en = "server-address" }
+away_port = { tr = "22", en = "22" }
+phone = { tr = "https://ntfy.sh/konunun-adi", en = "https://ntfy.sh/your-topic" }
+machine = { tr = "sunucu", en = "server" }
+user_home = { tr = "/home/ayse", en = "/home/ayse" }
+
+# Nova'nın yazdığı dosyaların içindeki sözler.
+[says]
+failed = { tr = "hata verdi", en = "failed" }
 
 # ---------- kurulum adımları ----------
 
@@ -559,6 +589,202 @@ run = [
 undo = [
   "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
   "sudo systemctl try-reload-or-restart sshd",
+]
+
+[[tasks]]
+id = "ssh-second"
+title = { tr = "SSH’ye ikinci adım", en = "Second step for SSH" }
+why = { tr = "Anahtarın çalınsa da telefonundaki kod olmadan hesabına girilmez.", en = "Even with a stolen key, nobody gets into your account without the code on your phone." }
+words = "ssh ikinci adım, iki adımlı giriş, iki aşamalı doğrulama, ssh kod, second step, two factor, 2fa, mfa, totp, authenticator"
+minutes = 5
+risk = "medium"
+guard = { tr = "Telefonuna önce bir kod uygulaması kur, saati doğru olsun. Bu pencereyi kapatma. Onaylamazsan 10 dakikada kendiliğinden geri alınır.", en = "Install a code app on your phone first and check its clock. Keep this window open. Unless you confirm, it undoes itself in 10 minutes." }
+need = ["ssh-password"]
+need_why = { tr = "parola açıkken ikinci adım atlanabilir", en = "while passwords work, the second step can be skipped" }
+word = "ssh"
+lock = true
+confirm = "ssh-second-keep"
+fix = ["ssh-second-keep"]
+undo_text = { tr = "Telefondaki kayıt ve hesabındaki kod dosyası kalır, işe yaramaz.", en = "The entry on your phone and the code file in your account stay, but do nothing." }
+
+[tasks.states]
+good = { tr = "Anahtardan sonra kod soruluyor", en = "Asks for a code after the key" }
+trying = { tr = "Açık ama daha onaylamadın", en = "On, but not confirmed yet" }
+off = { tr = "Yalnızca anahtar yetiyor", en = "The key alone is enough" }
+
+[tasks.apt]
+run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
+  { run = "sudo apt install -y libpam-google-authenticator", unless = ["google-authenticator"] },
+  { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
+  { file = "/etc/systemd/system/nova-way-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=sed -i "/pam_google_authenticator.so.* # nova$$/d" /etc/pam.d/sshd',
+    "ExecStart=rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+    "ExecStart=systemctl try-reload-or-restart ssh.service",
+    "ExecStart=systemctl disable nova-way-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-way-back.timer",
+    "ExecStart=systemctl --no-block stop nova-way-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-way-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-way-back.timer",
+  { run = "sudo sed -i -e '1i auth [success=done ignore=ignore default=die] pam_google_authenticator.so nullok secret=~/.ssh/google_authenticator # nova' -e '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd" },
+  { file = "/etc/ssh/sshd_config.d/01-nova-second.conf", lines = [
+    "UsePAM yes",
+    "Match User {user}",
+    "    KbdInteractiveAuthentication yes",
+    "    AuthenticationMethods publickey,keyboard-interactive",
+  ] },
+  { run = "sudo install -d -m 755 /run/sshd", unless = ["/run/sshd"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart ssh",
+]
+undo = [
+  "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
+  "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+  "sudo systemctl try-reload-or-restart ssh",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.dnf]
+run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
+  { run = "sudo dnf install -y google-authenticator", unless = ["google-authenticator"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
+  { file = "/etc/systemd/system/nova-way-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=sed -i "/pam_google_authenticator.so.* # nova$$/d" /etc/pam.d/sshd',
+    "ExecStart=rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+    "ExecStart=systemctl try-reload-or-restart sshd.service",
+    "ExecStart=systemctl disable nova-way-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-way-back.timer",
+    "ExecStart=systemctl --no-block stop nova-way-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-way-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-way-back.timer",
+  { run = "sudo sed -i -e '1i auth [success=done ignore=ignore default=die] pam_google_authenticator.so nullok secret=~/.ssh/google_authenticator # nova' -e '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd" },
+  { file = "/etc/ssh/sshd_config.d/01-nova-second.conf", lines = [
+    "UsePAM yes",
+    "Match User {user}",
+    "    KbdInteractiveAuthentication yes",
+    "    AuthenticationMethods publickey,keyboard-interactive",
+  ] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
+  "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.pacman]
+run = [
+  { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
+  { run = "sudo pacman -S --needed --noconfirm libpam-google-authenticator", unless = ["google-authenticator"] },
+  { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
+  { file = "/etc/systemd/system/nova-way-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=sed -i "/pam_google_authenticator.so.* # nova$$/d" /etc/pam.d/sshd',
+    "ExecStart=rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+    "ExecStart=systemctl try-reload-or-restart sshd.service",
+    "ExecStart=systemctl disable nova-way-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-way-back.timer",
+    "ExecStart=systemctl --no-block stop nova-way-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-way-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-way-back.timer",
+  { run = "sudo sed -i -e '1i auth [success=done ignore=ignore default=die] pam_google_authenticator.so nullok secret=~/.ssh/google_authenticator # nova' -e '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd" },
+  { file = "/etc/ssh/sshd_config.d/01-nova-second.conf", lines = [
+    "UsePAM yes",
+    "Match User {user}",
+    "    KbdInteractiveAuthentication yes",
+    "    AuthenticationMethods publickey,keyboard-interactive",
+  ] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
+  "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
+id = "ssh-second-keep"
+title = { tr = "Kodla girebildim, açık kalsın", en = "The code works, keep it on" }
+short = { tr = "Kodla girebildim", en = "The code works" }
+why = { tr = "İkinci pencereden kodla girdiysen onayla. Yoksa ikinci adım birazdan kendiliğinden kapanır.", en = "If you got in with the code from a second window, confirm it. Otherwise the second step turns itself off soon." }
+words = "ikinci adımı onayla, kodla girebildim, confirm second step"
+minutes = 1
+risk = "low"
+rare = true
+guard = { tr = "Önce yeni bir pencereden girmeyi dene: anahtardan sonra kod sorulmalı.", en = "First try to log in from a new window: it should ask for a code after the key." }
+undo_text = { tr = "İkinci adımı kendi sayfasından geri alırsın.", en = "You can undo the second step on its own page." }
+
+[tasks.states]
+good = { tr = "Onayladın", en = "Confirmed" }
+trying = { tr = "Onayını bekliyor", en = "Waiting for you to confirm" }
+
+[tasks.each]
+tool = "@second-trying"
+run = [
+  "sudo systemctl disable --now nova-way-back.timer",
+  "sudo rm -f /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
 ]
 
 [[tasks]]
@@ -793,6 +1019,7 @@ risk = "low"
 guard = { tr = "restic bir yedek parolası ister. Unutursan yedek açılmaz; bir yere yaz.", en = "restic asks for a backup password. Without it the backup can’t be opened, so write it down." }
 undo_text = { tr = "Yedek almak hiçbir dosyanı değiştirmez.", en = "Backing up doesn’t change any of your files." }
 ask = "place"
+fix = ["backup-nightly", "backup-away"]
 again = { tr = "Yeni yedek al", en = "Back up again" }
 
 [tasks.states]
@@ -811,7 +1038,7 @@ run = [
 
 [tasks.dnf]
 run = [
-  { run = "sudo dnf install -y restic", unless = ["restic"] },
+  { run = "sudo dnf install -y restic", unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
@@ -823,6 +1050,157 @@ run = [
   { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
+]
+
+[[tasks]]
+id = "backup-nightly"
+title = { tr = "Kendiliğinden yedek", en = "Automatic backup" }
+why = { tr = "Elle alınan yedek unutulur. Bu, /etc ve /home klasörlerini her gece yedekler, eski gece yedeklerini siler.", en = "Backups made by hand get forgotten. This backs up /etc and /home every night and deletes old nightly backups." }
+words = "kendiliğinden yedek, otomatik yedek, gece yedeği, her gece yedek, automatic backup, nightly backup, scheduled backup, resticprofile"
+minutes = 5
+risk = "low"
+guard = { tr = "Yedek parolan sorulur. Gece sorulmasın diye bu makinede yalnızca root’un okuduğu ayrı bir anahtar durur.", en = "You’ll be asked for your backup password. For the nights, a separate key that only root can read stays on this machine." }
+need = ["backup"]
+need_why = { tr = "gece yedeği de onun klasörüne yazılır", en = "nightly backups go into the same folder" }
+undo_text = { tr = "Alınmış yedekler yerinde kalır.", en = "The backups already made stay where they are." }
+fix = ["backup-away", "tell-phone"]
+
+[tasks.states]
+good = { tr = "Her gece alınıyor", en = "Runs every night" }
+late = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+broken = { tr = "Son yedek alınamadı", en = "The last backup failed" }
+none = { tr = "Kapalı", en = "Off" }
+
+[tasks.each]
+run = [
+  "sudo install -D -m 600 /proc/sys/kernel/random/uuid /etc/nova/backup.key",
+  { run = "sudo restic --repo {place} key add --new-password-file /etc/nova/backup.key", view = "ask" },
+  { file = "/etc/systemd/system/nova-backup.service", lines = [
+    "[Unit]",
+    "Description=Nova: nightly backup",
+    "Wants=network-online.target",
+    "After=network-online.target",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "Nice=19",
+    "IOSchedulingClass=idle",
+    'Environment="RESTIC_REPOSITORY={place_unit}"',
+    "Environment=RESTIC_PASSWORD_FILE=/etc/nova/backup.key",
+    "Environment=RESTIC_CACHE_DIR=/var/cache/nova-backup",
+    "CacheDirectory=nova-backup",
+    "StateDirectory=nova-backup",
+    "ExecStartPre=-restic unlock",
+    "ExecStart=restic backup --tag nova --exclude-caches --exclude ${RESTIC_REPOSITORY} /etc /home",
+    "ExecStart=restic forget --prune --tag nova --keep-daily 7 --keep-weekly 4 --keep-monthly 6",
+    "ExecStart=touch /var/lib/nova-backup/done",
+  ] },
+  { file = "/etc/systemd/system/nova-backup.timer", lines = [
+    "[Unit]",
+    "Description=Nova: nightly backup",
+    "",
+    "[Timer]",
+    "OnCalendar=*-*-* 03:00",
+    "RandomizedDelaySec=20min",
+    "Persistent=true",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start nova-backup.service", fail = { tr = "İlk yedek alınamadı, gece yedeği açılmadı. Diskte yer var mı, klasör yerinde mi, bak.", en = "The first backup failed, so nightly backups stay off. Check the free space and that the folder is there." } },
+  { run = "sudo restic --repo {place} --password-file /etc/nova/backup.key restore latest --include /etc/hostname --target /root/nova-restore-test", fail = { tr = "Yedek alındı ama geri yüklenemedi; gece yedeği açılmadı.", en = "The backup was made but couldn’t be restored, so nightly backups stay off." } },
+  "sudo systemctl enable --now nova-backup.timer",
+]
+undo = [
+  "sudo systemctl disable --now nova-backup.timer",
+  "sudo rm -f /etc/systemd/system/nova-backup.timer /etc/systemd/system/nova-backup.service /etc/nova/backup.key",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
+id = "backup-away"
+title = { tr = "Yedeği başka yere al", en = "Back up to another place" }
+why = { tr = "Sunucu bozulsa ya da silinse de yedek başka bir makinede kalır. Her gece kendiliğinden yenilenir.", en = "Even if this server dies or gets wiped, the backup stays on another machine. It renews itself every night." }
+words = "yedeği başka yere al, uzak yedek, dış yedek, başka sunucuya yedek, offsite backup, remote backup, sftp backup"
+minutes = 10
+risk = "low"
+guard = { tr = "Önce öbür makinenin, sonra yedeğin parolası sorulur. Yedek şifrelidir; parolayı unutursan açılmaz, bir yere yaz.", en = "You’ll be asked for the other machine’s password, then the backup’s. It’s encrypted and can’t be opened without it, so write it down." }
+undo_text = { tr = "Öbür makinedeki yedekler ve oraya eklenen anahtar kalır; oradan elle silinir.", en = "The backups and the key added on the other machine stay; delete them there by hand." }
+ask = "away"
+again = { tr = "Başka bir makineye al", en = "Back up to another machine" }
+fix = ["tell-phone"]
+
+[tasks.states]
+good = { tr = "Her gece alınıyor", en = "Runs every night" }
+late = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
+broken = { tr = "Son yedek alınamadı", en = "The last backup failed" }
+none = { tr = "Kapalı", en = "Off" }
+
+[tasks.each]
+run = [
+  { run = "grep -q SFTP /usr/bin/ssh-copy-id", fail = { tr = "Bu makinede ssh-copy-id yok ya da eski; yedek başka yere alınamaz. Hiçbir şey değişmedi.", en = "ssh-copy-id is missing or too old here, so backups can’t go to another place. Nothing was changed." } },
+  { run = "sudo apt install -y restic", when = ["@apt"], unless = ["restic"] },
+  { run = "sudo dnf install -y restic", when = ["@dnf"], unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo pacman -S --needed --noconfirm restic", when = ["@pacman"], unless = ["restic"] },
+  "sudo install -d -m 755 /etc/nova",
+  { run = "sudo install -d -m 700 /root/.ssh", unless = ["/root/.ssh"] },
+  { file = "/etc/ssh/ssh_config.d/nova-backup.conf", lines = [
+    "Host nova-backup",
+    "    HostName {away_host}",
+    "    Port {away_port}",
+    "    User {away_user}",
+    "    IdentityFile /etc/nova/backup-ssh",
+    "    IdentitiesOnly yes",
+    "    ServerAliveInterval 30",
+  ] },
+  { run = 'sudo ssh-keygen -q -t ed25519 -N "" -C nova-backup -f /etc/nova/backup-ssh', unless = ["/etc/nova/backup-ssh"] },
+  { run = "sudo ssh-copy-id -s -o StrictHostKeyChecking=accept-new -i /etc/nova/backup-ssh.pub nova-backup", view = "ask", fail = { tr = "Öbür makineye girilemedi. Adresi, hesabı ve parolayı kontrol et.", en = "Couldn’t log in to the other machine. Check the address, the account and the password." } },
+  { run = "sudo restic --repo sftp:nova-backup:nova-{machine} init", view = "ask", fine = [1] },
+  "sudo install -D -m 600 /proc/sys/kernel/random/uuid /etc/nova/backup-away.key",
+  { run = "sudo restic --repo sftp:nova-backup:nova-{machine} key add --new-password-file /etc/nova/backup-away.key", view = "ask", fail = { tr = "Yedeğin parolası tutmadı. Öbür makinede bu sunucunun eski bir yedeği varsa onun parolasını yaz.", en = "That isn’t the backup’s password. If the other machine already holds an older backup of this server, use its password." } },
+  { file = "/etc/systemd/system/nova-backup-away.service", lines = [
+    "[Unit]",
+    "Description=Nova: nightly backup to another machine",
+    "Wants=network-online.target",
+    "After=network-online.target",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "Nice=19",
+    "IOSchedulingClass=idle",
+    'Environment="RESTIC_REPOSITORY=sftp:nova-backup:nova-{machine}"',
+    "Environment=RESTIC_PASSWORD_FILE=/etc/nova/backup-away.key",
+    "Environment=RESTIC_CACHE_DIR=/var/cache/nova-backup-away",
+    "CacheDirectory=nova-backup-away",
+    "StateDirectory=nova-backup-away",
+    "ExecStartPre=-restic unlock",
+    "ExecStart=restic backup --tag nova --exclude-caches /etc /home",
+    "ExecStart=restic forget --prune --tag nova --keep-daily 7 --keep-weekly 4 --keep-monthly 6",
+    "ExecStart=touch /var/lib/nova-backup-away/done",
+  ] },
+  { file = "/etc/systemd/system/nova-backup-away.timer", lines = [
+    "[Unit]",
+    "Description=Nova: nightly backup to another machine",
+    "",
+    "[Timer]",
+    "OnCalendar=*-*-* 04:00",
+    "RandomizedDelaySec=20min",
+    "Persistent=true",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start nova-backup-away.service", fail = { tr = "İlk yedek gönderilemedi, gece yedeği açılmadı. Öbür makinede yer var mı, bak.", en = "The first backup couldn’t be sent, so nightly backups stay off. Check the free space on the other machine." } },
+  { run = "sudo restic --repo sftp:nova-backup:nova-{machine} --password-file /etc/nova/backup-away.key restore latest --include /etc/hostname --target /root/nova-restore-test", fail = { tr = "Yedek alındı ama geri yüklenemedi; gece yedeği açılmadı.", en = "The backup was made but couldn’t be restored, so nightly backups stay off." } },
+  "sudo systemctl enable --now nova-backup-away.timer",
+]
+undo = [
+  "sudo systemctl disable --now nova-backup-away.timer",
+  "sudo rm -f /etc/systemd/system/nova-backup-away.timer /etc/systemd/system/nova-backup-away.service /etc/nova/backup-away.key",
+  "sudo rm -f /etc/ssh/ssh_config.d/nova-backup.conf /etc/nova/backup-ssh /etc/nova/backup-ssh.pub",
+  "sudo systemctl daemon-reload",
 ]
 
 [[tasks]]
@@ -1203,6 +1581,7 @@ words = "docker, docker kur, docker compose, konteyner, kap, install docker, con
 minutes = 5
 risk = "low"
 guard = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlar. Nova’nın kurdukları parola ister.", en = "Ports opened by Docker skip the firewall. The apps Nova sets up ask for a password." }
+fix = ["docker-wall"]
 
 [tasks.states]
 good = { tr = "Kurulu", en = "Installed" }
@@ -1240,7 +1619,7 @@ words = "dilhane, dilhane sunucusu, kelime defteri, language learning, self host
 minutes = 10
 risk = "low"
 need = ["docker"]
-guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver. Docker kapılarını kapattıysan “Port aç” ile izin ver.", en = "It asks for an address, then shows the address and the password. For the internet, give a domain name. If you closed Docker’s ports, allow it with “Open a port”." }
 undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/dilhane docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/dilhane docker compose down. Your data stays." }
 again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
 
@@ -1283,7 +1662,7 @@ words = "izlek, izlek sunucusu, film takibi, dizi takibi, movie tracker, self ho
 minutes = 5
 risk = "low"
 need = ["docker"]
-guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver.", en = "It asks for an address, then shows the address and the password. To reach it from the internet, give a domain name." }
+guard = { tr = "Senden bir adres ister, sonunda adresi ve parolayı yazar. İnternetten girilecekse alan adı ver. Docker kapılarını kapattıysan “Port aç” ile izin ver.", en = "It asks for an address, then shows the address and the password. For the internet, give a domain name. If you closed Docker’s ports, allow it with “Open a port”." }
 undo_text = { tr = "Durdurmak için sudo env --chdir=/opt/izlek/server docker compose down yaz. Kayıtların silinmez.", en = "To stop it, type sudo env --chdir=/opt/izlek/server docker compose down. Your data stays." }
 again = { tr = "Yeni sürüme geçir", en = "Get the latest version" }
 
@@ -1444,6 +1823,72 @@ run = ["sudo systemctl reboot"]
 # ---------- yalnızca bakanlar ----------
 
 [[tasks]]
+id = "docker-wall"
+title = { tr = "Docker kapılarını kapat", en = "Close Docker’s ports" }
+why = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlar. Bundan sonra yalnızca ufw’de izin verdiklerin dışarıya açık kalır.", en = "Ports opened by Docker skip the firewall. After this, only the ones you allow in ufw stay open to the outside." }
+words = "docker kapılarını kapat, docker güvenlik duvarı, docker ufw, close docker ports, docker firewall"
+minutes = 2
+risk = "medium"
+guard = { tr = "Kaplarda çalışan site ya da uygulama dışarıya kapanır. Açık kalacak kapıya önce “Port aç” ile izin ver.", en = "Sites and apps running in containers close to the outside. First allow the ports that should stay open with “Open a port”." }
+word = "port"
+fix = ["open-port", "check-docker"]
+
+[tasks.states]
+good = { tr = "Güvenlik duvarına uyuyor", en = "They follow the firewall" }
+off = { tr = "Güvenlik duvarını atlıyor", en = "They skip the firewall" }
+
+[tasks.each]
+tool = "@docker-ufw"
+run = [
+  { file = "/etc/nova/docker-wall", script = "docker-wall" },
+  { run = "sudo sh /etc/nova/docker-wall check", fail = { tr = "Kurallar eklenmedi. Bunu yapan başka kurallar olabilir ya da Docker nftables kullanıyordur. Hiçbir kapı değişmedi.", en = "The rules weren’t added. Other rules may already do this, or Docker uses nftables. No port has changed." } },
+  { file = "/etc/systemd/system/nova-docker-wall.service", lines = [
+    "[Unit]",
+    "Description=Nova: Docker follows the firewall",
+    "After=ufw.service",
+    "Before=docker.service",
+    "Wants=nova-docker-wall-watch.path",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "RemainAfterExit=yes",
+    "ExecStart=/bin/sh /etc/nova/docker-wall on",
+    "ExecReload=/bin/sh /etc/nova/docker-wall on",
+    "ExecStop=/bin/sh /etc/nova/docker-wall off",
+    "",
+    "[Install]",
+    "WantedBy=multi-user.target docker.service",
+  ] },
+  { file = "/etc/systemd/system/nova-docker-wall-watch.service", lines = [
+    "[Unit]",
+    "Description=Nova: renew the Docker rules",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "ExecStart=systemctl reload nova-docker-wall.service",
+  ] },
+  { file = "/etc/systemd/system/nova-docker-wall-watch.path", lines = [
+    "[Unit]",
+    "Description=Nova: watch the firewall rules",
+    "PartOf=nova-docker-wall.service",
+    "",
+    "[Path]",
+    "PathChanged=/etc/ufw/user.rules",
+    "PathChanged=/etc/ufw/user6.rules",
+    "PathChanged=/etc/ufw/ufw.conf",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl start nova-docker-wall.service",
+  "sudo systemctl enable nova-docker-wall.service",
+]
+undo = [
+  "sudo systemctl disable --now nova-docker-wall.service",
+  "sudo rm -f /etc/systemd/system/nova-docker-wall.service /etc/systemd/system/nova-docker-wall-watch.service",
+  "sudo rm -f /etc/systemd/system/nova-docker-wall-watch.path /etc/nova/docker-wall",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
 id = "ports"
 title = { tr = "Açık portları gör", en = "See open ports" }
 why = { tr = "Hangi kapıyı hangi program açmış, dışarıdan ulaşılıyor mu?", en = "Which program opened which port, and can it be reached from outside?" }
@@ -1520,7 +1965,7 @@ why = { tr = "Başlayamamış ya da çökmüş servisleri gösterir.", en = "Sho
 words = "hata veren servis, çöken servis, servis çöktü, failed services, crashed, systemctl --failed"
 read = { tr = "Liste boşsa sorun yok. Bir ad görürsen günlüğüne bak.", en = "An empty list means all is well. If you see a name, look at its log." }
 word = "service"
-fix = ["service-fails", "restart-service"]
+fix = ["service-fails", "restart-service", "tell-phone"]
 
 [tasks.states]
 good = { tr = "Hata veren yok", en = "None failed" }
@@ -2031,7 +2476,7 @@ why = { tr = "SSH sunucunun ön kapısıdır. En çok orası denenir.", en = "SS
 words = "ssh güvenli mi, ssh ayarı, ssh kontrol, check ssh, root girişi, sshd"
 read = { tr = "passwordauthentication ve permitrootlogin satırlarında no görmelisin.", en = "You want to see no on the passwordauthentication and permitrootlogin lines." }
 word = "ssh"
-fix = ["ssh-password", "ssh-key", "fail2ban"]
+fix = ["ssh-password", "ssh-key", "fail2ban", "ssh-second"]
 
 [tasks.states]
 good = { tr = "Yalnızca anahtarla giriliyor", en = "Only keys can log in" }
@@ -2097,6 +2542,7 @@ title = { tr = "Docker kapları", en = "Docker containers" }
 why = { tr = "Docker’ın açtığı kapılar güvenlik duvarını atlayabilir.", en = "Ports opened by Docker can bypass the firewall." }
 words = "docker portları, docker kapları, konteyner, docker güvenliği, docker, docker ports, containers"
 read = { tr = "0.0.0.0 ile başlayan kapı herkese açıktır. Yalnızca bu makineye açmak için 127.0.0.1:8080:80 yaz.", en = "A port starting with 0.0.0.0 is open to everyone. Write 127.0.0.1:8080:80 to keep it on this machine." }
+fix = ["docker-wall"]
 
 [tasks.states]
 none = { tr = "Docker kurulu değil", en = "Docker is not installed" }
@@ -2150,7 +2596,7 @@ title = { tr = "Yedek ve geri yükleme", en = "Backup and restore" }
 why = { tr = "Denenmemiş yedek, yedek değildir.", en = "A backup you never tested is not a backup." }
 words = "yedek var mı, yedeği kontrol et, son yedek, check backup, last backup"
 read = { tr = "Her satır bir yedek. En alttaki en yenisidir.", en = "Each line is a backup. The one at the bottom is the newest." }
-fix = ["backup"]
+fix = ["backup", "backup-nightly", "backup-away"]
 
 [tasks.states]
 today = { tr = "Son yedek bugün", en = "Last backup: today" }
@@ -2660,6 +3106,56 @@ off = { tr = "SSH kurulu değil", en = "SSH isn’t installed" }
 [tasks.termux]
 run = ["pkg install -y openssh"]
 undo = ["pkg uninstall -y openssh"]
+
+[[tasks]]
+id = "tell-phone"
+title = { tr = "Bozulunca haber ver", en = "Tell me when something breaks" }
+why = { tr = "Bir servis ya da gece yedeği hata verince telefonuna bildirim gelir. Sorunu ziyaretçilerinden önce öğrenirsin.", en = "When a service or a nightly backup fails, your phone gets a notification. You hear about it before your visitors do." }
+words = "bozulunca haber ver, telefona bildirim, bildirim, servis çökünce haber ver, notify me, phone notification, alert, ntfy"
+minutes = 3
+risk = "low"
+guard = { tr = "Bildirimde makinenin ve servisin adı yazar. Kendi ntfy sunucunu yazmadıysan herkese açık ntfy.sh üzerinden gider.", en = "Each message holds the machine’s and the service’s name. Unless you typed your own ntfy server, it goes through the public ntfy.sh." }
+word = "ntfy"
+ask = "phone"
+again = { tr = "Başka bir konuya gönder", en = "Send to another topic" }
+undo_text = { tr = "Telefondaki uygulamadan aboneliği kendin silersin.", en = "Remove the subscription in the phone app yourself." }
+
+[tasks.states]
+good = { tr = "Açık, hata olunca haber verir", en = "On, tells you about failures" }
+off = { tr = "Kapalı", en = "Off" }
+
+[tasks.each]
+run = [
+  { run = "sudo apt install -y curl", when = ["@apt"], unless = ["curl"] },
+  { run = "sudo dnf install -y curl", when = ["@dnf"], unless = ["curl"] },
+  { run = "sudo pacman -S --needed --noconfirm curl", when = ["@pacman"], unless = ["curl"] },
+  { file = "/etc/nova/tell.conf", lines = ['url = "{phone}"'], private = true },
+  { file = "/etc/systemd/system/nova-tell@.service", lines = [
+    "[Unit]",
+    "Description=Nova: tell that %i failed",
+    "StartLimitIntervalSec=1h",
+    "StartLimitBurst=4",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=/usr/bin/curl -fsS --max-time 20 --retry 3 --retry-connrefused -K /etc/nova/tell.conf -H "Title: %H" -d "%i {failed}"',
+  ] },
+  { file = "/etc/systemd/system/nova-tell@.service.d/nova-tell.conf", lines = [
+    "[Unit]",
+    "OnFailure=",
+  ] },
+  { file = "/etc/systemd/system/service.d/nova-tell.conf", lines = [
+    "[Unit]",
+    "OnFailure=nova-tell@%n.service",
+  ] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start nova-tell@nova-test.service", fail = { tr = "Deneme bildirimi gönderilemedi. İnterneti ve yazdığın adresi kontrol et.", en = "The test notification couldn’t be sent. Check the internet connection and the address you typed." } },
+]
+undo = [
+  "sudo rm -f /etc/systemd/system/service.d/nova-tell.conf /etc/systemd/system/nova-tell@.service.d/nova-tell.conf",
+  "sudo rm -f /etc/systemd/system/nova-tell@.service /etc/nova/tell.conf",
+  "sudo systemctl daemon-reload",
+]
 
 [[tasks]]
 id = "stay-awake"

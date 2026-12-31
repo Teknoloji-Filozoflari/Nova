@@ -11,6 +11,12 @@ use serde::{Deserialize, Deserializer};
 use super::Text;
 use crate::machine::Family;
 
+/// Bir satıra sığmayan işi yapan betikler.
+const SCRIPTS: [(&str, &str); 1] = [(
+    "docker-wall",
+    include_str!("../../assets/content/docker-wall.sh"),
+)];
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Settings {
@@ -35,6 +41,8 @@ pub struct Settings {
     shells: BTreeMap<String, Vec<String>>,
     /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
     examples: BTreeMap<String, Text>,
+    /// Nova'nın yazdığı dosyaların içindeki sözler.
+    says: BTreeMap<String, Text>,
     tasks: Vec<Task>,
 }
 
@@ -96,6 +104,10 @@ pub enum Ask {
     Place,
     /// Yapıştırılan açık SSH anahtarı.
     Key,
+    /// Yedeğin gideceği öbür makine: `hesap@adres:kapı`.
+    Away,
+    /// Bildirimin gideceği konu ya da adres.
+    Phone,
 }
 
 impl Ask {
@@ -109,7 +121,15 @@ impl Ask {
             Self::Service => "service",
             Self::Place => "place",
             Self::Key => "key",
+            Self::Away => "away",
+            Self::Phone => "phone",
         }
+    }
+
+    /// Geri almak için yanıt gerekmez: iş kendi dosyalarını siler. Nova
+    /// yeniden açılınca yanıt unutulmuştur, geri alma unutulmaz.
+    pub fn undone_alone(self) -> bool {
+        matches!(self, Self::Away | Self::Phone)
     }
 }
 
@@ -194,6 +214,9 @@ pub struct Task {
     /// Buradan gidilecek düzeltmeler.
     #[serde(default)]
     pub fix: Vec<String>,
+    /// Girebildiğini söyleyince başlayacak iş: kendiliğinden geri dönüşü
+    /// durdurur.
+    pub confirm: Option<String>,
     /// Bitmiş işi yinelemek anlamlıysa satırının adı.
     pub again: Option<Text>,
     /// Durumların metinleri. Anahtarı `settings::state` verir.
@@ -239,9 +262,13 @@ pub struct Way {
 #[serde(deny_unknown_fields, default)]
 pub struct Line {
     pub run: Option<String>,
-    /// Yazılacak dosya; içeriği `lines`.
+    /// Yazılacak dosya; içeriği `lines` ya da `script`.
     pub file: Option<String>,
     pub lines: Vec<String>,
+    /// Nova'nın içindeki betiğin adı; olduğu gibi yazılır.
+    pub script: Option<String>,
+    /// Dosyada gizli bir şey var: yalnızca root okur, eskisi saklanmaz.
+    pub private: bool,
     /// Dosyanın bütünü değil, bu sözcükle başlayan satırı değişir.
     pub swap: Option<String>,
     /// İçi boşaltılacak klasör. Nova kendisi siler; içindeki bağları izlemez.
@@ -347,6 +374,19 @@ impl Settings {
     pub fn zones(&self) -> impl Iterator<Item = (&str, &str)> {
         let zones = self.zones.iter();
         zones.map(|(zone, names)| (zone.as_str(), names.as_str()))
+    }
+
+    /// Nova'nın yazdığı dosyaya girecek söz.
+    pub fn says(&self, name: &str) -> Option<&Text> {
+        self.says.get(name)
+    }
+
+    /// Dosyaya yazılacak betiğin satırları. Açıklamaları Nova'yı geliştirene
+    /// yazılmıştır, kullanıcının makinesine gitmez.
+    pub fn script(&self, name: &str) -> Option<Vec<&'static str>> {
+        let (_, text) = SCRIPTS.iter().find(|(id, _)| *id == name)?;
+        let said = |line: &&str| !line.trim().is_empty() && !line.trim().starts_with('#');
+        Some(text.lines().filter(said).collect())
     }
 
     /// Bu kabuğun ayar dosyasına yazılacak satırlar.
@@ -461,6 +501,14 @@ mod tests {
         "sources",
         "codename",
         "next_codename",
+        "place_unit",
+        "away_user",
+        "away_host",
+        "away_port",
+        "phone",
+        "machine",
+        "user_home",
+        "failed",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -560,6 +608,10 @@ mod tests {
             if let Some(word) = &task.word {
                 assert!(settings.word(word).is_some(), "{}: {word} yok", task.id);
             }
+            if let Some(id) = &task.confirm {
+                let confirm = settings.task(id).expect(id);
+                assert!(task.lock && !confirm.lock, "{}: {id}", task.id);
+            }
             if let Some(ask) = task.ask {
                 assert!(settings.question(ask).is_some(), "{}: {ask:?}", task.id);
             }
@@ -642,7 +694,7 @@ mod tests {
                 ends("soru", care, true);
             }
         }
-        for ask in [Ask::Key, Ask::Place] {
+        for ask in [Ask::Key, Ask::Place, Ask::Phone] {
             let question = settings.question(ask).unwrap();
             assert!(question.care.is_some(), "{ask:?}: tehlikesi söylenmiyor");
         }
@@ -706,7 +758,15 @@ mod tests {
                 for place in line.clear.iter().flat_map(|path| places(path)) {
                     assert!(["temp", "local"].contains(&place.as_str()), "{}", task.id);
                 }
-                assert_eq!(line.file.is_some(), !line.lines.is_empty(), "{}", task.id);
+                let written = !line.lines.is_empty() || line.script.is_some();
+                assert_eq!(line.file.is_some(), written, "{}", task.id);
+                if let Some(name) = &line.script {
+                    assert!(settings().script(name).is_some(), "{}: {name}", task.id);
+                    assert!(line.lines.is_empty(), "{}", task.id);
+                }
+                for place in line.lines.iter().flat_map(|line| places(line)) {
+                    assert!(PLACES.contains(&place.as_str()), "{}: {place}", task.id);
+                }
                 let Some(run) = &line.run else { continue };
                 let words = split(run).unwrap_or_else(|sign| panic!("{run}: {sign}"));
                 let program = match words[0].as_str() {
@@ -719,7 +779,13 @@ mod tests {
                     let word = word.strip_prefix("--chdir=").unwrap_or(word);
                     word.starts_with("/opt/") && task.id.starts_with("server-")
                 };
-                let ours = ["sh", "env"].contains(&program) && words.get(2).is_some_and(own);
+                // Ya da işin az önce kendi koyduğu, içeriği görünen betik.
+                let placed = |word: &String| {
+                    let mut files = task.each.iter().flat_map(|way| &way.run);
+                    files.any(|line| line.file.as_ref() == Some(word) && line.script.is_some())
+                };
+                let ours = ["sh", "env"].contains(&program)
+                    && words.get(2).is_some_and(|word| own(word) || placed(word));
                 assert!(
                     ours || !["sh", "bash", "su", "env", "curl", "wget"].contains(&program),
                     "{}: {run}",
@@ -874,7 +940,7 @@ mod tests {
             .filter(|task| task.lock)
             .map(|task| task.id.as_str())
             .collect();
-        assert_eq!(locks, ["ssh-password", "firewall"]);
+        assert_eq!(locks, ["ssh-password", "ssh-second", "firewall"]);
         for id in locks {
             let task = settings().task(id).unwrap();
             assert!(task.guard.is_some(), "{id}");

@@ -113,6 +113,11 @@ impl App {
             Ask::Service => self.services(task, typed),
             Ask::Place => self.places(task, typed, question),
             Ask::Key => self.keys(task, typed),
+            Ask::Away => Options {
+                rows: self.typed_choice(task, ask, typed).into_iter().collect(),
+                ..Options::default()
+            },
+            Ask::Phone => self.own_topics(task, typed),
         };
         // Yolun ilk işareti daha yanlış değildir.
         let begun = typed.is_empty() || (ask == Ask::Place && typed == "/");
@@ -176,6 +181,22 @@ impl App {
 
     fn keys(&self, task: &Task, typed: &str) -> Options {
         let row = checked(Ask::Key, typed).map(|key| self.choice(task, key_name(&key), key));
+        Options {
+            rows: row.into_iter().collect(),
+            ..Options::default()
+        }
+    }
+
+    /// Yazılan adres; daha yazılmadıysa kimsenin tahmin edemeyeceği bir konu.
+    fn own_topics(&self, task: &Task, typed: &str) -> Options {
+        let own = self.setup.choices.topic.as_deref();
+        let own = own.filter(|_| typed.is_empty() && !self.is_foreign());
+        let row = match own {
+            Some(topic) => self
+                .typed_choice(task, Ask::Phone, topic)
+                .map(|row| row.note(self.say(Msg::AnswerOwnTopic))),
+            None => self.typed_choice(task, Ask::Phone, typed),
+        };
         Options {
             rows: row.into_iter().collect(),
             ..Options::default()

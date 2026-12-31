@@ -17,6 +17,8 @@ pub struct RootFile {
     pub swap: Option<String>,
     /// Nova yönetici değilse dosyayı yerine `sudo` koyar.
     pub sudo: bool,
+    /// Yalnızca root okur; eskisi yanında saklanmaz.
+    pub private: bool,
 }
 
 impl RootFile {
@@ -63,6 +65,11 @@ impl RootFile {
         if let Some((folder, _)) = self.path.rsplit_once('/').filter(|_| new_folder) {
             lines.push(command(&["mkdir", "-p", folder]));
         }
+        if self.private {
+            // İçi yazılmadan önce kimsenin okuyamadığı boş dosya.
+            let empty = ["install", "-D", "-m", "600", "/dev/null", &self.path];
+            lines.push(command(&empty));
+        }
         lines.push(format!(
             "{} >/dev/null <<'EOF'",
             command(&["tee", &self.path])
@@ -86,9 +93,16 @@ impl RootFile {
             return Ok(None);
         }
         let temporary = temporary(&text)?;
-        let words = ["install", "--backup=numbered", "-D", "-m", "644"];
+        let words: &[&str] = match self.private {
+            true => &["install", "-D", "-m", "600"],
+            false => &["install", "--backup=numbered", "-D", "-m", "644"],
+        };
         let sudo = self.sudo.then_some("sudo");
-        let mut argv: Vec<String> = sudo.into_iter().chain(words).map(str::to_string).collect();
+        let mut argv: Vec<String> = sudo
+            .iter()
+            .chain(words)
+            .map(|word| (*word).into())
+            .collect();
         argv.push(temporary.display().to_string());
         argv.push(self.path.clone());
         Ok(Some(Ready { argv, temporary }))
@@ -216,6 +230,7 @@ mod tests {
             lines: lines.iter().map(|line| line.to_string()).collect(),
             swap: None,
             sudo: false,
+            private: false,
         }
     }
 
@@ -282,6 +297,29 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "a yes\n");
         let kept = dir.join("conf.d/00-nova.conf.~1~");
         assert_eq!(std::fs::read_to_string(kept).unwrap(), "a no\n");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Parola ve anahtar taşıyan dosya hiçbir an başkasınca okunmaz.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_secret_is_only_for_its_owner_and_leaves_no_copy() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = folder("gizli");
+        let path = dir.join("nova/away.env");
+        for text in ["a=1", "a=2"] {
+            let mut file = file(path.to_str().unwrap(), &[text]);
+            file.private = true;
+            let ready = file.prepare().unwrap().unwrap();
+            let (program, args) = ready.argv.split_first().unwrap();
+            let status = std::process::Command::new(program).args(args).status();
+            assert!(status.unwrap().success());
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), format!("{text}\n"));
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        let names = std::fs::read_dir(dir.join("nova")).unwrap();
+        assert_eq!(names.count(), 1, "eskisi yanında kalmaz");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -1,5 +1,7 @@
 //! Sorulara yazılan yanıtların kuralları.
 
+use std::net::{Ipv4Addr, Ipv6Addr};
+
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 
@@ -23,6 +25,9 @@ const KEYS: [(&str, usize); 7] = [
     ("sk-ssh-ed25519@openssh.com", 2),
     ("sk-ecdsa-sha2-nistp256@openssh.com", 3),
 ];
+
+/// Bildirimlerin adresi yalnızca konusuyla yazılınca gittiği yer.
+const NTFY: &str = "https://ntfy.sh/";
 
 const PUTTY: &str = "PuTTY-User-Key-File";
 
@@ -48,6 +53,8 @@ pub fn checked(ask: Ask, text: &str) -> Result<String, Wrong> {
         Ask::Zone => zone(text),
         Ask::Service => service(text),
         Ask::Key => key(text),
+        Ask::Away => away(text),
+        Ask::Phone => phone(text),
     };
     answer.ok_or(Wrong::No)
 }
@@ -135,6 +142,70 @@ fn service(text: &str) -> Option<String> {
     let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '@' | '-');
     let plain = !name.is_empty() && name.chars().all(letters) && !name.starts_with('-');
     plain.then(|| name.into())
+}
+
+/// `kullanıcı@sunucu` ya da `kullanıcı@sunucu:kapı`.
+fn away(text: &str) -> Option<String> {
+    let (user, server) = text.split_once('@')?;
+    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-');
+    let plain = (1..=32).contains(&user.len()) && user.chars().all(letters);
+    // Köşeli ayraç IPv6 adresinin iki noktalarını kapınınkinden ayırır.
+    let (server, port) = match server.strip_prefix('[') {
+        Some(inside) => {
+            let (address, port) = inside.split_once(']')?;
+            let address: Ipv6Addr = address.parse().ok()?;
+            (format!("[{address}]"), port.strip_prefix(':'))
+        }
+        None => {
+            let (name, port) = match server.split_once(':') {
+                Some((name, port)) => (name, Some(port)),
+                None => (server, None),
+            };
+            let address = name.parse::<Ipv4Addr>().ok();
+            let address = address.map(|address| address.to_string());
+            (address.or_else(|| machine(name))?, port)
+        }
+    };
+    let port = match port {
+        Some(port) if port.chars().all(|c| c.is_ascii_digit()) => {
+            port.parse::<u16>().ok().filter(|port| *port > 0)?
+        }
+        Some(_) => return None,
+        None => 22,
+    };
+    let door = match port {
+        22 => String::new(),
+        port => format!(":{port}"),
+    };
+    (plain && !user.starts_with('-')).then(|| format!("{user}@{server}{door}"))
+}
+
+/// Uzaktaki sunucunun hesabı, adı ve kapısı.
+pub fn away_parts(answer: &str) -> Option<(&str, &str, &str)> {
+    let (user, server) = answer.split_once('@')?;
+    if let Some(inside) = server.strip_prefix('[') {
+        let (address, port) = inside.split_once(']')?;
+        return Some((user, address, port.strip_prefix(':').unwrap_or("22")));
+    }
+    let (server, port) = server.split_once(':').unwrap_or((server, "22"));
+    Some((user, server, port))
+}
+
+/// ntfy'de seçilen konu ya da kişinin kendi ntfy sunucusundaki adresi.
+fn phone(text: &str) -> Option<String> {
+    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
+    // Kısa konuyu başkası da tutturabilir.
+    if (8..=64).contains(&text.len()) && text.chars().all(letters) {
+        return Some(format!("{NTFY}{text}"));
+    }
+    let (scheme, rest) = text.split_once("://")?;
+    let (server, topic) = rest.split_once('/')?;
+    let topic = topic.trim_end_matches('/');
+    let server_letters = |c: char| letters(c) || matches!(c, '.' | ':' | '@' | '[' | ']' | '%');
+    let known = ["https", "http"].contains(&scheme);
+    let whole = !server.is_empty() && server.chars().all(server_letters);
+    let named = !topic.is_empty() && topic.chars().all(|c| letters(c) || c == '/');
+    (known && whole && named).then(|| format!("{scheme}://{server}/{topic}"))
 }
 
 /// Tek bir açık anahtar. Dar pencereden kopyalanıp bölünmüş olanın parçaları
@@ -337,6 +408,78 @@ mod tests {
                 "sftp:ev:/yedek",
                 "/mnt/ye\ndek",
                 "-rf",
+            ],
+        );
+    }
+
+    #[test]
+    fn another_server_is_a_user_and_a_machine() {
+        rules(
+            Ask::Away,
+            &[
+                ("yedek@ornek.com", "yedek@ornek.com"),
+                ("yedek@ornek.com:22", "yedek@ornek.com"),
+                ("u1234@kutu.ornek.com:23", "u1234@kutu.ornek.com:23"),
+                ("yedek@192.168.1.20", "yedek@192.168.1.20"),
+                ("yedek@192.168.1.20:2222", "yedek@192.168.1.20:2222"),
+                ("yedek@[2001:db8::1]", "yedek@[2001:db8::1]"),
+                ("yedek@[2001:db8::1]:2222", "yedek@[2001:db8::1]:2222"),
+            ],
+            &[
+                "",
+                "ornek.com",
+                "@ornek.com",
+                "yedek@",
+                "yedek@2001:db8::1",
+                "yedek@[ornek.com]",
+                "yedek@ornek.com:",
+                "yedek@ornek.com:0",
+                "yedek@ornek.com:+22",
+                "yedek@ornek.com:70000",
+                "yedek@ornek.com/klasör",
+                // ssh'nin seçeneği gibi okunurdu.
+                "-oProxyCommand=x@ornek.com",
+                "yedek@-ornek.com",
+                "yedek;reboot@ornek.com",
+                "yedek@ornek.com ls",
+            ],
+        );
+        for (answer, parts) in [
+            ("yedek@ornek.com", ("yedek", "ornek.com", "22")),
+            ("yedek@ornek.com:23", ("yedek", "ornek.com", "23")),
+            ("yedek@[2001:db8::1]", ("yedek", "2001:db8::1", "22")),
+            ("yedek@[2001:db8::1]:23", ("yedek", "2001:db8::1", "23")),
+        ] {
+            assert_eq!(away_parts(answer), Some(parts), "{answer}");
+        }
+    }
+
+    #[test]
+    fn a_phone_is_a_topic_or_its_address() {
+        rules(
+            Ask::Phone,
+            &[
+                (
+                    "nova-0123456789abcdef",
+                    "https://ntfy.sh/nova-0123456789abcdef",
+                ),
+                ("https://ntfy.sh/evsunucu", "https://ntfy.sh/evsunucu"),
+                ("https://ntfy.ornek.com/ev/", "https://ntfy.ornek.com/ev"),
+                ("http://192.168.1.20:8080/ev", "http://192.168.1.20:8080/ev"),
+            ],
+            &[
+                "",
+                // Kısa konuyu başkası da tutturur.
+                "evim",
+                "ev sunucum",
+                "https://ntfy.sh",
+                "https://ntfy.sh/",
+                "ftp://ntfy.sh/evsunucu",
+                "file:///etc/passwd",
+                "https://ntfy.sh/ev?x=1",
+                "https://ntfy.sh/ev\nurl=x",
+                "https://ntfy.sh/\"ev",
+                "-o/etc/passwd",
             ],
         );
     }

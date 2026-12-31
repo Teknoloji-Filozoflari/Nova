@@ -27,9 +27,9 @@ impl App {
         if same || !(done || work.goal.is_setting() && is_left_half(item)) {
             return;
         }
-        // Anahtar kimsenin listesinde durmaz.
+        // Anahtar, başka makinenin adresi ve bildirimin konusu listede durmaz.
         let answer = work.about.as_ref().and_then(|about| about.answer.as_ref());
-        let answer = answer.filter(|(ask, _)| *ask != Ask::Key);
+        let answer = answer.filter(|(ask, _)| !matches!(ask, Ask::Key | Ask::Away | Ask::Phone));
         let answer = answer.map(|(_, answer)| answer.clone());
         let (id, name) = (item.id.clone(), item.name.clone());
         self.write_change(deed, &id, &name, answer, !done);

@@ -900,6 +900,8 @@ fn a_known_place_needs_no_answer() {
         [
             "Yeni yedek al",
             "Yedek nereye yazılsın?",
+            "Kendiliğinden yedek",
+            "Yedeği başka yere al",
             "Komutları kopyala"
         ]
     );
@@ -1203,14 +1205,42 @@ fn every_question_has_a_whole_page() {
         let asking: Vec<(&str, Ask)> = tasks
             .filter_map(|task| Some((task.id.as_str(), task.ask?)))
             .collect();
-        assert_eq!(asking.len(), 10);
+        assert_eq!(asking.len(), 12);
         for (id, asks) in asking {
             let page = ask(&mut app, id);
             assert_eq!(app.nav.current(), &question(id));
             assert!(!page.title.is_empty() && !page.subtitle.is_empty(), "{id}");
             assert!(page.rows().iter().all(|row| !row.title.is_empty()), "{id}");
-            let typed = matches!(asks, Ask::User | Ask::Name | Ask::Key);
+            let typed = matches!(
+                asks,
+                Ask::User | Ask::Name | Ask::Key | Ask::Away | Ask::Phone
+            );
             assert_eq!(page.rows().is_empty(), typed, "{id}: {:?}", titles(&page));
         }
     }
+}
+
+/// Hazır konu yalnızca yanıt yazılmamışken önerilir.
+#[test]
+fn a_phone_is_offered_a_topic_nobody_can_guess() {
+    let (mut app, _) = server_app(fresh());
+    app.setup.choices.topic = Some("nova-0123456789abcdef".into());
+    ask(&mut app, "tell-phone");
+    app.setup.choices.topic = Some("nova-0123456789abcdef".into());
+    assert_eq!(values(&app), ["https://ntfy.sh/nova-0123456789abcdef"]);
+    type_text(&mut app, "https://ntfy.ornek.com/ev");
+    assert_eq!(values(&app), ["https://ntfy.ornek.com/ev"]);
+}
+
+#[test]
+fn another_server_fills_the_backup_commands() {
+    let mut seen = fresh();
+    seen.present.insert("restic".into());
+    let (mut app, _) = server_app(seen);
+    let page = answer(&mut app, "backup-away", "yedek@ornek.com:23");
+    let text = text_of(&page.text);
+    for line in ["HostName ornek.com", "Port 23", "User yedek"] {
+        assert!(text.contains(line), "{line}: {text}");
+    }
+    assert!(!text.contains("{away"), "{text}");
 }

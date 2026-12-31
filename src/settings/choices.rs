@@ -17,6 +17,8 @@ pub struct Choices {
     /// Liste okunamadıysa yoktur.
     pub services: Option<Vec<Service>>,
     pub mounts: Vec<Mount>,
+    /// Bildirimler için kimsenin tahmin edemeyeceği bir konu adı.
+    pub topic: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,7 +75,8 @@ impl Choices {
             Ask::Zone => choices.zones = zones(eyes),
             Ask::Service => choices.services = services(eyes),
             Ask::Place => choices.mounts = mounts(eyes),
-            Ask::User | Ask::Person | Ask::Name | Ask::Port | Ask::Key => {}
+            Ask::Phone => choices.topic = topic(eyes),
+            Ask::User | Ask::Person | Ask::Name | Ask::Port | Ask::Key | Ask::Away => {}
         }
         choices
     }
@@ -120,7 +123,14 @@ impl Choices {
                 known.same_disk = self.is_apart(answer) == Some(false);
             }
             Ask::Service => known.once = closes_by_itself(eyes, answer),
-            Ask::User | Ask::Person | Ask::Name | Ask::Zone | Ask::Port | Ask::Key => {}
+            Ask::User
+            | Ask::Person
+            | Ask::Name
+            | Ask::Zone
+            | Ask::Port
+            | Ask::Key
+            | Ask::Away
+            | Ask::Phone => {}
         }
         known
     }
@@ -141,6 +151,13 @@ impl Choices {
         let nearest = self.mounts.iter().filter(above);
         nearest.max_by_key(|mount| mount.at.len())
     }
+}
+
+/// Çekirdeğin her okunuşta yenisini verdiği rastgele addan bir konu.
+fn topic(eyes: &dyn Eyes) -> Option<String> {
+    let text = eyes.read("/proc/sys/kernel/random/uuid")?;
+    let letters: String = text.chars().filter(char::is_ascii_hexdigit).collect();
+    letters.get(..16).map(|start| format!("nova-{start}"))
 }
 
 /// "America/New_York" → "New_York".

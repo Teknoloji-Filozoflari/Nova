@@ -9,7 +9,7 @@ use crate::app::work::{Goal, Problem, Step};
 use crate::content;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
-use crate::settings::seen::{Door, Shell, Ssh, Updates, Wall, Wrote};
+use crate::settings::seen::{Door, Second, Shell, Ssh, Updates, Wall, Wrote};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
@@ -1151,6 +1151,7 @@ fn after_a_look_come_the_fixes() {
             "Parolayla girişi kapat",
             "SSH anahtarını ekle",
             "Deneme saldırılarını engelle",
+            "SSH’ye ikinci adım",
             "Listeye dön",
             "Yeniden bak"
         ]
@@ -1351,4 +1352,50 @@ fn a_subject_says_what_is_going_on() {
         "Sistemin ve uygulamaların güncel kalsın.",
         Tone::Dim,
     );
+}
+
+/// Onaylanmayan ikinci adımda iş tektir: girebildiysen onayla, yoksa geri al.
+#[test]
+fn a_second_step_waits_for_one_answer() {
+    let mut seen = fresh();
+    seen.ssh.password = Some(false);
+    let titled = |second: Second| {
+        let mut seen = seen.clone();
+        seen.second = Some(second);
+        let (mut app, _) = server_app(seen);
+        titles(&open(&mut app, "ssh-second"))
+    };
+    let keep = &content::settings().task("ssh-second-keep").unwrap().title;
+    let count = |titles: &[String]| {
+        titles
+            .iter()
+            .filter(|title| *title == keep.pick("tr"))
+            .count()
+    };
+    assert_eq!(count(&titled(Second::Trying)), 1);
+    assert_eq!(count(&titled(Second::Off)), 0);
+    assert_eq!(count(&titled(Second::On)), 0);
+    let undo = |second| titled(second).iter().any(|title| title == "Geri al");
+    assert!(undo(Second::On) && undo(Second::Trying) && !undo(Second::Off));
+}
+
+/// Docker'ı ya da ufw'si olmayan makinede Docker'ın işi görünmez.
+#[test]
+fn closing_docker_ports_is_only_for_docker_behind_ufw() {
+    let shown = |seen: Seen| {
+        let (mut app, _) = server_app(seen);
+        app.nav.home();
+        let folders = &content::settings().folders;
+        let home = folders
+            .iter()
+            .find(|f| f.all().any(|id| id == "docker-wall"));
+        app.nav.open(folder(&home.unwrap().id));
+        titles(&app.page())
+            .iter()
+            .any(|title| title.contains("Docker"))
+    };
+    assert!(!shown(fresh()));
+    let mut seen = fresh();
+    seen.switches.insert("docker-wall", false);
+    assert!(shown(seen));
 }

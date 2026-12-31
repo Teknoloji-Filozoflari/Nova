@@ -7,6 +7,7 @@ use super::work::goal_verb;
 use super::{Action, App, Block, Row, Tone};
 use crate::app::setup::About;
 use crate::app::work::{Goal, Problem, State, Step, Work, WorkItem};
+use crate::content;
 use crate::content::settings::Task;
 use crate::i18n::Msg;
 
@@ -101,7 +102,17 @@ impl App {
         let fixes = self.next_rows(task, good);
         let next = self.step_after(task).filter(|_| good && self.on_the_way());
         if self.may_be_locked_out(task) {
+            // Onaylanmayan ayar kendiliğinden geri alınır.
+            let confirm = task.confirm.as_ref().filter(|_| good);
+            let confirm = confirm.and_then(|id| content::settings().task(id));
             let (note, action) = match next {
+                _ if confirm.is_some() => {
+                    let confirm = confirm.into_iter();
+                    let ids: Vec<String> = confirm.clone().map(|task| task.id.clone()).collect();
+                    let titles = confirm.map(|task| task.title.pick(self.ui_lang().id()));
+                    let goal = Goal::Apply;
+                    (titles.collect(), Action::Start { goal, ids })
+                }
                 Some(step) => (self.next_named(step), Action::Step(step.id.clone())),
                 None => (self.say(Msg::SetToList).into(), Action::List),
             };
@@ -109,6 +120,8 @@ impl App {
                 .note(note)
                 .verb(Msg::PageKeyNext);
             let rows = [Some(fine), undo(Msg::SetLockedOut), retry];
+            // Onay zaten ilk satırdır.
+            let fixes = fixes.into_iter().filter(|_| confirm.is_none());
             return rows.into_iter().flatten().chain(fixes).collect();
         }
         if let Some(step) = next {
