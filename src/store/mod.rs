@@ -36,6 +36,7 @@
 pub mod channel;
 pub mod extras;
 pub mod github;
+pub mod held;
 pub mod host;
 pub mod http;
 pub mod install;
