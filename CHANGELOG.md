@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **AppImage kurma.** Dağıtımına uygun paketi olmayan uygulamayı Nova kendisi
   kurar: dosyayı indirir, doğrular, kendi klasörüne koyar ve uygulama menüne
   ekler. Yönetici parolası gerekmez; kaldırınca ikisi de silinir. Piksel
-  Atölyesi böylece Arch ve CachyOS’a da kurulur.
+  Atölyesi böylece Arch ve CachyOS’a da kurulur. Kendi Arch tarifiyle
+  kurulmuşsa Nova onu da tanır ve kaldırır.
 - **Piksel Nonogram** ve **Veri Ufku**, Teknoloji Filozofları satırında. Veri
   Ufku’nun şimdilik yalnızca önizleme sürümü var; Nova bunu yanında yazar.
 - **SQL Atlası** da aynı satırdadır. Kurulan bir program değil web sayfası
