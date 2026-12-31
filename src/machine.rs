@@ -34,6 +34,8 @@ pub enum Family {
     Dnf,
     /// Arch ve akrabaları: CachyOS, Manjaro, EndeavourOS.
     Pacman,
+    /// openSUSE: Leap, Tumbleweed ve akrabaları.
+    Zypper,
     /// Ayarları `configuration.nix` dosyasında duran NixOS.
     Nix,
     /// Yalnızca her Linux'ta aynı olan işler gösterilir.
@@ -164,7 +166,8 @@ impl System {
             Self::Fedora => Family::Dnf,
             Self::Arch => Family::Pacman,
             Self::NixOs => Family::Nix,
-            Self::OpenSuse | Self::Linux => Family::Other,
+            Self::OpenSuse => Family::Zypper,
+            Self::Linux => Family::Other,
             Self::MacOs => Family::Mac,
             Self::Windows => Family::Windows,
             Self::Android => Family::Termux,
@@ -173,10 +176,11 @@ impl System {
 }
 
 impl Family {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Apt,
         Self::Dnf,
         Self::Pacman,
+        Self::Zypper,
         Self::Nix,
         Self::Other,
         Self::Mac,
@@ -189,7 +193,7 @@ impl Family {
     pub fn is_linux(self) -> bool {
         matches!(
             self,
-            Self::Apt | Self::Dnf | Self::Pacman | Self::Nix | Self::Other
+            Self::Apt | Self::Dnf | Self::Pacman | Self::Zypper | Self::Nix | Self::Other
         )
     }
 
@@ -518,7 +522,7 @@ mod tests {
             (System::Fedora, Family::Dnf, true),
             (System::Arch, Family::Pacman, true),
             (System::NixOs, Family::Nix, true),
-            (System::OpenSuse, Family::Other, true),
+            (System::OpenSuse, Family::Zypper, true),
             (System::MacOs, Family::Mac, false),
             (System::Windows, Family::Windows, false),
             (System::Android, Family::Termux, false),

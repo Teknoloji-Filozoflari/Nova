@@ -225,8 +225,9 @@ pub struct Task {
     apt: Option<Way>,
     dnf: Option<Way>,
     pacman: Option<Way>,
+    zypper: Option<Way>,
     nix: Option<Way>,
-    /// Bu üç ailede aynıysa.
+    /// Bu dört ailede aynıysa.
     each: Option<Way>,
     /// Her Linux'ta aynıysa.
     any: Option<Way>,
@@ -361,12 +362,12 @@ impl Settings {
     /// Bu ailede sırayla yapılacaklar; listesi olmayanda boştur.
     pub fn steps(&self, family: Family, server: bool) -> &[String] {
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman if server => &self.setup,
-            Family::Apt | Family::Dnf | Family::Pacman => &self.desktop,
             Family::Nix | Family::Other => &[],
             Family::Mac => &self.mac,
             Family::Windows => &self.windows,
             Family::Termux => &self.termux,
+            _ if server => &self.setup,
+            _ => &self.desktop,
         }
     }
 
@@ -424,6 +425,7 @@ impl Task {
             Family::Apt => self.apt.as_ref().or(self.each.as_ref()),
             Family::Dnf => self.dnf.as_ref().or(self.each.as_ref()),
             Family::Pacman => self.pacman.as_ref().or(self.each.as_ref()),
+            Family::Zypper => self.zypper.as_ref().or(self.each.as_ref()),
             Family::Nix if self.declared => return None,
             Family::Nix => self.nix.as_ref(),
             Family::Other => None,
@@ -451,6 +453,7 @@ impl Task {
             &self.apt,
             &self.dnf,
             &self.pacman,
+            &self.zypper,
             &self.nix,
             &self.each,
             &self.any,
@@ -951,27 +954,26 @@ mod tests {
     }
 
     #[test]
-    fn the_setup_works_on_debian_and_fedora_and_not_elsewhere() {
+    fn the_setup_works_where_the_package_manager_is_known() {
         let settings = settings();
         for id in settings.setup.iter().chain(&settings.desktop) {
             let task = settings.task(id).unwrap();
-            for family in [Family::Apt, Family::Dnf] {
+            for family in [Family::Apt, Family::Dnf, Family::Zypper] {
                 assert!(
                     task.way(family).is_some() || task.own.is_some() || !task.parts.is_empty(),
                     "{id}: {family:?} ailesinde yapılamıyor"
                 );
             }
         }
-        // Arch otomatik güncellemeyi önermez; orada wheel grubu da sudo'yu
-        // kendiliğinden açmaz.
-        for id in ["user", "admin", "auto-update"] {
+        // Arch otomatik güncellemeyi önermez.
+        for id in ["user", "admin"] {
             let task = settings.task(id).unwrap();
-            assert!(task.way(Family::Pacman).is_none(), "{id}");
+            assert!(task.way(Family::Pacman).is_some(), "{id}");
         }
         let missing = |id: &&String| settings.task(id).unwrap().way(Family::Pacman).is_none();
         let missing: Vec<&String> = settings.setup.iter().filter(missing).collect();
         // Anahtarı kendi bilgisayarından gönderirsin, saat iki işten oluşur.
-        assert_eq!(missing, ["user", "ssh-key", "auto-update", "clock"]);
+        assert_eq!(missing, ["ssh-key", "auto-update", "clock"]);
         for id in ["docker", "server-dilhane", "server-izlek", "server-sahife"] {
             let task = settings.task(id).unwrap();
             assert!(task.way(Family::Pacman).is_some(), "{id}");
@@ -1072,6 +1074,7 @@ mod tests {
         }
         assert_eq!(settings.steps(Family::Apt, true), &settings.setup[..]);
         assert_eq!(settings.steps(Family::Dnf, false), &settings.desktop[..]);
+        assert_eq!(settings.steps(Family::Zypper, true), &settings.setup[..]);
         assert!(settings.steps(Family::Other, true).is_empty());
     }
 

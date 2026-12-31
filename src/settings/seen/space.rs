@@ -43,21 +43,6 @@ impl Seen {
         let home = self.home().map(str::to_string);
         let all = |dir: String| eyes.weigh(&dir, &|_, _| true);
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
-                if let Some(home) = home {
-                    let trash = format!("{home}/.local/share/Trash");
-                    let trash = all(format!("{trash}/files")) + all(format!("{trash}/info"));
-                    self.weighed("trash", Some(trash));
-                    let images = all(format!("{home}/.cache/thumbnails"));
-                    self.weighed("thumbnails", Some(images));
-                }
-                if eyes.has("flatpak") {
-                    self.weighed("flatpak-unused", unused_parts(eyes));
-                }
-                let unused = self.unused.as_ref();
-                let unused = unused.and_then(|names| packages(eyes, family, names));
-                self.weighed("unused-packages", unused);
-            }
             Family::Mac => {
                 if eyes.has("brew") {
                     self.weighed("package-cache", brew_leftovers(eyes));
@@ -80,6 +65,21 @@ impl Seen {
                     eyes.weigh(&dir, &|name, _| name.ends_with(".deb"))
                 };
                 self.weighed("package-cache", root.map(packages));
+            }
+            _ => {
+                if let Some(home) = home {
+                    let trash = format!("{home}/.local/share/Trash");
+                    let trash = all(format!("{trash}/files")) + all(format!("{trash}/info"));
+                    self.weighed("trash", Some(trash));
+                    let images = all(format!("{home}/.cache/thumbnails"));
+                    self.weighed("thumbnails", Some(images));
+                }
+                if eyes.has("flatpak") {
+                    self.weighed("flatpak-unused", unused_parts(eyes));
+                }
+                let unused = self.unused.as_ref();
+                let unused = unused.and_then(|names| packages(eyes, family, names));
+                self.weighed("unused-packages", unused);
             }
         }
         if eyes.has("docker") {
@@ -125,6 +125,7 @@ fn cached_packages(eyes: &dyn Eyes, family: Family) -> u64 {
     }
     let (folders, package) = match family {
         Family::Dnf => (&["/var/cache/libdnf5", "/var/cache/dnf"][..], ".rpm"),
+        Family::Zypper => (&["/var/cache/zypp/packages"][..], ".rpm"),
         _ => (&["/var/cache/apt/archives"][..], ".deb"),
     };
     let folders = folders.iter();
@@ -142,7 +143,7 @@ fn packages(eyes: &dyn Eyes, family: Family, names: &[String]) -> Option<u64> {
             ["dpkg-query", "-W", "-f=${Installed-Size}\\n"].as_slice(),
             1024,
         ),
-        Family::Dnf => (["rpm", "-q", "--qf", "%{SIZE}\\n"].as_slice(), 1),
+        Family::Dnf | Family::Zypper => (["rpm", "-q", "--qf", "%{SIZE}\\n"].as_slice(), 1),
         Family::Pacman => (["pacman", "-Qi"].as_slice(), 1),
         _ => return None,
     };

@@ -48,10 +48,13 @@ const FLAGS: &[&str] = &[
     "@docker-ufw",
     // SSH'nin ikinci adımı açık ama daha onaylanmadı.
     "@second-trying",
-    // Üç ailede ortak adımların içinde paket yöneticisi.
+    // openSUSE'nin sürümü olmayan, sürekli yenilenen türü: Tumbleweed.
+    "@rolling",
+    // Dört ailede ortak adımların içinde paket yöneticisi.
     "@apt",
     "@dnf",
     "@pacman",
+    "@zypper",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -439,6 +442,7 @@ impl Ground<'_> {
             "@apt" => return self.family == Family::Apt,
             "@dnf" => return self.family == Family::Dnf,
             "@pacman" => return self.family == Family::Pacman,
+            "@zypper" => return self.family == Family::Zypper,
             _ => {}
         }
         let Some(seen) = self.seen else {
@@ -446,9 +450,9 @@ impl Ground<'_> {
             return match condition {
                 "@no-password" => true,
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
-                "@firewalld" => self.family == Family::Dnf,
+                "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
-                | "@second-trying" => false,
+                | "@second-trying" | "@rolling" => false,
                 "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
@@ -477,6 +481,7 @@ impl Ground<'_> {
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
             "@resolved" => seen.resolved,
             "@sshd" => seen.ssh.installed,
+            "@rolling" => seen.rolling,
             "@release" => seen.release.is_some(),
             "@to-debian" => seen.is_behind() && !self.ubuntu,
             "@to-ubuntu" => seen.is_behind() && self.ubuntu,
@@ -1090,6 +1095,38 @@ mod tests {
         );
         seen.user = None;
         assert!(ground(&seen, Family::Apt).plan(task("user")).is_none());
+    }
+
+    /// Arch'ta ve openSUSE'de yönetici grubuna sudo'yu açan kuralı Nova yazar;
+    /// openSUSE'de grup da yoktur, sudo da root'un parolasını sorar.
+    #[test]
+    fn wheel_gets_its_rule_where_it_has_none() {
+        let mut seen = server();
+        seen.user = Some("ayse".into());
+        let arch = "+ /etc/sudoers.d/00-nova-wheel: # Nova / %wheel ALL=(ALL:ALL) ALL";
+        let add = "sudo usermod -aG wheel ayse";
+        assert_eq!(run(&ground(&seen, Family::Pacman), "user"), [arch, add]);
+        assert_eq!(
+            run(&ground(&seen, Family::Zypper), "user"),
+            [
+                "sudo groupadd -f -r wheel",
+                "+ /etc/sudoers.d/00-nova-wheel: # Nova / Defaults:%wheel !targetpw / \
+                 %wheel ALL=(ALL:ALL) ALL",
+                add
+            ]
+        );
+    }
+
+    #[test]
+    fn tumbleweed_is_updated_as_a_whole() {
+        let mut seen = server();
+        let update = |seen: &Seen| run(&ground(seen, Family::Zypper), "update");
+        assert_eq!(update(&seen), ["sudo zypper --non-interactive update"]);
+        seen.rolling = true;
+        assert_eq!(
+            update(&seen),
+            ["sudo zypper --non-interactive dist-upgrade --no-allow-vendor-change"]
+        );
     }
 
     #[test]

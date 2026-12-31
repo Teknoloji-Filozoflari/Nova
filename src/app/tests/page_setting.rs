@@ -262,8 +262,8 @@ fn other_systems_have_their_own_settings() {
     );
 }
 
-/// Debian ve Fedora ailesinden olmayan Linux'ta yalnızca her yerde aynı olan
-/// işler vardır; kapta servis yöneticisi yoktur.
+/// Paket yöneticisi bilinmeyen Linux'ta yalnızca her yerde aynı olan işler
+/// vardır; kapta servis yöneticisi yoktur.
 #[test]
 fn only_what_can_be_done_here_is_listed() {
     let ids = |app: &App| -> Vec<String> {
@@ -279,10 +279,10 @@ fn only_what_can_be_done_here_is_listed() {
 
     let common = ["disk", "live-log", "zone", "ssh-key", "ports"];
     let named = ["firewall", "update", "fail2ban", "kernel", "monitor"];
-    let (suse, _) = on(System::OpenSuse, fresh());
-    let suse = ids(&suse);
-    assert!(named.iter().all(|id| !suse.contains(&id.to_string())));
-    assert!(common.iter().all(|id| suse.contains(&id.to_string())));
+    let (other, _) = on(System::Linux, fresh());
+    let other = ids(&other);
+    assert!(named.iter().all(|id| !other.contains(&id.to_string())));
+    assert!(common.iter().all(|id| other.contains(&id.to_string())));
 
     let (arch, _) = on(System::Arch, fresh());
     let arch = ids(&arch);
@@ -291,6 +291,13 @@ fn only_what_can_be_done_here_is_listed() {
         assert!(arch.contains(&there.to_string()), "{there}");
     }
     assert!(!arch.contains(&"auto-update".into()));
+
+    let (suse, _) = on(System::OpenSuse, fresh());
+    let suse = ids(&suse);
+    let more = ["user", "admin", "auto-update", "ssh-password"];
+    for there in common.iter().chain(&named).chain(&servers).chain(&more) {
+        assert!(suse.contains(&there.to_string()), "{there}");
+    }
 
     let mut seen = fresh();
     seen.systemd = false;
@@ -314,7 +321,7 @@ fn only_what_can_be_done_here_is_listed() {
 
 #[test]
 fn an_empty_subject_is_not_shown() {
-    for system in [System::Arch, System::OpenSuse] {
+    for system in [System::Arch, System::OpenSuse, System::Linux] {
         let (mut app, _) = on(system, fresh());
         app.nav.open(PageId::Settings);
         let page = app.page();

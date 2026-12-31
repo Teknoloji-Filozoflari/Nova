@@ -75,6 +75,13 @@ pub(super) fn release(eyes: &dyn Eyes) -> Option<Release> {
     })
 }
 
+/// openSUSE Tumbleweed'in ve onu bir ay geriden izleyen Slowroll'un kimliği.
+pub(super) fn is_rolling(eyes: &dyn Eyes) -> bool {
+    let text = eyes.read("/etc/os-release").unwrap_or_default();
+    let id = text.lines().find_map(|line| line.strip_prefix("ID="));
+    id.is_some_and(|id| id.contains("tumbleweed") || id.contains("slowroll"))
+}
+
 /// Yükseltme yeniden başlarken yapılır; kapta systemd, değişmez Fedora'da
 /// paket yöneticisinin kendisi yoktur.
 fn can_restart_into_it(eyes: &dyn Eyes) -> bool {
@@ -200,6 +207,24 @@ mod tests {
 
     fn next(eyes: &Fake) -> Option<String> {
         release(eyes)?.next.map(|next| next.name)
+    }
+
+    #[test]
+    fn tumbleweed_has_no_releases() {
+        for (id, rolls) in [
+            ("ID=\"opensuse-tumbleweed\"\n", true),
+            (
+                "NAME=\"openSUSE Tumbleweed-Slowroll\"\nID=\"opensuse-slowroll\"\n",
+                true,
+            ),
+            (
+                "NAME=\"openSUSE Leap\"\nID=\"opensuse-leap\"\nVERSION_ID=\"16.0\"\n",
+                false,
+            ),
+            ("", false),
+        ] {
+            assert_eq!(is_rolling(&machine(id)), rolls, "{id}");
+        }
     }
 
     #[test]

@@ -13,8 +13,9 @@
 #   short     klasöründeki kısa adı, brief yanındaki söz
 #   rare      silinecek bir şey yoksa hiç gösterilmez
 #   pacman    Arch ailesinin adımları (CachyOS, Manjaro, EndeavourOS)
+#   zypper    openSUSE’nin adımları (Leap, Tumbleweed)
 #   nix       NixOS; ayarı dosyasında duran iş `declared = true` der
-#   each, any bu üç ailede ya da her Linux'ta aynı olan adımlar
+#   each, any bu dört ailede ya da her Linux'ta aynı olan adımlar
 #   windows, mac, termux
 #             öbür sistemlerin adımları; kendi `read` ve `guard` metinleri olabilir.
 #             `tool` kurulu değilse iş gösterilmez
@@ -468,6 +469,13 @@ run = [
 [tasks.dnf]
 run = ["sudo dnf upgrade --refresh -y"]
 
+[tasks.zypper]
+guard = { tr = "Tumbleweed’de bütün sistem yeni hâline geçer; büyük bir güncellemeyse bitene dek makineyi kapatma.", en = "On Tumbleweed the whole system moves to its new version. If it’s a big one, don’t turn the machine off until it ends." }
+run = [
+  { run = "sudo zypper --non-interactive dist-upgrade --no-allow-vendor-change", when = ["@rolling"], fine = [102, 103] },
+  { run = "sudo zypper --non-interactive update", unless = ["@rolling"], fine = [102, 103] },
+]
+
 [tasks.pacman]
 guard = { tr = "Arch bazen elle bir iş ister; olmazsa archlinux.org haberlerine bak. AUR’dan kurduklarını paru ya da yay günceller.", en = "Arch sometimes needs a manual step. If this fails, check the news on archlinux.org. AUR packages are updated by paru or yay." }
 run = ["sudo pacman -Syu --noconfirm"]
@@ -513,6 +521,26 @@ run = [
 ]
 undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm sudo", unless = ["sudo"] },
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "%wheel ALL=(ALL:ALL) ALL"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install sudo", unless = ["sudo"] },
+  "sudo groupadd -f -r wheel",
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "Defaults:%wheel !targetpw", "%wheel ALL=(ALL:ALL) ALL"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 [[tasks]]
 id = "ssh-key"
 title = { tr = "SSH anahtarını ekle", en = "Add your SSH key" }
@@ -570,6 +598,17 @@ undo = [
 ]
 
 [tasks.dnf]
+run = [
+  { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+
+[tasks.zypper]
 run = [
   { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
   "sudo sshd -t",
@@ -713,6 +752,57 @@ undo = [
   "sudo systemctl daemon-reload",
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo grep -sqiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config /usr/etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
+  { run = "sudo zypper --non-interactive install google-authenticator-libpam", unless = ["google-authenticator"] },
+  { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
+  { file = "/etc/systemd/system/nova-way-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=sed -i "/pam_google_authenticator.so.* # nova$$/d" /etc/pam.d/sshd',
+    "ExecStart=rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+    "ExecStart=systemctl try-reload-or-restart sshd.service",
+    "ExecStart=systemctl disable nova-way-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-way-back.timer",
+    "ExecStart=systemctl --no-block stop nova-way-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-way-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-way-back.timer",
+  { run = "sudo install -m 644 /usr/lib/pam.d/sshd /etc/pam.d/sshd", unless = ["/etc/pam.d/sshd"] },
+  { run = "sudo sed -i -e '1i auth [success=done ignore=ignore default=die] pam_google_authenticator.so nullok secret=~/.ssh/google_authenticator # nova' -e '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd" },
+  { file = "/etc/ssh/sshd_config.d/01-nova-second.conf", lines = [
+    "UsePAM yes",
+    "Match User {user}",
+    "    KbdInteractiveAuthentication yes",
+    "    AuthenticationMethods publickey,keyboard-interactive",
+  ] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
+  "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
@@ -826,6 +916,17 @@ undo = [
   { run = "sudo ufw disable", when = ["@ufw"] },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install firewalld", unless = ["firewall-cmd"] },
+  "sudo firewall-offline-cmd --add-port={ssh_port}/tcp",
+  "sudo systemctl enable --now firewalld",
+]
+undo = [
+  { run = "sudo systemctl disable --now firewalld", unless = ["@ufw"] },
+  { run = "sudo ufw disable", when = ["@ufw"] },
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm ufw", unless = ["ufw"] },
@@ -885,6 +986,14 @@ undo = [
   { run = "sudo systemctl disable --now dnf-automatic-install.timer", unless = ["dnf5"] },
 ]
 
+[tasks.zypper]
+guard = { tr = "openSUSE’de yalnızca güvenlik değil, bütün güncellemeler kurulur. Makine kendiliğinden yeniden başlamaz.", en = "On openSUSE this installs every update, not only security ones. The machine doesn’t restart by itself." }
+run = [
+  { file = "/etc/os-update.conf", lines = ["# Nova", "REBOOT_CMD=none"], unless = ["/etc/os-update.conf"] },
+  { run = "sudo zypper --non-interactive install os-update", unless = ["/usr/lib/systemd/system/os-update.timer"] },
+  "sudo systemctl enable --now os-update.timer",
+]
+undo = ["sudo systemctl disable --now os-update.timer"]
 [[tasks]]
 id = "release"
 title = { tr = "Yeni sürüme geç", en = "Move to the new release" }
@@ -955,6 +1064,15 @@ undo = ["sudo systemctl disable --now fail2ban"]
 run = [
   { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
   { run = "sudo dnf install -y fail2ban", unless = ["fail2ban-client"] },
+  { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
+  "sudo systemctl enable --now fail2ban",
+]
+undo = ["sudo systemctl disable --now fail2ban"]
+
+[tasks.zypper]
+run = [
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
+  { run = "sudo zypper --non-interactive install fail2ban", unless = ["fail2ban-client"] },
   { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
   "sudo systemctl enable --now fail2ban",
 ]
@@ -1039,6 +1157,14 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y restic", unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install restic", unless = ["restic"] },
   { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
@@ -1143,6 +1269,7 @@ run = [
   { run = "sudo apt install -y restic", when = ["@apt"], unless = ["restic"] },
   { run = "sudo dnf install -y restic", when = ["@dnf"], unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo pacman -S --needed --noconfirm restic", when = ["@pacman"], unless = ["restic"] },
+  { run = "sudo zypper --non-interactive install restic", when = ["@zypper"], unless = ["restic"] },
   "sudo install -d -m 755 /etc/nova",
   { run = "sudo install -d -m 700 /root/.ssh", unless = ["/root/.ssh"] },
   { file = "/etc/ssh/ssh_config.d/nova-backup.conf", lines = [
@@ -1224,6 +1351,10 @@ undo = ["sudo apt remove -y btop"]
 run = ["sudo dnf install -y btop"]
 undo = ["sudo dnf remove -y btop"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive install btop"]
+undo = ["sudo zypper --non-interactive remove btop"]
+
 [tasks.pacman]
 run = ["sudo pacman -S --needed --noconfirm btop"]
 undo = ["sudo pacman -Rs --noconfirm btop"]
@@ -1289,6 +1420,9 @@ run = ["sudo apt autoremove --purge -y"]
 [tasks.dnf]
 run = ["sudo dnf autoremove -y"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive remove {unused}"]
+
 [tasks.pacman]
 run = ["sudo pacman -Rs --noconfirm {unused}"]
 
@@ -1315,6 +1449,9 @@ run = ["sudo apt clean"]
 
 [tasks.dnf]
 run = ["sudo dnf clean packages"]
+
+[tasks.zypper]
+run = ["sudo zypper clean"]
 
 [tasks.pacman]
 run = ["sudo pacman -Sc --noconfirm"]
@@ -1367,6 +1504,23 @@ undo = ["sudo gpasswd -d {user} {group}"]
 run = ["sudo usermod -aG {group} {user}"]
 undo = ["sudo gpasswd -d {user} {group}"]
 
+[tasks.pacman]
+guard = { tr = "wheel grubundakilere sudo izni veren bir kural da yazılır. Geri alırsan kişi gruptan çıkar, kural kalır.", en = "It also writes a rule that lets the wheel group use sudo. If you undo this, the person leaves the group and the rule stays." }
+run = [
+  { run = "sudo pacman -S --needed --noconfirm sudo", unless = ["sudo"] },
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "%wheel ALL=(ALL:ALL) ALL"] },
+  "sudo usermod -aG {group} {user}",
+]
+undo = ["sudo gpasswd -d {user} {group}"]
+
+[tasks.zypper]
+guard = { tr = "wheel grubundakilere sudo izni veren bir kural da yazılır. Geri alırsan kişi gruptan çıkar, kural kalır.", en = "It also writes a rule that lets the wheel group use sudo. If you undo this, the person leaves the group and the rule stays." }
+run = [
+  "sudo groupadd -f -r wheel",
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "Defaults:%wheel !targetpw", "%wheel ALL=(ALL:ALL) ALL"] },
+  "sudo usermod -aG {group} {user}",
+]
+undo = ["sudo gpasswd -d {user} {group}"]
 [[tasks]]
 id = "password"
 title = { tr = "Parolanı değiştir", en = "Change your password" }
@@ -1407,6 +1561,12 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y openssh-server", unless = ["sshd"] },
+  "sudo systemctl enable --now sshd",
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install openssh-server", unless = ["sshd"] },
   "sudo systemctl enable --now sshd",
 ]
 
@@ -1566,6 +1726,13 @@ run = [
 ]
 undo = ["sudo flatpak remote-delete flathub"]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install flatpak", unless = ["flatpak"] },
+  "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+]
+undo = ["sudo flatpak remote-delete flathub"]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm flatpak", unless = ["flatpak"] },
@@ -1604,6 +1771,13 @@ run = [
 ]
 undo = ["sudo dnf remove -y moby-engine docker-cli docker-buildx docker-compose"]
 
+[tasks.zypper]
+run = [
+  "sudo zypper --non-interactive install docker docker-buildx docker-compose",
+  "sudo systemctl enable --now docker",
+]
+undo = ["sudo zypper --non-interactive remove docker docker-buildx docker-compose"]
+
 [tasks.pacman]
 run = [
   "sudo pacman -S --needed --noconfirm docker docker-buildx docker-compose",
@@ -1639,6 +1813,15 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
+  { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
+  { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
+  { run = "sudo env --chdir=/opt/dilhane docker compose up -d --build --wait", when = ["/opt/dilhane/.env"] },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
   { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
   { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
   { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
@@ -1690,6 +1873,16 @@ run = [
   { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Izlek.git /opt/izlek", unless = ["/opt/izlek"] },
+  { run = "sudo sh /opt/izlek/server/Sunucu-Kur.sh", unless = ["/opt/izlek/server/.env"], view = "read" },
+  { run = "sudo git -C /opt/izlek pull --ff-only", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose pull", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
@@ -1728,6 +1921,15 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
+  { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
+  { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
+  { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
   { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
   { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
   { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
@@ -1783,6 +1985,20 @@ undo = [
   "sudo systemctl stop systemd-zram-setup@zram0.service",
   "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
   "sudo dnf remove -y zram-generator",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.zypper]
+run = [
+  "sudo zypper --non-interactive install zram-generator",
+  { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start dev-zram0.swap", fail = { tr = "Bu makinenin çekirdeği zram’i açamıyor. Kiralık sunucuların ve LXC kaplarının bazısında böyledir.", en = "This machine’s kernel can’t turn zram on. Some rented servers and LXC containers are like that." } },
+]
+undo = [
+  "sudo systemctl stop systemd-zram-setup@zram0.service",
+  "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+  "sudo zypper --non-interactive remove zram-generator",
   "sudo systemctl daemon-reload",
 ]
 
@@ -2226,6 +2442,10 @@ undo = ["sudo apt remove -y smartmontools"]
 run = ["sudo dnf install -y smartmontools"]
 undo = ["sudo dnf remove -y smartmontools"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive install smartmontools"]
+undo = ["sudo zypper --non-interactive remove smartmontools"]
+
 [tasks.pacman]
 run = ["sudo pacman -S --needed --noconfirm smartmontools"]
 undo = ["sudo pacman -Rs --noconfirm smartmontools"]
@@ -2249,6 +2469,12 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y ncdu", unless = ["ncdu"] },
+  { run = "sudo ncdu -x /", view = "full" },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install ncdu", unless = ["ncdu"] },
   { run = "sudo ncdu -x /", view = "full" },
 ]
 
@@ -2384,6 +2610,9 @@ run = [
   "sudo dnf distro-sync -y",
 ]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive verify"]
+
 [tasks.pacman]
 run = [
   "sudo pacman -Syyu --noconfirm",
@@ -2415,6 +2644,13 @@ undo = ["sudo timedatectl set-ntp false"]
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y chrony", when = ["@no-ntp"] },
+  "sudo timedatectl set-ntp true",
+]
+undo = ["sudo timedatectl set-ntp false"]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install chrony", when = ["@no-ntp"] },
   "sudo timedatectl set-ntp true",
 ]
 undo = ["sudo timedatectl set-ntp false"]
@@ -2466,6 +2702,9 @@ run = [{ run = "apt -qq list --upgradable", empty = { tr = "Bekleyen güncelleme
 [tasks.dnf]
 run = [{ run = "dnf -q check-upgrade", fine = [100], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
 
+[tasks.zypper]
+run = [{ run = "zypper --no-refresh list-updates", keep = ["v "], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
+
 [tasks.pacman]
 run = [{ run = "pacman -Qu", fine = [1], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
 
@@ -2487,6 +2726,9 @@ no-ssh = { tr = "SSH kapalı, uzaktan giriş yok", en = "SSH is off, no remote l
 run = [{ run = "sudo sshd -T", when = ["sshd", "/run/sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
 
 [tasks.dnf]
+run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
+
+[tasks.zypper]
 run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
 
 [tasks.pacman]
@@ -2536,6 +2778,11 @@ run = [
   { run = 'sudo grep -rhE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d', when = ["/etc/sudoers"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "getent group {group}", fine = [2], empty = { tr = "{group} grubu daha yok.", en = "There is no {group} group yet." } },
+  { run = 'sudo grep -rshE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d /usr/etc/sudoers /usr/etc/sudoers.d', when = ["sudo"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
+]
 [[tasks]]
 id = "check-docker"
 title = { tr = "Docker kapları", en = "Docker containers" }
@@ -3129,6 +3376,7 @@ run = [
   { run = "sudo apt install -y curl", when = ["@apt"], unless = ["curl"] },
   { run = "sudo dnf install -y curl", when = ["@dnf"], unless = ["curl"] },
   { run = "sudo pacman -S --needed --noconfirm curl", when = ["@pacman"], unless = ["curl"] },
+  { run = "sudo zypper --non-interactive install curl", when = ["@zypper"], unless = ["curl"] },
   { file = "/etc/nova/tell.conf", lines = ['url = "{phone}"'], private = true },
   { file = "/etc/systemd/system/nova-tell@.service", lines = [
     "[Unit]",

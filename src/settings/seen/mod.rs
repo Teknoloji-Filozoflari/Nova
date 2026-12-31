@@ -58,6 +58,8 @@ pub struct Seen {
     pub reboot: bool,
     /// Kurulu sürüm; yükseltmesinin yolu bilinmiyorsa yoktur.
     pub release: Option<Release>,
+    /// openSUSE'nin sürümü olmayan, sürekli yenilenen türü.
+    pub rolling: bool,
     pub ssh: Ssh,
     pub wall: Option<Wall>,
     /// Dışarıdan bağlantı bekleyen kapılar.
@@ -258,6 +260,8 @@ const CLOUD: &str = "/etc/cloud/cloud.cfg";
 const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
 /// SSH girişinde neyin sorulacağı.
 const PAM_SSH: &str = "/etc/pam.d/sshd";
+/// openSUSE'nin hazır dosyası; `/etc` altındaki yoksa geçerlidir.
+const PAM_SSH_OF_SUSE: &str = "/usr/lib/pam.d/sshd";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -276,12 +280,10 @@ impl Seen {
             ..Self::default()
         };
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
-                seen.see_linux(eyes, family);
-            }
             Family::Mac => seen.see_mac(eyes),
             Family::Windows => seen.see_windows(eyes),
             Family::Termux => seen.see_termux(eyes),
+            _ => seen.see_linux(eyes, family),
         }
         if family != Family::Windows {
             seen.see_shells(eyes, family);
@@ -304,12 +306,15 @@ impl Seen {
             password: None,
         };
         seen.wall = wall(eyes, &units, family);
-        seen.reboot = eyes.changed("/run/reboot-required").is_some()
+        // openSUSE'de dosyanın adı başkadır.
+        let asked = ["/run/reboot-required", "/run/reboot-needed"];
+        seen.reboot = asked.iter().any(|path| eyes.changed(path).is_some())
             || match family {
                 Family::Pacman => has_lost_its_kernel(eyes),
                 _ => has_newer_kernel(eyes),
             };
         seen.release = release::release(eyes);
+        seen.rolling = family == Family::Zypper && release::is_rolling(eyes);
         seen.auto_update = auto_update(eyes, &units, family);
         seen.fail2ban = units.known.then(|| {
             if !eyes.has("fail2ban-client") {
@@ -392,7 +397,7 @@ impl Seen {
         };
         self.nightly = nightly("nova-backup.timer", "nova-backup");
         self.away = nightly("nova-backup-away.timer", "nova-backup-away");
-        let asks = eyes.read(PAM_SSH);
+        let asks = eyes.read(PAM_SSH).or_else(|| eyes.read(PAM_SSH_OF_SUSE));
         self.second = asks.map(|text| match text.lines().any(asks_for_a_code) {
             false => Second::Off,
             true if units.is_active("nova-way-back.timer") => Second::Trying,
@@ -446,6 +451,16 @@ impl Seen {
                 });
                 self.old_lists = pacman_lists_are_old(eyes);
                 self.unused = listed(&["pacman", "-Qdtq"]);
+            }
+            Family::Zypper => {
+                // Listeyi yalnızca root yeniler; burada eldekine bakılır.
+                let updates = eyes.text(&["zypper", "--no-refresh", "list-updates"]);
+                self.updates = updates.map(|text| Updates {
+                    all: rows_of_zypper(&text, "v").len(),
+                    security: 0,
+                });
+                let unused = eyes.text(&["zypper", "--no-refresh", "packages", "--unneeded"]);
+                self.unused = unused.map(|text| rows_of_zypper(&text, "i"));
             }
             Family::Nix | Family::Other => {}
             Family::Mac => self.apps = mac::outdated(eyes),
@@ -543,8 +558,10 @@ impl Seen {
         });
         let listed = self.person().is_some_and(|person| person.admin);
         let sudo = eyes.has("sudo");
-        self.can_sudo = self.root || (sudo && joined);
-        self.sudo_after_login = !self.root && sudo && listed && !joined;
+        // openSUSE'de sudo herkese açıktır, root'un parolasını sorar.
+        let open = family == Family::Zypper;
+        self.can_sudo = self.root || (sudo && (joined || open));
+        self.sudo_after_login = sudo && listed && !self.can_sudo;
         // Kuralı kendi adına yazılmış hesap yönetici grubunda olmayabilir; o
         // kuralı da yalnızca root okur. Başkası için sorulmaz: sudo, yetkisi
         // olmayanın sorusunu yöneticiye bildirebilir.
@@ -932,6 +949,17 @@ fn release_numbers(release: &str) -> Vec<u64> {
         .collect()
 }
 
+/// Zypper'ın tablosunda durumu bu harfle başlayan satırların paket adları:
+/// "v  | repo-oss | bash | 5.2-1 | 5.3-1 | x86_64".
+fn rows_of_zypper(text: &str, state: &str) -> Vec<String> {
+    let name = |line: &str| {
+        let mut fields = line.split('|').map(str::trim);
+        let same = fields.next()?.starts_with(state);
+        same.then(|| fields.nth(1).map(str::to_string))?
+    };
+    text.lines().filter_map(name).collect()
+}
+
 fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
     match family {
         Family::Apt => {
@@ -952,6 +980,7 @@ fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
                 units.is_enabled("dnf5-automatic.timer") || units.is_enabled("dnf-automatic.timer");
             units.is_enabled("dnf-automatic-install.timer") || (timer && installs)
         }),
+        Family::Zypper => units.known.then(|| units.is_enabled("os-update.timer")),
         _ => None,
     }
 }
@@ -1792,6 +1821,57 @@ mod tests {
             uid: 1000,
             ..Fake::default()
         }
+    }
+
+    /// Yeni kurulmuş bir openSUSE Tumbleweed: `wheel` grubu yoktur, `sudo`
+    /// ayarı `/usr/etc` altındadır ve herkese root'un parolasını sorar.
+    fn suse() -> Fake {
+        const UPDATES: &str = "Loading repository data...\nReading installed packages...\n\
+            S  | Repository | Name | Current Version | Available Version | Arch\n\
+            ---+------------+------+-----------------+-------------------+-------\n\
+            v  | repo-oss   | bash | 5.3.8-1.1       | 5.3.9-1.1         | x86_64\n\
+            v  | repo-oss   | vim  | 9.1.1-1.1       | 9.1.2-1.1         | x86_64\n";
+        const UNNEEDED: &str = "S  | Repository | Name    | Version | Arch\n\
+            ---+------------+---------+---------+-------\n\
+            i  | repo-oss   | libfoo1 | 1.0-1.1 | x86_64\n";
+        Fake {
+            answers: vec![
+                (units().leak(), 0, "Id=firewalld.service\nActiveState=active\nUnitFileState=enabled\n\nId=os-update.timer\nActiveState=active\nUnitFileState=enabled\n"),
+                ("zypper --no-refresh list-updates", 0, UPDATES),
+                ("zypper --no-refresh packages --unneeded", 0, UNNEEDED),
+            ],
+            files: vec![
+                ("/etc/os-release", "NAME=\"openSUSE Tumbleweed\"\nID=\"opensuse-tumbleweed\"\n"),
+                ("/etc/passwd", PASSWD),
+                ("/etc/group", "root:x:0:\nayse:x:1000:\n"),
+                ("/proc/self/status", "Groups:\t1000 \n"),
+                (PAM_SSH_OF_SUSE, "auth substack common-auth\n"),
+            ],
+            programs: &["sudo", "zypper", "sshd"],
+            uid: 1000,
+            ..Fake::default()
+        }
+    }
+
+    #[test]
+    fn an_opensuse_is_read() {
+        let mut eyes = suse();
+        let seen = look(&eyes, Family::Zypper);
+        let waiting = Updates {
+            all: 2,
+            security: 0,
+        };
+        assert_eq!(seen.updates, Some(waiting));
+        assert_eq!(seen.unused, Some(vec!["libfoo1".into()]));
+        assert_eq!(seen.auto_update, Some(true));
+        assert_eq!(seen.wall, Some(Wall::Firewalld));
+        assert_eq!(seen.second, Some(Second::Off));
+        assert!(seen.rolling && !seen.reboot);
+        assert!(seen.can_sudo, "sudo herkese açıktır");
+        assert!(!seen.people[0].admin, "ama kendi parolası yetmez");
+
+        eyes.changed.push(("/run/reboot-needed", NOW));
+        assert!(look(&eyes, Family::Zypper).reboot);
     }
 
     #[test]
