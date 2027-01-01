@@ -73,10 +73,7 @@ impl Seen {
             Family::Apt if id == "debian" && is_plain_debian(eyes) => {
                 self.suite = os_field(&text, "VERSION_CODENAME").map(str::to_string);
                 let sources = debian_sources(eyes);
-                let has = |part: &str| {
-                    let mut lines = sources.lines().filter(|line| !line.starts_with('#'));
-                    lines.any(|line| line.split_whitespace().any(|word| word == part))
-                };
+                let has = |part: &str| sources.split_whitespace().any(|word| word == part);
                 self.nonfree = has("non-free") && has("contrib");
                 // Aynı adres iki ayrı anahtarla yazılırsa apt hiç çalışmaz.
                 let clash = !self.nonfree && sources.contains(DEBIAN);
@@ -147,6 +144,7 @@ fn nvidia_cards(eyes: &dyn Eyes) -> Vec<u32> {
     cards.collect()
 }
 
+/// Paket kaynaklarının kapatılmamış satırları.
 fn debian_sources(eyes: &dyn Eyes) -> String {
     let own = eyes.names("/etc/apt/sources.list.d").into_iter();
     let own = own
@@ -156,7 +154,9 @@ fn debian_sources(eyes: &dyn Eyes) -> String {
         .map(|name| format!("/etc/apt/sources.list.d/{name}"));
     let all = own.chain(["/etc/apt/sources.list".into()]);
     let texts: Vec<String> = all.filter_map(|path| eyes.read(&path)).collect();
-    texts.join("\n")
+    let lines = texts.iter().flat_map(|text| text.lines());
+    let open = lines.filter(|line| !line.trim_start().starts_with('#'));
+    open.collect::<Vec<_>>().join("\n")
 }
 
 #[cfg(test)]
@@ -318,6 +318,8 @@ mod tests {
         assert!(full.nvidia.is_some() && full.nonfree);
         let clash = seen("deb https://deb.debian.org/debian trixie main\n");
         assert_eq!(clash.nvidia, None);
+        let closed = seen("deb http://deb.debian.org/debian trixie main\n # deb https://deb.debian.org/debian trixie contrib non-free\n");
+        assert!(closed.nvidia.is_some() && !closed.nonfree);
     }
 
     #[test]

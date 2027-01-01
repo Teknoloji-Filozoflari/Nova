@@ -84,14 +84,18 @@ impl Seen {
             let servers = servers.filter(|line| line.parse::<IpAddr>().is_ok());
             Some(servers.map(str::to_string).collect::<Vec<_>>())
         };
-        // Ağların yazılanı ayrıysa hepsi görünür.
-        let mut servers = Vec::new();
-        for server in self.networks.iter().filter_map(written).flatten() {
-            if !servers.contains(&server) {
-                servers.push(server);
+        // Ağların yazılanı ayrıysa hepsi görünür; biri bile okunamadıysa
+        // "otomatik" denemez.
+        let all: Option<Vec<_>> = self.networks.iter().map(written).collect();
+        self.dns_set = all.map(|all| {
+            let mut servers = Vec::new();
+            for server in all.into_iter().flatten() {
+                if !servers.contains(&server) {
+                    servers.push(server);
+                }
             }
-        }
-        self.dns_set = Some(servers);
+            servers
+        });
     }
 }
 
@@ -280,6 +284,7 @@ mod tests {
         let mut eyes = new();
         assert_eq!(look(&eyes).dns_set, None);
         answer(&mut eyes, NETWORKS, 0, "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n*Thunderbolt Bridge\nUSB 10/100 LAN\n");
+        assert_eq!(look(&eyes).dns_set, None, "ağlar yanıt vermedi");
         answer(&mut eyes, WIFI, 0, NO);
         answer(&mut eyes, LAN, 0, NO);
         let seen = look(&eyes);
