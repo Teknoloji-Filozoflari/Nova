@@ -174,6 +174,8 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         }
         "backup-nightly" => nightly(seen, seen.nightly?, "nova-backup", now),
         "backup-away" => nightly(seen, seen.away?, "nova-backup-away", now),
+        // Servisler sorulamadıysa siteye ve ağa hiç bakılmamıştır.
+        "site" | "private-net" if !seen.systemd => return None,
         "site" if seen.sites.is_empty() => open("none"),
         "site" => {
             let names: Vec<&str> = seen.sites.iter().map(|site| site.host.as_str()).collect();
@@ -1123,8 +1125,6 @@ mod tests {
             "server-dilhane",
             "server-izlek",
             "server-sahife",
-            "site",
-            "private-net",
         ];
         for task in settings().tasks() {
             let found = state(&task.id, &Seen::default(), None, NOW);
