@@ -433,7 +433,7 @@ impl App {
         };
         let ways = self.job_ways(task);
         let mut page = Page::new(self.path_of(&PageId::Jobs), self.job_name(task));
-        page.heading(self.say(Msg::CmdJobCommands));
+        page.heading(self.copied_or_put(Msg::CmdJobCommands));
         for example in self.job_examples(task) {
             let command = self.for_this_user(&example.command);
             let explanation = self.explanation(&example.command, &example.explanation);
@@ -609,7 +609,7 @@ impl App {
             }
         }
 
-        page.heading(self.say(Msg::CmdExamples));
+        page.heading(self.copied_or_put(Msg::CmdExamples));
         for example in self.examples_of(command) {
             page.row(self.example_row(example, self.as_typed(command, example)));
         }

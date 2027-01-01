@@ -8,6 +8,7 @@
 
 pub mod commands;
 pub mod desktop;
+pub mod drills;
 pub mod lessons;
 pub mod packages;
 pub mod settings;
@@ -21,6 +22,7 @@ use std::sync::OnceLock;
 
 const STORE: &str = include_str!("../../assets/content/store.toml");
 const COMMANDS: &str = include_str!("../../assets/content/commands.toml");
+const DRILLS: &str = include_str!("../../assets/content/drills.toml");
 const LESSONS: &str = include_str!("../../assets/content/lessons.toml");
 const TOOLS: &str = include_str!("../../assets/content/tools.toml");
 const PACKAGES: &str = include_str!("../../assets/content/packages.toml");
@@ -44,6 +46,12 @@ pub fn commands() -> &'static commands::CommandText {
 pub fn lessons() -> &'static lessons::Lessons {
     static TEXT: OnceLock<lessons::Lessons> = OnceLock::new();
     TEXT.get_or_init(|| parse(LESSONS))
+}
+
+/// Denetimli alıştırmalar.
+pub fn drills() -> &'static drills::Drills {
+    static TEXT: OnceLock<drills::Drills> = OnceLock::new();
+    TEXT.get_or_init(|| parse(DRILLS))
 }
 
 /// Nova'nın kendi araç listesinin metinleri.

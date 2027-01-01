@@ -13,7 +13,7 @@ use crate::store::way::InstallHost;
 use crossterm::event::KeyCode;
 use std::sync::Mutex;
 
-type Shared<T> = Arc<Mutex<T>>;
+pub(super) type Shared<T> = Arc<Mutex<T>>;
 
 fn program(name: &str, source: Source, package: &str, app: Option<&str>) -> Program {
     Program {
@@ -24,7 +24,7 @@ fn program(name: &str, source: Source, package: &str, app: Option<&str>) -> Prog
     }
 }
 
-fn vlc() -> Program {
+pub(super) fn vlc() -> Program {
     program("VLC", Source::Apt, "vlc", Some("vlc"))
 }
 
@@ -33,7 +33,7 @@ fn scanner() -> Program {
 }
 
 /// Debian masaüstü; kurulu olanlar ve çalışan komutlar testin elindedir.
-fn desk(installed: Vec<Program>) -> (App, Shared<Vec<Program>>, Shared<Vec<String>>) {
+pub(super) fn desk(installed: Vec<Program>) -> (App, Shared<Vec<Program>>, Shared<Vec<String>>) {
     let mut app = page_app();
     app.machine.role = Role::Desktop;
     let here = Arc::new(Mutex::new(installed));
@@ -52,7 +52,7 @@ fn desk(installed: Vec<Program>) -> (App, Shared<Vec<Program>>, Shared<Vec<Strin
 }
 
 /// Sayfayı açar ve kurulu olanların bulunmasını bekler.
-fn open(app: &mut App, page: PageId) {
+pub(super) fn open(app: &mut App, page: PageId) {
     app.run_action(Action::Open(page));
     app.page_tick();
     settle(app);

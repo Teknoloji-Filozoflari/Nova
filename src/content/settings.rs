@@ -879,7 +879,7 @@ mod tests {
     /// Bölümün sonu, satırların arasında ya da metnin kapanışında aranır.
     #[test]
     fn shell_lines_can_be_written_and_pasted() {
-        assert_eq!(settings().shells.len(), 3);
+        assert_eq!(settings().shells.len(), 4);
         for (shell, lines) in &settings().shells {
             assert!(lines.len() > 5, "{shell}");
             for line in lines {
@@ -887,7 +887,10 @@ mod tests {
                     line.is_ascii() && !line.trim().is_empty(),
                     "{shell}: {line}"
                 );
-                let ends = line.contains("nova") || line == "EOF" || line.starts_with("'@");
+                let ends = line.contains("nova >>>")
+                    || line.contains("nova <<<")
+                    || line == "EOF"
+                    || line.starts_with("'@");
                 assert!(!ends, "{shell}: {line}");
             }
         }

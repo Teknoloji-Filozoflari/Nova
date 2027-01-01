@@ -22,6 +22,15 @@ nova \- terminal uygulamalarını açar, kurar, komutları öğretir
 .I id
 .RB [ \-\-yes ]
 .br
+.B nova check
+.RB [ \-\-json ]
+.br
+.B nova update
+.RB [ \-\-json ]
+.br
+.B nova pick
+.I DOSYA
+.br
 .B nova export
 .RB [ \-\-force ]
 .RI [ DOSYA ]
@@ -91,9 +100,41 @@ Mağaza'dan kurar. Arayüzdeki onay bilgisini yazıp sorar. Terminal yoksa
 .B \-\-yes
 (\fB\-y\fR) olmadan kurmaz. Zaten kuruluysa hiçbir şey yapmaz.
 .TP
+.BR check " [" \-\-json ]
+Güvenlik kontrolünü çalıştırır ve sonucunu yazar; bir şey değiştirmez. Sütunlar
+durum, kimlik, ad ve açıklamadır. Durum
+.BR good ,
+.BR open " (yapılabilecek bir şey var),"
+.BR urgent " ya da " unknown
+(bakılamadı, çoğunlukla yetki ister) olur. Kontrol sayfasında bilinen hâlden
+bu yana açılan kapı ve eklenen hesap
+.B new
+ile başlar. Acil ya da yeni bir şey varsa 1, hiç bakılamadıysa 2 döner.
+.B \-\-json
+aynı sonucu JSON olarak yazar.
+.TP
+.BR update " [" \-\-json ]
+Bekleyen güncellemeleri listeler,
+.B kurmaz.
+Satırlar
+.B packages
+(bekleyen sistem paketi ve içlerinden güvenlik güncellemesi sayısı),
+.B reboot
+(yeniden başlatma gerekiyor),
+.B app
+(yenisi çıkmış uygulama) ya da
+.B maybe
+(kuran yöntem önceden söylemiyor) ile başlar. Bakılamadıysa 1 döner.
+.TP
+.BI pick " DOSYA"
+Nova'yı Komutlar sayfasında açar. Seçilen komutu çalıştırmaz, DOSYA'ya yazar.
+DOSYA var olmalı ve boş olmalıdır. Hiçbir şey seçilmezse 1 döner. Kabuğun
+satırına yazan Ctrl+G kısayolu bunu kullanır; kısayolu Nova'daki "Terminali
+rahatlat" ayarı ekler.
+.TP
 .BR export " [" \-\-force "] [\fIDOSYA\fR]"
-Favorileri, özel araçları, gizlenenleri, proje dizinlerini ve tercihleri tek
-bir TOML dosyasına yazar. DOSYA yoksa ya da
+Kurulu uygulamaların listesini, favorileri, özel araçları, gizlenenleri, proje
+dizinlerini ve tercihleri tek bir TOML dosyasına yazar. DOSYA yoksa ya da
 .B \-
 ise standart çıktıya yazar.
 .B \-\-force
@@ -101,6 +142,8 @@ var olan dosyanın üzerine yazar.
 .TP
 .BR import " [" \-\-dry\-run "] \fIDOSYA\fR"
 Yedeği var olan ayarlarla birleştirir; yazmadan önce eski dosyayı yedekler.
+Uygulama kurmaz: eksik olanlar Nova'da, Uygulamalarım sayfasındaki "Uygulama
+listeni taşı" satırından tek onayla kurulur.
 .B \-\-dry\-run
 yalnızca neyin değişeceğini gösterir.
 .TP

@@ -33,6 +33,7 @@ impl App {
                 .verb(Msg::PageKeyRead),
             );
         }
+        self.drill_rows(&mut page);
         page
     }
 
@@ -251,7 +252,7 @@ impl App {
         let mut page = Page::new(self.path_of(&PageId::Topics), self.topic_name(id));
         let examples = self.examples_here(&topic.graded_examples);
         if !examples.is_empty() {
-            page.heading(self.say(Msg::CmdExamples));
+            page.heading(self.copied_or_put(Msg::CmdExamples));
         }
         for example in examples {
             page.row(self.example_row(example, self.for_this_user(&example.command)));

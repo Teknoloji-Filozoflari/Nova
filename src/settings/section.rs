@@ -118,6 +118,17 @@ impl Section {
         // Örnekteki `~` ve `$PROFILE` tırnak içinde açılmaz.
         let open = path.starts_with(['~', '$']);
         let powershell = path.ends_with(".ps1") || path.starts_with('$');
+        // fish'in metin bloğu yoktur; tek tırnak satırları aşar.
+        if path.ends_with(".fish") {
+            let path = if open { path } else { join([path.as_str()]) };
+            let quoted = |line: &str| line.replace('\\', "\\\\").replace('\'', "\\'");
+            let mut lines = vec![format!("mkdir -p (dirname {path})"), "echo '".to_string()];
+            lines.extend(self.marked().map(quoted));
+            if let Some(end) = lines.last_mut() {
+                end.push_str(&format!("' >> {path}"));
+            }
+            return lines;
+        }
         let (first, last) = if powershell {
             let path = match open {
                 true => path,
@@ -283,6 +294,16 @@ mod tests {
                 "x",
                 "# <<< nova <<<",
                 "EOF"
+            ]
+        );
+        assert_eq!(
+            pasted("/home/a/.config/fish/config.fish", &["a '\\n'"]),
+            [
+                "mkdir -p (dirname /home/a/.config/fish/config.fish)",
+                "echo '",
+                "# >>> nova >>>",
+                "a \\'\\\\n\\'",
+                "# <<< nova <<<' >> /home/a/.config/fish/config.fish",
             ]
         );
         // Örnekteki yeri kabuğun kendisi bulur.

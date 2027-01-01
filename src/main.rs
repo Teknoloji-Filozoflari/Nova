@@ -13,7 +13,7 @@ use nova::error::NovaError;
 use nova::terminal_guard::{self, CrosstermState, TerminalGuard};
 use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
-use std::io::{stdout, IsTerminal};
+use std::io::{stdout, IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -39,8 +39,21 @@ fn enter_terminal(guard: &mut TerminalGuard<CrosstermState>) -> Result<(), NovaE
     Ok(())
 }
 
-/// Kataloğu ve kullanıcı durumunu okuyup uygulamayı çalıştırır.
-fn run() -> Result<(), NovaError> {
+/// `nova pick`in yazacağı dosya. Dolu bir dosyanın üstüne yazılmaz.
+fn empty_file(path: &Path) -> Result<std::fs::File, NovaError> {
+    let file = std::fs::OpenOptions::new().write(true).open(path);
+    let trouble = match file.and_then(|file| Ok((file.metadata()?.len(), file))) {
+        Ok((0, file)) => return Ok(file),
+        Ok(_) => "dosya boş değil".to_string(),
+        Err(error) => error.to_string(),
+    };
+    let path = path.display();
+    Err(NovaError::Config(format!("'{path}': {trouble}")))
+}
+
+/// Kataloğu ve kullanıcı durumunu okuyup uygulamayı çalıştırır. `picking`
+/// doğruysa Komutlar'da açılır ve seçilen komutu döndürür.
+fn run(picking: bool) -> Result<Option<String>, NovaError> {
     // Kataloğu **terminali hazırlamadan önce** yükle: bozuk bir
     // yapılandırma hatası normal ekranda okunabilir olmalı, alt ekranda
     // kaybolmamalı. Yükleme sırasında hiçbir araç çalıştırılmaz.
@@ -112,12 +125,16 @@ fn run() -> Result<(), NovaError> {
     app.persist_first_run();
     let given = |name: &str| std::env::var(name).ok();
     // Yeni ekranın satırından root olarak açılan Nova da yeni ekranla gelir.
-    let classic = app.state.file.prefs.classic_view && given(AS_ROOT_LANGUAGE).is_none();
+    let classic =
+        app.state.file.prefs.classic_view && given(AS_ROOT_LANGUAGE).is_none() && !picking;
     if classic {
         app.open_onboarding_if_needed();
     } else {
         app.show_pages();
         app.opened_as_root(given);
+        if picking {
+            app.pick_a_command();
+        }
     }
     app.set_config_tool_ids(config_tool_ids);
     app.safe_marks = nova::ui::glyphs::for_this_terminal();
@@ -150,7 +167,7 @@ fn run() -> Result<(), NovaError> {
         }
     }
 
-    Ok(())
+    Ok(app.picked.take().flatten())
 }
 
 /// Komut satırı alt komutu: arayüz açılmadan çalışır ve çıkar.
@@ -205,7 +222,7 @@ fn run_cli(command: Result<nova::cli::CliCommand, String>) -> ! {
 /// Ana giriş noktası.
 fn main() -> ExitCode {
     match start() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(error) => {
             eprintln!("Nova: {error}");
             ExitCode::FAILURE
@@ -213,7 +230,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn start() -> Result<(), NovaError> {
+fn start() -> Result<ExitCode, NovaError> {
     // Başka iş parçacığı yokken: ortam değişkeni ancak şimdi değiştirilir.
     nova::process::find_system_programs();
     nova::process::leave_the_shell_to_others();
@@ -235,12 +252,24 @@ fn start() -> Result<(), NovaError> {
                 "dahili sayfalayıcıya fazla argüman verildi".into(),
             ));
         }
-        return nova::launcher::run_internal_pager(Path::new(&pager), Path::new(&help_file));
+        nova::launcher::run_internal_pager(Path::new(&pager), Path::new(&help_file))?;
+        return Ok(ExitCode::SUCCESS);
     }
-    if let Some(command) = nova::cli::parse(&all) {
-        run_cli(command);
+    match nova::cli::parse(&all) {
+        Some(Ok(nova::cli::CliCommand::Pick(path))) => {
+            let mut file = empty_file(&path)?;
+            // Seçmeden çıkılırsa kabuk satırına dokunmaz.
+            let Some(command) = run(true)? else {
+                return Ok(ExitCode::FAILURE);
+            };
+            file.write_all(command.as_bytes())?;
+        }
+        Some(command) => run_cli(command),
+        None => {
+            run(false)?;
+        }
     }
-    run()
+    Ok(ExitCode::SUCCESS)
 }
 
 #[cfg(test)]

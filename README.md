@@ -160,6 +160,10 @@ açar, kapatınca Nova’ya dönersin. Ayrı terminal sekmesinde açılsın iste
 **Kendi aracını ekle** ile eklersin. **Güncellemeler** yenisi çıkanları bulur,
 istersen hepsini birlikte günceller.
 
+Yeni bilgisayara geçerken eskisinde `nova export`, yenisinde `nova import`
+çalıştırırsın. Eski uygulamaların Uygulamalarım’da tek satırda bekler; listeye
+bakar, bir kez onaylarsın, hepsi sırayla kurulur.
+
 ### Mağazadan uygulama kur
 
 <p align="center">
@@ -218,6 +222,10 @@ değiştir**.
   klasör açar, komutunu orada yazarsın, dönünce doğru olup olmadığını söyler.
   Klasör çıkınca silinir. Kabuk senin yetkilerinle çalışır; geçici olan yalnızca
   klasördür.
+- **Denetimli alıştırmalar:** Linux’ta beş servis, Docker olan yerde altı Docker
+  işi. Nova küçük bir deneme servisi ya da konteyneri hazırlar, işi sen gerçek
+  komutlarla yaparsın, Nova makineye bakıp olup olmadığını söyler. Hepsinin adı
+  `nova-alistirma`dır; kendi servislerine dokunulmaz, çıkınca silinir.
 - **Kopya kâğıdı:** yanında bulunmasını istediğin komutları eklersin, tek sayfa
   PDF ya da Markdown olarak alırsın.
 
@@ -261,7 +269,9 @@ dokunulmaz.
 
 **Terminali rahatlat** bash, zsh ve PowerShell’in son 50.000 komutunu saklar.
 Birkaç harf yazıp yukarı tuşuna basınca öyle başlayanlar gelir; `..` üst klasöre
-çıkar, `ll` ve `la` listeler, `mkcd` klasör açıp içine girer. Nova bunları
+çıkar, `ll` ve `la` listeler, `mkcd` klasör açıp içine girer. **Ctrl+G** Nova’nın
+aramasını açar, seçtiğin komutu satırına yazar; çalıştırmak sana kalır. Öbürleri
+fish’te zaten vardır, oraya yalnızca bu eklenir. Nova bunları
 kabuğunun ayar dosyasının sonuna, kendi işaretleri arasına yazar. Senin
 satırlarına dokunmaz, geri alınca yalnızca kendi bölümünü siler.
 
@@ -486,6 +496,10 @@ nova launch sunucu -- uptime # '--' sonrası araca eklenir
 nova store search ripgrep    # kimlik<TAB>ad<TAB>kurulu/-<TAB>açıklama, en iyi eşleşme üstte
 nova install ripgrep         # arayüzdeki onay bilgisini yazar, [e/H] sorar
 nova install ripgrep --yes   # betikte: sormadan kurar
+nova check                   # güvenlik kontrolünün sonucu: durum<TAB>kimlik<TAB>ad<TAB>görülen
+nova check --json            # aynı sonuç, betiğin okuyacağı biçimde
+nova update                  # bekleyen güncellemeler; hiçbirini kurmaz
+nova update --json
 nova --version
 ```
 
@@ -499,6 +513,12 @@ nova --version
   parolası bu terminalde görünür. Kurulan uygulama Araçlarım'da yoksa arayüzdeki
   gibi özel araç olarak eklenir. Elle kurulan kayıtlar yönergeyi yazar.
 - `store search` ağa çıkmaz: son imzalı Mağaza kopyası ya da gömülü katalog.
+- `check` ve `update` yalnızca bakar, hiçbir şeyi değiştirmez ve parola sormaz.
+  Bakılamayan şey `unknown` yazar, iyi sayılmaz. `check` acil
+  ya da yeni bir şey varsa 1, hiç bakılamadıysa 2 döner; cron ya da izleme
+  programı bu kodla uyarabilir.
+- `nova pick <dosya>` komut satırı kısayolu içindir (**Terminali rahatlat**):
+  aramayı açar, seçtiğin komutu boş bir dosyaya yazar, çalıştırmaz.
 - `nova completions <bash|zsh|fish>` tamamlama betiğini, `nova man` man
   sayfasını standart çıktıya yazar (aşağıya bakın).
 - Çıkış kodları: 0 başarı, 1 başarısız ya da sonuç yok, 2 kullanım hatası;
@@ -689,7 +709,7 @@ nova import --dry-run nova.toml      # neyin değişeceğini gösterir, hiçbir 
 nova import nova.toml                # birleştirir
 ```
 
-Taşınanlar: favori araçlar ve komutlar, kopya kâğıdı, gizlenen araçlar, proje
+Taşınanlar: kurulu Mağaza ve masaüstü uygulamalarının listesi, favori araçlar ve komutlar, kopya kâğıdı, gizlenen araçlar, proje
 dizinleri, Nova içinden eklenen özel araçlar ve tercihler (terminal, varsayılan
 çalışma dizini, tema, dil, varsayılan AI/görsel/video uygulaması, Komut Rehberi
 düzeyi). Ev dizini altındaki yollar `~/…` olarak yazılır; dosya dotfiles

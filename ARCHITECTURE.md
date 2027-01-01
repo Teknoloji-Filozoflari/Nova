@@ -39,7 +39,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `error` | Hata türleri (`NovaError`) ve dönüşümleri | `std`, `toml` |
 | `config` | TOML yapıları (serde tipleri), başlatma türü, kullanıcı dosyası yolu, okuma/yazma | `serde`, `toml` |
 | `config::state` | `state.toml` şeması (prefs, favoriler, checklist, panel boyutları), atomik yazma | `serde`, `toml` |
-| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `export`/`import`, `completions`, `man`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
+| `cli` | Komut satırı alt komutları (`list`, `launch`, `store search`, `install`, `check`, `update`, `pick`, `export`/`import`, `completions`, `man`): ayrıştırma ve yürütme; yan etkiler `CliSystem` arkasında | `catalog`, `store`, `config`, `search`, `detection` |
 | `config::transfer` | `nova export` / `nova import`: taşınabilir yedek biçimi, birleştirme, komut satırı | `config::state`, `serde`, `toml` |
 | `catalog` | Araç modeli, filtreleme, arama, çalışma dizini modeli | `config`, `detection`, `search`, `launcher::resolve_directory` |
 | `catalog::loader` | Gömülü katalog (TOML, `include_str!`), kullanıcı dosyasıyla `id` birleştirme | `catalog`, `config` |
@@ -132,6 +132,7 @@ açıklamasıyla görünür; yenilenen listeyle gelen kayıt bu yüzden kaybolma
 | `store.toml` | Uygulamaların ve türlerin metni, öne çıkanlar, hazır setler |
 | `commands.toml` | Komutların metni, türler, işler, örneklerin adı ve açıklaması, bankada olmayan örnekler, hangi komutun hangi dağıtımda listelendiği |
 | `lessons.toml` | Dokuz ders |
+| `drills.toml` | Denetimli alıştırmalar: servis ve Docker işlerinin metni, hazırlığı, denetimi, temizliği |
 | `packages.toml` | Mağaza uygulamalarının katalogda olmayan Homebrew, winget ve Termux paket adları |
 | `settings.toml` | Makinenin ayarları, kurulum listesi, sık çıkan sorunlar ve güvenlik kontrolleri: metinleri, komutları, hâlleri |
 | `tools.toml` | `assets/catalog/` içindeki Türkçe metinlerin İngilizcesi |
@@ -300,6 +301,30 @@ listesine yazılır: ne, ne zaman, hangi yanıtla. Komut ve parola yazılmaz. Ge
 alma kayıttan değil işin kendi planından gelir; makinenin o anki hâli geri almaya
 uymuyorsa satır yalnızca sayfayı açar. Liste makineye özeldir, `nova export`
 dosyasına girmez.
+
+### Denetimli alıştırmalar (`content::drills`, `app::pages::drill`)
+
+Alıştırma beş parçadır: hazırla, dene, denetle, ipucu, temizle. Hepsi
+`drills.toml` içindeki sh satırlarıdır, Nova'da sabit komut yoktur.
+
+- Yalnızca `nova-alistirma` adlı servise, konteynere ve diske dokunulur; testler
+  başka bir ada yazan satırı geri çevirir. Servis `systemctl --user` ile kurulur,
+  root gerekmez.
+- Denetim her koşul için `1` ya da `0` yazar. Önce `probe` çalışır: systemd ya da
+  Docker yanıt vermiyorsa “yapılmadı” değil “bakamadım” denir.
+- Docker yalnızca root'a açıksa komutlar `sudo docker` ile çalışır, parolayı
+  terminalde `sudo` sorar.
+- Temizlik sayfadan çıkınca ve Nova kapanırken çalışır. Başarısızsa elle
+  yazılacak komut gösterilir. Biten alıştırmalar `state.toml` içindeki `drills`
+  listesindedir.
+
+### Komutu satıra getir (`nova pick`)
+
+*Terminali rahatlat* ayarı kabuğa Ctrl+G ekler. Kısayol boş bir geçici dosya
+açar, `nova pick <dosya>` çalıştırır ve dosyada yazanı satıra koyar; çalıştırmak
+kullanıcıya kalır. Nova standart çıktıya değil dosyaya yazar, çünkü çıktı arayüzün
+çizimine gider. Dosya yoksa ya da boş değilse `pick` başlamaz;
+yanlış bir yol var olan dosyayı ezmez.
 
 ### Masaüstü uygulamaları (`desktop`, `app::desktop`)
 
@@ -929,6 +954,10 @@ arayüz açıp beklememeli.
   sonra uygulama Araçlarım'da yoksa `sync::tool_entry_from_store` ile durum
   dosyasına özel araç olarak yazılır (arayüzün `sync_store_app_to_catalog`'u).
 
+- **`check` ve `update` salt okur.** Arayüzün kendi bakışını (`app::script`)
+  arayüzsüz çalıştırır, ayrı bir denetim listesi yoktur. JSON alanları
+  eklenebilir ama adları ve anlamları değişmez; bakılamayan şey `unknown` olur.
+
 ### Nova'nın man sayfası ve tamamlamaları
 
 Tek kaynak `assets/man/nova.1` ve `assets/shell/{nova.bash,_nova,nova.fish}`.
@@ -965,6 +994,10 @@ ikilinin yazdığı ayrışamaz.
   reddedilir ("Nova'yı güncelle"); bilinmeyen alanlar yoksayılır, böylece eski
   Nova yeni bir dosyadaki ek alanlara takılmaz. Geçmiş, checklist ve panel
   boyutları makineye özgüdür, dışarıda kalır.
+- **Uygulama listesi bekler, kurulmaz.** `export` kurulu Mağaza ve masaüstü
+  uygulamalarının kimliklerini `apps`, sabitlenenleri `held_apps` içine yazar. `import` bu makinede
+  olmayanları `state.toml` içindeki `waiting_apps` listesine koyar; kurma
+  Uygulamalarım'da, komutlar görülüp onaylandıktan sonra `app::work` ile olur.
 - **Yollar `~/…`.** Ev dizini altındaki proje ve çalışma dizinleri dışa
   aktarırken `~` ile yazılır, içe aktarırken o makinenin ev dizinine açılır.
 - **Yalnızca birleştirme.** Kümeler birleşir, hiçbir şey silinmez. Aynı `id`'li

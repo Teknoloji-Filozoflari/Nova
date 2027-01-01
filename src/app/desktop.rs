@@ -42,6 +42,11 @@ impl App {
         self.desktop.looking.is_some()
     }
 
+    /// Makineye en az bir kez bakıldı mı?
+    pub(super) fn knows_programs(&self) -> bool {
+        self.desktop.found.is_some()
+    }
+
     /// Daha bakılmadıysa arka planda bakar.
     pub(super) fn look_for_programs(&mut self) {
         let known = self.desktop.found.is_some() || self.looking_for_programs();

@@ -6,7 +6,7 @@
 //! her zaman görünen satırdır.
 
 use super::theme::PageColors;
-use crate::app::pages::{Action, Block, Item, Mark, Page, Parts, Row, SideList, Tone};
+use crate::app::pages::{Action, Block, Item, Mark, Page, PageId, Parts, Row, SideList, Tone};
 use crate::app::App;
 use crate::i18n::Msg;
 use crate::machine::System;
@@ -1003,6 +1003,8 @@ fn draw_keys(pen: &mut Pen, app: &App, screen: &Screen) {
     let searching = !app.nav.query.is_empty() && !asks;
     let back = app.say(if searching {
         Msg::PageKeyClear
+    } else if app.picked.is_some() && app.nav.current() == &PageId::Commands {
+        Msg::PageKeyQuit
     } else if app.nav.previous().is_some() || app.is_foreign() {
         Msg::PageKeyBack
     } else {
@@ -1018,7 +1020,7 @@ fn draw_keys(pen: &mut Pen, app: &App, screen: &Screen) {
             (Some(_), _) => Msg::PageKeyInfo,
             (None, _) => Msg::PageKeyOnward,
         });
-        let enter = ("enter", app.say(row.verb));
+        let enter = ("enter", app.verb_of(row));
         keys.push(("↑↓", app.say(Msg::PageKeySelect)));
         if screen.columns {
             keys.extend(onward.map(|what| ("→", app.say(what))));

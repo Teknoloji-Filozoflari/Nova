@@ -100,7 +100,7 @@ impl App {
         self.checks().next().is_some()
     }
 
-    fn checks(&self) -> impl Iterator<Item = &'static Task> + '_ {
+    pub(in crate::app) fn checks(&self) -> impl Iterator<Item = &'static Task> + '_ {
         self.tasks_here(&content::settings().checks)
     }
 

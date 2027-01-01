@@ -14,7 +14,7 @@ function __nova_wants_tool
     test (count $tokens) -eq 2
 end
 
-set -l __nova_commands list ls launch run store install export import completions man help
+set -l __nova_commands list ls launch run store install check update updates pick export import completions man help
 
 complete -c nova -f
 
@@ -24,7 +24,10 @@ complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a list -
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a launch -d 'Aracı bu terminalde çalıştırır'
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a store -d "Mağaza'da arar"
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a install -d "Mağaza'dan kurar"
-complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a export -d 'Favorileri ve ayarları yedekler'
+complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a check -d 'Güvenlik kontrolünün sonucunu yazar'
+complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a update -d 'Bekleyen güncellemeleri listeler'
+complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a pick -d 'Seçtiğin komutu boş dosyaya yazar'
+complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a export -d 'Uygulama listesini ve ayarları yedekler'
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a import -d 'Yedeği birleştirir'
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a completions -d 'Kabuk tamamlama betiğini yazar'
 complete -c nova -n "not __fish_seen_subcommand_from $__nova_commands" -a man -d 'Man sayfasını yazar'
@@ -34,7 +37,8 @@ complete -c nova -n "__fish_seen_subcommand_from list ls" -s a -l all -d 'Kurulu
 complete -c nova -n "__fish_seen_subcommand_from launch run; and __nova_wants_tool" -a "(__nova_tools)"
 complete -c nova -n "__fish_seen_subcommand_from store; and not __fish_seen_subcommand_from search" -a search -d "Mağaza'da arar"
 complete -c nova -n "__fish_seen_subcommand_from install" -s y -l yes -d 'Onay sormadan kurar'
+complete -c nova -n "__fish_seen_subcommand_from check update updates" -l json -d 'JSON yazar'
 complete -c nova -n "__fish_seen_subcommand_from export" -l force -d 'Var olan dosyanın üzerine yazar'
-complete -c nova -n "__fish_seen_subcommand_from export import" -F
+complete -c nova -n "__fish_seen_subcommand_from pick export import" -F
 complete -c nova -n "__fish_seen_subcommand_from import" -l dry-run -d 'Yalnızca neyin değişeceğini gösterir'
 complete -c nova -n "__fish_seen_subcommand_from completions" -a 'bash zsh fish'

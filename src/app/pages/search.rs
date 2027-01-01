@@ -184,7 +184,10 @@ impl App {
         let mut groups = known.groups.clone();
         let best = groups.first().map_or(0.0, |group| group.best);
         let section = self.nav.current().section();
-        let own = |group: &Group| Some(group.kind) == section && group.best >= best * OWN_SECTION;
+        let own = |group: &Group| {
+            let close = self.picked.is_some() || group.best >= best * OWN_SECTION;
+            Some(group.kind) == section && close
+        };
         if let Some(at) = groups.iter().position(own) {
             groups[..=at].rotate_right(1);
         }
@@ -442,6 +445,7 @@ impl App {
             Action::Open(PageId::NovaTerminal) => Msg::FindTerminal,
             Action::Open(PageId::NovaFolder) => Msg::FindFolder,
             Action::Open(PageId::AddTool) => Msg::FindAdd,
+            Action::Open(PageId::MoveApps) => Msg::FindMove,
             Action::Open(PageId::NovaUpdate) => Msg::FindNova,
             Action::Open(PageId::System) => Msg::FindSystem,
             Action::Open(PageId::Help) => Msg::FindHelp,
@@ -460,6 +464,10 @@ impl App {
                 };
                 let tags = topic.tags.iter().map(String::as_str);
                 return tags.chain(both(&topic.title)).collect();
+            }
+            Action::Open(PageId::Drills(field)) => {
+                let words = &content::drills().shelf(*field).words;
+                return words.split(", ").collect();
             }
             _ => return Vec::new(),
         };
@@ -531,7 +539,7 @@ fn row_bias(action: &Action) -> f32 {
 /// uygulama ve komut satırları ile geçici satırların türü yoktur.
 fn kind_of(action: &Action) -> Option<Kind> {
     match action {
-        Action::Open(PageId::AddTool) => Some(Kind::App),
+        Action::Open(PageId::AddTool | PageId::MoveApps) => Some(Kind::App),
         Action::Open(page) if page.is_about_one() => None,
         Action::Open(page) => match page.section()? {
             Kind::Command => Some(Kind::Topic),

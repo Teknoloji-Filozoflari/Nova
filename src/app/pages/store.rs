@@ -340,7 +340,7 @@ impl App {
     }
 
     /// Uygulama bu makinede kurulu mu? Başka bir sisteme bakarken bilinmez.
-    fn has(&self, entry: &StoreEntry) -> bool {
+    pub(super) fn has(&self, entry: &StoreEntry) -> bool {
         !self.is_foreign() && self.store_status(&entry.id) == InstalledStatus::Installed
     }
 

@@ -11,12 +11,14 @@ mod changes;
 mod columns;
 mod commands;
 mod desktop;
+mod drill;
 mod exercise;
 mod explain;
 mod folder;
 mod home;
 mod input;
 mod learn;
+mod move_apps;
 pub mod nav;
 mod nova;
 mod own_tool;
@@ -33,8 +35,11 @@ mod updates;
 mod work;
 
 pub use columns::{Columns, SideList};
+pub(super) use drill::reach;
+pub use drill::{OpenDrill, Reach};
 pub use exercise::{Deed, Exercise};
 pub use folder::Folders;
+pub(super) use move_apps::Moving;
 pub use nav::{Nav, PageId};
 pub use own_tool::{Draft, Own};
 pub use search::Finder;
@@ -149,6 +154,17 @@ pub enum Block {
     Gap,
 }
 
+/// Uygulama listesiyle yapılacak iş.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListDeed {
+    /// Kurulu uygulamaları dosyaya yaz.
+    Save,
+    /// Dosyadaki uygulamaları bekleyenlere ekle.
+    Take(std::path::PathBuf),
+    /// Bekleyenleri unut.
+    Drop,
+}
+
 /// Bir satırda Enter'a basınca olan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
@@ -195,6 +211,8 @@ pub enum Action {
     Practice(String),
     /// Açık alıştırmada bir şey yap.
     Exercise(Deed),
+    /// Açık denetimli alıştırmada bir şey yap.
+    Drill(Deed),
     /// Komutu kopya kâğıdına ekle ya da çıkar.
     ToggleSheet(String),
     /// Kopya kâğıdını dosyaya yaz.
@@ -203,6 +221,8 @@ pub enum Action {
     },
     /// Güvenlik raporunu dosyaya yaz.
     SaveReport,
+    /// Taşınan uygulama listesiyle bir şey yap.
+    AppList(ListDeed),
     /// Yeni görülen kapıları ve hesapları kullanıcı biliyor.
     KnowNews,
     /// Nova'nın bir ayarını değiştir.
@@ -566,6 +586,7 @@ impl App {
             PageId::Apps => self.apps_page(),
             PageId::App(id) => self.app_page(id),
             PageId::Updates => self.updates_page(),
+            PageId::MoveApps => self.move_apps_page(),
             PageId::Store => self.store_page(),
             PageId::StoreKind(kind) => self.store_kind_page(kind),
             PageId::StoreSuggested => self.store_suggested_page(),
@@ -583,6 +604,8 @@ impl App {
             PageId::Commands => self.commands_page(),
             PageId::Lessons => self.lessons_page(),
             PageId::Lesson(topic) => self.lesson_page(topic),
+            PageId::Drills(field) => self.drills_page(*field),
+            PageId::Drill(id) => self.drill_page(id),
             PageId::Practice => self.practice_page(),
             PageId::Exercise(id) => self.exercise_page(id),
             PageId::Topics => self.topics_page(),
@@ -630,6 +653,9 @@ impl App {
         let setting = |part| format!("{}/{}", self.say(Msg::SettingsPath), self.say(part));
         match page {
             PageId::Apps => self.say(Msg::AppsPath).into(),
+            PageId::MoveApps => {
+                format!("{}/{}", self.say(Msg::AppsPath), self.say(Msg::MovePath))
+            }
             PageId::Updates => {
                 format!("{}/{}", self.say(Msg::AppsPath), self.say(Msg::UpdatesPath))
             }
@@ -660,7 +686,9 @@ impl App {
             PageId::Programs => store(self.say(Msg::DeskPathHere)),
             PageId::Help => self.say(Msg::HelpPath).into(),
             PageId::Commands => self.say(Msg::CmdPath).into(),
-            PageId::Lessons | PageId::Lesson(_) => command(self.say(Msg::CmdPathLessons)),
+            PageId::Lessons | PageId::Lesson(_) | PageId::Drills(_) | PageId::Drill(_) => {
+                command(self.say(Msg::CmdPathLessons))
+            }
             PageId::Practice | PageId::Exercise(_) => command(self.say(Msg::CmdPathPractice)),
             PageId::Topics | PageId::Topic(_) | PageId::TopicExamples(_) => {
                 command(self.say(Msg::CmdPathTopics))

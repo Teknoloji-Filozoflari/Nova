@@ -151,6 +151,7 @@ fn play(seed: u64, keys: usize, seen: Seen) {
         // Bunları ana döngü yapar; burada program açılmaz, Nova kapanmaz.
         app.pending_here = None;
         app.pending_practice_shell = None;
+        app.pending_drill = None;
         app.pending_self_restart = None;
         app.running = true;
         app.poll_fetch();

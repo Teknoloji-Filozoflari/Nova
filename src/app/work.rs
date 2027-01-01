@@ -6,9 +6,10 @@
 //! baştan bir kez bırakılır.
 
 use super::fetch::Lists;
-use super::pages::{Block, Found, PageId};
+use super::pages::{self, Block, Found, PageId, Reach};
 use super::setup::{About, Rights};
 use super::App;
+use crate::content::drills::Field;
 use crate::content::settings::{Ask, Line, View};
 use crate::content::Text;
 use crate::desktop::{self, Program};
@@ -222,6 +223,8 @@ pub struct World {
     /// Çalışan programın hangi servise ya da konteynere ait olduğu
     /// (`/proc/<pid>/cgroup`).
     pub unit: fn(u32) -> Option<String>,
+    /// Denetimli alıştırmanın yapılacağı şeye ulaşılabiliyor mu?
+    pub reach: fn(Field) -> Reach,
     /// Adresi tarayıcıda açar.
     pub visit: fn(&str) -> Result<(), String>,
 }
@@ -264,6 +267,7 @@ impl World {
             startup: Arc::new(|system, language| startup(&Here, system, language)),
             held: Arc::new(|tools| Held::read(&Here, tools)),
             unit: |pid| std::fs::read_to_string(format!("/proc/{pid}/cgroup")).ok(),
+            reach: pages::reach,
             visit: crate::browser::open_https_url,
         }
     }
@@ -752,6 +756,7 @@ impl App {
         self.poll_programs();
         self.poll_startup();
         self.poll_held();
+        self.save_list_when_known();
         loop {
             let Some(Work {
                 phase: Phase::Running(events),
@@ -800,6 +805,7 @@ impl App {
                         item.state = State::Done;
                         let (goal, id) = (work.goal, item.id.clone());
                         let version = outcome.map(|outcome| outcome.version);
+                        self.no_longer_waits(goal, &id);
                         match goal {
                             Goal::TurnOn | Goal::TurnOff => {
                                 self.starter_changed(&id, goal == Goal::TurnOn);
