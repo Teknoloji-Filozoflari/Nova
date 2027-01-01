@@ -13,6 +13,7 @@ use crate::machine::{Role, System};
 use crate::search::words::{Found, Index, Texts};
 use crate::store::StoreEntry;
 use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// Her türden başta gösterilen sonuç sayısı.
 const SHOWN: usize = 3;
@@ -46,7 +47,11 @@ const PAGES: [PageId; 16] = [
 
 /// Aranabilen her şey ve son aramanın sonuçları.
 #[derive(Default)]
-pub struct Finder(RefCell<Known>);
+pub struct Finder {
+    known: RefCell<Known>,
+    /// Arama sürerken bakılan programlar: bu makinede var mı?
+    programs: RefCell<HashMap<String, bool>>,
+}
 
 /// Neye göre hazırlandı: dil, sistem, makinenin işi, kurulu uygulama ve
 /// yapılabilen ayar sayısı, masaüstü listesinin kaçıncı hâli olduğu.
@@ -139,6 +144,30 @@ impl App {
         page
     }
 
+    /// Program bu makinede var mı?
+    ///
+    /// Arama sonuçları her çizimde yeniden kurulur ve onlarca programı sorar;
+    /// her birini diskte aramak Windows'ta saniyeler sürer. Arama bitene kadar
+    /// ilk cevap geçerlidir, başka her sayfa yeniden bakar.
+    pub(super) fn has_program(&self, name: &str) -> bool {
+        let look = || (self.world.find)(name).is_some();
+        if !self.nav.searching() {
+            return look();
+        }
+        if let Some(known) = self.finder.programs.borrow().get(name) {
+            return *known;
+        }
+        let found = look();
+        let mut programs = self.finder.programs.borrow_mut();
+        programs.insert(name.into(), found);
+        found
+    }
+
+    /// Bir sonraki arama programlara yeniden bakar.
+    pub(super) fn forget_programs(&self) {
+        self.finder.programs.borrow_mut().clear();
+    }
+
     /// Yenilenen listeler yeniden taranır.
     pub(crate) fn forget_found(&mut self) {
         self.finder = Finder::default();
@@ -170,12 +199,12 @@ impl App {
             tasks.len(),
             self.programs_version(),
         );
-        if self.finder.0.borrow().state != Some(state) {
+        if self.finder.known.borrow().state != Some(state) {
             let mut fresh = crate::detection::many(|| self.searchable(mine, &tasks));
             fresh.state = Some(state);
-            self.finder.0.replace(fresh);
+            self.finder.known.replace(fresh);
         }
-        let mut known = self.finder.0.borrow_mut();
+        let mut known = self.finder.known.borrow_mut();
         let query = self.nav.query.trim();
         if known.query != query {
             known.groups = known.look_for(query);

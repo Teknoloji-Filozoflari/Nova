@@ -156,7 +156,7 @@ impl App {
         TERMINALS
             .iter()
             .filter(|terminal| terminal.executable() != "tmux" || inside_tmux)
-            .filter(|terminal| (self.world.find)(terminal.executable()).is_some())
+            .filter(|terminal| self.has_program(terminal.executable()))
             .map(|terminal| (terminal.name().into(), terminal.executable().into()))
             .collect()
     }

@@ -702,7 +702,7 @@ impl App {
     }
 
     fn is_here(&self, command: &CommandEntry) -> bool {
-        !self.can_be_missing(command) || (self.world.find)(&command.name).is_some()
+        !self.can_be_missing(command) || self.has_program(&command.name)
     }
 
     /// Kurulu olmayan komutu kurmanın yolu: Mağaza ya da kopyalanacak komut.

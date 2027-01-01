@@ -576,6 +576,7 @@ impl App {
         if self.nav.searching() {
             return self.search_page();
         }
+        self.forget_programs();
         self.page_of(self.nav.current())
     }
 
