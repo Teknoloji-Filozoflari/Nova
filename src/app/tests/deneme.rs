@@ -74,6 +74,7 @@ fn gercek_deneme() {
     let Ok(script) = std::env::var("DENE") else {
         return;
     };
+    let script = std::fs::read_to_string(script).unwrap();
     let catalog = crate::catalog::loader::builtin_catalog().unwrap();
     let mut app = App::new(Catalog::from_entries(catalog).unwrap());
     app.refresh_detection();
@@ -87,7 +88,7 @@ fn gercek_deneme() {
     wait_look(&mut app);
     let mut card: Option<String> = None;
     for line in script
-        .split(';')
+        .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
     {

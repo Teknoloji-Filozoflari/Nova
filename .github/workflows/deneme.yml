@@ -13,7 +13,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: |
           cargo test --locked --lib --no-run 2>&1 | tee /tmp/l
-          cp "$(grep -o 'target/debug/deps/[^)]*' /tmp/l | tail -1)" dene; strip dene
+          cp "$(grep -o 'target/debug/[^)]*' /tmp/l | tail -1)" dene; strip dene
       - uses: actions/upload-artifact@v7
         with: { name: dene, path: dene }
   vm:
