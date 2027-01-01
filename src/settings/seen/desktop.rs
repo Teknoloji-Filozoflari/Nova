@@ -57,9 +57,12 @@ impl Seen {
             return;
         }
         // Kartı olmayanda gerisine bakılmaz.
-        let Some(card) = nvidia_card(eyes) else {
+        let cards = nvidia_cards(eyes);
+        if cards.is_empty() {
             return;
-        };
+        }
+        // Sürücü kartların hepsini tanımalı; tanımadığı karanlık kalır.
+        let open = cards.iter().all(|card| *card >= OPEN_MODULES);
         let kernel = eyes.read("/proc/sys/kernel/osrelease").unwrap_or_default();
         let kernel = kernel.trim();
         self.lts = kernel.ends_with("-lts");
@@ -77,20 +80,22 @@ impl Seen {
                 self.nonfree = has("non-free") && has("contrib");
                 // Aynı adres iki ayrı anahtarla yazılırsa apt hiç çalışmaz.
                 let clash = !self.nonfree && sources.contains(DEBIAN);
-                // Başka bölümden gelen yeni çekirdeğe modül hazırlanmaz.
+                // Başka bölümden gelen yeni çekirdeğe modül hazırlanmaz. Çekirdeği
+                // bilinmeyen sürümde bu ayırt edilemez.
                 let own = match self.suite.as_deref() {
                     Some("bookworm") => kernel.starts_with("6.1."),
                     Some("trixie") => kernel.starts_with("6.12."),
-                    suite => suite.is_some(),
+                    _ => false,
                 };
                 let known = kernel.ends_with("-amd64") && own;
-                known && !clash && DEBIAN_CARDS.contains(&card) && !signed_only()
+                let fits = cards.iter().all(|card| DEBIAN_CARDS.contains(card));
+                known && !clash && fits && !signed_only()
             }
-            Family::Dnf => self.fedora.is_some() && card >= OPEN_MODULES && !signed_only(),
+            Family::Dnf => self.fedora.is_some() && open && !signed_only(),
             // Hazır modüller yalnızca Arch'ın kendi iki çekirdeği içindir.
             Family::Pacman => {
                 let own = self.lts || kernel.contains("-arch");
-                own && card >= OPEN_MODULES && !signed_only()
+                own && open && !signed_only()
             }
             _ => false,
         };
@@ -128,9 +133,8 @@ impl Seen {
     }
 }
 
-/// Bilgisayardaki NVIDIA ekran kartı; birden çoksa en eskisi, çünkü sürücü
-/// hepsini tanımalı.
-fn nvidia_card(eyes: &dyn Eyes) -> Option<u32> {
+/// Bilgisayardaki NVIDIA ekran kartları.
+fn nvidia_cards(eyes: &dyn Eyes) -> Vec<u32> {
     let cards = eyes.names(PCI).into_iter().filter_map(|name| {
         let read = |file: &str| eyes.read(&format!("{PCI}/{name}/{file}"));
         // 0x03: ekran aygıtları.
@@ -140,7 +144,7 @@ fn nvidia_card(eyes: &dyn Eyes) -> Option<u32> {
         }
         u32::from_str_radix(read("device")?.trim().strip_prefix("0x")?, 16).ok()
     });
-    cards.min()
+    cards.collect()
 }
 
 fn debian_sources(eyes: &dyn Eyes) -> String {
@@ -213,6 +217,12 @@ mod tests {
                 Family::Apt,
                 [true, true, false],
             ),
+            (
+                "ID=debian\nVERSION_CODENAME=forky\n",
+                "7.0.5+deb14-amd64\n",
+                Family::Apt,
+                [false; 3],
+            ),
             (DEBIAN_13, "6.12.57+deb13-arm64\n", Family::Apt, [false; 3]),
             (DEBIAN_13, "6.17.8+deb13-amd64\n", Family::Apt, [false; 3]),
             (
@@ -249,6 +259,15 @@ mod tests {
                 "{os}{kernel}"
             );
         }
+        // Eski kart uyar, yanındaki yeni uymaz.
+        let mut two = with_card(gtx_1060, DEBIAN_13, "6.12.57+deb13-amd64\n");
+        two.files.retain(|(path, _)| !path.contains("0000:00:02.0"));
+        two.files.extend([
+            ("/sys/bus/pci/devices/0000:00:02.0/class", "0x030000\n"),
+            ("/sys/bus/pci/devices/0000:00:02.0/vendor", "0x10de\n"),
+            ("/sys/bus/pci/devices/0000:00:02.0/device", rtx_5090),
+        ]);
+        assert_eq!(look(&two, Family::Apt).nvidia, None);
         let mut amd = with_card(rtx_3060, UBUNTU, "6.8.0-90-generic\n");
         amd.files.retain(|(path, _)| !path.starts_with(CARD));
         assert_eq!(look(&amd, Family::Apt).nvidia, None, "kart yok");

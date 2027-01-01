@@ -124,11 +124,16 @@ fn dns(eyes: &dyn Eyes) -> Option<Vec<String>> {
             continue;
         }
         let mut words = line.split_whitespace();
-        let (name, _, value) = (words.next(), words.next(), words.next());
-        let Some(value) = value else { continue };
+        let (name, _) = (words.next(), words.next());
+        // Kayıtta adresler virgülle de boşlukla da ayrılabilir.
+        let values = words.flat_map(|word| word.split(','));
+        let values: Vec<&str> = values.filter(|value| !value.is_empty()).collect();
+        if values.is_empty() {
+            continue;
+        }
         match name {
             Some("DefaultGateway" | "DhcpDefaultGateway") => goes_out = true,
-            Some("NameServer") => servers = value.split(',').map(str::to_string).collect(),
+            Some("NameServer") => servers = values.into_iter().map(str::to_string).collect(),
             _ => {}
         }
     }
@@ -335,6 +340,10 @@ mod tests {
         answer(&mut eyes, ASK, 0, typed);
         let found = look(&eyes).dns_set.unwrap();
         assert_eq!(found, ["1.1.1.1", "1.0.0.1"]);
+        let spaced = "\r\nHKEY_LOCAL_MACHINE\\...\\{2}\r\n    NameServer    REG_SZ    1.1.1.1, 1.0.0.1 9.9.9.9\r\n    DefaultGateway    REG_MULTI_SZ    192.168.1.1\r\n";
+        answer(&mut eyes, ASK, 0, spaced);
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["1.1.1.1", "1.0.0.1", "9.9.9.9"]);
     }
 
     #[test]

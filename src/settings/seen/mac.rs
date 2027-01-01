@@ -82,10 +82,16 @@ impl Seen {
             // Yazılmamışsa bir cümle gelir.
             let servers = text.lines().map(str::trim);
             let servers = servers.filter(|line| line.parse::<IpAddr>().is_ok());
-            let servers: Vec<String> = servers.map(str::to_string).collect();
-            (!servers.is_empty()).then_some(servers)
+            Some(servers.map(str::to_string).collect::<Vec<_>>())
         };
-        self.dns_set = Some(self.networks.iter().find_map(written).unwrap_or_default());
+        // Ağların yazılanı ayrıysa hepsi görünür.
+        let mut servers = Vec::new();
+        for server in self.networks.iter().filter_map(written).flatten() {
+            if !servers.contains(&server) {
+                servers.push(server);
+            }
+        }
+        self.dns_set = Some(servers);
     }
 }
 
@@ -282,6 +288,9 @@ mod tests {
         answer(&mut eyes, LAN, 0, "9.9.9.9\n2620:fe::fe\n");
         let found = look(&eyes).dns_set.unwrap();
         assert_eq!(found, ["9.9.9.9", "2620:fe::fe"]);
+        answer(&mut eyes, WIFI, 0, "192.168.1.5\n9.9.9.9\n");
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["192.168.1.5", "9.9.9.9", "2620:fe::fe"]);
     }
 
     #[test]

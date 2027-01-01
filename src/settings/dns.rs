@@ -1,6 +1,6 @@
 //! Site adlarını adreslere çeviren sunucular: seçilen ad ve adresleri.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr};
 
 use crate::content::settings;
 use crate::search::words::fold;
@@ -18,15 +18,19 @@ pub fn chosen(text: &str) -> Option<String> {
     }
     let words = text.split(|c: char| c == ',' || c.is_whitespace());
     let words = words.filter(|word| !word.is_empty());
-    let found: Option<Vec<String>> = words
-        .map(|word| {
-            let address: IpAddr = word.parse().ok()?;
-            let usable = !address.is_unspecified() && !address.is_multicast();
-            usable.then(|| address.to_string())
-        })
-        .collect();
-    let found = found.filter(|found| (1..=MOST).contains(&found.len()))?;
-    Some(found.join(" "))
+    let mut found = Vec::new();
+    for word in words {
+        let address: IpAddr = word.parse().ok()?;
+        let nobody = address.is_unspecified() || address == Ipv4Addr::BROADCAST;
+        if nobody || address.is_multicast() {
+            return None;
+        }
+        let address = address.to_string();
+        if !found.contains(&address) {
+            found.push(address);
+        }
+    }
+    (1..=MOST).contains(&found.len()).then(|| found.join(" "))
 }
 
 /// Yanıtın adresleri.
@@ -38,11 +42,18 @@ pub fn servers(answer: &str) -> Vec<String> {
     }
 }
 
-/// Adreslerin hepsi bu yanıtınki mi? Windows ile Mac eskiden yazılmış iki
-/// adresi de gösterebilir; bilinen birininse odur.
+/// Adresler bu yanıtınki mi? Windows yalnızca IPv4 adreslerini gösterir, elle
+/// yazanın da IPv6'sı olmayabilir: görünmeyen türün eksiği sayılmaz.
 pub fn is(answer: &str, now: &[String]) -> bool {
     let wanted = servers(answer);
-    !now.is_empty() && now.iter().all(|server| wanted.contains(server))
+    let v6 = |server: &String| server.contains(':');
+    let seen = |server: &&String| now.iter().any(|known| v6(known) == v6(server));
+    !now.is_empty()
+        && now.iter().all(|server| wanted.contains(server))
+        && wanted
+            .iter()
+            .filter(seen)
+            .all(|server| now.contains(server))
 }
 
 /// Adreslerin ekrandaki adı.
@@ -64,7 +75,16 @@ mod tests {
             chosen("192.168.1.5, FD00::1").as_deref(),
             Some("192.168.1.5 fd00::1")
         );
-        for bad in ["", "dns", "1.1.1", "0.0.0.0", "1.1.1.1;reboot", "224.0.0.1"] {
+        assert_eq!(chosen("1.1.1.1 1.1.1.1").as_deref(), Some("1.1.1.1"));
+        for bad in [
+            "",
+            "dns",
+            "1.1.1",
+            "0.0.0.0",
+            "1.1.1.1;reboot",
+            "224.0.0.1",
+            "255.255.255.255",
+        ] {
             assert_eq!(chosen(bad), None, "{bad}");
         }
         assert_eq!(chosen("1.1.1.1 1.0.0.1 8.8.8.8 8.8.4.4 9.9.9.9"), None);
@@ -77,6 +97,11 @@ mod tests {
         assert_eq!(name(&now("1.1.1.1 192.168.1.5")), "1.1.1.1, 192.168.1.5");
         assert!(is("Cloudflare", &servers("Cloudflare")));
         assert!(is("192.168.1.5", &now("192.168.1.5")));
+        // Windows IPv6 adreslerini ayrı yerde tutar.
+        assert!(is("192.168.1.5 fd00::1", &now("192.168.1.5")));
+        // İkinci sunucusu eksik olan, seçilince tamamlanır.
+        assert!(!is("Cloudflare", &now("1.1.1.1")));
+        assert_eq!(name(&now("1.1.1.1")), "1.1.1.1");
         assert!(!is("Google", &now("1.1.1.1")) && !is("Google", &[]));
     }
 
