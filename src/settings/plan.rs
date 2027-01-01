@@ -1085,7 +1085,7 @@ mod tests {
             [
                 "+ /etc/apt/sources.list.d/nova-nonfree.sources: # Nova / Types: deb / URIs: https://deb.debian.org/debian / Suites: trixie / Components: contrib non-free non-free-firmware / Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg",
                 "sudo apt update",
-                "sudo apt install -y linux-headers-amd64 nvidia-driver firmware-misc-nonfree",
+                "sudo apt install -y linux-image-amd64 linux-headers-amd64 nvidia-driver firmware-misc-nonfree",
             ]
         );
         let full = seen(&|seen| seen.nonfree = true);
@@ -1101,8 +1101,15 @@ mod tests {
                 "sudo ubuntu-drivers install",
             ]
         );
-        assert_eq!(undo(&ubuntu, "nvidia").len(), 1);
-        assert_eq!(undo(&debian, "nvidia").len(), 2);
+        let removes = undo(&ubuntu, "nvidia");
+        assert_eq!(removes.len(), 1);
+        assert!(removes[0].starts_with("sudo apt purge -y '^(lib|linux-"));
+        let removes = undo(&debian, "nvidia");
+        assert!(removes[0].starts_with("sudo apt purge -y nvidia-alternative "));
+        assert_eq!(
+            removes[1..],
+            ["sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources"]
+        );
 
         let fedora = run(&ground(&plain, Family::Dnf), "nvidia");
         assert_eq!(fedora.len(), 4);
@@ -1119,7 +1126,7 @@ mod tests {
         );
         assert_eq!(
             undo(&lts, "nvidia"),
-            ["sudo pacman -Rns --noconfirm nvidia-open-lts"]
+            ["sudo pacman -Rns --noconfirm nvidia-open-lts nvidia-utils"]
         );
     }
 

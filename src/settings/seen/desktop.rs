@@ -77,7 +77,13 @@ impl Seen {
                 self.nonfree = has("non-free") && has("contrib");
                 // Aynı adres iki ayrı anahtarla yazılırsa apt hiç çalışmaz.
                 let clash = !self.nonfree && sources.contains(DEBIAN);
-                let known = kernel.ends_with("-amd64") && self.suite.is_some();
+                // Başka bölümden gelen yeni çekirdeğe modül hazırlanmaz.
+                let own = match self.suite.as_deref() {
+                    Some("bookworm") => kernel.starts_with("6.1."),
+                    Some("trixie") => kernel.starts_with("6.12."),
+                    suite => suite.is_some(),
+                };
+                let known = kernel.ends_with("-amd64") && own;
                 known && !clash && DEBIAN_CARDS.contains(&card) && !signed_only()
             }
             Family::Dnf => self.fedora.is_some() && card >= OPEN_MODULES && !signed_only(),
@@ -208,6 +214,7 @@ mod tests {
                 [true, true, false],
             ),
             (DEBIAN_13, "6.12.57+deb13-arm64\n", Family::Apt, [false; 3]),
+            (DEBIAN_13, "6.17.8+deb13-amd64\n", Family::Apt, [false; 3]),
             (
                 FEDORA,
                 "6.19.0-300.fc45.x86_64\n",

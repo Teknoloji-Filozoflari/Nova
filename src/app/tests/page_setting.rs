@@ -1,7 +1,7 @@
 //! Ayar klasörleri, ayarın sayfası ve uygulandıktan sonraki seçenekler.
 
 use super::page_commands::text_of;
-use super::page_setup::{finish, fresh, person, server_app, start, Shared};
+use super::page_setup::{finish, fresh, person, server_app, settle, start, Shared};
 use super::pages::{copied, page_app, press, selected, type_text, wait};
 use super::*;
 use crate::app::pages::{Action, Block, Item, Kind, Mark, Page, PageId, Row, Tone};
@@ -9,7 +9,7 @@ use crate::app::work::{Goal, Problem, Step};
 use crate::content;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
-use crate::settings::seen::{Door, Second, Shell, Ssh, Updates, Wall, Wrote};
+use crate::settings::seen::{Daemon, Door, Second, Shell, Ssh, Updates, Wall, Wrote};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
@@ -1137,6 +1137,29 @@ fn a_failed_undo_can_be_tried_again() {
     app.run_action(row(&page, "Yeniden dene").action);
     finish(&mut app);
     assert!(app.work_result().1);
+}
+
+/// Uygularken hazır bir sonuç yazısı olan işin geri alması da makineye bakılıp
+/// söylenir.
+#[test]
+fn undoing_waits_to_see_the_machine() {
+    let mut seen = fresh();
+    seen.printing = Some(Daemon::Running);
+    let (mut app, server) = server_app(seen);
+    app.machine.role = Role::Desktop;
+    app.run_action(start(Goal::Undo, "printer"));
+    finish(&mut app);
+    let undone = "Yazdırmayı aç: Eski hâline döndü".to_string();
+    assert_eq!(app.work_result(), (undone, true));
+
+    server.lock().unwrap().deaf = true;
+    server.lock().unwrap().seen.printing = Some(Daemon::Running);
+    app.forget_look();
+    app.look_around();
+    settle(&mut app);
+    app.run_action(start(Goal::Undo, "printer"));
+    finish(&mut app);
+    assert!(!app.work_result().1);
 }
 
 #[test]

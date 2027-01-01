@@ -51,7 +51,9 @@ impl Held {
             held.learn(InstallMethod::Brew, brew_pins(eyes));
         }
         if tools.winget {
-            let asked = eyes.run(&["winget", "pin", "list", "--disable-interactivity"]);
+            // Kaynak söylenmezse Microsoft Store'un koşulları için onay ister.
+            let ask = "winget pin list -s winget --disable-interactivity";
+            let asked = eyes.run(&ask.split(' ').collect::<Vec<_>>());
             let names = asked.and_then(|(code, text)| winget_pins(code, &text));
             held.learn(InstallMethod::Winget, names);
         }
@@ -334,7 +336,7 @@ mod tests {
                 ("pacman-conf IgnorePkg", 0, "linux\nhtop\n"),
                 ("brew list --pinned", 0, "git\n"),
                 (
-                    "winget pin list --disable-interactivity",
+                    "winget pin list -s winget --disable-interactivity",
                     0,
                     "\r   - \r\nName Id      Version  Source Pin type\r\n----------------------------------------\r\nGit  Git.Git 2.56.1.2 winget Pinning\r\n",
                 ),

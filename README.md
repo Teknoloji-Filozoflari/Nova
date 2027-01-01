@@ -520,7 +520,7 @@ Akış:
 1. Nova açılır → kurulum durumu taranır; tespit için hiçbir araç çalıştırılmaz.
 2. Kurulu uygulamalar **Uygulamalarımı aç** altındadır → `Enter` ile açılır.
 3. Kurulu olmayanlar Mağaza’da kalır → kaynak, güven sınıfı, yöntem.
-4. Kurma sayfası çalışacak komutun tamamını gösterir. Onaydan sonra kurulum: arşiv+SHA-256, sistemin paket yöneticisi (`apt`, `dnf`, `pacman`, `zypper`, `brew`) ya da `cargo` / `npm` / `pipx` / `uv`. Nova’nın kuramadıklarında resmi yönerge açılır.
+4. Kurma sayfası çalışacak komutun tamamını gösterir. Onaydan sonra kurulum: arşiv+SHA-256, sistemin paket yöneticisi (`apt`, `dnf`, `pacman`, `brew`, `winget`) ya da `cargo` / `npm` / `pipx` / `uv`. Nova’nın kuramadıklarında resmi yönerge açılır.
 5. Kurulan uygulama Uygulamalarım’da görünür.
 
 **Güven sınıfları (A/B/C/D):** A distro resmi (`pacman`/`dnf`/`apt`), B proje ikili+imza, C kayıt defteri (cargo/npm/pypi) risk notuyla, D yalnızca dokümantasyon. A ile B birleştirilmez.

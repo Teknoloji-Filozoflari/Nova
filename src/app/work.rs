@@ -832,7 +832,8 @@ impl App {
             return self.end_work();
         }
         let done = work.items.iter().all(|item| item.state == State::Done);
-        let tells = work.about.as_ref().is_some_and(About::has_a_state);
+        let tells = work.about.as_ref();
+        let tells = tells.is_some_and(|about| about.has_a_state(work.goal));
         // Birkaç temizlikten biri olmasa da öbürlerinin boşalttığı ölçülür.
         let some = work.items.len() > 1 && work.in_state(State::Done).next().is_some();
         let waits = (done || some) && tells && !work.leaving;

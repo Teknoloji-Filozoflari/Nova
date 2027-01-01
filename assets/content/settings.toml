@@ -1930,6 +1930,8 @@ guard = { tr = "Bunlar openSUSE’nin kendi deposunda yoktur. Gönüllülerin Pa
 run = [
   "sudo zypper --non-interactive install opi",
   "sudo opi -n codecs",
+  # opi, paketler gelmese de hatasız biter.
+  { run = "rpm -q --whatprovides libavcodec-full", fail = { tr = "Packman deposu video paketlerini vermedi. Biraz sonra yeniden dene.", en = "The Packman store didn’t deliver the video packages. Try again a little later." } },
 ]
 undo = [
   "sudo zypper --non-interactive removerepo packman",
@@ -1965,10 +1967,13 @@ run = [
   { run = "sudo ubuntu-drivers install", when = ["@ubuntu"] },
   { file = "/etc/apt/sources.list.d/nova-nonfree.sources", lines = ["# Nova", "Types: deb", "URIs: https://deb.debian.org/debian", "Suites: {suite}", "Components: contrib non-free non-free-firmware", "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg"], unless = ["@ubuntu", "@nonfree"] },
   { run = "sudo apt update", unless = ["@ubuntu"] },
-  { run = "sudo apt install -y linux-headers-amd64 nvidia-driver firmware-misc-nonfree", unless = ["@ubuntu"] },
+  { run = "sudo apt install -y linux-image-amd64 linux-headers-amd64 nvidia-driver firmware-misc-nonfree", unless = ["@ubuntu"] },
 ]
 undo = [
-  "sudo apt purge -y '^nvidia-.*' '^libnvidia-.*' '^linux-modules-nvidia-.*'",
+  # Docker’ın ekran kartı aracı da nvidia adını taşır ama sürüm numarası yoktur.
+  { run = "sudo apt purge -y '^(lib|linux-[a-z]+-|xserver-xorg-video-)?nvidia-(.+-)?[0-9][0-9][0-9]'", when = ["@ubuntu"] },
+  # Öbür parçalar bunlara dayanır, birlikte giderler.
+  { run = "sudo apt purge -y nvidia-alternative glx-alternative-nvidia nvidia-kernel-common nvidia-smi nvidia-settings nvidia-persistenced nvidia-modprobe", unless = ["@ubuntu"] },
   { run = "sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources", unless = ["@ubuntu"] },
 ]
 
@@ -1990,8 +1995,8 @@ run = [
   { run = "sudo pacman -Syu --needed --noconfirm nvidia-open-lts", when = ["@lts"] },
 ]
 undo = [
-  { run = "sudo pacman -Rns --noconfirm nvidia-open", unless = ["@lts"] },
-  { run = "sudo pacman -Rns --noconfirm nvidia-open-lts", when = ["@lts"] },
+  { run = "sudo pacman -Rns --noconfirm nvidia-open nvidia-utils", unless = ["@lts"], fail = { tr = "Kurduğun başka bir program bu sürücüyü istiyor; adı aşağıdaki çıktıda yazar. Önce onu kaldır.", en = "Another program you installed needs this driver; its name is in the output below. Remove that one first." } },
+  { run = "sudo pacman -Rns --noconfirm nvidia-open-lts nvidia-utils", when = ["@lts"], fail = { tr = "Kurduğun başka bir program bu sürücüyü istiyor; adı aşağıdaki çıktıda yazar. Önce onu kaldır.", en = "Another program you installed needs this driver; its name is in the output below. Remove that one first." } },
 ]
 
 [[tasks]]
@@ -3703,7 +3708,7 @@ fix = ["repair-files"]
 
 [tasks.windows]
 run = [
-  { run = "sudo powershell -NoProfile -Command '$ErrorActionPreference = [string]::Concat([char]83, [char]116, [char]111, [char]112); try { Stop-Service -Force bits,wuauserv,cryptsvc; foreach ($name in (Write-Output SoftwareDistribution System32\\catroot2)) { $dir = Join-Path $env:SystemRoot $name; $old = [IO.Path]::ChangeExtension($dir, (Write-Output nova)); if (Test-Path $old) { cmd /c rd /s /q $old }; if (Test-Path $dir) { Rename-Item $dir $old } } } finally { Start-Service cryptsvc,bits,wuauserv }'", fail = { tr = "Güncelleme servisi durmadı ya da yönetici izni verilmedi. Bilgisayarı yeniden başlatıp bir daha dene.", en = "The update service didn’t stop, or admin rights weren’t given. Restart the computer and try again." } },
+  { run = "sudo powershell -NoProfile -Command '$ErrorActionPreference = [Management.Automation.ActionPreference]::Stop; $code = 0; try { Stop-Service -Force bits,wuauserv,cryptsvc; foreach ($name in (Write-Output SoftwareDistribution,System32\\catroot2)) { $dir = Join-Path $env:SystemRoot $name; $old = [IO.Path]::ChangeExtension($dir, (Write-Output nova)); if (Test-Path $old) { Remove-Item -Recurse -Force $old }; if (Test-Path $dir) { Rename-Item $dir $old } } } catch { Write-Output $_; $code = 1 }; Start-Service cryptsvc,bits,wuauserv; exit $code'", fail = { tr = "Güncelleme servisi durmadı ya da yönetici izni verilmedi. Bilgisayarı yeniden başlatıp bir daha dene.", en = "The update service didn’t stop, or admin rights weren’t given. Restart the computer and try again." } },
 ]
 
 [[tasks]]
@@ -3713,13 +3718,13 @@ why = { tr = "Windows’un uygulama kurucusunu yeniden kaydeder ve listesini ba�
 words = "winget hatası, winget bulunamadı, uygulama kurulmuyor, winget error, winget not found, app installer"
 minutes = 2
 risk = "low"
-undo_text = { tr = "Geri alınacak bir şey yok, liste yeniden indirilir.", en = "There’s nothing to undo; the list is downloaded again." }
+undo_text = { tr = "Kaynak listesi ilk hâline döner; oraya kendin kaynak eklediysen yeniden eklemen gerekir.", en = "The source list goes back to its default; if you added sources of your own, you’ll have to add them again." }
 fine = { tr = "winget yeniden çalışıyor.", en = "winget works again." }
 
 [tasks.windows]
 run = [
   { run = "powershell -NoProfile -Command 'Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop'", fail = { tr = "Uygulama Yükleyicisi bu bilgisayarda yok. Microsoft Store’dan App Installer’ı kur, sonra yeniden dene.", en = "App Installer isn’t on this computer. Install App Installer from the Microsoft Store, then try again." } },
-  "sudo winget source reset --name winget --force --disable-interactivity",
+  "sudo winget source reset --force --disable-interactivity",
   "winget source update --name winget --disable-interactivity",
   "winget --version",
 ]

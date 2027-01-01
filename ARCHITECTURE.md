@@ -254,7 +254,7 @@ openSUSE Tumbleweed `dup`, Leap `update` ile yenilenir.
 ### Sabitlenen sürümler (`store::held`)
 
 Nova'nın ayrı bir listesi yoktur: sabit olanı paket yöneticisinin kendi kaydından
-okur (`apt-mark`, `dnf versionlock`, `IgnorePkg`, `zypper locks`, `brew pin`,
+okur (`apt-mark`, `dnf versionlock`, `IgnorePkg`, `brew pin`,
 `winget pin`) ve oraya yazar. Uygulama sayfası açılınca arkada okunur, açılışta
 okunmaz. npm, cargo, pipx ve Nix'te böyle bir kayıt olmadığı için satır çıkmaz.
 

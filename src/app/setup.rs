@@ -105,8 +105,10 @@ impl About {
     }
 
     /// Sonucu makineye bakınca belli olur mu?
-    pub(super) fn has_a_state(&self) -> bool {
-        let state = self.task.fine.is_none() && !self.task.states.is_empty();
+    pub(super) fn has_a_state(&self, goal: Goal) -> bool {
+        // Hazır bir sonuç yazısı olsa da geri almanın sonucu makinededir.
+        let written = self.task.fine.is_some() && goal != Goal::Undo;
+        let state = !written && !self.task.states.is_empty();
         state || !self.sizes.is_empty()
     }
 
