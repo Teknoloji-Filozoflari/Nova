@@ -1,1 +1,6 @@
-calistir uname -r; systemctl --failed --no-legend; zypper --no-refresh se -s 'nvidia*G0*' | cut -c1-120 | head -40
+calistir systemctl --failed --no-legend
+yap ssh-second
+calistir sudo sshd -T | grep -iE 'authenticationmethods|kbdinter|usepam'; head -3 /etc/pam.d/sshd; systemctl list-timers --no-legend 'nova*'; ls -la ~/.ssh
+calistir ssh-keygen -q -t ed25519 -N '' -f ~/k; cat ~/k.pub >> ~/.ssh/authorized_keys; ssh -v -i ~/k -o StrictHostKeyChecking=no -o BatchMode=yes 127.0.0.1 true 2>&1 | grep -iE 'partial|continue|denied|Authenticated' 
+geri ssh-second
+calistir ssh -i ~/k -o StrictHostKeyChecking=no -o BatchMode=yes 127.0.0.1 echo girdi; head -3 /etc/pam.d/sshd; systemctl list-timers --all --no-legend 'nova*'

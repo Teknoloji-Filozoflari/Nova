@@ -1,31 +1,47 @@
-calistir sudo zypper -n install btop cronie >/dev/null 2>&1; command -v btop
-sabitle btop
-calistir zypper --no-refresh locks
-birak btop
-calistir zypper --no-refresh locks
-durum printer
+calistir sudo zypper -n refresh >/dev/null 2>&1; sudo rm -f /etc/sudoers.d/00-nova-wheel
+durum user
+yap user yeni
+calistir id yeni; sudo cat /etc/sudoers.d/00-nova-wheel; sudo ls -l /etc/sudoers.d; sudo visudo -c | tail -3
+calistir echo 'yeni:Dene-7x!kq' | sudo chpasswd; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
+geri admin yeni
+calistir id yeni; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
+yap admin yeni
+calistir id yeni; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
+yap update
+durum update
+yap firewall
+calistir sudo firewall-cmd --list-all | head -20
+geri firewall
+yap auto-update
+calistir systemctl is-active os-update.timer; cat /etc/os-update.conf
+geri auto-update
+yap fail2ban
+calistir sudo fail2ban-client status sshd
+geri fail2ban
+yap monitor
+geri monitor
+durum unused-packages
+yap package-cache
+durum ssh-password
+yap flathub
+geri flathub
+yap docker
+calistir sudo docker info 2>&1 | head -3; docker buildx version; docker compose version
+geri docker
+yap zram
+calistir cat /proc/swaps
+geri zram
+yap disk-reader
+geri disk-reader
+yap broken-packages
+durum wrong-time
+yap check-updates
+yap check-ssh
+yap check-admins
 yap printer
-calistir systemctl is-enabled cups.socket cups.service avahi-daemon.service; systemctl is-active cups.socket cups.service; lpstat -r; grep ^hosts /etc/nsswitch.conf
 geri printer
-calistir systemctl is-enabled cups.socket cups.service cups.path; systemctl is-active cups.socket cups.service; lpstat -r; grep ^hosts /etc/nsswitch.conf
-yap printer
-durum dns-choose
-calistir cat /etc/resolv.conf; ls -l /etc/resolv.conf; systemctl is-active NetworkManager systemd-resolved
-yap dns-choose Quad9
-calistir grep nameserver /etc/resolv.conf; resolvectl dns; getent hosts example.com
-geri dns-choose
-calistir grep nameserver /etc/resolv.conf; resolvectl dns; getent hosts example.com
-durum swap-file
-yap swap-file
-calistir swapon --show; ls -la /swap.nova; lsattr /swap.nova/file
-geri swap-file
-calistir swapon --show; ls -la /swap.nova; systemctl --failed --no-legend
-calistir mkdir -p ~/.npm/_cacache/x ~/.cache/pip/y ~/.cargo/registry/cache/z ~/.cargo/bin; for f in ~/.npm/_cacache/x/a ~/.cache/pip/y/a ~/.cargo/registry/cache/z/a ~/.cargo/bin/kalsin; do head -c 3000000 /dev/urandom > $f; done
-yap dev-caches
-calistir find ~/.npm ~/.cache/pip ~/.cargo
-durum firmware
-durum codecs
+calistir sudo zypper -n install opi >/dev/null 2>&1; sudo opi -n codecs 2>&1 | tail -70; echo; zypper lr -u; zypper --no-refresh se -s libavcodec-full ffmpeg | tail -20
 yap codecs
-calistir command -v ffmpeg && ffmpeg -hide_banner -decoders 2>/dev/null | grep -E " (h264|hevc|aac) " ; command -v gst-inspect-1.0 && gst-inspect-1.0 libav | tail -1
+calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc) '
 geri codecs
-calistir command -v ffmpeg && ffmpeg -hide_banner -decoders 2>/dev/null | grep -E " (h264|hevc|aac) " ; command -v gst-inspect-1.0 && gst-inspect-1.0 libav | tail -1
+calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc) '

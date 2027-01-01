@@ -86,13 +86,14 @@ fn gercek_deneme() {
     app.forget_look();
     app.look_around();
     wait_look(&mut app);
+    let began = Instant::now();
     let mut card: Option<String> = None;
     for line in script
         .lines()
         .map(str::trim)
         .filter(|line| !line.is_empty())
     {
-        println!("\n=== {line}");
+        println!("\n=== [{}s] {line}", began.elapsed().as_secs());
         let words: Vec<&str> = line.splitn(3, ' ').collect();
         let (verb, id) = (words[0], words[1]);
         // Kartı olmayan makinede kartı varmış gibi: kart SUITE

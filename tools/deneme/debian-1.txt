@@ -1,31 +1,8 @@
-calistir sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq btop ffmpeg >/dev/null 2>&1; command -v btop
-sabitle btop
-calistir apt-mark showhold
-birak btop
-calistir apt-mark showhold
-durum printer
+calistir sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
 yap printer
-calistir systemctl is-enabled cups.socket cups.service avahi-daemon.service; systemctl is-active cups.socket cups.service; lpstat -r; grep ^hosts /etc/nsswitch.conf
 geri printer
-calistir systemctl is-enabled cups.socket cups.service cups.path; systemctl is-active cups.socket cups.service; lpstat -r; grep ^hosts /etc/nsswitch.conf
-yap printer
-durum dns-choose
-calistir cat /etc/resolv.conf; ls -l /etc/resolv.conf; systemctl is-active NetworkManager systemd-resolved
-yap dns-choose Quad9
-calistir grep nameserver /etc/resolv.conf; resolvectl dns; getent hosts example.com
-geri dns-choose
-calistir grep nameserver /etc/resolv.conf; resolvectl dns; getent hosts example.com
-durum swap-file
-yap swap-file
-calistir swapon --show; ls -la /swap.nova; lsattr /swap.nova/file
-geri swap-file
-calistir swapon --show; ls -la /swap.nova; systemctl --failed --no-legend
-calistir mkdir -p ~/.npm/_cacache/x ~/.cache/pip/y ~/.cargo/registry/cache/z ~/.cargo/bin; for f in ~/.npm/_cacache/x/a ~/.cache/pip/y/a ~/.cargo/registry/cache/z/a ~/.cargo/bin/kalsin; do head -c 3000000 /dev/urandom > $f; done
-yap dev-caches
-calistir find ~/.npm ~/.cache/pip ~/.cargo
-durum firmware
-durum codecs
 yap codecs
-calistir command -v ffmpeg && ffmpeg -hide_banner -decoders 2>/dev/null | grep -E " (h264|hevc|aac) " ; command -v gst-inspect-1.0 && gst-inspect-1.0 libav | tail -1
 geri codecs
-calistir command -v ffmpeg && ffmpeg -hide_banner -decoders 2>/dev/null | grep -E " (h264|hevc|aac) " ; command -v gst-inspect-1.0 && gst-inspect-1.0 libav | tail -1
+kart trixie
+yap nvidia
+calistir uname -r; /sbin/modinfo -F version nvidia nvidia-current 2>/dev/null; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; systemctl --failed --no-legend; (dpkg -l 2>/dev/null || rpm -qa 2>/dev/null || pacman -Q) | grep -i nvidia | cut -c1-90
