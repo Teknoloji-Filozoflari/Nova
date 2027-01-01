@@ -20,6 +20,7 @@ use crate::process::{run_in_foreground, watch_interrupts};
 use crate::settings::choices::{Choices, Known};
 use crate::settings::{Here, Seen};
 use crate::startup::{startup, Startup};
+use crate::store::held::Held;
 use crate::store::host::HostTools;
 use crate::store::install::InstallOutcome;
 use crate::store::step::run_in_view;
@@ -67,6 +68,10 @@ pub enum Goal {
     TurnOn,
     /// Açılışta başlatma.
     TurnOff,
+    /// Paketi bu sürümde tut.
+    Hold,
+    /// Sabit paketi serbest bırak.
+    Free,
 }
 
 impl Goal {
@@ -176,6 +181,9 @@ pub type FindPrograms = dyn Fn(System, &str) -> Vec<Program> + Send + Sync;
 
 pub type FindStartup = dyn Fn(System, &str) -> Startup + Send + Sync;
 
+/// Sürümü sabitlenen paketleri bulur.
+pub type FindHeld = dyn Fn(&HostTools) -> Held + Send + Sync;
+
 pub type Look = dyn Fn(Family, &mut dyn FnMut(Seen)) + Send + Sync;
 
 /// İşin Nova'nın dışına dokunduğu yerler; testler sahtesini verir.
@@ -209,6 +217,8 @@ pub struct World {
     pub desktop: Arc<FindPrograms>,
     /// Makineyle birlikte başlayanlar; adları verilen dildedir.
     pub startup: Arc<FindStartup>,
+    /// Sürümü sabitlenen paketler.
+    pub held: Arc<FindHeld>,
     /// Çalışan programın hangi servise ya da konteynere ait olduğu
     /// (`/proc/<pid>/cgroup`).
     pub unit: fn(u32) -> Option<String>,
@@ -252,6 +262,7 @@ impl World {
             known: |choices, ask, answer| choices.known(&Here, ask, answer),
             desktop: Arc::new(|system, language| desktop::programs(&Here, system, language)),
             startup: Arc::new(|system, language| startup(&Here, system, language)),
+            held: Arc::new(|tools| Held::read(&Here, tools)),
             unit: |pid| std::fs::read_to_string(format!("/proc/{pid}/cgroup")).ok(),
             visit: crate::browser::open_https_url,
         }
@@ -552,6 +563,7 @@ impl App {
             Goal::Apply | Goal::Undo | Goal::Look | Goal::TurnOn | Goal::TurnOff => {
                 return Vec::new();
             }
+            Goal::Hold | Goal::Free => return self.hold_steps(goal, entry),
             Goal::Install => match self.way_of(entry) {
                 InstallWay::Archive => return vec![Step::Unpack(own())],
                 InstallWay::Steps(commands) => (Some(commands), Step::Check(own())),
@@ -739,6 +751,7 @@ impl App {
         self.poll_look();
         self.poll_programs();
         self.poll_startup();
+        self.poll_held();
         loop {
             let Some(Work {
                 phase: Phase::Running(events),
@@ -796,6 +809,7 @@ impl App {
                             Goal::Install | Goal::Update => {
                                 self.record_installed(&id, version.as_deref());
                             }
+                            Goal::Hold | Goal::Free => self.held_changed(goal, &id),
                             Goal::Apply | Goal::Undo | Goal::Look => {}
                         }
                     }
@@ -869,6 +883,7 @@ impl App {
         self.refresh_detection();
         self.look_at_programs_again();
         self.look_at_startup_again();
+        self.look_at_held_again();
         if !self.looking() {
             self.forget_look();
         }
@@ -938,6 +953,8 @@ impl App {
             Goal::Update => (Msg::WorkUpdated, Msg::WorkNotUpdated),
             Goal::TurnOn => (Msg::StartIsOn, Msg::StartNotChanged),
             Goal::TurnOff => (Msg::StartIsOff, Msg::StartNotChanged),
+            Goal::Hold => (Msg::WorkHeld, Msg::WorkNotHeld),
+            Goal::Free => (Msg::WorkFreed, Msg::WorkNotFreed),
             _ => (Msg::WorkRemoved, Msg::WorkNotRemoved),
         };
         let (done, left): (Vec<_>, Vec<_>) = work

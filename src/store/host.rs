@@ -12,6 +12,8 @@
 //!    apt/dnf/pacman/brew/npm için “outdated” çıktısından güncelleme adaylarını
 //!    bulur.
 
+use super::held::Held;
+use crate::settings::Here;
 use crate::store::{format_install_command, validate_install_command, InstallMethod, StoreEntry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -780,6 +782,8 @@ pub struct OutdatedPackages {
     pub optimistic_go: bool,
     /// Sorulamayanlar (ağ yok, komut hata verdi).
     pub unsure: BTreeSet<InstallMethod>,
+    /// Sürümü sabitlenenler; yenileri çıksa da güncellenmez.
+    pub held: Held,
 }
 
 impl OutdatedPackages {
@@ -787,6 +791,9 @@ impl OutdatedPackages {
     /// yöntemde `None`.
     pub fn has(&self, method: InstallMethod, package: &str) -> Option<bool> {
         use InstallMethod::{Apt, Brew, Dnf, Npm, Pacman, Pkg, Winget};
+        if self.held.has(method, package) == Some(true) {
+            return Some(false);
+        }
         let (found, short) = match method {
             Apt => (&self.apt, package.split('/').next()),
             Dnf => (&self.dnf, package.split('.').next()),
@@ -814,6 +821,7 @@ impl OutdatedPackages {
             optimistic_cargo: host.cargo,
             optimistic_nix: host.nix,
             optimistic_go: host.go,
+            held: Held::read(&Here, host),
             ..Self::default()
         };
         let mut ask = |method, program, args: &[&str]| {

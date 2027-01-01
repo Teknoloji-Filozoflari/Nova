@@ -265,22 +265,35 @@ impl App {
         page
     }
 
-    /// Güncelleme ve kaldırma satırları. Program Nova'nın ya da bir paket
+    /// Güncelleme, kaldırma ve sabitleme satırları. Program Nova'nın ya da bir paket
     /// yöneticisinin kurduğu yerde değilse ona dokunulmaz, yeri yazılır.
     fn add_care(&self, page: &mut Page, store: &StoreEntry) {
+        let confirm = |goal, store: &StoreEntry| {
+            Action::Open(PageId::Confirm {
+                goal,
+                ids: vec![store.id.clone()],
+            })
+        };
         let mut known = false;
         for (goal, title, note) in [
             (Goal::Update, Msg::AppUpdate, Msg::AppUpdateNote),
             (Goal::Remove, Msg::AppUninstall, Msg::AppUninstallNote),
         ] {
-            if !self.work_steps(goal, store).is_empty() {
-                known = true;
-                let ask = Action::Open(PageId::Confirm {
-                    goal,
-                    ids: vec![store.id.clone()],
-                });
-                page.row(Row::new(self.say(title), ask).note(self.say(note)));
+            if self.work_steps(goal, store).is_empty() {
+                continue;
             }
+            known = true;
+            // Sabit pakete paket yöneticisi de dokunmaz.
+            if goal != Goal::Update || self.is_held(store) != Some(true) {
+                page.row(Row::new(self.say(title), confirm(goal, store)).note(self.say(note)));
+            }
+        }
+        if let Some(held) = self.is_held(store) {
+            let (goal, title, note) = match held {
+                true => (Goal::Free, Msg::AppFree, Msg::AppFreeNote),
+                false => (Goal::Hold, Msg::AppHold, Msg::AppHoldNote),
+            };
+            page.row(Row::new(self.say(title), confirm(goal, store)).note(self.say(note)));
         }
         if let Some(path) = (self.world.find)(&store.executable).filter(|_| !known) {
             let path = path.display().to_string();

@@ -34,7 +34,10 @@ impl Held {
     pub fn read(eyes: &dyn Eyes, tools: &HostTools) -> Self {
         let mut held = Self::default();
         if tools.apt {
-            held.learn(InstallMethod::Apt, words_of(eyes, &["apt-mark", "showhold"]));
+            held.learn(
+                InstallMethod::Apt,
+                words_of(eyes, &["apt-mark", "showhold"]),
+            );
         }
         if tools.dnf {
             held.needs_plugin = !is_dnf5(eyes) && eyes.read(DNF4_PLUGIN).is_none();
@@ -148,9 +151,7 @@ fn pacman_edit(name: &str, hold: bool) -> String {
         return format!(r"0,/^\[options\]/s//&\nIgnorePkg = {name}/");
     }
     let name = name.replace('+', r"\+").replace('.', r"\.");
-    format!(
-        r"/^\s*IgnorePkg\s*=\s*{name}\s*$/d;/^\s*IgnorePkg\s*=/s/([= ]){name}( |$)/\1/"
-    )
+    format!(r"/^\s*IgnorePkg\s*=\s*{name}\s*$/d;/^\s*IgnorePkg\s*=/s/([= ]){name}( |$)/\1/")
 }
 
 /// Kayıttaki adın, yöneticinin kendi listesinde yazdığı hâli.
@@ -292,8 +293,10 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn pacman_keeps_the_rest_of_its_file() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("pacman.conf");
+        let name = format!("nova-held-{}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("pacman.conf");
         let edit = |name: &str, hold: bool| {
             let done = std::process::Command::new("sed")
                 .args(["-i", "-E", &pacman_edit(name, hold)])
@@ -319,6 +322,7 @@ mod tests {
             std::fs::write(&path, format!("[options]\n{line}\n")).unwrap();
             assert_eq!(edit("htop", false), format!("[options]\n{left}\n"));
         }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
@@ -397,7 +401,10 @@ mod tests {
         assert_eq!(held.has(InstallMethod::Apt, "htop"), None);
         // Mağazanın koşulları daha kabul edilmemiş.
         assert_eq!(winget_pins(-1978335162, "msstore"), None);
-        assert_eq!(winget_pins(0, "There are no pins configured.\r\n"), Some(BTreeSet::new()));
+        assert_eq!(
+            winget_pins(0, "There are no pins configured.\r\n"),
+            Some(BTreeSet::new())
+        );
         let cut = "----------------------------------------\nGit  Micr…  1  winget Pinning\n";
         assert_eq!(winget_pins(0, cut), None);
     }

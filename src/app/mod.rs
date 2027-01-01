@@ -53,6 +53,7 @@ mod commands_tab;
 mod desktop;
 pub mod fetch;
 pub mod form;
+mod held;
 pub mod hub;
 mod input;
 mod learn;
@@ -276,6 +277,7 @@ pub struct App {
     /// Kurulu masaüstü uygulamaları.
     desktop: desktop::Programs,
     startup: startup::Found,
+    held: held::Look,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -596,6 +598,7 @@ impl App {
             setup: setup::Setup::default(),
             desktop: desktop::Programs::default(),
             startup: startup::Found::default(),
+            held: held::Look::default(),
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),

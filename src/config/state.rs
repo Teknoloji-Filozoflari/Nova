@@ -160,6 +160,10 @@ pub enum Deed {
     /// Açılışta başlaması istendi.
     TurnedOn,
     TurnedOff,
+    /// Paketin sürümü sabitlendi.
+    Held,
+    /// Sabit paket serbest bırakıldı.
+    Freed,
 }
 
 /// Nova'nın bu makinede yaptığı bir değişiklik.

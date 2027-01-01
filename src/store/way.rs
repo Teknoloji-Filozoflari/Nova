@@ -324,6 +324,17 @@ pub fn removal_steps(
     Some(host.ready(vec![InstallPlan { method, argv }]))
 }
 
+/// Kurulu programın paketi: onu kuran yöntem ve oradaki adı.
+pub fn package_of(
+    entry: &StoreEntry,
+    host: &InstallHost,
+    program: &Path,
+) -> Option<(InstallMethod, String)> {
+    let (method, argv) = installed_by(entry, host, program)?;
+    let package = host::package_name_for_method(method, &argv)?;
+    Some((method, package))
+}
+
 /// Programı kuran yöntem ve katalogdaki kurulum komutu.
 fn installed_by(
     entry: &StoreEntry,

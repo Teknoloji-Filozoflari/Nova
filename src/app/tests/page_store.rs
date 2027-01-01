@@ -1,15 +1,20 @@
 //! Mağaza sayfaları: türler, listeler, hazır setler, benzerler, güncellemeler.
 
 use super::page_apps::{install, names, row_of};
-use super::pages::{new_machine, page_app};
+use super::page_work::finish;
+use super::pages::{new_machine, page_app, press, wait};
 use super::*;
 use crate::app::pages::{Action, Block, Mark, PageId, Row};
-use crate::app::work::Goal;
+use crate::app::work::{Goal, Step};
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
 use crate::settings::Seen;
+use crate::store::held::Held;
 use crate::store::host::OutdatedPackages;
 use crate::store::way::{InstallHost, InstallWay};
+use crate::store::InstallMethod;
+use crossterm::event::KeyCode;
+use std::sync::{Arc, Mutex};
 
 fn open(app: &mut App, page: PageId) {
     app.nav.home();
@@ -391,4 +396,116 @@ fn old_package_lists_do_not_claim_that_all_is_new() {
     // Liste eskiyse apt'ın "yenisi yok" demesi bir şey söylemez.
     assert!(names(&app).iter().any(|name| name == "htop"));
     assert_ne!(app.page().subtitle, app.say(Msg::UpdatesNone));
+}
+
+/// apt'ın sabit listesi `held`dadır; komut çalışınca değişir.
+fn app_that_holds(held: &[&str]) -> (App, Arc<Mutex<Vec<String>>>) {
+    let mut app = app_with_updates();
+    let held: Vec<String> = held.iter().map(|name| name.to_string()).collect();
+    let held = Arc::new(Mutex::new(held));
+    let (seen, kept) = (Arc::clone(&held), Arc::clone(&held));
+    app.world.held = Arc::new(move |_| {
+        let names = seen.lock().unwrap();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        Held::with(InstallMethod::Apt, &names)
+    });
+    app.world.run = Arc::new(move |step, _, _| {
+        let Step::Run(plan) = step else {
+            panic!("{step:?}");
+        };
+        match plan.rendered().as_str() {
+            "sudo apt-mark hold btop" => kept.lock().unwrap().push("btop".into()),
+            "sudo apt-mark unhold btop" => kept.lock().unwrap().clear(),
+            other => panic!("beklenmeyen komut: {other}"),
+        }
+        Ok(None)
+    });
+    (app, held)
+}
+
+fn choose(app: &mut App, name: &str) {
+    let action = row_of(app, name).action;
+    app.run_action(action);
+}
+
+/// Sayfa değişir değişmez basılan Enter sayılmaz.
+fn enter(app: &mut App) {
+    wait(1000);
+    press(app, KeyCode::Enter);
+}
+
+/// Sayfa açılınca sorulan yanıtın gelmesini bekler.
+fn answer_held(app: &mut App) {
+    let started = std::time::Instant::now();
+    app.page_tick();
+    while app.looks_at_held() {
+        assert!(started.elapsed().as_secs() < 20, "yanıt gelmedi");
+        app.poll_work();
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+#[test]
+fn a_package_is_held_and_released_on_its_page() {
+    let (mut app, held) = app_that_holds(&[]);
+    open(&mut app, PageId::App("btop".into()));
+    // Yanıt gelene kadar satır görünmez: ne denecekse bilinerek denir.
+    let (hold, free) = ("Sürümünü sabitle", "Sürümü serbest bırak");
+    assert!(!names(&app).iter().any(|name| name == hold || name == free));
+    answer_held(&mut app);
+    let titles = names(&app);
+    assert!(titles.iter().any(|name| name == "Güncelle"), "{titles:?}");
+    choose(&mut app, hold);
+    let text = format!("{:?}", app.page().text);
+    assert!(text.contains("btop bu sürümde kalsın mı?"), "{text}");
+    assert!(text.contains("güvenlik düzeltmesi"), "{text}");
+    assert!(text.contains("sudo apt-mark hold btop"), "{text}");
+    enter(&mut app);
+    finish(&mut app);
+    assert_eq!(*held.lock().unwrap(), ["btop"]);
+    assert_eq!(app.work_result(), ("btop bu sürümde kalacak".into(), true));
+    // Güncellemelerden hemen düşer.
+    open(&mut app, PageId::Updates);
+    assert!(!names(&app).iter().any(|name| name == "btop"));
+
+    // İş bitince kurulu programlara yeniden bakıldı.
+    install(&mut app, &["btop"]);
+    open(&mut app, PageId::App("btop".into()));
+    answer_held(&mut app);
+    let titles = names(&app);
+    assert!(!titles.iter().any(|name| name == "Güncelle" || name == hold));
+    choose(&mut app, free);
+    enter(&mut app);
+    finish(&mut app);
+    assert!(held.lock().unwrap().is_empty());
+    assert_eq!(app.work_result(), ("btop yine güncellenecek".into(), true));
+}
+
+#[test]
+fn only_a_package_whose_manager_can_hold_is_offered() {
+    let (mut app, _) = app_that_holds(&[]);
+    // cargo sürüm tutamaz, elle kurulanın sahibi bilinmez.
+    for id in ["aichat", "mosh"] {
+        open(&mut app, PageId::App(id.into()));
+        answer_held(&mut app);
+        let titles = names(&app);
+        assert!(!titles.iter().any(|name| name.contains("sabitle")), "{id}");
+    }
+    // Yönetici yanıt vermediyse de önerilmez.
+    app.world.held = Arc::new(|_| Held::default());
+    open(&mut app, PageId::App("btop".into()));
+    answer_held(&mut app);
+    assert!(!names(&app).iter().any(|name| name.contains("sabitle")));
+}
+
+#[test]
+fn a_held_package_has_no_update() {
+    let mut old = outdated(&["btop", "htop"]);
+    old.held = Held::with(InstallMethod::Apt, &["btop"]);
+    let mut app = app_with_updates();
+    app.show_updates(&old);
+    open(&mut app, PageId::Updates);
+    let titles = names(&app);
+    assert!(titles.iter().any(|name| name == "htop"));
+    assert!(!titles.iter().any(|name| name == "btop"), "{titles:?}");
 }

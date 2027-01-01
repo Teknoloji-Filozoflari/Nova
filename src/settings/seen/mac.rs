@@ -135,7 +135,14 @@ fn outdated(eyes: &dyn Eyes) -> Option<usize> {
         "outdated",
         "--quiet",
     ])?;
-    let count = super::lines(&text).len();
+    let mut count = super::lines(&text).len();
+    if count > 0 {
+        // Sabitlenenler de listededir ama `brew upgrade` onlara dokunmaz.
+        let held = eyes.text(&["brew", "list", "--pinned"]).unwrap_or_default();
+        let held = super::lines(&held);
+        let late = super::lines(&text);
+        count = late.iter().filter(|name| !held.contains(name)).count();
+    }
     // Uzun süredir yenilenmemiş listeye göre "güncel" denmez.
     let home = eyes.env("HOME").unwrap_or_default();
     let list = format!("{home}/Library/Caches/Homebrew/api/formula.jws.json");
