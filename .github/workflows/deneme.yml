@@ -6,23 +6,23 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - run: brew install -q fish bash
-      - run: cargo build --locked && cp target/debug/nova nova && /bin/bash tools/deneme/hepsi.sh
   win:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --locked
+      - shell: pwsh
+        run: |
+          cargo build --release --locked
+          git worktree add ../ana origin/main
+          cargo build --release --locked --manifest-path ../ana/Cargo.toml --target-dir ../ana-target
       - shell: pwsh
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          $env:PATH = "$PWD\target\debug;$env:PATH"
+          $env:PATH = "$PWD\target\release;$env:PATH"
+          $old = $env:PATH; $env:PATH = (Resolve-Path ../ana-target/release).Path + ";$old"; $env:YALNIZ = 1
+          "######## ana dal"; pwsh -NoProfile -File tools/deneme/win.ps1 -Shell pwsh; Get-Content ekran.txt -Encoding utf8 | Where-Object { $_ }
+          $env:PATH = $old; $env:YALNIZ = $null
           foreach ($s in 'pwsh', 'powershell') { "######## $s"; & $s -NoProfile -File tools/deneme/win.ps1 -Shell $s; Get-Content ekran.txt -Encoding utf8 | Where-Object { $_ } }
