@@ -1937,6 +1937,8 @@ run = [
 undo = [
   "sudo zypper --non-interactive removerepo packman",
   "sudo zypper --non-interactive dist-upgrade --allow-vendor-change",
+  # openSUSE'de karşılığı olmayanlar Packman'dan kalır.
+  { run = "sudo zypper --non-interactive remove --clean-deps --capability libavcodec-full gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs", fine = [104] },
 ]
 
 [tasks.pacman]
