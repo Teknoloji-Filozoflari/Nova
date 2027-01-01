@@ -154,6 +154,8 @@ impl App {
             Goal::Look => Msg::SetLooking,
             Goal::TurnOn => Msg::StartTurningOn,
             Goal::TurnOff => Msg::StartTurningOff,
+            Goal::Hold => Msg::WorkHolding,
+            Goal::Free => Msg::WorkFreeing,
         };
         self.say_with(key, &[("name", &self.work_name())])
     }
@@ -274,6 +276,8 @@ impl App {
         let (question, yes) = match goal {
             Goal::Install => (Msg::ConfirmInstall, Msg::AppInstall),
             Goal::Update => (Msg::ConfirmUpdate, Msg::AppUpdate),
+            Goal::Hold => (Msg::ConfirmHold, Msg::AppHold),
+            Goal::Free => (Msg::ConfirmFree, Msg::AppFree),
             _ => (Msg::ConfirmRemove, Msg::AppUninstall),
         };
         page.text = vec![Block::Title(self.say_with(question, &[("name", &name)]))];
@@ -285,6 +289,7 @@ impl App {
             let warning = self.say_with(Msg::ConfirmAlso, &[("names", &names)]);
             page.text.push(Block::Para(warning, Tone::Warn));
         }
+        page.text.extend(self.hold_text(goal, ids));
         page.text.push(Block::Gap);
 
         let rights = self.rights_for(jobs.iter().flat_map(|(_, steps)| steps));
@@ -381,6 +386,8 @@ pub(super) fn goal_verb(goal: Goal) -> Msg {
         Goal::Look => Msg::PageKeyRun,
         Goal::TurnOn => Msg::PageKeyTurnOn,
         Goal::TurnOff => Msg::PageKeyTurnOff,
+        Goal::Hold => Msg::PageKeyHold,
+        Goal::Free => Msg::PageKeyFree,
     }
 }
 

@@ -208,15 +208,15 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 
 | Başlık | İçindekiler |
 | --- | --- |
-| **Güncelleme** | sistemi güncelleme, otomatik güncelleme, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
-| **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, çöp kutusu, Docker |
+| **Güncelleme** | sistemi güncelleme, otomatik güncelleme, donanım yazılımı, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
+| **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, geliştirici önbellekleri, çöp kutusu, Docker |
 | **Açılışta başlayanlar** | bilgisayarla birlikte başlayan programlar ve servisler |
 | **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma, SSH’ye ikinci adım |
-| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, Docker kapılarını kapatma, açık portlar, adresin |
+| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, DNS seçme, Docker kapılarını kapatma, açık portlar, adresin |
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük, telefona haber |
-| **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, yedek alma, her gece ve başka yere yedek |
+| **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, takas dosyası, yedek alma, her gece ve başka yere yedek |
 | **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
-| **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yeniden başlatma |
+| **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yazıcı, video çözücüler, NVIDIA sürücüsü, yeniden başlatma |
 | **Terminal** | uzun geçmiş ve kısayollar; Windows’ta WSL ve uzun dosya yolları |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm, animasyonlar, Başlat’ta web araması (Windows, macOS) |
 
@@ -241,6 +241,13 @@ Birkaç harf yazıp yukarı tuşuna basınca öyle başlayanlar gelir; `..` üst
 kabuğunun ayar dosyasının sonuna, kendi işaretleri arasına yazar. Senin
 satırlarına dokunmaz, geri alınca yalnızca kendi bölümünü siler.
 
+**Sürümünü sabitle** kurulu bir uygulamanın sayfasındadır. Sabitlediğin uygulama
+güncellenmez, güvenlik düzeltmesi de gelmez; aynı satırdan serbest bırakırsın.
+
+**Takas dosyası** ve **DNS seç** geri alınabilir: biri dosyasını siler, öbürü
+otomatiğe döner. **NVIDIA sürücüsü** yalnızca kartın varsa görünür. Fedora’da
+önce bütün sistemi günceller; openSUSE’de şimdilik yoktur.
+
 **Yeni sürüme geç** Debian 12’yi 13’e, Ubuntu’yu ve Fedora’yı bir sonraki sürüme
 taşır; sürümün artık güncelleme almıyorsa onu da söyler. Geri dönüşü yoktur,
 önce yedek al.
@@ -262,7 +269,7 @@ değişen programlar için Nova o ekranı açar. Android’de bu sayfa yoktur.
 </p>
 
 Her makine kendi ayarlarını görür. En çoğu Debian, Ubuntu, Fedora, Arch
-(CachyOS, Manjaro, EndeavourOS) ve akrabalarındadır. NixOS’ta ayarlar kendi
+(CachyOS, Manjaro, EndeavourOS), openSUSE ve akrabalarındadır. NixOS’ta ayarlar kendi
 dosyasında durduğu için yalnızca ona uyanlar, öbür Linux’larda dağıtıma bağlı
 olmayan birkaçı çıkar. Windows’ta geri yükleme noktası, güvenlik duvarı, sistem dosyalarını onarma,
 macOS’ta Dock, uzaktan giriş ve sistem güncellemesi, Android’de (Termux)
@@ -513,7 +520,7 @@ Akış:
 1. Nova açılır → kurulum durumu taranır; tespit için hiçbir araç çalıştırılmaz.
 2. Kurulu uygulamalar **Uygulamalarımı aç** altındadır → `Enter` ile açılır.
 3. Kurulu olmayanlar Mağaza’da kalır → kaynak, güven sınıfı, yöntem.
-4. Kurma sayfası çalışacak komutun tamamını gösterir. Onaydan sonra kurulum: arşiv+SHA-256, sistemin paket yöneticisi (`apt`, `dnf`, `pacman`, `zypper`, `brew`) ya da `cargo` / `npm` / `pipx` / `uv`. Nova’nın kuramadıklarında resmi yönerge açılır.
+4. Kurma sayfası çalışacak komutun tamamını gösterir. Onaydan sonra kurulum: arşiv+SHA-256, sistemin paket yöneticisi (`apt`, `dnf`, `pacman`, `brew`, `winget`) ya da `cargo` / `npm` / `pipx` / `uv`. Nova’nın kuramadıklarında resmi yönerge açılır.
 5. Kurulan uygulama Uygulamalarım’da görünür.
 
 **Güven sınıfları (A/B/C/D):** A distro resmi (`pacman`/`dnf`/`apt`), B proje ikili+imza, C kayıt defteri (cargo/npm/pypi) risk notuyla, D yalnızca dokümantasyon. A ile B birleştirilmez.

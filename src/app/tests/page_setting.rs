@@ -1,7 +1,7 @@
 //! Ayar klasörleri, ayarın sayfası ve uygulandıktan sonraki seçenekler.
 
 use super::page_commands::text_of;
-use super::page_setup::{finish, fresh, person, server_app, start, Shared};
+use super::page_setup::{finish, fresh, person, server_app, settle, start, Shared};
 use super::pages::{copied, page_app, press, selected, type_text, wait};
 use super::*;
 use crate::app::pages::{Action, Block, Item, Kind, Mark, Page, PageId, Row, Tone};
@@ -9,7 +9,7 @@ use crate::app::work::{Goal, Problem, Step};
 use crate::content;
 use crate::i18n::Msg;
 use crate::machine::{Role, System};
-use crate::settings::seen::{Door, Second, Shell, Ssh, Updates, Wall, Wrote};
+use crate::settings::seen::{Daemon, Door, Second, Shell, Ssh, Updates, Wall, Wrote};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 use ratatui::{backend::TestBackend, Terminal};
@@ -262,8 +262,8 @@ fn other_systems_have_their_own_settings() {
     );
 }
 
-/// Debian ve Fedora ailesinden olmayan Linux'ta yalnızca her yerde aynı olan
-/// işler vardır; kapta servis yöneticisi yoktur.
+/// Paket yöneticisi bilinmeyen Linux'ta yalnızca her yerde aynı olan işler
+/// vardır; kapta servis yöneticisi yoktur.
 #[test]
 fn only_what_can_be_done_here_is_listed() {
     let ids = |app: &App| -> Vec<String> {
@@ -279,10 +279,10 @@ fn only_what_can_be_done_here_is_listed() {
 
     let common = ["disk", "live-log", "zone", "ssh-key", "ports"];
     let named = ["firewall", "update", "fail2ban", "kernel", "monitor"];
-    let (suse, _) = on(System::OpenSuse, fresh());
-    let suse = ids(&suse);
-    assert!(named.iter().all(|id| !suse.contains(&id.to_string())));
-    assert!(common.iter().all(|id| suse.contains(&id.to_string())));
+    let (other, _) = on(System::Linux, fresh());
+    let other = ids(&other);
+    assert!(named.iter().all(|id| !other.contains(&id.to_string())));
+    assert!(common.iter().all(|id| other.contains(&id.to_string())));
 
     let (arch, _) = on(System::Arch, fresh());
     let arch = ids(&arch);
@@ -291,6 +291,13 @@ fn only_what_can_be_done_here_is_listed() {
         assert!(arch.contains(&there.to_string()), "{there}");
     }
     assert!(!arch.contains(&"auto-update".into()));
+
+    let (suse, _) = on(System::OpenSuse, fresh());
+    let suse = ids(&suse);
+    let more = ["user", "admin", "auto-update", "ssh-password"];
+    for there in common.iter().chain(&named).chain(&servers).chain(&more) {
+        assert!(suse.contains(&there.to_string()), "{there}");
+    }
 
     let mut seen = fresh();
     seen.systemd = false;
@@ -314,7 +321,7 @@ fn only_what_can_be_done_here_is_listed() {
 
 #[test]
 fn an_empty_subject_is_not_shown() {
-    for system in [System::Arch, System::OpenSuse] {
+    for system in [System::Arch, System::OpenSuse, System::Linux] {
         let (mut app, _) = on(system, fresh());
         app.nav.open(PageId::Settings);
         let page = app.page();
@@ -1130,6 +1137,29 @@ fn a_failed_undo_can_be_tried_again() {
     app.run_action(row(&page, "Yeniden dene").action);
     finish(&mut app);
     assert!(app.work_result().1);
+}
+
+/// Uygularken hazır bir sonuç yazısı olan işin geri alması da makineye bakılıp
+/// söylenir.
+#[test]
+fn undoing_waits_to_see_the_machine() {
+    let mut seen = fresh();
+    seen.printing = Some(Daemon::Running);
+    let (mut app, server) = server_app(seen);
+    app.machine.role = Role::Desktop;
+    app.run_action(start(Goal::Undo, "printer"));
+    finish(&mut app);
+    let undone = "Yazdırmayı aç: Eski hâline döndü".to_string();
+    assert_eq!(app.work_result(), (undone, true));
+
+    server.lock().unwrap().deaf = true;
+    server.lock().unwrap().seen.printing = Some(Daemon::Running);
+    app.forget_look();
+    app.look_around();
+    settle(&mut app);
+    app.run_action(start(Goal::Undo, "printer"));
+    finish(&mut app);
+    assert!(!app.work_result().1);
 }
 
 #[test]

@@ -22,6 +22,16 @@ pub struct RootFile {
 }
 
 impl RootFile {
+    /// Dosyanın izinleri. `sudo` kurallarını başkası okuyamamalıdır; `visudo`
+    /// başka izinle duranı hatalı sayar.
+    fn mode(&self) -> &'static str {
+        match self.private {
+            true => "600",
+            false if self.path.starts_with("/etc/sudoers.d/") => "440",
+            false => "644",
+        }
+    }
+
     /// Yazıldığında dosyanın bütünü. `now` şimdiki hâlidir.
     fn text(&self, now: Option<&str>) -> String {
         let mut lines = self.lines.join("\n");
@@ -76,6 +86,9 @@ impl RootFile {
         ));
         lines.extend(self.lines.iter().cloned());
         lines.push("EOF".into());
+        if self.mode() == "440" {
+            lines.push(command(&["chmod", "440", &self.path]));
+        }
         lines
     }
 
@@ -94,8 +107,8 @@ impl RootFile {
         }
         let temporary = temporary(&text)?;
         let words: &[&str] = match self.private {
-            true => &["install", "-D", "-m", "600"],
-            false => &["install", "--backup=numbered", "-D", "-m", "644"],
+            true => &["install", "-D", "-m", self.mode()],
+            false => &["install", "--backup=numbered", "-D", "-m", self.mode()],
         };
         let sudo = self.sudo.then_some("sudo");
         let mut argv: Vec<String> = sudo
@@ -321,6 +334,18 @@ mod tests {
         let names = std::fs::read_dir(dir.join("nova")).unwrap();
         assert_eq!(names.count(), 1, "eskisi yanında kalmaz");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_rule_for_sudo_is_not_for_everyone_to_read() {
+        let file = file("/etc/sudoers.d/nova-boyle-bir-kural-yok", &["a"]);
+        let ready = file.prepare().unwrap().unwrap();
+        assert!(ready.argv.join(" ").contains(" -m 440 "));
+        let pasted = file.pasted(false);
+        assert_eq!(
+            pasted.last().unwrap(),
+            "chmod 440 /etc/sudoers.d/nova-boyle-bir-kural-yok"
+        );
     }
 
     #[test]

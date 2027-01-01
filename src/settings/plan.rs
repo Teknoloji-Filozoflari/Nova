@@ -6,8 +6,9 @@
 
 use super::answer::away_parts;
 use super::choices::Known;
+use super::dns;
 use super::fill::{fill, places};
-use super::seen::{Clock, Next, Second, Seen, Wall};
+use super::seen::{Clock, DnsVia, Next, Second, Seen, Swap, Wall};
 use crate::command_line::split;
 use crate::content::settings;
 use crate::content::settings::{Ask, Line, ShellWork, Task};
@@ -32,6 +33,10 @@ const FLAGS: &[&str] = &[
     "@firewalld",
     // Adları systemd-resolved çözüyor.
     "@resolved",
+    // DNS sunucusu buradan değiştirilebilir; ilki systemd-resolved ile, öbürü
+    // NetworkManager ile.
+    "@can-dns",
+    "@dns-resolved",
     // SSH sunucusu kurulu.
     "@sshd",
     // Sürüm yükseltmesinin yolu biliniyor.
@@ -48,10 +53,28 @@ const FLAGS: &[&str] = &[
     "@docker-ufw",
     // SSH'nin ikinci adımı açık ama daha onaylanmadı.
     "@second-trying",
-    // Üç ailede ortak adımların içinde paket yöneticisi.
+    // openSUSE'nin sürümü olmayan, sürekli yenilenen türü: Tumbleweed.
+    "@rolling",
+    // Kök diskte takas dosyası açılabilir ya da zaten bir takas alanı var.
+    "@can-swap",
+    // Kök disk btrfs.
+    "@btrfs",
+    // Kap ya da sanal makine değil: kendi donanımı var.
+    "@real",
+    // Dört ailede ortak adımların içinde paket yöneticisi.
     "@apt",
     "@dnf",
     "@pacman",
+    "@zypper",
+    // RPM Fusion'ın desteklediği Fedora; Red Hat ailesinin öbürleri değil.
+    "@fedora",
+    // Sürücüsü buradan kurulabilen NVIDIA kartı var.
+    "@nvidia",
+    "@ubuntu",
+    // Debian'ın özgür olmayan paketleri zaten kaynaklarda.
+    "@nonfree",
+    // Arch'ın uzun destekli çekirdeği.
+    "@lts",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -220,6 +243,16 @@ impl Ground<'_> {
                 Some(part.to_string())
             }
             "phone" => answered(&[Ask::Phone]),
+            "dns" => answered(&[Ask::Dns]),
+            "dns_servers" | "dns_comma" | "dns_space" => {
+                let servers = dns::servers(&answered(&[Ask::Dns])?);
+                match name {
+                    "dns_servers" => return Some(servers),
+                    "dns_comma" => Some(servers.join(",")),
+                    _ => Some(servers.join(" ")),
+                }
+            }
+            "network" => return Some(self.seen?.networks.clone()),
             "machine" => {
                 let name = self.seen?.name.as_deref()?;
                 let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
@@ -241,6 +274,13 @@ impl Ground<'_> {
             }
             "temp" | "local" => self.seen.and_then(|seen| seen.places.get(name).cloned()),
             "address" => self.seen.and_then(|seen| seen.address.clone()),
+            "fedora" => self.seen?.fedora.clone(),
+            "suite" => self.seen?.suite.clone(),
+            "swap_mb" => self.seen?.swap_mb.map(|mb| mb.to_string()),
+            "swap_size" => {
+                let gigabytes = self.seen?.swap_mb? / 1024;
+                Some(format!("{gigabytes} GB"))
+            }
             "ssh" => Some(self.other_port()),
             "ssh_port" => {
                 let ssh = &self.seen?.ssh;
@@ -370,7 +410,7 @@ impl Ground<'_> {
             let mut words = split(line.run.as_deref().unwrap_or_default()).ok()?;
             // Bütün adlar tek komuta yazılır; hiç yoksa komut gerekmez.
             let listed = |word: &String| {
-                let mut lists = ["unused", "sources"].into_iter();
+                let mut lists = ["unused", "sources", "dns_servers"].into_iter();
                 lists.find(|name| *word == format!("{{{name}}}"))
             };
             let found = words.iter().enumerate();
@@ -439,6 +479,8 @@ impl Ground<'_> {
             "@apt" => return self.family == Family::Apt,
             "@dnf" => return self.family == Family::Dnf,
             "@pacman" => return self.family == Family::Pacman,
+            "@zypper" => return self.family == Family::Zypper,
+            "@ubuntu" => return self.ubuntu,
             _ => {}
         }
         let Some(seen) = self.seen else {
@@ -446,10 +488,11 @@ impl Ground<'_> {
             return match condition {
                 "@no-password" => true,
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
-                "@firewalld" => self.family == Family::Dnf,
+                "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
-                | "@second-trying" => false,
-                "@release" | "@to-fedora" | "@shell" => true,
+                | "@second-trying" | "@rolling" | "@btrfs" | "@nonfree" | "@lts" => false,
+                "@fedora" | "@nvidia" | "@real" | "@can-swap" | "@can-dns" | "@dns-resolved"
+                | "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -476,7 +519,19 @@ impl Ground<'_> {
             "@ufw" => seen.wall == Some(Wall::Ufw),
             "@firewalld" => seen.wall == Some(Wall::Firewalld),
             "@resolved" => seen.resolved,
+            "@can-dns" => seen.dns_via.is_some(),
+            "@dns-resolved" => seen.dns_via == Some(DnsVia::Resolved),
             "@sshd" => seen.ssh.installed,
+            "@rolling" => seen.rolling,
+            "@can-swap" => {
+                seen.swap.is_some_and(|swap| swap != Swap::Off) || seen.swap_mb.is_some()
+            }
+            "@btrfs" => seen.btrfs,
+            "@real" => seen.real,
+            "@fedora" => seen.fedora.is_some(),
+            "@nvidia" => seen.nvidia.is_some(),
+            "@nonfree" => seen.nonfree,
+            "@lts" => seen.lts,
             "@release" => seen.release.is_some(),
             "@to-debian" => seen.is_behind() && !self.ubuntu,
             "@to-ubuntu" => seen.is_behind() && self.ubuntu,
@@ -545,7 +600,7 @@ fn repeated(
 
 #[cfg(test)]
 mod tests {
-    use super::super::seen::{Person, Release, Shell, Ssh, Wrote};
+    use super::super::seen::{Nvidia, Person, Release, Shell, Ssh, Wrote};
     use super::*;
     use crate::command_line::join;
 
@@ -612,6 +667,59 @@ mod tests {
 
     fn undo(ground: &Ground, id: &str) -> Vec<String> {
         said(&ground.plan(task(id)).unwrap().undo)
+    }
+
+    /// DNS, onu kim belirliyorsa oradan değişir; belirsizse hiç sunulmaz.
+    #[test]
+    fn a_dns_server_is_written_where_it_counts() {
+        let mut seen = server();
+        assert!(!ground(&seen, Family::Apt).has_the_tool(task("dns-choose")));
+        seen.dns_via = Some(DnsVia::Resolved);
+        let mut resolved = ground(&seen, Family::Apt);
+        assert!(resolved.has_the_tool(task("dns-choose")));
+        resolved.answer = Some((Ask::Dns, "192.168.1.5"));
+        assert_eq!(
+            run(&resolved, "dns-choose"),
+            [
+                "+ /etc/systemd/resolved.conf.d/nova-dns.conf: [Resolve] / DNS=192.168.1.5 / Domains=~.",
+                "sudo systemctl restart systemd-resolved",
+                "getent hosts debian.org",
+            ]
+        );
+        let mut seen = server();
+        seen.dns_via = Some(DnsVia::NetworkManager);
+        let mut manager = ground(&seen, Family::Dnf);
+        manager.answer = Some((Ask::Dns, "9.9.9.9 1.1.1.1"));
+        let steps = run(&manager, "dns-choose");
+        assert_eq!(
+            steps[0],
+            "+ /etc/NetworkManager/conf.d/nova-dns.conf: [global-dns] /  / [global-dns-domain-*] / servers=9.9.9.9,1.1.1.1"
+        );
+        assert_eq!(steps[1], "sudo systemctl reload NetworkManager");
+        // Yanıt unutulmuş olsa da geri alınır.
+        manager.answer = None;
+        let undo: Vec<String> = said(&manager.undo(task("dns-choose")).unwrap());
+        assert_eq!(undo.len(), 2, "{undo:?}");
+    }
+
+    #[test]
+    fn every_network_of_a_mac_gets_the_dns() {
+        let mut seen = server();
+        seen.networks = vec!["Wi-Fi".into(), "USB 10/100 LAN".into()];
+        let mut mac = ground(&seen, Family::Mac);
+        mac.answer = Some((Ask::Dns, "9.9.9.9 1.1.1.1"));
+        let steps = run(&mac, "dns-choose");
+        assert_eq!(
+            steps[..2],
+            [
+                "sudo networksetup -setdnsservers Wi-Fi 9.9.9.9 1.1.1.1",
+                "sudo networksetup -setdnsservers 'USB 10/100 LAN' 9.9.9.9 1.1.1.1",
+            ]
+        );
+        assert_eq!(
+            undo(&mac, "dns-choose")[1],
+            "sudo networksetup -setdnsservers 'USB 10/100 LAN' Empty"
+        );
     }
 
     /// Boş bir ev yolu, `rm -rf /.cache` demek olurdu.
@@ -935,6 +1043,146 @@ mod tests {
         );
     }
 
+    #[test]
+    fn firmware_is_updated_on_real_machines_only() {
+        let mut seen = server();
+        let real = ground(&seen, Family::Apt).has_the_tool(task("firmware"));
+        assert!(!real, "sanal makinenin donanım yazılımı yok");
+        seen.real = true;
+        assert!(ground(&seen, Family::Apt).has_the_tool(task("firmware")));
+        let steps = |seen: &Seen, family| run(&ground(seen, family), "firmware");
+        assert_eq!(
+            steps(&seen, Family::Zypper),
+            [
+                "sudo zypper --non-interactive install fwupd",
+                "sudo fwupdmgr refresh",
+                "sudo fwupdmgr update --no-reboot-check",
+            ]
+        );
+        seen.present.insert("fwupdmgr".into());
+        assert_eq!(steps(&seen, Family::Pacman).len(), 2);
+    }
+
+    /// Her dağıtım sürücüyü başka yerden alır.
+    #[test]
+    fn the_graphics_driver_comes_the_way_each_system_has_it() {
+        let seen = |change: &dyn Fn(&mut Seen)| {
+            let mut seen = Seen {
+                nvidia: Some(Nvidia::Missing),
+                fedora: Some("45".into()),
+                suite: Some("trixie".into()),
+                ..server()
+            };
+            change(&mut seen);
+            seen
+        };
+        assert!(!ground(&server(), Family::Apt).has_the_tool(task("nvidia")));
+        let plain = seen(&|_| ());
+        let debian = ground(&plain, Family::Apt);
+        assert!(debian.has_the_tool(task("nvidia")));
+        assert_eq!(
+            run(&debian, "nvidia"),
+            [
+                "+ /etc/apt/sources.list.d/nova-nonfree.sources: # Nova / Types: deb / URIs: https://deb.debian.org/debian / Suites: trixie / Components: contrib non-free non-free-firmware / Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg",
+                "sudo apt update",
+                "sudo apt install -y linux-image-amd64 linux-headers-amd64 nvidia-driver firmware-misc-nonfree",
+            ]
+        );
+        let full = seen(&|seen| seen.nonfree = true);
+        assert_eq!(run(&ground(&full, Family::Apt), "nvidia").len(), 2);
+        let ubuntu = Ground {
+            ubuntu: true,
+            ..debian
+        };
+        assert_eq!(
+            run(&ubuntu, "nvidia"),
+            [
+                "sudo apt install -y ubuntu-drivers-common",
+                "sudo ubuntu-drivers install",
+            ]
+        );
+        let removes = undo(&ubuntu, "nvidia");
+        assert_eq!(removes.len(), 1);
+        assert!(removes[0].starts_with("sudo apt purge -y '^(lib|linux-"));
+        let removes = undo(&debian, "nvidia");
+        assert!(removes[0].starts_with("sudo apt purge -y nvidia-alternative "));
+        assert_eq!(
+            removes[1..],
+            ["sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources"]
+        );
+
+        let fedora = run(&ground(&plain, Family::Dnf), "nvidia");
+        assert_eq!(fedora.len(), 5);
+        assert_eq!(fedora[0], "sudo dnf upgrade -y --refresh");
+        assert!(fedora[2].ends_with("/rpmfusion-nonfree-release-45.noarch.rpm"));
+        assert_eq!(
+            run(&ground(&plain, Family::Pacman), "nvidia"),
+            ["sudo pacman -Syu --needed --noconfirm nvidia-open"]
+        );
+        let lts = seen(&|seen| seen.lts = true);
+        let lts = ground(&lts, Family::Pacman);
+        assert_eq!(
+            run(&lts, "nvidia"),
+            ["sudo pacman -Syu --needed --noconfirm nvidia-open-lts"]
+        );
+        assert_eq!(
+            undo(&lts, "nvidia"),
+            ["sudo pacman -Rns --noconfirm nvidia-open-lts nvidia-utils"]
+        );
+    }
+
+    /// RPM Fusion, Red Hat ailesinde yalnızca Fedora için kurulur.
+    #[test]
+    fn codecs_come_from_rpm_fusion_only_on_fedora() {
+        let mut seen = server();
+        assert!(!ground(&seen, Family::Dnf).has_the_tool(task("codecs")));
+        assert!(ground(&seen, Family::Apt).has_the_tool(task("codecs")));
+        seen.fedora = Some("45".into());
+        assert!(ground(&seen, Family::Dnf).has_the_tool(task("codecs")));
+        let steps = run(&ground(&seen, Family::Dnf), "codecs");
+        assert!(steps[0].contains("rpmfusion-free-release-45."));
+        seen.present
+            .insert("/etc/yum.repos.d/rpmfusion-free.repo".into());
+        assert_eq!(run(&ground(&seen, Family::Dnf), "codecs"), steps[1..]);
+    }
+
+    /// btrfs'te dosya kendi bölümünde durur; geri alınca yer de boşalır.
+    #[test]
+    fn a_swap_file_is_made_the_way_its_disk_needs() {
+        let mut seen = Seen {
+            swap: Some(Swap::Off),
+            swap_mb: Some(2048),
+            ..server()
+        };
+        let steps = |seen: &Seen| run(&ground(seen, Family::Dnf), "swap-file");
+        let plain = steps(&seen);
+        assert_eq!(plain[0], "sudo mkdir -p /swap.nova");
+        assert_eq!(
+            plain[2],
+            "sudo dd if=/dev/zero of=/swap.nova/file bs=1M count=2048 status=none"
+        );
+        seen.btrfs = true;
+        let btrfs = steps(&seen);
+        assert_eq!(btrfs[0], "sudo btrfs subvolume create /swap.nova");
+        assert_eq!(btrfs[2], "sudo chattr +C /swap.nova/file");
+        // Yarım kalan iş bir daha başlatılabilir.
+        seen.present.insert("/swap.nova".into());
+        assert!(steps(&seen)[0].starts_with("sudo install"));
+        assert_eq!(
+            undo(&ground(&seen, Family::Dnf), "swap-file")[2..4],
+            [
+                "sudo rm -f /etc/systemd/system/swap.nova-file.swap /swap.nova/file",
+                "sudo rmdir /swap.nova",
+            ]
+        );
+        let offered = |seen: &Seen| ground(seen, Family::Dnf).has_the_tool(task("swap-file"));
+        assert!(offered(&seen));
+        seen.swap_mb = None;
+        assert!(!offered(&seen), "yer yok");
+        seen.swap = Some(Swap::Nova(1));
+        assert!(offered(&seen), "geri alınabilmeli");
+    }
+
     /// Paketin kendi ayarı kalırsa zram bir sonraki açılışta geri gelirdi.
     #[test]
     fn taking_zram_back_takes_its_package_too() {
@@ -962,6 +1210,9 @@ mod tests {
         for family in [Family::Dnf, Family::Pacman] {
             assert_eq!(run(&ground(&seen, family), "zram")[1], file);
         }
+        let suse = run(&ground(&seen, Family::Zypper), "zram");
+        assert_eq!(suse[0], "sudo modprobe zram", "önce çekirdeğe bakılır");
+        assert_eq!(suse[2], file);
     }
 
     /// Arch'ta listeyi yenileyip tek program kurmak öbürlerini bozar; liste
@@ -1090,6 +1341,38 @@ mod tests {
         );
         seen.user = None;
         assert!(ground(&seen, Family::Apt).plan(task("user")).is_none());
+    }
+
+    /// Arch'ta ve openSUSE'de yönetici grubuna sudo'yu açan kuralı Nova yazar;
+    /// openSUSE'de grup da yoktur, sudo da root'un parolasını sorar.
+    #[test]
+    fn wheel_gets_its_rule_where_it_has_none() {
+        let mut seen = server();
+        seen.user = Some("ayse".into());
+        let arch = "+ /etc/sudoers.d/00-nova-wheel: # Nova / %wheel ALL=(ALL:ALL) ALL";
+        let add = "sudo usermod -aG wheel ayse";
+        assert_eq!(run(&ground(&seen, Family::Pacman), "user"), [arch, add]);
+        assert_eq!(
+            run(&ground(&seen, Family::Zypper), "user"),
+            [
+                "sudo groupadd -f -r wheel",
+                "+ /etc/sudoers.d/00-nova-wheel: # Nova / Defaults:%wheel !targetpw / \
+                 %wheel ALL=(ALL:ALL) ALL",
+                add
+            ]
+        );
+    }
+
+    #[test]
+    fn tumbleweed_is_updated_as_a_whole() {
+        let mut seen = server();
+        let update = |seen: &Seen| run(&ground(seen, Family::Zypper), "update");
+        assert_eq!(update(&seen), ["sudo zypper --non-interactive update"]);
+        seen.rolling = true;
+        assert_eq!(
+            update(&seen),
+            ["sudo zypper --non-interactive dist-upgrade --no-allow-vendor-change"]
+        );
     }
 
     #[test]

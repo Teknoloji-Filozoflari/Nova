@@ -66,6 +66,8 @@ impl App {
             Deed::Undone => (Msg::ChangesUndone, Tone::Dim),
             Deed::TurnedOn => (Msg::ChangesOn, Tone::Dim),
             Deed::TurnedOff => (Msg::ChangesOff, Tone::Dim),
+            Deed::Held => (Msg::ChangesHeld, Tone::Dim),
+            Deed::Freed => (Msg::ChangesFreed, Tone::Dim),
         };
         let row = Row::new(title, self.place_of_change(change, task));
         let row = row.note(format!("{} · {}", self.say(what), self.ago(now, change.at)));

@@ -105,8 +105,10 @@ impl About {
     }
 
     /// Sonucu makineye bakınca belli olur mu?
-    pub(super) fn has_a_state(&self) -> bool {
-        let state = self.task.fine.is_none() && !self.task.states.is_empty();
+    pub(super) fn has_a_state(&self, goal: Goal) -> bool {
+        // Hazır bir sonuç yazısı olsa da geri almanın sonucu makinededir.
+        let written = self.task.fine.is_some() && goal != Goal::Undo;
+        let state = !written && !self.task.states.is_empty();
         state || !self.sizes.is_empty()
     }
 
@@ -395,6 +397,10 @@ impl App {
             }
             Ask::Zone => seen.zone.as_deref() == Some(text),
             Ask::Name => seen.name.as_deref() == Some(text),
+            Ask::Dns => {
+                let now = seen.dns_set.as_deref();
+                now.is_some_and(|now| settings::dns::is(text, now))
+            }
             Ask::Port | Ask::Service | Ask::Place | Ask::Key | Ask::Away | Ask::Phone => false,
         }
     }
@@ -608,7 +614,9 @@ impl App {
         // Sorulan ayarda istenenin kendisi olmuş mu? Başkasının yönetici olması
         // yetmez; seçilen saat dilimi de UTC olabilir.
         let as_wanted = |state: &settings::State| match about.answer() {
-            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name, _)) => self.is_already(answer),
+            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name | Ask::Dns, _)) => {
+                self.is_already(answer)
+            }
             _ => state.is_good(),
         };
         match (work.goal, state) {

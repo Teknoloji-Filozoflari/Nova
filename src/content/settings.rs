@@ -37,6 +37,9 @@ pub struct Settings {
     questions: BTreeMap<Ask, Question>,
     #[serde(default)]
     zones: BTreeMap<String, String>,
+    /// Seçilebilecek DNS sunucuları.
+    #[serde(default)]
+    pub resolvers: Vec<Resolver>,
     /// Kabukların ayar dosyasına yazılacak satırlar.
     shells: BTreeMap<String, Vec<String>>,
     /// Yanıtlanmamış yerlerde görünen örnekler; bunlarla bir şey çalışmaz.
@@ -80,6 +83,15 @@ impl Folder {
     }
 }
 
+/// Herkese açık bir DNS sunucusu.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Resolver {
+    pub name: String,
+    pub note: Text,
+    pub servers: Vec<String>,
+}
+
 /// Bilmeyen için: işte geçen bir sözcüğün tek satırlık anlamı.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -108,6 +120,8 @@ pub enum Ask {
     Away,
     /// Bildirimin gideceği konu ya da adres.
     Phone,
+    /// Adları çözecek sunucu: bilinen birinin adı ya da adresler.
+    Dns,
 }
 
 impl Ask {
@@ -123,13 +137,14 @@ impl Ask {
             Self::Key => "key",
             Self::Away => "away",
             Self::Phone => "phone",
+            Self::Dns => "dns",
         }
     }
 
     /// Geri almak için yanıt gerekmez: iş kendi dosyalarını siler. Nova
     /// yeniden açılınca yanıt unutulmuştur, geri alma unutulmaz.
     pub fn undone_alone(self) -> bool {
-        matches!(self, Self::Away | Self::Phone)
+        matches!(self, Self::Away | Self::Phone | Self::Dns)
     }
 }
 
@@ -225,8 +240,9 @@ pub struct Task {
     apt: Option<Way>,
     dnf: Option<Way>,
     pacman: Option<Way>,
+    zypper: Option<Way>,
     nix: Option<Way>,
-    /// Bu üç ailede aynıysa.
+    /// Bu dört ailede aynıysa.
     each: Option<Way>,
     /// Her Linux'ta aynıysa.
     any: Option<Way>,
@@ -361,12 +377,12 @@ impl Settings {
     /// Bu ailede sırayla yapılacaklar; listesi olmayanda boştur.
     pub fn steps(&self, family: Family, server: bool) -> &[String] {
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman if server => &self.setup,
-            Family::Apt | Family::Dnf | Family::Pacman => &self.desktop,
             Family::Nix | Family::Other => &[],
             Family::Mac => &self.mac,
             Family::Windows => &self.windows,
             Family::Termux => &self.termux,
+            _ if server => &self.setup,
+            _ => &self.desktop,
         }
     }
 
@@ -424,6 +440,7 @@ impl Task {
             Family::Apt => self.apt.as_ref().or(self.each.as_ref()),
             Family::Dnf => self.dnf.as_ref().or(self.each.as_ref()),
             Family::Pacman => self.pacman.as_ref().or(self.each.as_ref()),
+            Family::Zypper => self.zypper.as_ref().or(self.each.as_ref()),
             Family::Nix if self.declared => return None,
             Family::Nix => self.nix.as_ref(),
             Family::Other => None,
@@ -451,6 +468,7 @@ impl Task {
             &self.apt,
             &self.dnf,
             &self.pacman,
+            &self.zypper,
             &self.nix,
             &self.each,
             &self.any,
@@ -498,6 +516,8 @@ mod tests {
         "now",
         "next",
         "release",
+        "fedora",
+        "suite",
         "sources",
         "codename",
         "next_codename",
@@ -509,6 +529,13 @@ mod tests {
         "machine",
         "user_home",
         "failed",
+        "swap_mb",
+        "swap_size",
+        "dns",
+        "dns_servers",
+        "dns_comma",
+        "dns_space",
+        "network",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -567,8 +594,8 @@ mod tests {
     fn every_list_is_there() {
         let settings = settings();
         assert_eq!(settings.setup.len(), 11);
-        assert_eq!(settings.checks.len(), 10);
-        assert_eq!(settings.repairs.len(), 11);
+        assert_eq!(settings.checks.len(), 11);
+        assert_eq!(settings.repairs.len(), 13);
         assert_eq!(settings.folders.len(), 10);
         assert!(settings.desktop.len() >= 4);
         let ids: BTreeSet<&str> = settings.tasks().iter().map(|t| t.id.as_str()).collect();
@@ -685,6 +712,9 @@ mod tests {
             short("sözlük", &word.name, 12);
             short("sözlük", &word.means, 60);
         }
+        for resolver in &settings.resolvers {
+            short("DNS", &resolver.note, 46);
+        }
         for question in settings.questions.values() {
             short("soru", &question.title, 46);
             short("soru", &question.text, 170);
@@ -755,8 +785,15 @@ mod tests {
                     "{}: adım tek bir iş yapar",
                     task.id
                 );
-                for place in line.clear.iter().flat_map(|path| places(path)) {
-                    assert!(["temp", "local"].contains(&place.as_str()), "{}", task.id);
+                for (path, place) in line
+                    .clear
+                    .iter()
+                    .flat_map(|path| places(path).into_iter().map(move |place| (path, place)))
+                {
+                    // Kişinin klasöründen yalnızca cargo'nun indirdikleri gider.
+                    let cargo = path.starts_with(r"{home}\.cargo\registry\");
+                    let known = ["temp", "local"].contains(&place.as_str());
+                    assert!(known || cargo, "{}: {path}", task.id);
                 }
                 let written = !line.lines.is_empty() || line.script.is_some();
                 assert_eq!(line.file.is_some(), written, "{}", task.id);
@@ -859,7 +896,12 @@ mod tests {
     /// Kullanıcının kendi dosyalarına giden bir silme komutu yazılamaz.
     #[test]
     fn deleting_goes_only_to_known_places() {
-        const PLACES: [&str; 5] = [
+        const PLACES: [&str; 10] = [
+            "{home}/.cargo/registry/cache",
+            "{home}/.cargo/registry/src",
+            "{home}/.npm/_cacache",
+            "{home}/.cache/pip",
+            "{home}/Library/Caches/pip",
             "{home}/.cache/thumbnails",
             "{home}/.local/share/Trash/files",
             "{home}/.local/share/Trash/info",
@@ -874,7 +916,8 @@ mod tests {
                 };
                 let paths = words[at + 1..].iter().filter(|word| !word.starts_with('-'));
                 for path in paths {
-                    let ours = path.starts_with("/etc/") || path.starts_with("/opt/");
+                    let ours = ["/etc/", "/opt/", "/swap.nova/"];
+                    let ours = ours.iter().any(|start| path.starts_with(start));
                     assert!(
                         ours || PLACES.contains(&path.as_str()),
                         "{}: {path}",
@@ -951,27 +994,26 @@ mod tests {
     }
 
     #[test]
-    fn the_setup_works_on_debian_and_fedora_and_not_elsewhere() {
+    fn the_setup_works_where_the_package_manager_is_known() {
         let settings = settings();
         for id in settings.setup.iter().chain(&settings.desktop) {
             let task = settings.task(id).unwrap();
-            for family in [Family::Apt, Family::Dnf] {
+            for family in [Family::Apt, Family::Dnf, Family::Zypper] {
                 assert!(
                     task.way(family).is_some() || task.own.is_some() || !task.parts.is_empty(),
                     "{id}: {family:?} ailesinde yapılamıyor"
                 );
             }
         }
-        // Arch otomatik güncellemeyi önermez; orada wheel grubu da sudo'yu
-        // kendiliğinden açmaz.
-        for id in ["user", "admin", "auto-update"] {
+        // Arch otomatik güncellemeyi önermez.
+        for id in ["user", "admin"] {
             let task = settings.task(id).unwrap();
-            assert!(task.way(Family::Pacman).is_none(), "{id}");
+            assert!(task.way(Family::Pacman).is_some(), "{id}");
         }
         let missing = |id: &&String| settings.task(id).unwrap().way(Family::Pacman).is_none();
         let missing: Vec<&String> = settings.setup.iter().filter(missing).collect();
         // Anahtarı kendi bilgisayarından gönderirsin, saat iki işten oluşur.
-        assert_eq!(missing, ["user", "ssh-key", "auto-update", "clock"]);
+        assert_eq!(missing, ["ssh-key", "auto-update", "clock"]);
         for id in ["docker", "server-dilhane", "server-izlek", "server-sahife"] {
             let task = settings.task(id).unwrap();
             assert!(task.way(Family::Pacman).is_some(), "{id}");
@@ -1072,6 +1114,7 @@ mod tests {
         }
         assert_eq!(settings.steps(Family::Apt, true), &settings.setup[..]);
         assert_eq!(settings.steps(Family::Dnf, false), &settings.desktop[..]);
+        assert_eq!(settings.steps(Family::Zypper, true), &settings.setup[..]);
         assert!(settings.steps(Family::Other, true).is_empty());
     }
 
@@ -1120,7 +1163,9 @@ mod tests {
                 assert_ne!(words[at], "sc", "{}: {run}", task.id);
                 if words[at] == "powershell" {
                     assert_eq!(words[at + 1..at + 3], ["-NoProfile", "-Command"], "{run}");
-                    assert!(places(run).is_empty(), "{run}");
+                    // DNS adresleri yazı değil, okunup yeniden yazılmış IP'dir.
+                    let mut answers = places(run).into_iter();
+                    assert!(answers.all(|place| place == "dns_comma"), "{run}");
                 }
                 // Yol, Linux'ta yazılan örnekte de eksiksiz kalmalıdır.
                 assert_eq!(

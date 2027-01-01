@@ -5,6 +5,7 @@
 
 pub mod answer;
 pub mod choices;
+pub mod dns;
 pub mod eyes;
 pub mod files;
 mod fill;

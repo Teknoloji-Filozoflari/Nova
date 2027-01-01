@@ -1,8 +1,11 @@
 //! macOS'a bakış: tercihler, güvenlik duvarı ve Homebrew.
 
-use super::{Eyes, Person, Seen, Text, LISTS_KEPT};
+use std::net::IpAddr;
+
+use super::{Eyes, Person, Seen, Text, TimeMachine, ENCRYPTED, LISTS_KEPT};
 
 const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw";
+const TIME_MACHINE: &str = "/Library/Preferences/com.apple.TimeMachine";
 
 impl Seen {
     pub(super) fn see_mac(&mut self, eyes: &dyn Eyes) {
@@ -53,6 +56,47 @@ impl Seen {
         self.switch("remote-login", login);
         self.disk = super::disk_from_df(eyes, "/");
     }
+
+    /// Yavaş okunanlar.
+    pub(super) fn see_the_rest_of_mac(&mut self, eyes: &dyn Eyes) {
+        self.apps = outdated(eyes);
+        self.see_networks(eyes);
+        // "FileVault is On."; yarım kalan şifrelemede ardından yüzdesi yazar.
+        let encrypted = eyes.text(&["fdesetup", "status"]);
+        let encrypted = encrypted.map(|text| text.contains("FileVault is On"));
+        self.switch(ENCRYPTED, encrypted);
+        self.time_machine = time_machine(eyes);
+    }
+
+    /// Ağlar ve onlara elle yazılmış DNS sunucuları.
+    fn see_networks(&mut self, eyes: &dyn Eyes) {
+        let Some(text) = eyes.text(&["networksetup", "-listallnetworkservices"]) else {
+            return;
+        };
+        // İlk satır açıklamadır, kapalı ağın adı yıldızla başlar.
+        let names = text.lines().skip(1).map(str::trim);
+        let names = names.filter(|name| !name.is_empty() && !name.starts_with('*'));
+        self.networks = names.map(str::to_string).collect();
+        let written = |name: &String| {
+            let text = eyes.text(&["networksetup", "-getdnsservers", name])?;
+            // Yazılmamışsa bir cümle gelir.
+            let servers = text.lines().map(str::trim);
+            let servers = servers.filter(|line| line.parse::<IpAddr>().is_ok());
+            Some(servers.map(str::to_string).collect::<Vec<_>>())
+        };
+        // Ağların yazılanı ayrıysa hepsi görünür; biri bile okunamadıysa
+        // "otomatik" denemez.
+        let all: Option<Vec<_>> = self.networks.iter().map(written).collect();
+        self.dns_set = all.map(|all| {
+            let mut servers = Vec::new();
+            for server in all.into_iter().flatten() {
+                if !servers.contains(&server) {
+                    servers.push(server);
+                }
+            }
+            servers
+        });
+    }
 }
 
 fn account(name: &str, admin: bool) -> Person {
@@ -71,8 +115,29 @@ fn wall(eyes: &dyn Eyes) -> Option<bool> {
     Some(!state.starts_with('0'))
 }
 
+/// Son yedeğin tarihi sorulmaz: `tmutil` onu söylemek için diski bağlar.
+fn time_machine(eyes: &dyn Eyes) -> Option<TimeMachine> {
+    let text = eyes.text(&["tmutil", "destinationinfo"])?;
+    // "Name          : Yedek"
+    let chosen = text.lines().any(|line| {
+        let name = line.split_once(':').map(|(name, _)| name.trim());
+        name == Some("ID")
+    });
+    if !chosen {
+        let none = text.contains("No destinations configured");
+        return none.then_some(TimeMachine::Off);
+    }
+    // Tam Disk Erişimi olmayan terminal bunu okuyamaz.
+    let by_itself = eyes.text(&["defaults", "read", TIME_MACHINE, "AutoBackup"]);
+    let paused = by_itself.is_some_and(|text| text.trim() == "0");
+    Some(match paused {
+        true => TimeMachine::Paused,
+        false => TimeMachine::On,
+    })
+}
+
 /// Homebrew ile kurulanlardan kaçının yenisi var?
-pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
+fn outdated(eyes: &dyn Eyes) -> Option<usize> {
     let text = eyes.text(&[
         "env",
         "HOMEBREW_NO_AUTO_UPDATE=1",
@@ -80,7 +145,14 @@ pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
         "outdated",
         "--quiet",
     ])?;
-    let count = super::lines(&text).len();
+    let mut count = super::lines(&text).len();
+    if count > 0 {
+        // Sabitlenenler de listededir ama `brew upgrade` onlara dokunmaz.
+        let held = eyes.text(&["brew", "list", "--pinned"]).unwrap_or_default();
+        let held = super::lines(&held);
+        let late = super::lines(&text);
+        count = late.iter().filter(|name| !held.contains(name)).count();
+    }
     // Uzun süredir yenilenmemiş listeye göre "güncel" denmez.
     let home = eyes.env("HOME").unwrap_or_default();
     let list = format!("{home}/Library/Caches/Homebrew/api/formula.jws.json");
@@ -93,7 +165,7 @@ pub(super) fn outdated(eyes: &dyn Eyes) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::super::super::eyes::fake::{Fake, NOW};
-    use super::super::{Seen, DAY};
+    use super::super::{Seen, TimeMachine, DAY};
     use crate::machine::Family;
 
     const WALL: &str = "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate";
@@ -201,6 +273,68 @@ mod tests {
         // Eski listeye göre "güncel" denmez.
         eyes.changed = vec![(LISTS, NOW - 8 * DAY)];
         assert_eq!(look(&eyes).apps, None);
+    }
+
+    #[test]
+    fn dns_servers_typed_in_are_seen() {
+        const NETWORKS: &str = "networksetup -listallnetworkservices";
+        const WIFI: &str = "networksetup -getdnsservers Wi-Fi";
+        const LAN: &str = "networksetup -getdnsservers USB 10/100 LAN";
+        const NO: &str = "There aren't any DNS Servers set on Wi-Fi.\n";
+        let mut eyes = new();
+        assert_eq!(look(&eyes).dns_set, None);
+        answer(&mut eyes, NETWORKS, 0, "An asterisk (*) denotes that a network service is disabled.\nWi-Fi\n*Thunderbolt Bridge\nUSB 10/100 LAN\n");
+        assert_eq!(look(&eyes).dns_set, None, "ağlar yanıt vermedi");
+        answer(&mut eyes, WIFI, 0, NO);
+        answer(&mut eyes, LAN, 0, NO);
+        let seen = look(&eyes);
+        assert_eq!(seen.networks, ["Wi-Fi", "USB 10/100 LAN"]);
+        assert_eq!(seen.dns_set, Some(vec![]));
+        answer(&mut eyes, LAN, 0, "9.9.9.9\n2620:fe::fe\n");
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["9.9.9.9", "2620:fe::fe"]);
+        answer(&mut eyes, WIFI, 0, "192.168.1.5\n9.9.9.9\n");
+        let found = look(&eyes).dns_set.unwrap();
+        assert_eq!(found, ["192.168.1.5", "9.9.9.9", "2620:fe::fe"]);
+    }
+
+    #[test]
+    fn the_safety_of_a_mac_is_seen() {
+        const LOCK: &str = "fdesetup status";
+        const DISK: &str = "tmutil destinationinfo";
+        const BY_ITSELF: &str =
+            "defaults read /Library/Preferences/com.apple.TimeMachine AutoBackup";
+        let mut eyes = new();
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), None);
+        assert_eq!(seen.time_machine, None);
+        answer(&mut eyes, LOCK, 0, "FileVault is Off.\n");
+        answer(&mut eyes, DISK, 0, "tmutil: No destinations configured.\n");
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), Some(&false));
+        assert_eq!(seen.time_machine, Some(TimeMachine::Off));
+        answer(
+            &mut eyes,
+            LOCK,
+            0,
+            "FileVault is On.\nEncryption in progress: Percent completed = 12\n",
+        );
+        answer(&mut eyes, DISK, 0, "====================================================\nName          : Yedek\nKind          : Local\nMount Point   : /Volumes/Yedek\nID            : 1A2B\n");
+        let seen = look(&eyes);
+        assert_eq!(seen.switches.get("check-encryption"), Some(&true));
+        assert_eq!(
+            seen.time_machine,
+            Some(TimeMachine::On),
+            "ayarı okunamayan açık sayılır"
+        );
+        answer(&mut eyes, BY_ITSELF, 0, "0\n");
+        assert_eq!(look(&eyes).time_machine, Some(TimeMachine::Paused));
+        // Bir daha bakarken eskisi durur.
+        let mut again = Seen::glance(&eyes, Family::Mac);
+        assert_eq!(again.time_machine, None);
+        again.complete_from(look(&eyes));
+        assert_eq!(again.time_machine, Some(TimeMachine::Paused));
+        assert_eq!(again.switches.get("check-encryption"), Some(&true));
     }
 
     #[test]

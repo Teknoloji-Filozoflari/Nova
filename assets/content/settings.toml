@@ -13,8 +13,9 @@
 #   short     klasöründeki kısa adı, brief yanındaki söz
 #   rare      silinecek bir şey yoksa hiç gösterilmez
 #   pacman    Arch ailesinin adımları (CachyOS, Manjaro, EndeavourOS)
+#   zypper    openSUSE’nin adımları (Leap, Tumbleweed)
 #   nix       NixOS; ayarı dosyasında duran iş `declared = true` der
-#   each, any bu üç ailede ya da her Linux'ta aynı olan adımlar
+#   each, any bu dört ailede ya da her Linux'ta aynı olan adımlar
 #   windows, mac, termux
 #             öbür sistemlerin adımları; kendi `read` ve `guard` metinleri olabilir.
 #             `tool` kurulu değilse iş gösterilmez
@@ -43,11 +44,13 @@ mac = ["homebrew", "apps-update", "system-firewall", "file-extensions", "hidden-
 termux = ["apps-update", "phone-files", "ssh-client"]
 repairs = [
   "no-internet", "why-off", "flush-dns", "reset-network", "ssh-fails", "service-fails",
-  "disk", "repair-files", "broken-packages", "mirror", "wrong-time",
+  "disk", "repair-files", "repair-update", "repair-winget", "broken-packages", "mirror",
+  "wrong-time",
 ]
 checks = [
   "check-accounts", "check-updates", "check-ssh", "check-firewall",
-  "check-admins", "check-docker", "check-web", "check-dns", "check-backup",
+  "check-admins", "check-docker", "check-web", "check-dns", "check-encryption",
+  "check-backup",
   "check-logs",
 ]
 
@@ -57,7 +60,7 @@ title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
 tasks = [
   "update", "nix-config", "auto-update", "release", "homebrew", "apps-update",
-  "system-updates",
+  "system-updates", "firmware",
 ]
 now = [{ task = "update" }, { task = "apps-update" }]
 
@@ -70,7 +73,7 @@ tasks = [
   "unused-packages", "thumbnails", "error-reports", "xcode-leftovers",
 ]
 # Silinen geri gelmez ya da neyin silineceğine kullanıcı karar verir.
-apart = ["trash", "docker-unused", "old-systems", "old-update-files", "big-files"]
+apart = ["trash", "dev-caches", "docker-unused", "old-systems", "old-update-files", "big-files"]
 
 [[folders]]
 id = "people"
@@ -95,7 +98,7 @@ title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
 tasks = [
   "firewall", "system-firewall", "open-port", "docker-wall", "ports", "address",
-  "fail2ban", "kernel",
+  "dns-choose", "fail2ban", "kernel",
 ]
 
 [[folders.now]]
@@ -127,7 +130,7 @@ now = [{ task = "failed-services" }]
 id = "disk"
 title = { tr = "Disk ve yedek", en = "Disk and backup" }
 note = { tr = "Yer kaldı mı, yedeğin var mı?", en = "Is there room left? Is there a backup?" }
-tasks = ["disk", "disk-health", "big-files", "trim", "hibernation", "restore-point", "backup", "backup-nightly", "backup-away"]
+tasks = ["disk", "disk-health", "big-files", "trim", "swap-file", "hibernation", "restore-point", "backup", "backup-nightly", "backup-away"]
 now = [{ task = "disk" }]
 
 [[folders]]
@@ -140,7 +143,10 @@ tasks = ["docker", "server-dilhane", "server-izlek", "server-sahife"]
 id = "machine"
 title = { tr = "Saat, ad ve sistem", en = "Clock, name and system" }
 note = { tr = "Saat dilimi, makinenin adı, bellek.", en = "Time zone, machine name, memory." }
-tasks = ["zone", "name", "wrong-time", "flathub", "zram", "reboot"]
+tasks = [
+  "zone", "name", "wrong-time", "flathub", "printer", "codecs", "nvidia", "zram",
+  "reboot",
+]
 
 [[folders]]
 id = "terminal"
@@ -245,6 +251,32 @@ title = { tr = "Bildirim hangi konuya gitsin?", en = "Which topic gets the notif
 text = { tr = "Telefonuna ntfy uygulamasını kur, bu adla bir konuya abone ol. Kendi ntfy sunucun varsa adresini yaz.", en = "Install the ntfy app on your phone and subscribe to a topic with this name. If you run your own ntfy server, type its address." }
 wrong = { tr = "En az 8 harf ya da rakam yaz. Tire ve alt çizgi de olur.", en = "Type at least 8 letters or digits. Dashes and underscores are fine too." }
 care = { tr = "Konunun adını bilen herkes bildirimlerini okuyabilir. Kolay tahmin edilen bir ad seçme.", en = "Anyone who knows the topic’s name can read your notifications. Don’t pick one that’s easy to guess." }
+
+[questions.dns]
+title = { tr = "Hangi DNS kullanılsın?", en = "Which DNS should be used?" }
+text = { tr = "Listeden seç ya da kendi sunucunun adresini yaz. Örnek: 192.168.1.5", en = "Pick one from the list, or type your own server’s address. Example: 192.168.1.5" }
+wrong = { tr = "Listedeki bir adı ya da bir IP adresi yaz. Birden çoksa arasına boşluk koy.", en = "Type a name from the list or an IP address. Put a space between several." }
+
+# Herkese açık DNS sunucuları, sayfadaki sırasıyla.
+[[resolvers]]
+name = "Cloudflare"
+note = { tr = "hızlı, hiçbir siteyi kesmez", en = "fast, blocks nothing" }
+servers = ["1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001"]
+
+[[resolvers]]
+name = "Quad9"
+note = { tr = "zararlı siteleri açmaz", en = "keeps harmful sites from opening" }
+servers = ["9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"]
+
+[[resolvers]]
+name = "AdGuard"
+note = { tr = "reklamları ve izleyicileri keser", en = "blocks ads and trackers" }
+servers = ["94.140.14.14", "94.140.15.15", "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff"]
+
+[[resolvers]]
+name = "Google"
+note = { tr = "yaygın, hiçbir siteyi kesmez", en = "widely used, blocks nothing" }
+servers = ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844"]
 
 # Saat dilimlerinin adları İngilizcedir. Ülkesini ya da şehrini kendi dilinde
 # yazan da bulsun; sözler küçük harflidir, virgülle ayrılır.
@@ -419,6 +451,8 @@ place = { tr = "/mnt/yedek", en = "/mnt/backup" }
 port = { tr = "80/tcp", en = "80/tcp" }
 unused = { tr = "python-foo", en = "python-foo" }
 release = { tr = "45", en = "45" }
+fedora = { tr = "45", en = "45" }
+suite = { tr = "trixie", en = "trixie" }
 sources = { tr = "/etc/apt/sources.list", en = "/etc/apt/sources.list" }
 codename = { tr = "bookworm", en = "bookworm" }
 next_codename = { tr = "trixie", en = "trixie" }
@@ -433,7 +467,14 @@ away_host = { tr = "sunucu-adresi", en = "server-address" }
 away_port = { tr = "22", en = "22" }
 phone = { tr = "https://ntfy.sh/konunun-adi", en = "https://ntfy.sh/your-topic" }
 machine = { tr = "sunucu", en = "server" }
+swap_mb = { tr = "2048", en = "2048" }
+swap_size = { tr = "2 GB", en = "2 GB" }
 user_home = { tr = "/home/ayse", en = "/home/ayse" }
+dns = { tr = "Cloudflare", en = "Cloudflare" }
+dns_servers = { tr = "1.1.1.1", en = "1.1.1.1" }
+dns_comma = { tr = "1.1.1.1,1.0.0.1", en = "1.1.1.1,1.0.0.1" }
+dns_space = { tr = "1.1.1.1 1.0.0.1", en = "1.1.1.1 1.0.0.1" }
+network = { tr = "Wi-Fi", en = "Wi-Fi" }
 
 # Nova'nın yazdığı dosyaların içindeki sözler.
 [says]
@@ -467,6 +508,13 @@ run = [
 
 [tasks.dnf]
 run = ["sudo dnf upgrade --refresh -y"]
+
+[tasks.zypper]
+guard = { tr = "Tumbleweed’de bütün sistem yeni hâline geçer; büyük bir güncellemeyse bitene dek makineyi kapatma.", en = "On Tumbleweed the whole system moves to its new version. If it’s a big one, don’t turn the machine off until it ends." }
+run = [
+  { run = "sudo zypper --non-interactive dist-upgrade --no-allow-vendor-change", when = ["@rolling"], fine = [102, 103] },
+  { run = "sudo zypper --non-interactive update", unless = ["@rolling"], fine = [102, 103] },
+]
 
 [tasks.pacman]
 guard = { tr = "Arch bazen elle bir iş ister; olmazsa archlinux.org haberlerine bak. AUR’dan kurduklarını paru ya da yay günceller.", en = "Arch sometimes needs a manual step. If this fails, check the news on archlinux.org. AUR packages are updated by paru or yay." }
@@ -513,6 +561,26 @@ run = [
 ]
 undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 
+[tasks.pacman]
+run = [
+  { run = "sudo pacman -S --needed --noconfirm sudo", unless = ["sudo"] },
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "%wheel ALL=(ALL:ALL) ALL"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install sudo", unless = ["sudo"] },
+  "sudo groupadd -f -r wheel",
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "Defaults:%wheel !targetpw", "%wheel ALL=(ALL:ALL) ALL"] },
+  { run = "sudo useradd -m -s /bin/bash -G {group} {user}", unless = ["user:{user}"] },
+  { run = "sudo usermod -aG {group} {user}", when = ["user:{user}"] },
+  { run = "sudo passwd {user}", when = ["@no-password"], view = "ask" },
+]
+undo = [{ run = "sudo userdel {user}", unless = ["user:{user}"] }]
 [[tasks]]
 id = "ssh-key"
 title = { tr = "SSH anahtarını ekle", en = "Add your SSH key" }
@@ -570,6 +638,17 @@ undo = [
 ]
 
 [tasks.dnf]
+run = [
+  { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo rm -f /etc/ssh/sshd_config.d/00-nova.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+
+[tasks.zypper]
 run = [
   { file = "/etc/ssh/sshd_config.d/00-nova.conf", lines = ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"] },
   "sudo sshd -t",
@@ -713,6 +792,57 @@ undo = [
   "sudo systemctl daemon-reload",
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo grep -sqiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config /usr/etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
+  { run = "sudo zypper --non-interactive install google-authenticator-libpam", unless = ["google-authenticator"] },
+  { run = "sudo runuser -u {user} -- google-authenticator -Q UTF8 -t -d -f -r 3 -R 30 -w 3 -s {user_home}/.ssh/google_authenticator", view = "read" },
+  { file = "/etc/systemd/system/nova-way-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    'ExecStart=sed -i "/pam_google_authenticator.so.* # nova$$/d" /etc/pam.d/sshd',
+    "ExecStart=rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+    "ExecStart=systemctl try-reload-or-restart sshd.service",
+    "ExecStart=systemctl disable nova-way-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-way-back.timer",
+    "ExecStart=systemctl --no-block stop nova-way-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-way-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: undo the SSH second step in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-way-back.timer",
+  { run = "sudo install -m 644 /usr/lib/pam.d/sshd /etc/pam.d/sshd", unless = ["/etc/pam.d/sshd"] },
+  { run = "sudo sed -i -e '1i auth [success=done ignore=ignore default=die] pam_google_authenticator.so nullok secret=~/.ssh/google_authenticator # nova' -e '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd" },
+  { file = "/etc/ssh/sshd_config.d/01-nova-second.conf", lines = [
+    "UsePAM yes",
+    "Match User {user}",
+    "    KbdInteractiveAuthentication yes",
+    "    AuthenticationMethods publickey,keyboard-interactive",
+  ] },
+  "sudo sshd -t",
+  "sudo systemctl try-reload-or-restart sshd",
+]
+undo = [
+  "sudo sed -i '/pam_google_authenticator.so.* # nova$/d' /etc/pam.d/sshd",
+  "sudo rm -f /etc/ssh/sshd_config.d/01-nova-second.conf",
+  "sudo systemctl try-reload-or-restart sshd",
+  "sudo systemctl stop 'nova-way-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-way-back.timer /etc/systemd/system/nova-way-back.timer /etc/systemd/system/nova-way-back.service",
+  "sudo systemctl daemon-reload",
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo grep -qiE '^[[:space:]]*Include[[:space:]].*sshd_config[.]d' /etc/ssh/sshd_config", fail = { tr = "Buradaki SSH ayar klasörünü okumuyor, ikinci adım açılamaz. Hiçbir şey değişmedi.", en = "SSH here doesn’t read its settings folder, so the second step can’t be turned on. Nothing was changed." } },
@@ -826,6 +956,17 @@ undo = [
   { run = "sudo ufw disable", when = ["@ufw"] },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install firewalld", unless = ["firewall-cmd"] },
+  "sudo firewall-offline-cmd --add-port={ssh_port}/tcp",
+  "sudo systemctl enable --now firewalld",
+]
+undo = [
+  { run = "sudo systemctl disable --now firewalld", unless = ["@ufw"] },
+  { run = "sudo ufw disable", when = ["@ufw"] },
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm ufw", unless = ["ufw"] },
@@ -885,6 +1026,14 @@ undo = [
   { run = "sudo systemctl disable --now dnf-automatic-install.timer", unless = ["dnf5"] },
 ]
 
+[tasks.zypper]
+guard = { tr = "openSUSE’de yalnızca güvenlik değil, bütün güncellemeler kurulur. Makine kendiliğinden yeniden başlamaz.", en = "On openSUSE this installs every update, not only security ones. The machine doesn’t restart by itself." }
+run = [
+  { file = "/etc/os-update.conf", lines = ["# Nova", "REBOOT_CMD=none"], unless = ["/etc/os-update.conf"] },
+  { run = "sudo zypper --non-interactive install os-update", unless = ["/usr/lib/systemd/system/os-update.timer"] },
+  "sudo systemctl enable --now os-update.timer",
+]
+undo = ["sudo systemctl disable --now os-update.timer"]
 [[tasks]]
 id = "release"
 title = { tr = "Yeni sürüme geç", en = "Move to the new release" }
@@ -926,6 +1075,63 @@ run = [
 ]
 
 [[tasks]]
+id = "dns-choose"
+title = { tr = "DNS seç", en = "Choose a DNS" }
+why = { tr = "DNS, site adlarını adreslere çevirir. Sağlayıcınınki yavaşsa ya da bozuksa başkasına sorabilirsin.", en = "DNS turns site names into addresses. If your provider’s is slow or broken, you can ask another one." }
+words = "dns değiştir, dns seç, reklam engelle, hızlı dns, cloudflare, quad9, adguard, google dns, change dns, pihole"
+minutes = 1
+risk = "medium"
+ask = "dns"
+again = { tr = "Başka bir DNS seç", en = "Choose another DNS" }
+guard = { tr = "İş ya da okul ağındaysan değiştirme: oranın kendi siteleri açılmayabilir.", en = "Don’t change it on a work or school network: its own sites may stop opening." }
+fix = ["no-internet"]
+
+[tasks.states]
+good = { tr = "{names}", en = "{names}" }
+off = { tr = "Otomatik", en = "Automatic" }
+
+[tasks.each]
+tool = "@can-dns"
+run = [
+  { file = "/etc/systemd/resolved.conf.d/nova-dns.conf", lines = ["[Resolve]", "DNS={dns_space}", "Domains=~."], when = ["@dns-resolved"] },
+  { run = "sudo systemctl restart systemd-resolved", when = ["@dns-resolved"] },
+  { file = "/etc/NetworkManager/conf.d/nova-dns.conf", lines = ["[global-dns]", "", "[global-dns-domain-*]", "servers={dns_comma}"], unless = ["@dns-resolved"] },
+  { run = "sudo systemctl reload NetworkManager", unless = ["@dns-resolved"] },
+  { run = "getent hosts debian.org", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo rm -f /etc/systemd/resolved.conf.d/nova-dns.conf /etc/NetworkManager/conf.d/nova-dns.conf",
+  { run = "sudo systemctl restart systemd-resolved", when = ["@dns-resolved"] },
+  { run = "sudo systemctl reload NetworkManager", unless = ["@dns-resolved"] },
+]
+
+[tasks.mac]
+guard = { tr = "Elle yazdığın bir DNS varsa not al: geri alınca otomatiğe döner. İş ya da okul ağında değiştirme.", en = "If you typed in a DNS yourself, write it down: undo goes back to automatic. Don’t change it on a work or school network." }
+run = [
+  "sudo networksetup -setdnsservers {network} {dns_servers}",
+  "sudo dscacheutil -flushcache",
+  "sudo killall -HUP mDNSResponder",
+  { run = "host debian.org", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo networksetup -setdnsservers {network} Empty",
+  "sudo dscacheutil -flushcache",
+  "sudo killall -HUP mDNSResponder",
+]
+
+[tasks.windows]
+guard = { tr = "Elle yazdığın bir DNS varsa not al: geri alınca otomatiğe döner. İş ya da okul ağında değiştirme.", en = "If you typed in a DNS yourself, write it down: undo goes back to automatic. Don’t change it on a work or school network." }
+run = [
+  { run = "sudo powershell -NoProfile -Command 'Get-NetRoute -DestinationPrefix 0.0.0.0/0 -ErrorAction Stop | Set-DnsClientServerAddress -ServerAddresses {dns_comma} -ErrorAction Stop'", fail = { tr = "Bağlı bir ağ yok ya da yönetici izni verilmedi. Hiçbir şey değişmedi.", en = "No network is connected, or admin rights weren’t given. Nothing changed." } },
+  "ipconfig /flushdns",
+  { run = "powershell -NoProfile -Command 'Resolve-DnsName debian.org -ErrorAction Stop'", fail = { tr = "Bu sunucu yanıt vermedi. Geri al ya da başkasını seç.", en = "That server didn’t answer. Undo this or choose another one." } },
+]
+undo = [
+  "sudo powershell -NoProfile -Command 'Get-NetRoute -DestinationPrefix 0.0.0.0/0 -ErrorAction Stop | Set-DnsClientServerAddress -ResetServerAddresses -ErrorAction Stop'",
+  "ipconfig /flushdns",
+]
+
+[[tasks]]
 id = "fail2ban"
 title = { tr = "Deneme saldırılarını engelle", en = "Block break-in attempts" }
 why = { tr = "Arka arkaya yanlış giriş yapan adresler bir süre engellenir. Parolayla girişi kapattıysan isteğe bağlı.", en = "Addresses that keep failing to log in are blocked for a while. Optional once password login is off." }
@@ -955,6 +1161,15 @@ undo = ["sudo systemctl disable --now fail2ban"]
 run = [
   { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
   { run = "sudo dnf install -y fail2ban", unless = ["fail2ban-client"] },
+  { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
+  "sudo systemctl enable --now fail2ban",
+]
+undo = ["sudo systemctl disable --now fail2ban"]
+
+[tasks.zypper]
+run = [
+  { file = "/etc/fail2ban/jail.d/nova.local", lines = ["[sshd]", "enabled = true", "port = {ssh_port}", "backend = systemd"] },
+  { run = "sudo zypper --non-interactive install fail2ban", unless = ["fail2ban-client"] },
   { run = "sudo systemctl try-reload-or-restart fail2ban", when = ["fail2ban-client"] },
   "sudo systemctl enable --now fail2ban",
 ]
@@ -1039,6 +1254,14 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y restic", unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
+  { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
+  { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install restic", unless = ["restic"] },
   { run = "sudo restic --repo {place} init", unless = ["@backed-up"], view = "ask", fine = [1] },
   { run = "sudo restic --repo {place} backup --exclude-caches --exclude {place} /etc /home", view = "ask" },
   { run = "sudo restic --repo {place} restore latest --include /etc/hostname --target /root/nova-restore-test", view = "ask" },
@@ -1143,6 +1366,7 @@ run = [
   { run = "sudo apt install -y restic", when = ["@apt"], unless = ["restic"] },
   { run = "sudo dnf install -y restic", when = ["@dnf"], unless = ["restic"], fail = { tr = "restic bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "restic wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo pacman -S --needed --noconfirm restic", when = ["@pacman"], unless = ["restic"] },
+  { run = "sudo zypper --non-interactive install restic", when = ["@zypper"], unless = ["restic"] },
   "sudo install -d -m 755 /etc/nova",
   { run = "sudo install -d -m 700 /root/.ssh", unless = ["/root/.ssh"] },
   { file = "/etc/ssh/ssh_config.d/nova-backup.conf", lines = [
@@ -1224,6 +1448,10 @@ undo = ["sudo apt remove -y btop"]
 run = ["sudo dnf install -y btop"]
 undo = ["sudo dnf remove -y btop"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive install btop"]
+undo = ["sudo zypper --non-interactive remove btop"]
+
 [tasks.pacman]
 run = ["sudo pacman -S --needed --noconfirm btop"]
 undo = ["sudo pacman -Rs --noconfirm btop"]
@@ -1289,6 +1517,9 @@ run = ["sudo apt autoremove --purge -y"]
 [tasks.dnf]
 run = ["sudo dnf autoremove -y"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive remove {unused}"]
+
 [tasks.pacman]
 run = ["sudo pacman -Rs --noconfirm {unused}"]
 
@@ -1315,6 +1546,9 @@ run = ["sudo apt clean"]
 
 [tasks.dnf]
 run = ["sudo dnf clean packages"]
+
+[tasks.zypper]
+run = ["sudo zypper clean"]
 
 [tasks.pacman]
 run = ["sudo pacman -Sc --noconfirm"]
@@ -1367,6 +1601,23 @@ undo = ["sudo gpasswd -d {user} {group}"]
 run = ["sudo usermod -aG {group} {user}"]
 undo = ["sudo gpasswd -d {user} {group}"]
 
+[tasks.pacman]
+guard = { tr = "wheel grubundakilere sudo izni veren bir kural da yazılır. Geri alırsan kişi gruptan çıkar, kural kalır.", en = "It also writes a rule that lets the wheel group use sudo. If you undo this, the person leaves the group and the rule stays." }
+run = [
+  { run = "sudo pacman -S --needed --noconfirm sudo", unless = ["sudo"] },
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "%wheel ALL=(ALL:ALL) ALL"] },
+  "sudo usermod -aG {group} {user}",
+]
+undo = ["sudo gpasswd -d {user} {group}"]
+
+[tasks.zypper]
+guard = { tr = "wheel grubundakilere sudo izni veren bir kural da yazılır. Geri alırsan kişi gruptan çıkar, kural kalır.", en = "It also writes a rule that lets the wheel group use sudo. If you undo this, the person leaves the group and the rule stays." }
+run = [
+  "sudo groupadd -f -r wheel",
+  { file = "/etc/sudoers.d/00-nova-wheel", lines = ["# Nova", "Defaults:%wheel !targetpw", "%wheel ALL=(ALL:ALL) ALL"] },
+  "sudo usermod -aG {group} {user}",
+]
+undo = ["sudo gpasswd -d {user} {group}"]
 [[tasks]]
 id = "password"
 title = { tr = "Parolanı değiştir", en = "Change your password" }
@@ -1407,6 +1658,12 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y openssh-server", unless = ["sshd"] },
+  "sudo systemctl enable --now sshd",
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install openssh-server", unless = ["sshd"] },
   "sudo systemctl enable --now sshd",
 ]
 
@@ -1566,12 +1823,188 @@ run = [
 ]
 undo = ["sudo flatpak remote-delete flathub"]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install flatpak", unless = ["flatpak"] },
+  "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
+]
+undo = ["sudo flatpak remote-delete flathub"]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm flatpak", unless = ["flatpak"] },
   "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
 ]
 undo = ["sudo flatpak remote-delete flathub"]
+
+[[tasks]]
+id = "printer"
+title = { tr = "Yazdırmayı aç", en = "Turn printing on" }
+why = { tr = "Yazdırma servisini ve yazıcı ekleme penceresini kurar. USB’den ya da aynı ağdan bağlanan yeni yazıcıların çoğu ayrıca sürücü istemez.", en = "Installs the print service and a window for adding printers. Most newer USB and network printers need no driver of their own." }
+words = "yazıcı, yazıcı ekle, yazıcı görünmüyor, yazdırma, printer, add printer, print, cups, airprint"
+minutes = 3
+risk = "low"
+desktop = true
+fine = { tr = "Yazdırma açık. Yazıcını bağla, sonra “Yazıcı Ayarları” uygulamasını açıp ekle.", en = "Printing is on. Connect your printer, then open the “Print Settings” app and add it." }
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+stopped = { tr = "Kurulu ama kapalı", en = "Installed but off" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+tool = "systemctl"
+run = [
+  "sudo apt install -y cups system-config-printer ipp-usb",
+  "sudo systemctl enable --now cups.socket cups.path cups.service",
+]
+undo = [
+  # Ağdaki yazıcıları izleyen parça durmazsa yazdırma servisini de açar.
+  { run = "sudo systemctl disable --now cups-browsed.service", fine = [1, 5] },
+  "sudo systemctl disable --now cups.socket cups.path cups.service",
+]
+
+[tasks.dnf]
+tool = "systemctl"
+run = [
+  "sudo dnf install -y cups system-config-printer ipp-usb",
+  "sudo systemctl enable --now cups.socket cups.path cups.service",
+]
+undo = ["sudo systemctl disable --now cups.socket cups.path cups.service"]
+
+[tasks.zypper]
+tool = "systemctl"
+run = [
+  "sudo zypper --non-interactive install cups system-config-printer ipp-usb avahi",
+  "sudo systemctl enable --now avahi-daemon.service cups.socket cups.path cups.service",
+]
+undo = ["sudo systemctl disable --now cups.socket cups.path cups.service"]
+
+# Arch hiçbir servisi kendiliğinden açmaz; ağdaki yazıcının adı da ancak bu
+# satırla bulunur.
+[tasks.pacman]
+tool = "systemctl"
+run = [
+  "sudo pacman -S --needed --noconfirm cups system-config-printer ipp-usb avahi nss-mdns",
+  "sudo sed -i '/mdns/!s/^hosts:/hosts: mdns_minimal [NOTFOUND=return]/' /etc/nsswitch.conf",
+  "sudo systemctl enable --now avahi-daemon.service cups.socket cups.path cups.service",
+]
+undo = [
+  "sudo systemctl disable --now cups.socket cups.path cups.service",
+  "sudo sed -i 's/ mdns_minimal \\[NOTFOUND=return\\]//' /etc/nsswitch.conf",
+]
+
+[[tasks]]
+id = "codecs"
+title = { tr = "Videolar her yerde oynasın", en = "Play every common video" }
+why = { tr = "H.264 ve H.265 gibi yaygın türlerin çözücülerini kurar. İndirdiğin videolar ve tarayıcıda açılmayanlar oynar.", en = "Installs decoders for common formats such as H.264 and H.265, so downloaded videos and ones your browser refuses will play." }
+words = "video oynamıyor, video açılmıyor, codec, kodek, video çözücü, mp4, h264, hevc, ffmpeg, video won’t play"
+minutes = 4
+risk = "low"
+desktop = true
+fine = { tr = "Kuruldu. Açık olan tarayıcıyı ve video oynatıcıyı kapatıp yeniden aç.", en = "Installed. Close your browser and video player, then open them again." }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+off = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = ["sudo apt install -y libavcodec-extra gstreamer1.0-libav gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad"]
+undo = ["sudo apt remove -y gstreamer1.0-libav gstreamer1.0-plugins-ugly"]
+
+[tasks.dnf]
+tool = "@fedora"
+guard = { tr = "Bunlar Fedora’nın kendi deposunda yoktur. Gönüllülerin RPM Fusion deposu sisteme eklenir ve geri alınca da kalır.", en = "Fedora’s own store doesn’t have these. The volunteers’ RPM Fusion store is added to your system and stays if you undo this." }
+run = [
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },
+  "sudo dnf install -y --allowerasing ffmpeg",
+  "sudo dnf install -y gstreamer1-plugin-libav gstreamer1-plugins-ugly gstreamer1-plugins-bad-freeworld",
+]
+undo = [
+  "sudo dnf remove -y gstreamer1-plugins-bad-freeworld",
+  "sudo dnf swap -y --allowerasing ffmpeg ffmpeg-free",
+]
+
+[tasks.zypper]
+guard = { tr = "Bunlar openSUSE’nin kendi deposunda yoktur. Gönüllülerin Packman deposu sisteme eklenir; video paketleri artık oradan gelir.", en = "openSUSE’s own store doesn’t have these. The volunteers’ Packman store is added to your system, and video packages come from there." }
+run = [
+  "sudo zypper --non-interactive install opi",
+  "sudo opi -n codecs",
+  # Leap'te opi'nin listesindeki bir paket kurulamayınca hiçbiri kurulmaz, opi de hatasız biter.
+  "sudo zypper --non-interactive install --allow-vendor-change --from packman ffmpeg gstreamer-plugins-libav",
+  { run = "rpm -q --whatprovides libavcodec-full", fail = { tr = "Packman deposu video paketlerini vermedi. Biraz sonra yeniden dene.", en = "The Packman store didn’t deliver the video packages. Try again a little later." } },
+]
+undo = [
+  "sudo zypper --non-interactive removerepo packman",
+  "sudo zypper --non-interactive dist-upgrade --allow-vendor-change",
+  # openSUSE'de karşılığı olmayanlar Packman'dan kalır.
+  { run = "sudo zypper --non-interactive remove --clean-deps --capability libavcodec-full gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs", fine = [104] },
+]
+
+[tasks.pacman]
+run = ["sudo pacman -S --needed --noconfirm ffmpeg gst-libav gst-plugins-ugly gst-plugins-bad"]
+undo = ["sudo pacman -R --noconfirm gst-libav gst-plugins-ugly"]
+
+[[tasks]]
+id = "nvidia"
+title = { tr = "NVIDIA sürücüsünü kur", en = "Install the NVIDIA driver" }
+why = { tr = "Oyunlar, video düzenleme ve yapay zekâ ekran kartını tam gücüyle ancak NVIDIA’nın kendi sürücüsüyle kullanır.", en = "Games, video editing and AI can only use your graphics card at full power with NVIDIA’s own driver." }
+words = "nvidia, ekran kartı, ekran kartı sürücüsü, sürücü, driver, graphics card, gpu, cuda, geforce, rtx"
+minutes = 10
+risk = "medium"
+desktop = true
+guard = { tr = "Yeniden başlatınca devreye girer. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp buradan geri al.", en = "It starts working after a restart. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it here." }
+fine = { tr = "Sürücü kuruldu. Çalışması için bilgisayarı yeniden başlat.", en = "The driver is installed. Restart the computer to start using it." }
+
+[tasks.states]
+good = { tr = "Çalışıyor", en = "Working" }
+late = { tr = "Kurulu, yeniden başlatmayı bekliyor", en = "Installed, waiting for a restart" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+# Ubuntu’nun kendi aracı karta uyanı seçer ve imzalı modülüyle kurar. Debian’da
+# sürücü, özgür olmayan paketlerin bölümündedir.
+[tasks.apt]
+tool = "@nvidia"
+run = [
+  { run = "sudo apt install -y ubuntu-drivers-common", when = ["@ubuntu"], unless = ["ubuntu-drivers"] },
+  { run = "sudo ubuntu-drivers install", when = ["@ubuntu"] },
+  { file = "/etc/apt/sources.list.d/nova-nonfree.sources", lines = ["# Nova", "Types: deb", "URIs: https://deb.debian.org/debian", "Suites: {suite}", "Components: contrib non-free non-free-firmware", "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg"], unless = ["@ubuntu", "@nonfree"] },
+  { run = "sudo apt update", unless = ["@ubuntu"] },
+  { run = "sudo apt install -y linux-image-amd64 linux-headers-amd64 nvidia-driver firmware-misc-nonfree", unless = ["@ubuntu"] },
+]
+undo = [
+  # Docker’ın ekran kartı aracı da nvidia adını taşır ama sürüm numarası yoktur.
+  { run = "sudo apt purge -y '^(lib|linux-[a-z]+-|xserver-xorg-video-)?nvidia-(.+-)?[0-9][0-9][0-9]'", when = ["@ubuntu"] },
+  # Öbür parçalar bunlara dayanır, birlikte giderler.
+  { run = "sudo apt purge -y nvidia-alternative glx-alternative-nvidia nvidia-kernel-common nvidia-smi nvidia-settings nvidia-persistenced nvidia-modprobe", unless = ["@ubuntu"] },
+  { run = "sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources", unless = ["@ubuntu"] },
+]
+
+# Eski bir sistemde sürücü, çekirdeğin yenisini de indirir; yarım yenilenen
+# sistem ona açılış dosyası hazırlayamaz. Önce her şey yenilenir.
+[tasks.dnf]
+tool = "@nvidia"
+guard = { tr = "Önce bütün sistem güncellenir. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp geri al.", en = "Updates the whole system first. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it." }
+run = [
+  "sudo dnf upgrade -y --refresh",
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-nonfree.repo"] },
+  "sudo dnf install -y akmod-nvidia",
+  "sudo akmods --force",
+]
+undo = ["sudo dnf remove -y 'akmod-nvidia*' 'kmod-nvidia*' 'xorg-x11-drv-nvidia*'"]
+
+# Modül, çekirdeğin tam sürümüne göre hazırlanır; ikisi birlikte yenilenir.
+[tasks.pacman]
+tool = "@nvidia"
+run = [
+  { run = "sudo pacman -Syu --needed --noconfirm nvidia-open", unless = ["@lts"] },
+  { run = "sudo pacman -Syu --needed --noconfirm nvidia-open-lts", when = ["@lts"] },
+]
+undo = [
+  { run = "sudo pacman -Rns --noconfirm nvidia-open nvidia-utils", unless = ["@lts"], fail = { tr = "Kurduğun başka bir program bu sürücüyü istiyor; adı aşağıdaki çıktıda yazar. Önce onu kaldır.", en = "Another program you installed needs this driver; its name is in the output below. Remove that one first." } },
+  { run = "sudo pacman -Rns --noconfirm nvidia-open-lts nvidia-utils", when = ["@lts"], fail = { tr = "Kurduğun başka bir program bu sürücüyü istiyor; adı aşağıdaki çıktıda yazar. Önce onu kaldır.", en = "Another program you installed needs this driver; its name is in the output below. Remove that one first." } },
+]
 
 [[tasks]]
 id = "docker"
@@ -1603,6 +2036,13 @@ run = [
   "sudo systemctl enable --now docker",
 ]
 undo = ["sudo dnf remove -y moby-engine docker-cli docker-buildx docker-compose"]
+
+[tasks.zypper]
+run = [
+  "sudo zypper --non-interactive install docker docker-buildx docker-compose",
+  "sudo systemctl enable --now docker",
+]
+undo = ["sudo zypper --non-interactive remove docker docker-buildx docker-compose"]
 
 [tasks.pacman]
 run = [
@@ -1639,6 +2079,15 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
+  { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
+  { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
+  { run = "sudo env --chdir=/opt/dilhane docker compose up -d --build --wait", when = ["/opt/dilhane/.env"] },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
   { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Dilhane.git /opt/dilhane", unless = ["/opt/dilhane"] },
   { run = "sudo sh /opt/dilhane/Sunucu-Kur.sh", unless = ["/opt/dilhane/.env"], view = "read" },
   { run = "sudo git -C /opt/dilhane pull --ff-only", when = ["/opt/dilhane/.env"] },
@@ -1690,6 +2139,16 @@ run = [
   { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/Izlek.git /opt/izlek", unless = ["/opt/izlek"] },
+  { run = "sudo sh /opt/izlek/server/Sunucu-Kur.sh", unless = ["/opt/izlek/server/.env"], view = "read" },
+  { run = "sudo git -C /opt/izlek pull --ff-only", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose pull", when = ["/opt/izlek/server/.env"] },
+  { run = "sudo env --chdir=/opt/izlek/server docker compose up -d --wait", when = ["/opt/izlek/server/.env"] },
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
@@ -1734,6 +2193,15 @@ run = [
   { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install git", unless = ["git"] },
+  { run = "sudo git clone --depth 1 https://github.com/Teknoloji-Filozoflari/sahife.git /opt/sahife", unless = ["/opt/sahife"] },
+  { run = "sudo sh /opt/sahife/sunucu/Sunucu-Kur.sh", unless = ["/opt/sahife/.env"], view = "read" },
+  { run = "sudo git -C /opt/sahife pull --ff-only", when = ["/opt/sahife/.env"] },
+  { run = "sudo env --chdir=/opt/sahife docker compose up -d --build --wait", when = ["/opt/sahife/.env"] },
+]
+
 [tasks.pacman]
 run = [
   { run = "sudo pacman -S --needed --noconfirm git", unless = ["git"] },
@@ -1744,10 +2212,59 @@ run = [
 ]
 
 [[tasks]]
+id = "swap-file"
+title = { tr = "Takas dosyası aç", en = "Add a swap file" }
+why = { tr = "Bellek dolunca sistem programları kapatmaya başlar. Takas dosyası, az kullanılanları diske alıp onlara yer açar.", en = "When memory fills up, the system starts killing programs. A swap file moves what’s rarely used to the disk to make room." }
+words = "takas dosyası, takas alanı, swap dosyası, bellek doldu, ram yetmiyor, program kendi kapanıyor, swap file, swapfile, add swap, out of memory, oom, low memory"
+minutes = 1
+risk = "low"
+guard = { tr = "Diskten {swap_size} ayrılır. Disk bellekten yavaştır: bellek hep doluysa makine kapanmaz ama ağırlaşır.", en = "Takes {swap_size} of disk space. Disks are slower than memory: if memory is always full, the machine survives but gets slow." }
+fix = ["zram"]
+
+[tasks.states]
+good = { tr = "Açık, {size}", en = "On, {size}" }
+other = { tr = "Takas alanı zaten var, {size}", en = "Swap is already there, {size}" }
+broken = { tr = "Dosyası var ama kullanılmıyor", en = "The file is there but not in use" }
+off = { tr = "Takas alanı yok", en = "No swap" }
+
+# btrfs’te takas dosyası olan bölümün anlık görüntüsü alınamaz; bu yüzden
+# dosya kendi bölümünde durur ve üstüne kopya yazılmaz (`+C`).
+[tasks.each]
+tool = "@can-swap"
+run = [
+  { run = "sudo mkdir -p /swap.nova", unless = ["@btrfs"] },
+  { run = "sudo btrfs subvolume create /swap.nova", when = ["@btrfs"], unless = ["/swap.nova"] },
+  "sudo install -m 600 /dev/null /swap.nova/file",
+  { run = "sudo chattr +C /swap.nova/file", when = ["@btrfs"] },
+  "sudo dd if=/dev/zero of=/swap.nova/file bs=1M count={swap_mb} status=none",
+  "sudo mkswap /swap.nova/file",
+  { file = "/etc/systemd/system/swap.nova-file.swap", lines = [
+    "[Unit]",
+    "Description=Nova: swap file",
+    "",
+    "[Swap]",
+    "What=/swap.nova/file",
+    "",
+    "[Install]",
+    "WantedBy=swap.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable swap.nova-file.swap",
+  { run = "sudo systemctl start swap.nova-file.swap", fail = { tr = "Bu makinede takas dosyası açılamıyor; kiralık sunucuların bazısında böyledir. Ayrılan yeri boşaltmak için ayarı geri al.", en = "This machine can’t use a swap file; some rented servers are like that. Undo the setting to get the disk space back." } },
+]
+undo = [
+  { run = "sudo systemctl stop swap.nova-file.swap", fail = { tr = "Takastakiler belleğe sığmıyor. Önce çok yer tutan bir programı kapat.", en = "What’s in the swap file doesn’t fit in memory. Close a program that uses a lot of it first." } },
+  "sudo systemctl disable swap.nova-file.swap",
+  "sudo rm -f /etc/systemd/system/swap.nova-file.swap /swap.nova/file",
+  "sudo rmdir /swap.nova",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
 id = "zram"
 title = { tr = "Az belleği uzat", en = "Stretch a small memory" }
 why = { tr = "Bellek dolunca az kullanılanları sıkıştırıp yine bellekte tutar (zram). 1-4 GB bellekli sunucuda program çökmesini azaltır.", en = "When memory fills up, it squeezes what’s rarely used and keeps it in memory (zram). Fewer crashes on servers with 1-4 GB." }
-words = "zram, bellek, ram, ram yetmiyor, bellek doldu, takas, takas alanı, swap, out of memory, oom, low memory, more ram"
+words = "zram, bellek, ram, ram yetmiyor, bellek doldu, takas, swap, out of memory, oom, low memory, more ram"
 minutes = 2
 risk = "low"
 
@@ -1783,6 +2300,22 @@ undo = [
   "sudo systemctl stop systemd-zram-setup@zram0.service",
   "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
   "sudo dnf remove -y zram-generator",
+  "sudo systemctl daemon-reload",
+]
+
+[tasks.zypper]
+run = [
+  # Leap'in sanal makine çekirdeğinde zram yoktur; paketi kurmadan öğrenilir.
+  { run = "sudo modprobe zram", fail = { tr = "Bu makinenin çekirdeğinde zram yok. Hiçbir şey değişmedi.", en = "This machine’s kernel doesn’t have zram. Nothing changed." } },
+  "sudo zypper --non-interactive install zram-generator",
+  { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
+  "sudo systemctl daemon-reload",
+  { run = "sudo systemctl start dev-zram0.swap", fail = { tr = "Bu makinenin çekirdeği zram’i açamıyor. Kiralık sunucuların ve LXC kaplarının bazısında böyledir.", en = "This machine’s kernel can’t turn zram on. Some rented servers and LXC containers are like that." } },
+]
+undo = [
+  "sudo systemctl stop systemd-zram-setup@zram0.service",
+  "sudo rm -f /etc/systemd/zram-generator.conf.d/nova.conf",
+  "sudo zypper --non-interactive remove zram-generator",
   "sudo systemctl daemon-reload",
 ]
 
@@ -2109,6 +2642,52 @@ run = ["osascript -e 'tell application \"Finder\" to empty trash'"]
 guard = { tr = "Boşaltınca geri gelmez. Mac, Finder’ı yönetmek için izin isterse ver.", en = "There’s no way back. If your Mac asks to let the terminal control Finder, allow it." }
 
 [[tasks]]
+id = "dev-caches"
+title = { tr = "Geliştirici önbelleklerini sil", en = "Delete developer caches" }
+short = { tr = "Geliştirici önbellekleri", en = "Developer caches" }
+brief = { tr = "cargo, npm ve pip’in indirdikleri", en = "what cargo, npm and pip downloaded" }
+why = { tr = "cargo, npm ve pip’in indirip sakladığı paketleri siler. Projelerine ve kurulu programlara dokunmaz.", en = "Deletes the packages cargo, npm and pip downloaded and kept. Your projects and installed programs are not touched." }
+words = "cargo önbelleği, npm önbelleği, pip önbelleği, yer aç, cargo cache, npm cache, pip cache, free up space"
+minutes = 1
+risk = "low"
+guard = { tr = "Bir proje derleniyorsa bitmesini bekle. Paketler sonraki derlemede yeniden iner, internet ister.", en = "If a project is building, wait for it. The packages are downloaded again at the next build, so you’ll need internet." }
+undo_text = { tr = "Gerekince yeniden indirilir.", en = "They are downloaded again when needed." }
+rare = true
+
+[tasks.states]
+good = { tr = "Boş", en = "Empty" }
+some = { tr = "{size} yer kaplıyor", en = "Takes up {size}" }
+
+[tasks.any]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/.cache/pip",
+]
+
+[tasks.mac]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/Library/Caches/pip",
+]
+
+[tasks.termux]
+run = [
+  "rm -rf {home}/.cargo/registry/cache {home}/.cargo/registry/src",
+  "rm -rf {home}/.npm/_cacache",
+  "rm -rf {home}/.cache/pip",
+]
+
+[tasks.windows]
+run = [
+  { clear = '{home}\.cargo\registry\cache' },
+  { clear = '{home}\.cargo\registry\src' },
+  { clear = '{local}\npm-cache\_cacache' },
+  { clear = '{local}\pip\cache' },
+]
+
+[[tasks]]
 id = "docker-unused"
 title = { tr = "Docker’ın kullanmadıklarını sil", en = "Remove what Docker doesn’t use" }
 short = { tr = "Docker’ın kullanmadıkları", en = "Unused by Docker" }
@@ -2226,6 +2805,10 @@ undo = ["sudo apt remove -y smartmontools"]
 run = ["sudo dnf install -y smartmontools"]
 undo = ["sudo dnf remove -y smartmontools"]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive install smartmontools"]
+undo = ["sudo zypper --non-interactive remove smartmontools"]
+
 [tasks.pacman]
 run = ["sudo pacman -S --needed --noconfirm smartmontools"]
 undo = ["sudo pacman -Rs --noconfirm smartmontools"]
@@ -2249,6 +2832,12 @@ run = [
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y ncdu", unless = ["ncdu"] },
+  { run = "sudo ncdu -x /", view = "full" },
+]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install ncdu", unless = ["ncdu"] },
   { run = "sudo ncdu -x /", view = "full" },
 ]
 
@@ -2282,7 +2871,7 @@ why = { tr = "Sırayla bakar: ağ kartı açık mı, dışarı çıkılıyor mu,
 words = "internet yok, internet çalışmıyor, bağlantı yok, site açılmıyor, no internet, not connected, dns, ping"
 read = { tr = "Komutlar sırayla çalışır. İlk olmayan, sorunun yerini gösterir.", en = "The commands run in order. The first one that fails shows where the problem is." }
 fine = { tr = "İnternet çalışıyor. Tek bir site açılmıyorsa sorun o sitede olabilir.", en = "The internet works. If only one site fails, the problem may be on its side." }
-fix = ["flush-dns", "reset-network"]
+fix = ["flush-dns", "dns-choose", "reset-network"]
 
 [tasks.any]
 run = [
@@ -2384,6 +2973,9 @@ run = [
   "sudo dnf distro-sync -y",
 ]
 
+[tasks.zypper]
+run = ["sudo zypper --non-interactive verify"]
+
 [tasks.pacman]
 run = [
   "sudo pacman -Syyu --noconfirm",
@@ -2415,6 +3007,13 @@ undo = ["sudo timedatectl set-ntp false"]
 [tasks.dnf]
 run = [
   { run = "sudo dnf install -y chrony", when = ["@no-ntp"] },
+  "sudo timedatectl set-ntp true",
+]
+undo = ["sudo timedatectl set-ntp false"]
+
+[tasks.zypper]
+run = [
+  { run = "sudo zypper --non-interactive install chrony", when = ["@no-ntp"] },
   "sudo timedatectl set-ntp true",
 ]
 undo = ["sudo timedatectl set-ntp false"]
@@ -2466,6 +3065,9 @@ run = [{ run = "apt -qq list --upgradable", empty = { tr = "Bekleyen güncelleme
 [tasks.dnf]
 run = [{ run = "dnf -q check-upgrade", fine = [100], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
 
+[tasks.zypper]
+run = [{ run = "zypper --no-refresh list-updates", keep = ["v "], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
+
 [tasks.pacman]
 run = [{ run = "pacman -Qu", fine = [1], empty = { tr = "Bekleyen güncelleme yok.", en = "No updates waiting." } }]
 
@@ -2489,6 +3091,9 @@ run = [{ run = "sudo sshd -T", when = ["sshd", "/run/sshd"], keep = ["port ", "p
 [tasks.dnf]
 run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
 
+[tasks.zypper]
+run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
+
 [tasks.pacman]
 run = [{ run = "sudo sshd -T", when = ["sshd"], keep = ["port ", "permitrootlogin ", "pubkeyauthentication ", "passwordauthentication ", "kbdinteractiveauthentication ", "maxauthtries "] }]
 
@@ -2499,7 +3104,7 @@ why = { tr = "Her açık kapı, denenecek bir yer demektir. Gerekmeyeni kapat.",
 words = "duvar açık mı, güvenlik duvarı kontrol, açık portlar, check firewall, open ports"
 read = { tr = "Önce programlar, sonra duvarın izin verdikleri yazar. Tanımadığın bir program ya da kapı varsa araştır.", en = "Programs come first, then what the firewall allows. Look into any program or port you don’t know." }
 word = "port"
-fix = ["firewall", "open-port"]
+fix = ["firewall", "system-firewall", "open-port"]
 
 [tasks.states]
 good = { tr = "Açık", en = "On" }
@@ -2516,6 +3121,27 @@ run = [
   { run = "sudo ufw status", when = ["ufw"], unless = ["@firewalld"] },
   { run = "sudo firewall-cmd --list-all", when = ["@firewalld"] },
 ]
+
+[tasks.mac]
+read = { tr = "State = 0 yazıyorsa duvar kapalıdır. Altında, dışarıdan bağlantı alıp alamayacağı ayrıca seçilmiş programlar yazar.", en = "State = 0 means the firewall is off. Below are the programs whose incoming connections were allowed or blocked one by one." }
+run = [
+  "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate",
+  "/usr/libexec/ApplicationFirewall/socketfilterfw --listapps",
+]
+
+[[tasks]]
+id = "check-encryption"
+title = { tr = "Disk şifresi", en = "Disk encryption" }
+why = { tr = "Şifreli disk, Mac’in çalınsa bile parolan olmadan okunamaz.", en = "If your Mac is stolen, an encrypted disk can’t be read without your password." }
+words = "disk şifreli mi, disk şifreleme, filevault, disk encryption, is my disk encrypted, encrypt disk"
+
+[tasks.states]
+good = { tr = "Şifreli", en = "Encrypted" }
+off = { tr = "Şifreli değil", en = "Not encrypted" }
+
+[tasks.mac]
+read = { tr = "FileVault is Off yazıyorsa disk şifreli değildir. Sistem Ayarları’nda Gizlilik ve Güvenlik altındaki FileVault’tan açılır. Verdiği kurtarma anahtarını bir yere yaz.", en = "FileVault is Off means the disk isn’t encrypted. Turn it on under FileVault in Privacy & Security in System Settings. Write down the recovery key it gives you." }
+run = ["fdesetup status"]
 
 [[tasks]]
 id = "check-admins"
@@ -2536,6 +3162,11 @@ run = [
   { run = 'sudo grep -rhE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d', when = ["/etc/sudoers"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
 ]
 
+[tasks.zypper]
+run = [
+  { run = "getent group {group}", fine = [2], empty = { tr = "{group} grubu daha yok.", en = "There is no {group} group yet." } },
+  { run = 'sudo grep -rshE "^[^#].*NOPASSWD" /etc/sudoers /etc/sudoers.d /usr/etc/sudoers /usr/etc/sudoers.d', when = ["sudo"], fine = [1, 2], empty = { tr = "Parolasız çalışan bir kural yok.", en = "No rule works without a password." } },
+]
 [[tasks]]
 id = "check-docker"
 title = { tr = "Docker kapları", en = "Docker containers" }
@@ -2576,7 +3207,7 @@ title = { tr = "DNS ve VPN", en = "DNS and VPN" }
 why = { tr = "Yanlış bir DNS sunucusu seni sahte sitelere götürebilir.", en = "A wrong DNS server can send you to fake sites." }
 words = "dns ayarı, vpn, dns, wireguard, check dns"
 read = { tr = "İlk komuttaki adresler DNS sunucularındır. Tanımıyorsan ağ ayarına ya da modemine bak.", en = "The addresses from the first command are your DNS servers. If you don’t know them, check the network settings or your router." }
-fix = ["no-internet"]
+fix = ["dns-choose", "no-internet"]
 
 [tasks.states]
 good = { tr = "DNS: {names}", en = "DNS: {names}" }
@@ -2603,9 +3234,18 @@ today = { tr = "Son yedek bugün", en = "Last backup: today" }
 good = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
 old = { tr = "Son yedek {n} gün önce", en = "Days since the last backup: {n}" }
 none = { tr = "Kayıtlı yedek yok", en = "No backup yet" }
+mac = { tr = "Time Machine açık", en = "Time Machine is on" }
+paused = { tr = "Otomatik yedek kapalı", en = "Automatic backups are off" }
 
 [tasks.each]
 run = [{ run = "sudo restic --repo {place} snapshots", when = ["restic", "@backed-up"], view = "ask" }]
+
+[tasks.mac]
+read = { tr = "Önce yedek diski, sonra adında tarihiyle son yedek yazar. No destinations configured yazıyorsa Sistem Ayarları, Genel, Time Machine’den disk seç.", en = "The backup disk comes first, then the newest backup with its date. No destinations configured means you should pick a disk in System Settings, General, Time Machine." }
+run = [
+  "tmutil destinationinfo",
+  { run = "tmutil latestbackup", fail = { tr = "Son yedek okunamadı. Yedek diski takılı olmalı, terminalin de Tam Disk Erişimi izni olmalı.", en = "The newest backup can’t be read. The backup disk must be connected and the terminal needs Full Disk Access." } },
+]
 
 [[tasks]]
 id = "check-logs"
@@ -3024,6 +3664,29 @@ read = { tr = "No new software available yazıyorsa macOS günceldir. Güncellem
 run = ["softwareupdate --list"]
 
 [[tasks]]
+id = "firmware"
+title = { tr = "Donanım yazılımını güncelle", en = "Update the firmware" }
+why = { tr = "Anakartın, diskin ve bağlı aygıtların kendi yazılımıdır; üreticisi açık kapatmak için yeniler. Nova ne geldiğini gösterir, her biri için ayrıca sorulur.", en = "It’s the software inside the board, disk and devices; makers renew it to close holes. You see what’s new and are asked about each one." }
+words = "bios güncelle, uefi güncelleme, donanım yazılımı, aygıt yazılımı, firmware, fwupd, bios update, lvfs"
+minutes = 10
+risk = "medium"
+guard = { tr = "Dizüstünü prize tak ve bitene kadar kapatma. Güncelleme yarıda kesilirse aygıt açılmayabilir.", en = "Plug a laptop in and don’t turn it off until it’s done. A device may not start if its update is cut off." }
+undo_text = { tr = "Geri alınamaz: aygıtın yeni yazılımı kalır.", en = "This can’t be undone: the device keeps its new firmware." }
+fine = { tr = "Bitti. Bir şey kurduysan bilgisayarı yeniden başlat; bazıları açılırken yerine geçer.", en = "Done. If you installed anything, restart the computer; some of it goes in while starting up." }
+desktop = true
+
+[tasks.each]
+tool = "@real"
+run = [
+  { run = "sudo apt-get install -y fwupd", when = ["@apt"], unless = ["fwupdmgr"] },
+  { run = "sudo dnf install -y fwupd", when = ["@dnf"], unless = ["fwupdmgr"] },
+  { run = "sudo zypper --non-interactive install fwupd", when = ["@zypper"], unless = ["fwupdmgr"] },
+  { run = "sudo pacman -S --needed --noconfirm fwupd", when = ["@pacman"], unless = ["fwupdmgr"] },
+  { run = "sudo fwupdmgr refresh", fine = [2], fail = { tr = "Yeni yazılımların listesi indirilemedi. İnternetine bak. Hiçbir şey değişmedi.", en = "The list of new firmware couldn’t be downloaded. Check your internet. Nothing changed." } },
+  { run = "sudo fwupdmgr update --no-reboot-check", view = "ask", fine = [2] },
+]
+
+[[tasks]]
 id = "repair-files"
 title = { tr = "Windows dosyaları bozuk", en = "Windows files are damaged" }
 why = { tr = "Bozulan sistem dosyalarını bulur ve sağlamlarıyla değiştirir. Belgelerine dokunmaz.", en = "Finds damaged system files and replaces them with good ones. Your documents aren’t touched." }
@@ -3038,6 +3701,41 @@ guard = { tr = "Yüzde uzun süre aynı yerde kalabilir, bu olağandır. Pencere
 run = [
   { run = "sudo dism /Online /Cleanup-Image /RestoreHealth", view = "ask" },
   { run = "sudo sfc /scannow", view = "ask" },
+]
+
+[[tasks]]
+id = "repair-update"
+title = { tr = "Windows Update çalışmıyor", en = "Windows Update doesn’t work" }
+why = { tr = "Takılan ya da hata veren güncellemelerin indirme klasörlerini yeniden kurar. Belgelerine ve kurulu güncellemelere dokunmaz.", en = "Rebuilds the download folders of updates that are stuck or failing. Your documents and installed updates aren’t touched." }
+words = "windows güncellenmiyor, güncelleme hatası, güncelleme takıldı, windows update, update stuck, update error, softwaredistribution"
+minutes = 3
+risk = "medium"
+guard = { tr = "Ayarlar’daki güncelleme geçmişi boş görünür, güncellemeler kurulu kalır. Bilgisayar açıldığından beri güncelleme beklediyse önce yeniden başlatmayı dene.", en = "The update history in Settings will look empty; the updates stay installed. If you haven’t restarted since updates began, try that first." }
+undo_text = { tr = "Eski klasörler silinmez, adlarının sonunda .nova ile yanlarında durur. Bir daha onarınca onların yerine yenisi geçer.", en = "The old folders aren’t deleted; they stay next to the new ones with .nova at the end. The next repair replaces them." }
+fine = { tr = "Bitti. Bilgisayarı yeniden başlat, sonra Ayarlar’dan güncellemeleri denetle.", en = "Done. Restart the computer, then check for updates in Settings." }
+fix = ["repair-files"]
+
+[tasks.windows]
+run = [
+  { run = "sudo powershell -NoProfile -Command '$ErrorActionPreference = [Management.Automation.ActionPreference]::Stop; $code = 0; try { Stop-Service -Force bits,wuauserv,cryptsvc; foreach ($name in (Write-Output SoftwareDistribution,System32\\catroot2)) { $dir = Join-Path $env:SystemRoot $name; $old = [IO.Path]::ChangeExtension($dir, (Write-Output nova)); if (Test-Path $old) { Remove-Item -Recurse -Force $old }; if (Test-Path $dir) { Rename-Item $dir $old } } } catch { Write-Output $_; $code = 1 }; Start-Service cryptsvc,bits,wuauserv; exit $code'", fail = { tr = "Güncelleme servisi durmadı ya da yönetici izni verilmedi. Bilgisayarı yeniden başlatıp bir daha dene.", en = "The update service didn’t stop, or admin rights weren’t given. Restart the computer and try again." } },
+]
+
+[[tasks]]
+id = "repair-winget"
+title = { tr = "winget çalışmıyor", en = "winget doesn’t work" }
+why = { tr = "Windows’un uygulama kurucusunu yeniden kaydeder ve listesini baştan indirir. Kurulu uygulamalara dokunmaz.", en = "Registers the Windows app installer again and downloads its list afresh. Installed apps aren’t touched." }
+words = "winget hatası, winget bulunamadı, uygulama kurulmuyor, winget error, winget not found, app installer"
+minutes = 2
+risk = "low"
+undo_text = { tr = "Kaynak listesi ilk hâline döner; oraya kendin kaynak eklediysen yeniden eklemen gerekir.", en = "The source list goes back to its default; if you added sources of your own, you’ll have to add them again." }
+fine = { tr = "winget yeniden çalışıyor.", en = "winget works again." }
+
+[tasks.windows]
+run = [
+  { run = "powershell -NoProfile -Command 'Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop'", fail = { tr = "Uygulama Yükleyicisi bu bilgisayarda yok. Microsoft Store’dan App Installer’ı kur, sonra yeniden dene.", en = "App Installer isn’t on this computer. Install App Installer from the Microsoft Store, then try again." } },
+  "sudo winget source reset --force --disable-interactivity",
+  "winget source update --name winget --disable-interactivity",
+  "winget --version",
 ]
 
 [[tasks]]
@@ -3129,6 +3827,7 @@ run = [
   { run = "sudo apt install -y curl", when = ["@apt"], unless = ["curl"] },
   { run = "sudo dnf install -y curl", when = ["@dnf"], unless = ["curl"] },
   { run = "sudo pacman -S --needed --noconfirm curl", when = ["@pacman"], unless = ["curl"] },
+  { run = "sudo zypper --non-interactive install curl", when = ["@zypper"], unless = ["curl"] },
   { file = "/etc/nova/tell.conf", lines = ['url = "{phone}"'], private = true },
   { file = "/etc/systemd/system/nova-tell@.service", lines = [
     "[Unit]",

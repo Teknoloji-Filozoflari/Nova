@@ -43,21 +43,6 @@ impl Seen {
         let home = self.home().map(str::to_string);
         let all = |dir: String| eyes.weigh(&dir, &|_, _| true);
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
-                if let Some(home) = home {
-                    let trash = format!("{home}/.local/share/Trash");
-                    let trash = all(format!("{trash}/files")) + all(format!("{trash}/info"));
-                    self.weighed("trash", Some(trash));
-                    let images = all(format!("{home}/.cache/thumbnails"));
-                    self.weighed("thumbnails", Some(images));
-                }
-                if eyes.has("flatpak") {
-                    self.weighed("flatpak-unused", unused_parts(eyes));
-                }
-                let unused = self.unused.as_ref();
-                let unused = unused.and_then(|names| packages(eyes, family, names));
-                self.weighed("unused-packages", unused);
-            }
             Family::Mac => {
                 if eyes.has("brew") {
                     self.weighed("package-cache", brew_leftovers(eyes));
@@ -81,10 +66,54 @@ impl Seen {
                 };
                 self.weighed("package-cache", root.map(packages));
             }
+            _ => {
+                if let Some(home) = home {
+                    let trash = format!("{home}/.local/share/Trash");
+                    let trash = all(format!("{trash}/files")) + all(format!("{trash}/info"));
+                    self.weighed("trash", Some(trash));
+                    let images = all(format!("{home}/.cache/thumbnails"));
+                    self.weighed("thumbnails", Some(images));
+                }
+                if eyes.has("flatpak") {
+                    self.weighed("flatpak-unused", unused_parts(eyes));
+                }
+                let unused = self.unused.as_ref();
+                let unused = unused.and_then(|names| packages(eyes, family, names));
+                self.weighed("unused-packages", unused);
+            }
         }
+        self.weigh_dev_caches(eyes, family);
         if eyes.has("docker") {
             self.weighed("docker-unused", docker_leftovers(eyes));
         }
+    }
+
+    /// cargo, npm ve pip'in indirdikleri; yerleri değiştirilmişse sayılmaz.
+    fn weigh_dev_caches(&mut self, eyes: &dyn Eyes, family: Family) {
+        let Some(home) = self.home() else { return };
+        let folders = match (family, self.places.get("local")) {
+            (Family::Windows, None) => return,
+            (Family::Windows, Some(local)) => [
+                format!(r"{home}\.cargo\registry\cache"),
+                format!(r"{home}\.cargo\registry\src"),
+                format!(r"{local}\npm-cache\_cacache"),
+                format!(r"{local}\pip\cache"),
+            ],
+            _ => {
+                let pip = match family {
+                    Family::Mac => "Library/Caches/pip",
+                    _ => ".cache/pip",
+                };
+                [
+                    format!("{home}/.cargo/registry/cache"),
+                    format!("{home}/.cargo/registry/src"),
+                    format!("{home}/.npm/_cacache"),
+                    format!("{home}/{pip}"),
+                ]
+            }
+        };
+        let sizes = folders.iter().map(|dir| eyes.weigh(dir, &|_, _| true));
+        self.weighed("dev-caches", Some(sizes.sum()));
     }
 
     fn weigh_windows(&mut self, eyes: &dyn Eyes) {
@@ -125,6 +154,7 @@ fn cached_packages(eyes: &dyn Eyes, family: Family) -> u64 {
     }
     let (folders, package) = match family {
         Family::Dnf => (&["/var/cache/libdnf5", "/var/cache/dnf"][..], ".rpm"),
+        Family::Zypper => (&["/var/cache/zypp/packages"][..], ".rpm"),
         _ => (&["/var/cache/apt/archives"][..], ".deb"),
     };
     let folders = folders.iter();
@@ -142,7 +172,7 @@ fn packages(eyes: &dyn Eyes, family: Family, names: &[String]) -> Option<u64> {
             ["dpkg-query", "-W", "-f=${Installed-Size}\\n"].as_slice(),
             1024,
         ),
-        Family::Dnf => (["rpm", "-q", "--qf", "%{SIZE}\\n"].as_slice(), 1),
+        Family::Dnf | Family::Zypper => (["rpm", "-q", "--qf", "%{SIZE}\\n"].as_slice(), 1),
         Family::Pacman => (["pacman", "-Qi"].as_slice(), 1),
         _ => return None,
     };
@@ -325,6 +355,22 @@ mod tests {
         assert_eq!(look(&eyes, Family::Dnf).size_of("flatpak-unused"), Some(0));
         eyes.answers.clear();
         assert_eq!(look(&eyes, Family::Dnf).size_of("flatpak-unused"), None);
+    }
+
+    #[test]
+    fn what_developers_download_is_weighed() {
+        let mut eyes = linux();
+        let empty = look(&eyes, Family::Apt).size_of("dev-caches");
+        assert_eq!(empty, Some(0));
+        eyes.sizes = vec![
+            ("/home/ayse/.cargo/registry/cache", "serde.crate", 1000, 0),
+            ("/home/ayse/.cargo/registry/src", "serde/lib.rs", 200, 0),
+            ("/home/ayse/.cargo/registry/index", "sparse", 5000, 0),
+            ("/home/ayse/.npm/_cacache", "content", 30, 0),
+            ("/home/ayse/.cache/pip", "http", 4, 0),
+        ];
+        let seen = look(&eyes, Family::Apt);
+        assert_eq!(seen.size_of("dev-caches"), Some(1234), "dizini sayılmaz");
     }
 
     #[test]

@@ -10,6 +10,7 @@ use std::net::IpAddr;
 use super::Eyes;
 use crate::machine::Family;
 
+mod desktop;
 mod mac;
 mod release;
 mod shell;
@@ -17,6 +18,7 @@ mod space;
 mod termux;
 mod windows;
 
+pub use desktop::Nvidia;
 pub use release::{Next, Release};
 pub use shell::{Shell, Wrote};
 
@@ -58,6 +60,8 @@ pub struct Seen {
     pub reboot: bool,
     /// Kurulu sürüm; yükseltmesinin yolu bilinmiyorsa yoktur.
     pub release: Option<Release>,
+    /// openSUSE'nin sürümü olmayan, sürekli yenilenen türü.
+    pub rolling: bool,
     pub ssh: Ssh,
     pub wall: Option<Wall>,
     /// Dışarıdan bağlantı bekleyen kapılar.
@@ -70,6 +74,14 @@ pub struct Seen {
     pub hardened: Option<Hardened>,
     /// Belleğin sıkıştırılan bölümü; okunamadıysa yoktur.
     pub zram: Option<Zram>,
+    /// Diskteki takas alanı; okunamadıysa yoktur.
+    pub swap: Option<Swap>,
+    /// Açılacak takas dosyasının boyu, MB; açılamıyorsa yoktur.
+    pub swap_mb: Option<u64>,
+    /// Kap ya da sanal makine değil: kendi donanımı var.
+    pub real: bool,
+    /// Kök disk btrfs.
+    pub btrfs: bool,
     pub zone: Option<String>,
     /// Makinenin adı; verilmemişse "localhost" olur.
     pub name: Option<String>,
@@ -95,11 +107,32 @@ pub struct Seen {
     pub disks: Option<Disks>,
     pub monitor: Option<&'static str>,
     pub flathub: bool,
+    /// Yazdırma servisi; sorulamıyorsa yoktur.
+    pub printing: Option<Daemon>,
+    /// Sürücüsü buradan kurulabilen NVIDIA kartı varsa.
+    pub nvidia: Option<Nvidia>,
+    /// RPM Fusion'ın paketlerinin uyduğu Fedora sürümü: "45".
+    pub fedora: Option<String>,
+    /// NVIDIA kartı olan Debian'ın adı: "trixie".
+    pub suite: Option<String>,
+    /// Debian'ın özgür olmayan paketleri zaten kaynaklarda.
+    pub nonfree: bool,
+    /// Arch'ın uzun destekli çekirdeği çalışıyor.
+    pub lts: bool,
     pub docker: bool,
     pub web: Vec<&'static str>,
     pub dns: Option<Vec<String>>,
     /// Adları systemd-resolved mi çözüyor?
     pub resolved: bool,
+    /// Kendiliğinden gelenlerin yerine yazılmış DNS sunucuları; yazılmamışsa
+    /// boştur, okunamadıysa yoktur.
+    pub dns_set: Option<Vec<String>>,
+    /// Linux'ta DNS sunucusunu kim belirliyor? Bilinmiyorsa değiştirilmez.
+    pub dns_via: Option<DnsVia>,
+    /// Mac'in kendi yedeği; okunamadıysa yoktur.
+    pub time_machine: Option<TimeMachine>,
+    /// Mac'in ağları: "Wi-Fi" gibi.
+    pub networks: Vec<String>,
     /// Dışarıdan bağlanılan adres; bilinmiyorsa yoktur.
     pub address: Option<String>,
     /// Açık ya da kapalı duran ayarlar, işin kimliğiyle: iş yapılmış mı?
@@ -111,6 +144,23 @@ pub struct Seen {
     pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
+}
+
+/// Time Machine yedek alıyor mu?
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeMachine {
+    On,
+    /// Diski seçilmiş ama kendiliğinden yedek almıyor.
+    Paused,
+    /// Diski seçilmemiş.
+    Off,
+}
+
+/// Linux'ta DNS sunucusunu belirleyen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DnsVia {
+    Resolved,
+    NetworkManager,
 }
 
 /// Linux'ta sağlığı sorulabilecek diskler.
@@ -165,6 +215,17 @@ pub enum Zram {
     Nova,
     /// Sistemle açık geldi ya da başka biri açtı.
     Other,
+    Off,
+}
+
+/// Diskteki takas alanı; boyu bayttır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Swap {
+    /// Nova'nın dosyası kullanılıyor.
+    Nova(u64),
+    /// Nova'nın dosyası duruyor ama kullanılmıyor.
+    Idle,
+    Other(u64),
     Off,
 }
 
@@ -228,8 +289,9 @@ pub enum Trim {
 const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service \
     firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
-    systemd-resolved.service firewall.service nova-backup.timer \
-    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer";
+    systemd-resolved.service NetworkManager.service firewall.service nova-backup.timer \
+    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer cups.socket \
+    cups.service os-update.timer";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
 /// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
@@ -254,10 +316,27 @@ const ASK_SSH: &[&str] = &[
 ];
 /// cloud-init'in ayarı; bulut makinesinin ilk hesabını adıyla yazar.
 const CLOUD: &str = "/etc/cloud/cloud.cfg";
+/// Nova'nın DNS seçimini yazdığı dosyalar.
+const DNS_RESOLVED: &str = "/etc/systemd/resolved.conf.d/nova-dns.conf";
+const DNS_MANAGER: &str = "/etc/NetworkManager/conf.d/nova-dns.conf";
+/// Mac'in disk şifresi; sonradan okunur.
+const ENCRYPTED: &str = "check-encryption";
 /// Nova'nın zram ayarı.
 const ZRAM: &str = "/etc/systemd/zram-generator.conf.d/nova.conf";
+/// Nova'nın takas dosyası.
+const SWAP: &str = "/swap.nova/file";
+/// Makinenin bir kap olduğunu gösterenler.
+const BOXES: [&str; 3] = [
+    "/run/systemd/container",
+    "/run/.containerenv",
+    "/.dockerenv",
+];
+/// Takas dosyasının açılabildiği dosya sistemleri.
+const SWAPS_ON: [&str; 4] = ["ext4", "ext3", "xfs", "btrfs"];
 /// SSH girişinde neyin sorulacağı.
 const PAM_SSH: &str = "/etc/pam.d/sshd";
+/// openSUSE'nin hazır dosyası; `/etc` altındaki yoksa geçerlidir.
+const PAM_SSH_OF_SUSE: &str = "/usr/lib/pam.d/sshd";
 /// Ayar dosyası okunamayınca en çok bu kadar kapıya sorulur.
 const ASKED_DOORS: usize = 5;
 
@@ -276,12 +355,10 @@ impl Seen {
             ..Self::default()
         };
         match family {
-            Family::Apt | Family::Dnf | Family::Pacman | Family::Nix | Family::Other => {
-                seen.see_linux(eyes, family);
-            }
             Family::Mac => seen.see_mac(eyes),
             Family::Windows => seen.see_windows(eyes),
             Family::Termux => seen.see_termux(eyes),
+            _ => seen.see_linux(eyes, family),
         }
         if family != Family::Windows {
             seen.see_shells(eyes, family);
@@ -304,12 +381,15 @@ impl Seen {
             password: None,
         };
         seen.wall = wall(eyes, &units, family);
-        seen.reboot = eyes.changed("/run/reboot-required").is_some()
+        // openSUSE'de dosyanın adı başkadır.
+        let asked = ["/run/reboot-required", "/run/reboot-needed"];
+        seen.reboot = asked.iter().any(|path| eyes.changed(path).is_some())
             || match family {
                 Family::Pacman => has_lost_its_kernel(eyes),
                 _ => has_newer_kernel(eyes),
             };
         seen.release = release::release(eyes);
+        seen.rolling = family == Family::Zypper && release::is_rolling(eyes);
         seen.auto_update = auto_update(eyes, &units, family);
         seen.fail2ban = units.known.then(|| {
             if !eyes.has("fail2ban-client") {
@@ -340,10 +420,19 @@ impl Seen {
         seen.failed = eyes
             .text(&["systemctl", "--failed", "--plain", "--no-legend"])
             .map(|text| failed(&text));
-        seen.disk = eyes
-            .text(&["df", "--output=pcent", "/"])
-            .and_then(|text| text.lines().last()?.trim().strip_suffix('%')?.parse().ok());
+        let root = eyes.text(&["df", "-B1", "--output=pcent,avail,fstype", "/"]);
+        let root = root.as_deref().and_then(root_disk);
+        seen.disk = root.map(|root| root.full);
+        seen.btrfs = root.is_some_and(|root| root.kind == "btrfs");
+        seen.swap = eyes.read("/proc/swaps").map(|swaps| swap(eyes, &swaps));
+        // Kabın takas alanı onu çalıştıran makinenindir.
+        let boxed = BOXES.iter().any(|path| eyes.changed(path).is_some());
+        if units.known && !boxed {
+            seen.swap_mb = root.and_then(|root| room_for_swap(eyes, root));
+        }
         seen.disks = disks(eyes);
+        let hardware = |disks: &Disks| !disks.virtual_ && !disks.names.is_empty();
+        seen.real = !boxed && seen.disks.as_ref().is_some_and(hardware);
         seen.trim = units.known.then(|| {
             if units.is_enabled("fstrim.timer") && can_trim(eyes) {
                 Trim::On
@@ -365,6 +454,7 @@ impl Seen {
         seen.flathub = eyes
             .read("/var/lib/flatpak/repo/config")
             .is_some_and(|text| text.contains("[remote \"flathub\"]"));
+        seen.see_desktop(eyes, &units, family, boxed);
         seen.docker = eyes.has("docker");
         seen.web = [
             ("nginx", "nginx"),
@@ -392,7 +482,7 @@ impl Seen {
         };
         self.nightly = nightly("nova-backup.timer", "nova-backup");
         self.away = nightly("nova-backup-away.timer", "nova-backup-away");
-        let asks = eyes.read(PAM_SSH);
+        let asks = eyes.read(PAM_SSH).or_else(|| eyes.read(PAM_SSH_OF_SUSE));
         self.second = asks.map(|text| match text.lines().any(asks_for_a_code) {
             false => Second::Off,
             true if units.is_active("nova-way-back.timer") => Second::Trying,
@@ -447,8 +537,18 @@ impl Seen {
                 self.old_lists = pacman_lists_are_old(eyes);
                 self.unused = listed(&["pacman", "-Qdtq"]);
             }
+            Family::Zypper => {
+                // Listeyi yalnızca root yeniler; burada eldekine bakılır.
+                let updates = eyes.text(&["zypper", "--no-refresh", "list-updates"]);
+                self.updates = updates.map(|text| Updates {
+                    all: rows_of_zypper(&text, "v").len(),
+                    security: 0,
+                });
+                let unused = eyes.text(&["zypper", "--no-refresh", "packages", "--unneeded"]);
+                self.unused = unused.map(|text| rows_of_zypper(&text, "i"));
+            }
             Family::Nix | Family::Other => {}
-            Family::Mac => self.apps = mac::outdated(eyes),
+            Family::Mac => self.see_the_rest_of_mac(eyes),
             Family::Windows => self.apps = windows::outdated(eyes),
             Family::Termux => self.apps = termux::outdated(eyes),
         }
@@ -457,6 +557,7 @@ impl Seen {
             self.whole = true;
             return;
         }
+        self.see_codecs(eyes, family);
         if self.ssh.active && eyes.has("ssh") {
             self.ask_ssh(eyes);
         }
@@ -474,6 +575,15 @@ impl Seen {
         self.old_lists = old.old_lists;
         self.unused = old.unused;
         self.apps = old.apps;
+        self.time_machine = old.time_machine;
+        // Mac'te ağlara sonradan bakılır.
+        self.dns_set = self.dns_set.take().or(old.dns_set);
+        if self.networks.is_empty() {
+            self.networks = old.networks;
+        }
+        for late in [ENCRYPTED, desktop::CODECS] {
+            self.switches.extend(old.switches.get_key_value(late));
+        }
         self.ssh.password = old.ssh.password;
         self.whole = old.whole;
         for (task, size) in old.sizes {
@@ -543,8 +653,10 @@ impl Seen {
         });
         let listed = self.person().is_some_and(|person| person.admin);
         let sudo = eyes.has("sudo");
-        self.can_sudo = self.root || (sudo && joined);
-        self.sudo_after_login = !self.root && sudo && listed && !joined;
+        // openSUSE'de sudo herkese açıktır, root'un parolasını sorar.
+        let open = family == Family::Zypper;
+        self.can_sudo = self.root || (sudo && (joined || open));
+        self.sudo_after_login = sudo && listed && !self.can_sudo;
         // Kuralı kendi adına yazılmış hesap yönetici grubunda olmayabilir; o
         // kuralı da yalnızca root okur. Başkası için sorulmaz: sudo, yetkisi
         // olmayanın sorusunu yöneticiye bildirebilir.
@@ -663,6 +775,27 @@ impl Seen {
         } else {
             shown
         };
+        // Dosyayı başkası yazıyorsa buradan yapılan seçim işe yaramazdı.
+        let by_manager = || {
+            let text = eyes.read("/etc/resolv.conf").unwrap_or_default();
+            text.contains("Generated by NetworkManager")
+                && units.is_active("NetworkManager.service")
+        };
+        self.dns_via = match () {
+            () if inside && units.known => Some(DnsVia::Resolved),
+            () if by_manager() => Some(DnsVia::NetworkManager),
+            () => None,
+        };
+        let (file, starts) = match self.dns_via {
+            Some(DnsVia::Resolved) => (DNS_RESOLVED, "DNS="),
+            Some(DnsVia::NetworkManager) => (DNS_MANAGER, "servers="),
+            None => return,
+        };
+        let text = eyes.read(file).unwrap_or_default();
+        let line = text.lines().find_map(|line| line.strip_prefix(starts));
+        let found = line.unwrap_or_default().split([' ', ',']);
+        let found = found.filter(|server| !server.is_empty());
+        self.dns_set = Some(found.map(str::to_string).collect());
     }
 
     /// Kapıları ve parolayla girişi sunucunun kendisinden öğrenir.
@@ -784,19 +917,25 @@ impl Units {
         Self { known: true, facts }
     }
 
+    fn unit(&self, name: &str) -> Option<&Unit> {
+        // Sorulmayan birim hep kapalı görünürdü.
+        debug_assert!(UNITS.split_whitespace().any(|unit| unit == name), "{name}");
+        self.facts.get(name)
+    }
+
     fn is_active(&self, name: &str) -> bool {
-        self.facts.get(name).is_some_and(|unit| unit.active)
+        self.unit(name).is_some_and(|unit| unit.active)
     }
 
     fn is_enabled(&self, name: &str) -> bool {
-        self.facts.get(name).is_some_and(|unit| unit.enabled)
+        self.unit(name).is_some_and(|unit| unit.enabled)
     }
 
     /// Açık soketlerin dinlediği kapılar.
     fn ssh_sockets(&self) -> impl Iterator<Item = u16> + '_ {
         ["ssh.socket", "sshd.socket"]
             .into_iter()
-            .filter_map(|name| self.facts.get(name))
+            .filter_map(|name| self.unit(name))
             .filter(|unit| unit.active)
             .flat_map(|unit| unit.listens.iter().copied())
     }
@@ -932,6 +1071,17 @@ fn release_numbers(release: &str) -> Vec<u64> {
         .collect()
 }
 
+/// Zypper'ın tablosunda durumu bu harfle başlayan satırların paket adları:
+/// "v  | repo-oss | bash | 5.2-1 | 5.3-1 | x86_64".
+fn rows_of_zypper(text: &str, state: &str) -> Vec<String> {
+    let name = |line: &str| {
+        let mut fields = line.split('|').map(str::trim);
+        let same = fields.next()?.starts_with(state);
+        same.then(|| fields.nth(1).map(str::to_string))?
+    };
+    text.lines().filter_map(name).collect()
+}
+
 fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
     match family {
         Family::Apt => {
@@ -952,6 +1102,7 @@ fn auto_update(eyes: &dyn Eyes, units: &Units, family: Family) -> Option<bool> {
                 units.is_enabled("dnf5-automatic.timer") || units.is_enabled("dnf-automatic.timer");
             units.is_enabled("dnf-automatic-install.timer") || (timer && installs)
         }),
+        Family::Zypper => units.known.then(|| units.is_enabled("os-update.timer")),
         _ => None,
     }
 }
@@ -1272,6 +1423,60 @@ fn is_cloud_account(eyes: &dyn Eyes, name: &str) -> bool {
     named.is_some_and(|known| known.trim() == name)
 }
 
+/// `df`in kök disk için yazdığı satır.
+#[derive(Debug, Clone, Copy)]
+struct RootDisk<'a> {
+    /// Yüzde.
+    full: u8,
+    /// Boş yer, bayt.
+    free: u64,
+    /// Dosya sistemi.
+    kind: &'a str,
+}
+
+fn root_disk(text: &str) -> Option<RootDisk<'_>> {
+    let mut words = text.lines().last()?.split_whitespace();
+    Some(RootDisk {
+        full: words.next()?.strip_suffix('%')?.parse().ok()?,
+        free: words.next()?.parse().ok()?,
+        kind: words.next()?,
+    })
+}
+
+/// `/proc/swaps`taki alanlar; zram bellektedir, sayılmaz.
+fn swap(eyes: &dyn Eyes, swaps: &str) -> Swap {
+    let rows = swaps.lines().skip(1).map(|line| {
+        let mut words = line.split_whitespace();
+        let name = words.next().unwrap_or_default();
+        let size: u64 = words.nth(1).and_then(|size| size.parse().ok()).unwrap_or(0);
+        (name, size * 1024)
+    });
+    let rows: Vec<(&str, u64)> = rows
+        .filter(|(name, _)| !name.is_empty() && !name.starts_with("/dev/zram"))
+        .collect();
+    let ours = rows.iter().find(|(name, _)| *name == SWAP);
+    match (ours, rows.iter().map(|(_, size)| size).sum()) {
+        (Some((_, size)), _) => Swap::Nova(*size),
+        _ if eyes.changed(SWAP).is_some() => Swap::Idle,
+        (None, 0) => Swap::Off,
+        (None, size) => Swap::Other(size),
+    }
+}
+
+/// Takas dosyasının boyu, MB: bellek kadar, 2 ile 4 GB arasında. Boş yerin
+/// dörtte birinden çoğunu almaz; 1 GB'a yer yoksa hiç açılmaz.
+fn room_for_swap(eyes: &dyn Eyes, root: RootDisk) -> Option<u64> {
+    const GB: u64 = 1024 * 1024 * 1024;
+    let memory = eyes.read("/proc/meminfo")?;
+    let total = memory
+        .lines()
+        .find_map(|line| line.strip_prefix("MemTotal:"))?;
+    let total: u64 = total.split_whitespace().next()?.parse().ok()?;
+    let wanted = (total * 1024).div_ceil(GB).clamp(2, 4);
+    let size = wanted.min(root.free / 4 / GB);
+    (size > 0 && SWAPS_ON.contains(&root.kind)).then_some(size * 1024)
+}
+
 /// Makineye dışarıdan bağlanılan adres.
 fn address(eyes: &dyn Eyes) -> Option<String> {
     if let Some(connection) = connection(eyes) {
@@ -1368,7 +1573,7 @@ mod tests {
                 ("systemctl --failed --plain --no-legend", 0, ""),
                 ("ss -tulnH", 0, "tcp LISTEN 0      4096   0.0.0.0:22 0.0.0.0:*\nudp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*\n"),
                 ("timedatectl show -p Timezone -p CanNTP -p NTP", 0, "Timezone=Etc/UTC\nCanNTP=yes\nNTP=yes\n"),
-                ("df --output=pcent /", 0, "Use%\n 64%\n"),
+                ("df -B1 --output=pcent,avail,fstype /", 0, "Use%       Avail Type\n 64% 13958643712 ext4\n"),
                 ("ip -br address", 0, "lo               UNKNOWN        127.0.0.1/8 ::1/128 \neth0@if30        UP             172.17.0.2/16 fe80::42/64 \n"),
                 ("apt-config dump APT::Periodic::Unattended-Upgrade", 0, "APT::Periodic::Unattended-Upgrade \"1\";\n"),
                 (APT_UPGRADE, 0, UPGRADE),
@@ -1399,6 +1604,44 @@ mod tests {
             env: vec![],
             uid: 1000,
         }
+    }
+
+    #[test]
+    fn dns_is_set_where_it_is_decided() {
+        let seen = |resolv: &'static str, own: Option<(&'static str, &'static str)>| {
+            let mut eyes = ubuntu();
+            eyes.files.retain(|(path, _)| *path != "/etc/resolv.conf");
+            eyes.files.push(("/etc/resolv.conf", resolv));
+            eyes.files.extend(own);
+            let more = format!("{UBUNTU_UNITS}\n{MANAGER_ON}");
+            eyes.answers[0].2 = Box::leak(more.into_boxed_str());
+            let seen = look(&eyes, Family::Apt);
+            (seen.dns_via, seen.dns_set)
+        };
+        const MANAGER_ON: &str =
+            "Id=NetworkManager.service\nActiveState=active\nUnitFileState=enabled\n";
+        let stub = "nameserver 127.0.0.53\n";
+        let written = "# Generated by NetworkManager\nnameserver 192.168.1.1\n";
+        let resolved = Some(DnsVia::Resolved);
+        let manager = Some(DnsVia::NetworkManager);
+        let list = |servers: &[&str]| Some(servers.iter().map(|s| s.to_string()).collect());
+        assert_eq!(seen(stub, None), (resolved, Some(vec![])));
+        assert_eq!(seen(written, None), (manager, Some(vec![])));
+        assert_eq!(
+            seen("nameserver 1.1.1.1\n", None),
+            (None, None),
+            "elle yazılmış"
+        );
+        let own = "[Resolve]\nDNS=1.1.1.1 1.0.0.1\nDomains=~.\n";
+        assert_eq!(
+            seen(stub, Some((DNS_RESOLVED, own))),
+            (resolved, list(&["1.1.1.1", "1.0.0.1"]))
+        );
+        let own = "[global-dns]\n\n[global-dns-domain-*]\nservers=9.9.9.9,1.1.1.1\n";
+        assert_eq!(
+            seen(written, Some((DNS_MANAGER, own))),
+            (manager, list(&["9.9.9.9", "1.1.1.1"]))
+        );
     }
 
     #[test]
@@ -1518,6 +1761,71 @@ mod tests {
         assert_eq!(seen(Some(DISK), true), Some(Zram::Off), "dosya yetmez");
         assert_eq!(seen(Some(ON), false), Some(Zram::Other));
         assert_eq!(seen(Some(ON), true), Some(Zram::Nova));
+    }
+
+    #[test]
+    fn a_machine_with_its_own_hardware_is_known() {
+        let mut eyes = ubuntu();
+        eyes.folders.retain(|(path, _)| *path != "/sys/block");
+        assert!(!look(&eyes, Family::Apt).real);
+        eyes.folders.push(("/sys/block", &["nvme0n1", "loop0"]));
+        assert!(look(&eyes, Family::Apt).real);
+        eyes.files.push(("/run/systemd/container", "lxc"));
+        assert!(!look(&eyes, Family::Apt).real);
+    }
+
+    #[test]
+    fn a_swap_file_is_offered_where_it_can_work() {
+        let seen = |changes: &dyn Fn(&mut Fake)| {
+            let mut eyes = ubuntu();
+            eyes.files
+                .push(("/proc/meminfo", "MemTotal:  981204 kB\nMemFree: 1 kB\n"));
+            changes(&mut eyes);
+            look(&eyes, Family::Apt)
+        };
+        let df = |eyes: &mut Fake, text| {
+            eyes.answers
+                .retain(|(command, ..)| !command.starts_with("df "));
+            let command = "df -B1 --output=pcent,avail,fstype /";
+            eyes.answers.push((command, 0, text));
+        };
+        let small = seen(&|_| {});
+        assert_eq!((small.swap, small.swap_mb), (None, Some(2048)));
+        assert_eq!(small.disk, Some(64));
+        assert!(!small.btrfs);
+        let big = seen(&|eyes| {
+            eyes.files.retain(|(path, _)| *path != "/proc/meminfo");
+            eyes.files
+                .push(("/proc/meminfo", "MemTotal: 32614380 kB\n"));
+            df(eyes, "Use% Avail Type\n 10% 429496729600 btrfs\n");
+        });
+        assert_eq!((big.swap_mb, big.btrfs), (Some(4096), true));
+        let full = seen(&|eyes| df(eyes, "Use% Avail Type\n 97% 3000000000 ext4\n"));
+        assert_eq!((full.swap_mb, full.disk), (None, Some(97)));
+        let zfs = seen(&|eyes| df(eyes, "Use% Avail Type\n 10% 429496729600 zfs\n"));
+        assert_eq!(zfs.swap_mb, None);
+        let boxed = seen(&|eyes| eyes.files.push(("/run/systemd/container", "lxc")));
+        assert_eq!(boxed.swap_mb, None);
+
+        const HEAD: &str = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n";
+        const ZRAM_ONLY: &str =
+            "Filename Type Size Used Priority\n/dev/zram0 partition 1004540 0 100\n";
+        const DISK: &str = "Filename Type Size Used Priority\n/dev/sda2 partition 1048572 0 -2\n/dev/zram0 partition 1004540 0 100\n";
+        const OURS: &str = "Filename Type Size Used Priority\n/swap.nova/file file 2097148 0 -2\n";
+        let swap = |text: &'static str, there: bool| {
+            let seen = seen(&|eyes| {
+                eyes.files.push(("/proc/swaps", text));
+                if there {
+                    eyes.files.push((SWAP, ""));
+                }
+            });
+            seen.swap
+        };
+        assert_eq!(swap(HEAD, false), Some(Swap::Off));
+        assert_eq!(swap(ZRAM_ONLY, false), Some(Swap::Off));
+        assert_eq!(swap(DISK, false), Some(Swap::Other(1048572 * 1024)));
+        assert_eq!(swap(HEAD, true), Some(Swap::Idle));
+        assert_eq!(swap(OURS, true), Some(Swap::Nova(2097148 * 1024)));
     }
 
     #[test]
@@ -1792,6 +2100,57 @@ mod tests {
             uid: 1000,
             ..Fake::default()
         }
+    }
+
+    /// Yeni kurulmuş bir openSUSE Tumbleweed: `wheel` grubu yoktur, `sudo`
+    /// ayarı `/usr/etc` altındadır ve herkese root'un parolasını sorar.
+    fn suse() -> Fake {
+        const UPDATES: &str = "Loading repository data...\nReading installed packages...\n\
+            S  | Repository | Name | Current Version | Available Version | Arch\n\
+            ---+------------+------+-----------------+-------------------+-------\n\
+            v  | repo-oss   | bash | 5.3.8-1.1       | 5.3.9-1.1         | x86_64\n\
+            v  | repo-oss   | vim  | 9.1.1-1.1       | 9.1.2-1.1         | x86_64\n";
+        const UNNEEDED: &str = "S  | Repository | Name    | Version | Arch\n\
+            ---+------------+---------+---------+-------\n\
+            i  | repo-oss   | libfoo1 | 1.0-1.1 | x86_64\n";
+        Fake {
+            answers: vec![
+                (units().leak(), 0, "Id=firewalld.service\nActiveState=active\nUnitFileState=enabled\n\nId=os-update.timer\nActiveState=active\nUnitFileState=enabled\n"),
+                ("zypper --no-refresh list-updates", 0, UPDATES),
+                ("zypper --no-refresh packages --unneeded", 0, UNNEEDED),
+            ],
+            files: vec![
+                ("/etc/os-release", "NAME=\"openSUSE Tumbleweed\"\nID=\"opensuse-tumbleweed\"\n"),
+                ("/etc/passwd", PASSWD),
+                ("/etc/group", "root:x:0:\nayse:x:1000:\n"),
+                ("/proc/self/status", "Groups:\t1000 \n"),
+                (PAM_SSH_OF_SUSE, "auth substack common-auth\n"),
+            ],
+            programs: &["sudo", "zypper", "sshd"],
+            uid: 1000,
+            ..Fake::default()
+        }
+    }
+
+    #[test]
+    fn an_opensuse_is_read() {
+        let mut eyes = suse();
+        let seen = look(&eyes, Family::Zypper);
+        let waiting = Updates {
+            all: 2,
+            security: 0,
+        };
+        assert_eq!(seen.updates, Some(waiting));
+        assert_eq!(seen.unused, Some(vec!["libfoo1".into()]));
+        assert_eq!(seen.auto_update, Some(true));
+        assert_eq!(seen.wall, Some(Wall::Firewalld));
+        assert_eq!(seen.second, Some(Second::Off));
+        assert!(seen.rolling && !seen.reboot);
+        assert!(seen.can_sudo, "sudo herkese açıktır");
+        assert!(!seen.people[0].admin, "ama kendi parolası yetmez");
+
+        eyes.changed.push(("/run/reboot-needed", NOW));
+        assert!(look(&eyes, Family::Zypper).reboot);
     }
 
     #[test]

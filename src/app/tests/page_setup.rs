@@ -9,7 +9,7 @@ use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
 use crate::settings::choices::{Choices, Mount, Service, ServiceState};
-use crate::settings::seen::{Person, Ssh, Updates, Wall};
+use crate::settings::seen::{Daemon, Person, Ssh, Updates, Wall};
 use crate::settings::Seen;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
@@ -146,6 +146,9 @@ fn effect(seen: &mut Seen, command: &str) {
         }
     }
     match command {
+        "sudo systemctl disable --now cups.socket cups.path cups.service" => {
+            seen.printing = Some(Daemon::Stopped);
+        }
         "sudo ufw --force enable" => seen.wall = Some(Wall::Ufw),
         "sudo ufw disable" => seen.wall = Some(Wall::Off),
         "+ /etc/ssh/sshd_config.d/00-nova.conf" => {

@@ -47,13 +47,7 @@ pub(super) fn release(eyes: &dyn Eyes) -> Option<Release> {
         return None;
     }
     let text = eyes.read("/etc/os-release")?;
-    let field = |key: &str| {
-        let value = text.lines().find_map(|line| {
-            let (name, value) = line.split_once('=')?;
-            (name == key).then(|| value.trim().trim_matches('"'))
-        });
-        value.filter(|value| !value.is_empty())
-    };
+    let field = |key: &str| os_field(&text, key);
     let version = field("VERSION_ID")?;
     let (name, next, ended) = match field("ID")? {
         "debian" if is_plain_debian(eyes) => ("Debian", debian(eyes, version)?, false),
@@ -75,6 +69,22 @@ pub(super) fn release(eyes: &dyn Eyes) -> Option<Release> {
     })
 }
 
+/// `/etc/os-release` dosyasındaki bir bilgi.
+pub(super) fn os_field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    let value = text.lines().find_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name == key).then(|| value.trim().trim_matches('"'))
+    });
+    value.filter(|value| !value.is_empty())
+}
+
+/// openSUSE Tumbleweed'in ve onu bir ay geriden izleyen Slowroll'un kimliği.
+pub(super) fn is_rolling(eyes: &dyn Eyes) -> bool {
+    let text = eyes.read("/etc/os-release").unwrap_or_default();
+    let id = text.lines().find_map(|line| line.strip_prefix("ID="));
+    id.is_some_and(|id| id.contains("tumbleweed") || id.contains("slowroll"))
+}
+
 /// Yükseltme yeniden başlarken yapılır; kapta systemd, değişmez Fedora'da
 /// paket yöneticisinin kendisi yoktur.
 fn can_restart_into_it(eyes: &dyn Eyes) -> bool {
@@ -83,7 +93,7 @@ fn can_restart_into_it(eyes: &dyn Eyes) -> bool {
 }
 
 /// Üstüne kurulan sistemler kendine de "debian" der; kaynakları başkadır.
-fn is_plain_debian(eyes: &dyn Eyes) -> bool {
+pub(super) fn is_plain_debian(eyes: &dyn Eyes) -> bool {
     let sources = eyes.names("/etc/apt/sources.list.d");
     let raspberry = sources.iter().any(|name| name.starts_with("raspi."));
     let proxmox = ["pveversion", "proxmox-backup-manager", "pmgversion"];
@@ -200,6 +210,24 @@ mod tests {
 
     fn next(eyes: &Fake) -> Option<String> {
         release(eyes)?.next.map(|next| next.name)
+    }
+
+    #[test]
+    fn tumbleweed_has_no_releases() {
+        for (id, rolls) in [
+            ("ID=\"opensuse-tumbleweed\"\n", true),
+            (
+                "NAME=\"openSUSE Tumbleweed-Slowroll\"\nID=\"opensuse-slowroll\"\n",
+                true,
+            ),
+            (
+                "NAME=\"openSUSE Leap\"\nID=\"opensuse-leap\"\nVERSION_ID=\"16.0\"\n",
+                false,
+            ),
+            ("", false),
+        ] {
+            assert_eq!(is_rolling(&machine(id)), rolls, "{id}");
+        }
     }
 
     #[test]

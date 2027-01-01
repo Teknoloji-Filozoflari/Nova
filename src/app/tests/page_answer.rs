@@ -1205,7 +1205,7 @@ fn every_question_has_a_whole_page() {
         let asking: Vec<(&str, Ask)> = tasks
             .filter_map(|task| Some((task.id.as_str(), task.ask?)))
             .collect();
-        assert_eq!(asking.len(), 12);
+        assert_eq!(asking.len(), 13);
         for (id, asks) in asking {
             let page = ask(&mut app, id);
             assert_eq!(app.nav.current(), &question(id));

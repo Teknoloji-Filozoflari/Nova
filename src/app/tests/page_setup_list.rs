@@ -343,17 +343,15 @@ fn other_systems_have_their_own_list() {
 /// Paket yöneticisi bilinmeyen Linux'ta sırayla yapılacak liste yoktur.
 #[test]
 fn unknown_linux_has_no_list() {
-    for system in [System::OpenSuse, System::Linux] {
-        let (mut app, _) = server_app(fresh());
-        app.machine.system = system;
-        app.show_pages();
-        let titles = titles(&app.page());
-        assert!(titles.contains(&"Ayar değiştir".into()), "{system:?}");
-        for missing in ["Sunucumu kur ve koru", "Bilgisayarımı hazırla"] {
-            assert!(!titles.contains(&missing.into()), "{system:?}");
-        }
-        assert!(headings(&app.page()).is_empty(), "{system:?}");
+    let (mut app, _) = server_app(fresh());
+    app.machine.system = System::Linux;
+    app.show_pages();
+    let titles = titles(&app.page());
+    assert!(titles.contains(&"Ayar değiştir".into()));
+    for missing in ["Sunucumu kur ve koru", "Bilgisayarımı hazırla"] {
+        assert!(!titles.contains(&missing.into()), "{missing}");
     }
+    assert!(headings(&app.page()).is_empty());
 }
 
 /// Başka bir sistemin adımlarına bakılır; bu makinenin durumu ona yazılmaz.

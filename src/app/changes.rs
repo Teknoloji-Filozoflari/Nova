@@ -20,6 +20,8 @@ impl App {
             Goal::Undo => Deed::Undone,
             Goal::TurnOn => Deed::TurnedOn,
             Goal::TurnOff => Deed::TurnedOff,
+            Goal::Hold => Deed::Held,
+            Goal::Free => Deed::Freed,
             Goal::Look => return,
         };
         let done = item.state == State::Done;

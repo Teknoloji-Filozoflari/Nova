@@ -76,7 +76,7 @@ impl Choices {
             Ask::Service => choices.services = services(eyes),
             Ask::Place => choices.mounts = mounts(eyes),
             Ask::Phone => choices.topic = topic(eyes),
-            Ask::User | Ask::Person | Ask::Name | Ask::Port | Ask::Key | Ask::Away => {}
+            Ask::User | Ask::Person | Ask::Name | Ask::Port | Ask::Key | Ask::Away | Ask::Dns => {}
         }
         choices
     }
@@ -130,7 +130,8 @@ impl Choices {
             | Ask::Port
             | Ask::Key
             | Ask::Away
-            | Ask::Phone => {}
+            | Ask::Phone
+            | Ask::Dns => {}
         }
         known
     }

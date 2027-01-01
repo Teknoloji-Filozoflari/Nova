@@ -392,6 +392,9 @@ impl App {
             if page == PageId::Startup {
                 self.look_at_startup();
             }
+            if let PageId::App(id) = &page {
+                self.look_at_held(id);
+            }
             self.setup.page = Some(page);
         }
         if self.nav.searching() {

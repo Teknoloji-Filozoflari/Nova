@@ -118,6 +118,7 @@ impl App {
                 ..Options::default()
             },
             Ask::Phone => self.own_topics(task, typed),
+            Ask::Dns => self.resolvers(task, typed),
         };
         // Yolun ilk işareti daha yanlış değildir.
         let begun = typed.is_empty() || (ask == Ask::Place && typed == "/");
@@ -199,6 +200,36 @@ impl App {
         };
         Options {
             rows: row.into_iter().collect(),
+            ..Options::default()
+        }
+    }
+
+    /// Bilinen DNS sunucuları; adres yazılırsa yazılan.
+    fn resolvers(&self, task: &Task, typed: &str) -> Options {
+        let start = fold(typed);
+        let now = self.seen_here().and_then(|seen| seen.dns_set.as_deref());
+        let row = |name: &str, note: &str, detail: String| {
+            let same = now.is_some_and(|now| crate::settings::dns::is(name, now));
+            self.choice(task, name, name)
+                .note(note)
+                .detail(detail)
+                .mark(same.then_some(Mark::Done))
+        };
+        let known = content::settings().resolvers.iter();
+        let known = known.filter(|known| fold(&known.name).starts_with(&start));
+        let language = self.ui_lang().id();
+        let mut rows: Vec<Row> = known
+            .map(|known| {
+                let note = known.note.pick(language);
+                row(&known.name, note, known.servers.join("  "))
+            })
+            .collect();
+        if rows.is_empty() {
+            let own = checked(Ask::Dns, typed);
+            rows.extend(own.iter().map(|own| row(own, "", String::new())));
+        }
+        Options {
+            rows,
             ..Options::default()
         }
     }
