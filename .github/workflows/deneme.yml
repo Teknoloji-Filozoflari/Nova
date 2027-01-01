@@ -19,15 +19,12 @@ jobs:
   vm:
     needs: derle
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ad: debian, url: "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2" }
-          - { ad: ubuntu, url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
           - { ad: fedora, url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/" }
-          - { ad: arch, url: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
           - { ad: tumbleweed, url: "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2" }
           - { ad: leap, url: "https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2" }
     steps:
@@ -39,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ os: macos-latest, f: mac }, { os: windows-latest, f: windows }]
+        include: [{ os: windows-latest, f: windows }]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:

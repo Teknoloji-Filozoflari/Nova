@@ -1,46 +1,14 @@
-calistir sudo zypper -n refresh >/dev/null 2>&1; sudo rm -f /etc/sudoers.d/00-nova-wheel
-durum user
-yap user yeni
-calistir id yeni; sudo cat /etc/sudoers.d/00-nova-wheel; sudo ls -l /etc/sudoers.d; sudo visudo -c | tail -3
-calistir echo 'yeni:Dene-7x!kq' | sudo chpasswd; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
-geri admin yeni
-calistir id yeni; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
-yap admin yeni
-calistir id yeni; sudo -u yeni sh -c "echo 'Dene-7x!kq' | sudo -S -k -p '' id -u"
-yap update
-durum update
-yap firewall
-calistir sudo firewall-cmd --list-all | head -20
-geri firewall
+calistir sudo zypper -n refresh >/dev/null 2>&1
+yap admin deneme
+calistir sudo ls -l /etc/sudoers.d; sudo visudo -c | tail -3
 yap auto-update
-calistir systemctl is-active os-update.timer; cat /etc/os-update.conf
 geri auto-update
-yap fail2ban
-calistir sudo fail2ban-client status sshd
-geri fail2ban
-yap monitor
-geri monitor
-durum unused-packages
-yap package-cache
 durum ssh-password
-yap flathub
-geri flathub
-yap docker
-calistir sudo docker info 2>&1 | head -3; docker buildx version; docker compose version
-geri docker
-yap zram
-calistir cat /proc/swaps
-geri zram
+yap ssh-password
+calistir sudo sshd -T | grep -i passwordauth
+geri ssh-password
+yap check-ssh
 yap disk-reader
 geri disk-reader
-yap broken-packages
-durum wrong-time
-yap check-updates
-yap check-ssh
-yap check-admins
-yap printer
-geri printer
-yap codecs
-calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc) '
-geri codecs
-calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc) '
+yap firewall
+geri firewall

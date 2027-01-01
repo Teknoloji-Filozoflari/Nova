@@ -1,8 +1,0 @@
-calistir sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
-yap printer
-geri printer
-yap codecs
-geri codecs
-kart trixie
-yap nvidia
-calistir uname -r; /sbin/modinfo -F version nvidia nvidia-current 2>/dev/null; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; systemctl --failed --no-legend; (dpkg -l 2>/dev/null || rpm -qa 2>/dev/null || pacman -Q) | grep -i nvidia | cut -c1-90

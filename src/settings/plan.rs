@@ -1112,8 +1112,9 @@ mod tests {
         );
 
         let fedora = run(&ground(&plain, Family::Dnf), "nvidia");
-        assert_eq!(fedora.len(), 4);
-        assert!(fedora[1].ends_with("/rpmfusion-nonfree-release-45.noarch.rpm"));
+        assert_eq!(fedora.len(), 5);
+        assert_eq!(fedora[0], "sudo dnf upgrade -y --refresh");
+        assert!(fedora[2].ends_with("/rpmfusion-nonfree-release-45.noarch.rpm"));
         assert_eq!(
             run(&ground(&plain, Family::Pacman), "nvidia"),
             ["sudo pacman -Syu --needed --noconfirm nvidia-open"]

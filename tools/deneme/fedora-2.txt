@@ -1,9 +1,11 @@
-calistir uname -r; systemctl --failed --no-legend; systemctl is-active cups.service
+calistir systemctl status akmods.service --no-pager | head -12; systemctl cat akmods.service | grep -v '^#'; uptime; ls /var/cache/akmods/nvidia | tail
+calistir for i in $(seq 60); do systemctl is-active -q akmods.service || systemctl is-failed -q akmods.service && break; sleep 10; done; systemctl status akmods.service --no-pager | head -12; systemctl cat akmods.service | grep -v '^#'; uptime; ls /var/cache/akmods/nvidia | tail
+calistir uname -r; ls -d /lib/modules/*/; ls /lib/modules/*/extra/nvidia* 2>&1 | head -4; for k in $(ls /lib/modules); do /sbin/modinfo -k $k -F version nvidia 2>&1; done; ls -la /boot; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d | sort -u; cat /proc/cmdline; sudo grubby --info=ALL | grep args; systemctl --failed --no-legend; rpm -qa | grep -iE 'nvidia|^kernel'
+calistir sudo modprobe nvidia; sudo dmesg | grep -i nvidia | tail -4
 kart -
-durum nvidia
-yap nvidia
-calistir ls /lib/modules/$(uname -r)/*/nvidia* /lib/modules/$(uname -r)/*/dkms /lib/modules/$(uname -r)/kernel/nvidia* 2>/dev/null | head; /sbin/modinfo -F version nvidia; /sbin/modinfo -F license nvidia; command -v nvidia-smi; grep -rhs "nouveau" /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; cat /proc/cmdline; uname -r
-calistir sudo /sbin/modprobe nvidia; sudo dmesg | tail -4
 geri nvidia
-calistir ls /lib/modules/$(uname -r)/*/nvidia* /lib/modules/$(uname -r)/*/dkms /lib/modules/$(uname -r)/kernel/nvidia* 2>/dev/null | head; /sbin/modinfo -F version nvidia; /sbin/modinfo -F license nvidia; command -v nvidia-smi; grep -rhs "nouveau" /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; cat /proc/cmdline; uname -r
-calistir (dpkg -l || rpm -qa || pacman -Q) 2>/dev/null | grep -i nvidia
+calistir uname -r; ls -d /lib/modules/*/; ls /lib/modules/*/extra/nvidia* 2>&1 | head -4; for k in $(ls /lib/modules); do /sbin/modinfo -k $k -F version nvidia 2>&1; done; ls -la /boot; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d | sort -u; cat /proc/cmdline; sudo grubby --info=ALL | grep args; systemctl --failed --no-legend; rpm -qa | grep -iE 'nvidia|^kernel'
+yap printer
+geri printer
+yap codecs
+geri codecs

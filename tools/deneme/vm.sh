@@ -25,6 +25,6 @@ bekle() { for i in $(seq 90); do $S true 2>/dev/null && return 0; sleep 2; done;
 bekle
 $S 'command -v cloud-init >/dev/null && sudo cloud-init status --wait >/dev/null 2>&1; cat /etc/os-release | head -3; uname -r; df -hT / | tail -1; id'
 tar -C "$PWD" -cf - dene tools/deneme | $S 'tar xf - && chmod +x dene'
-bolum() { echo; echo "######## $1"; $S "export LC_ALL=C.UTF-8; [ -f tools/deneme/$1.txt ] && MASAUSTU=1 DENE=tools/deneme/$1.txt timeout 1500 ./dene --ignored --nocapture gercek_deneme 2>&1" || true; }
+bolum() { echo; echo "######## $1"; $S "export LC_ALL=C.UTF-8; [ -f tools/deneme/$1.txt ] && MASAUSTU=1 DENE=tools/deneme/$1.txt timeout 2400 ./dene --ignored --nocapture gercek_deneme 2>&1" || true; }
 bolum $ad-1
 if [ -f tools/deneme/$ad-2.txt ]; then echo "--- yeniden başlıyor"; $S sudo reboot || true; sleep 12; bekle; $S uname -r; bolum $ad-2; fi

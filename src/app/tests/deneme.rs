@@ -74,6 +74,7 @@ fn gercek_deneme() {
     let Ok(script) = std::env::var("DENE") else {
         return;
     };
+    crate::process::find_system_programs();
     let script = std::fs::read_to_string(script).unwrap();
     let catalog = crate::catalog::loader::builtin_catalog().unwrap();
     let mut app = App::new(Catalog::from_entries(catalog).unwrap());

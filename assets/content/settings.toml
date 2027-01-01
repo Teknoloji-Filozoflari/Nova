@@ -1977,9 +1977,14 @@ undo = [
   { run = "sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources", unless = ["@ubuntu"] },
 ]
 
+# Eski bir sistemde sürücü, çekirdeğin yenisini de indirir; yarım yenilenen
+# sistem ona açılış dosyası hazırlayamaz. Önce her şey yenilenir. Yeni
+# çekirdeğin modülünü ilk açılışta akmods derler.
 [tasks.dnf]
 tool = "@nvidia"
+guard = { tr = "Önce bütün sistem güncellenir. Sonraki ilk açılış birkaç dakika sürebilir. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp geri al.", en = "Updates the whole system first. The next start can take a few minutes. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it." }
 run = [
+  "sudo dnf upgrade -y --refresh",
   { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },
   { run = "sudo dnf install -y https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-nonfree.repo"] },
   "sudo dnf install -y akmod-nvidia",

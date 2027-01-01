@@ -291,7 +291,7 @@ const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
     systemd-resolved.service NetworkManager.service firewall.service nova-backup.timer \
     nova-backup-away.timer nova-docker-wall.service nova-way-back.timer cups.socket \
-    cups.service";
+    cups.service os-update.timer";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
 /// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
@@ -917,19 +917,25 @@ impl Units {
         Self { known: true, facts }
     }
 
+    fn unit(&self, name: &str) -> Option<&Unit> {
+        // Sorulmayan birim hep kapalı görünürdü.
+        debug_assert!(UNITS.split_whitespace().any(|unit| unit == name), "{name}");
+        self.facts.get(name)
+    }
+
     fn is_active(&self, name: &str) -> bool {
-        self.facts.get(name).is_some_and(|unit| unit.active)
+        self.unit(name).is_some_and(|unit| unit.active)
     }
 
     fn is_enabled(&self, name: &str) -> bool {
-        self.facts.get(name).is_some_and(|unit| unit.enabled)
+        self.unit(name).is_some_and(|unit| unit.enabled)
     }
 
     /// Açık soketlerin dinlediği kapılar.
     fn ssh_sockets(&self) -> impl Iterator<Item = u16> + '_ {
         ["ssh.socket", "sshd.socket"]
             .into_iter()
-            .filter_map(|name| self.facts.get(name))
+            .filter_map(|name| self.unit(name))
             .filter(|unit| unit.active)
             .flat_map(|unit| unit.listens.iter().copied())
     }

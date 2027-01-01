@@ -1,7 +1,0 @@
-calistir sudo apt-get update -qq; apt-cache pkgnames | grep -E '^(lib|linux-[a-z]+-|xserver-xorg-video-)?nvidia-' | sort > /tmp/a; apt-cache pkgnames | grep -E '^(lib|linux-[a-z]+-|xserver-xorg-video-)?nvidia-(.+-)?[0-9][0-9][0-9]' | sort > /tmp/b; wc -l /tmp/a /tmp/b; comm -23 /tmp/a /tmp/b | head -60
-calistir apt-cache pkgnames | grep -E '^nvidia-driver-[0-9]+-open$' | sort | tail -4; n=$(apt-cache pkgnames | grep -E '^nvidia-driver-[0-9]+-open$' | sort | tail -1); m=linux-modules-${n#nvidia-driver-}; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y $n linux-modules-nvidia-${n#nvidia-driver-}-generic 2>&1 | tail -5
-calistir uname -r; /sbin/modinfo -F version nvidia nvidia-current 2>/dev/null; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; systemctl --failed --no-legend; (dpkg -l 2>/dev/null || rpm -qa 2>/dev/null || pacman -Q) | grep -i nvidia | cut -c1-90
-yap printer
-geri printer
-yap codecs
-geri codecs

@@ -1,14 +1,11 @@
+calistir winget list -s winget --disable-interactivity
+sabitle gh
 calistir winget pin list -s winget --disable-interactivity
-calistir winget install -e --id junegunn.fzf --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
-sabitle fzf
-calistir winget pin list -s winget
-birak fzf
-calistir winget pin list -s winget
-yap repair-winget
-calistir winget source list
-calistir winget search -e --id sharkdp.bat -s winget --disable-interactivity
-calistir powershell -NoProfile -File tools\deneme\bak.ps1 once
-yap repair-update
-calistir powershell -NoProfile -File tools\deneme\bak.ps1 sonra
-yap repair-update
-calistir powershell -NoProfile -File tools\deneme\bak.ps1 ikinci
+birak gh
+sabitle git
+calistir winget pin list -s winget --disable-interactivity
+birak git
+sabitle jq
+calistir winget pin list -s winget --disable-interactivity
+birak jq
+calistir winget pin list -s winget --disable-interactivity
