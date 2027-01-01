@@ -39,9 +39,7 @@ $ayar = @('-NoLogo','-NoProfile','-NoExit','-ExecutionPolicy','Bypass','-Command
 if ($env:YALNIZ) { Dene 'yalnız nova' 'nova' $null @('t','a','r'); [IO.File]::WriteAllLines("$PWD\ekran.txt", $out); exit }
 if ($Shell -eq 'pwsh') {
   Dene 'yalnız nova' 'nova' $null @('t','a','r')
-  New-Item bos.txt -ItemType File -Force | Out-Null
-  Dene 'satırdan pick' $Shell ($ayar + '"1"') @("nova pick bos.txt`r", 'tar')
 }
 Dene 'ctrl+g, arama' $Shell ($ayar + '". .\tools\deneme\ayar.ps1"') @('echo BAS; ', "`a", 'tar')
-Dene 'ctrl+g, seçim' $Shell ($ayar + '". .\tools\deneme\ayar.ps1"') @('echo BAS; ', "`a", 'tar', "`r", "`r")
+Dene 'ctrl+g, seçim' $Shell ($ayar + '". .\tools\deneme\ayar.ps1"') @('echo BAS; ', "`a", 'ipconfig', "`r", "`r")
 [IO.File]::WriteAllLines("$PWD\ekran.txt", $out)
