@@ -1,4 +1,0 @@
-calistir uname -r; /sbin/modinfo zram | head -2; zypper --no-refresh se -s 'kernel-default*' | grep -v debug | head -20
-yap zram
-calistir swapon --show
-geri zram

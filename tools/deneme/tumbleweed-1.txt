@@ -1,14 +1,6 @@
 calistir sudo zypper -n refresh >/dev/null 2>&1
-yap admin deneme
-calistir sudo ls -l /etc/sudoers.d; sudo visudo -c | tail -3
-yap auto-update
-geri auto-update
-durum ssh-password
-yap ssh-password
-calistir sudo sshd -T | grep -i passwordauth
-geri ssh-password
-yap check-ssh
-yap disk-reader
-geri disk-reader
-yap firewall
-geri firewall
+yap codecs
+calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav[cfu]|ffmpeg|gstreamer-plug'; zypper --no-refresh packages --orphaned | tail -8
+calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -E ' (h264|hevc) '; gst-inspect-1.0 libav 2>/dev/null | grep -c avdec
+geri codecs
+calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav[cfu]|ffmpeg|gstreamer-plug'; zypper --no-refresh packages --orphaned | tail -8

@@ -1930,7 +1930,8 @@ guard = { tr = "Bunlar openSUSE’nin kendi deposunda yoktur. Gönüllülerin Pa
 run = [
   "sudo zypper --non-interactive install opi",
   "sudo opi -n codecs",
-  # opi, paketler gelmese de hatasız biter.
+  # Leap'te opi'nin listesindeki bir paket kurulamayınca hiçbiri kurulmaz, opi de hatasız biter.
+  "sudo zypper --non-interactive install --allow-vendor-change --from packman ffmpeg gstreamer-plugins-libav",
   { run = "rpm -q --whatprovides libavcodec-full", fail = { tr = "Packman deposu video paketlerini vermedi. Biraz sonra yeniden dene.", en = "The Packman store didn’t deliver the video packages. Try again a little later." } },
 ]
 undo = [
@@ -1978,11 +1979,10 @@ undo = [
 ]
 
 # Eski bir sistemde sürücü, çekirdeğin yenisini de indirir; yarım yenilenen
-# sistem ona açılış dosyası hazırlayamaz. Önce her şey yenilenir. Yeni
-# çekirdeğin modülünü ilk açılışta akmods derler.
+# sistem ona açılış dosyası hazırlayamaz. Önce her şey yenilenir.
 [tasks.dnf]
 tool = "@nvidia"
-guard = { tr = "Önce bütün sistem güncellenir. Sonraki ilk açılış birkaç dakika sürebilir. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp geri al.", en = "Updates the whole system first. The next start can take a few minutes. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it." }
+guard = { tr = "Önce bütün sistem güncellenir. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp geri al.", en = "Updates the whole system first. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it." }
 run = [
   "sudo dnf upgrade -y --refresh",
   { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },

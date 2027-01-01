@@ -1,4 +1,0 @@
-kart -
-yap nvidia
-calistir uname -r; ls -d /lib/modules/*/; ls /lib/modules/*/extra/nvidia* 2>&1 | head -4; for k in $(ls /lib/modules); do /sbin/modinfo -k $k -F version nvidia 2>&1; done; ls -la /boot; command -v nvidia-smi; grep -rhs nouveau /etc/modprobe.d /usr/lib/modprobe.d | sort -u; cat /proc/cmdline; sudo grubby --info=ALL | grep args; systemctl --failed --no-legend; rpm -qa | grep -iE 'nvidia|^kernel'
-calistir systemctl is-enabled akmods.service

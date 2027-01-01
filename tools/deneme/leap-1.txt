@@ -1,9 +1,7 @@
 calistir sudo zypper -n refresh >/dev/null 2>&1
-yap zram
-calistir sudo zypper -n install opi >/dev/null 2>&1; cat $(rpm -ql opi | grep -E 'packman.py$|__init__.py$' | head -3) | grep -n -iE 'codec|packman|def install_packages|allow|from_repo' | head -80
-calistir sudo opi -n codecs >/tmp/o 2>&1; echo cikis $?; grep -vE 'Preloading|Retrieving:|Installing:' /tmp/o | cut -c1-400 | head -150
-calistir sudo zypper -n install --allow-downgrade --allow-vendor-change --from packman ffmpeg libavcodec-full vlc-codecs gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs gstreamer-plugins-libav >/tmp/p 2>&1; echo cikis $?; grep -vE 'Preloading|Retrieving:|Installing:' /tmp/p | cut -c1-400 | head -90
-calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav|gstreamer|vlc'; ffmpeg -hide_banner -decoders 2>/dev/null | grep -E ' (h264|hevc) '
 yap codecs
+calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav[cfu]|ffmpeg|gstreamer-plug'; zypper --no-refresh packages --orphaned | tail -8
+calistir ffmpeg -hide_banner -decoders 2>/dev/null | grep -E ' (h264|hevc) '; gst-inspect-1.0 libav 2>/dev/null | grep -c avdec
 geri codecs
-calistir sudo zypper -n install --force-resolution kernel-default 2>&1 | tail -15; rpm -qa 'kernel*'
+calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav[cfu]|ffmpeg|gstreamer-plug'; zypper --no-refresh packages --orphaned | tail -8
+yap codecs
