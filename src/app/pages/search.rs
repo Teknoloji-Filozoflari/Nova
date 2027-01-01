@@ -171,7 +171,7 @@ impl App {
             self.programs_version(),
         );
         if self.finder.0.borrow().state != Some(state) {
-            let mut fresh = self.searchable(mine, &tasks);
+            let mut fresh = crate::detection::many(|| self.searchable(mine, &tasks));
             fresh.state = Some(state);
             self.finder.0.replace(fresh);
         }

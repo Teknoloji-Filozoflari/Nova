@@ -344,7 +344,7 @@ impl App {
             .map(|group| (group.title.pick(language).to_string(), Vec::new()))
             .collect();
         for task in &self.commands_bank.tasks {
-            if task.id.starts_with(SECURITY_CHECK) || self.job_ways(task).is_empty() {
+            if task.id.starts_with(SECURITY_CHECK) || self.ways_that_fit(task).is_empty() {
                 continue;
             }
             // Rehbere sonradan eklenen bölümün işleri sonda durur.
@@ -374,15 +374,18 @@ impl App {
         examples
     }
 
+    /// İşin bu sistemdeki yolları, bankadaki sırayla. Diske bakmaz.
+    fn ways_that_fit<'a>(&self, task: &'a TaskEntry) -> Vec<&'a TaskImplementation> {
+        let ways = task.implementations.iter();
+        ways.filter(|way| !way.examples.is_empty() && !self.fitting(&way.commands).is_empty())
+            .collect()
+    }
+
     /// İşin bu sistemdeki yolları. Komutu makinede bulunan yol başta gelir.
     fn job_ways<'a>(&self, task: &'a TaskEntry) -> Vec<&'a TaskImplementation> {
-        let mut ways: Vec<&TaskImplementation> = task
-            .implementations
-            .iter()
-            .filter(|way| !way.examples.is_empty() && !self.fitting(&way.commands).is_empty())
-            .collect();
+        let mut ways = self.ways_that_fit(task);
         if ways.len() > 1 && !self.is_foreign() {
-            ways.sort_by_key(|way| {
+            ways.sort_by_cached_key(|way| {
                 let commands = self.fitting(&way.commands);
                 !commands.iter().any(|command| self.is_here(command))
             });
@@ -390,9 +393,10 @@ impl App {
         ways
     }
 
-    /// Komut bu işi bakılan sistemde yapanlardan mı?
+    /// Komut bu işi bakılan sistemde yapanlardan mı? Arama bunu her komut ve
+    /// her iş için sorar.
     pub(super) fn does_job(&self, command: &CommandEntry, task: &TaskEntry) -> bool {
-        let mut ways = self.job_ways(task).into_iter();
+        let mut ways = self.ways_that_fit(task).into_iter();
         ways.any(|way| way.commands.contains(&command.id)) && self.fits(command)
     }
 
