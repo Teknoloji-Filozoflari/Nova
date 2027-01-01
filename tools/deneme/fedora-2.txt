@@ -1,0 +1,9 @@
+calistir uname -r; systemctl --failed --no-legend; systemctl is-active cups.service
+kart -
+durum nvidia
+yap nvidia
+calistir ls /lib/modules/$(uname -r)/*/nvidia* /lib/modules/$(uname -r)/*/dkms /lib/modules/$(uname -r)/kernel/nvidia* 2>/dev/null | head; /sbin/modinfo -F version nvidia; /sbin/modinfo -F license nvidia; command -v nvidia-smi; grep -rhs "nouveau" /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; cat /proc/cmdline; uname -r
+calistir sudo /sbin/modprobe nvidia; sudo dmesg | tail -4
+geri nvidia
+calistir ls /lib/modules/$(uname -r)/*/nvidia* /lib/modules/$(uname -r)/*/dkms /lib/modules/$(uname -r)/kernel/nvidia* 2>/dev/null | head; /sbin/modinfo -F version nvidia; /sbin/modinfo -F license nvidia; command -v nvidia-smi; grep -rhs "nouveau" /etc/modprobe.d /usr/lib/modprobe.d /lib/modprobe.d | sort -u; cat /proc/cmdline; uname -r
+calistir (dpkg -l || rpm -qa || pacman -Q) 2>/dev/null | grep -i nvidia

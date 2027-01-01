@@ -1,0 +1,22 @@
+calistir winget install -e --id junegunn.fzf --source winget --accept-source-agreements --accept-package-agreements --disable-interactivity
+sabitle fzf
+calistir winget pin list
+birak fzf
+calistir winget pin list
+durum dns-choose
+yap dns-choose Cloudflare
+calistir powershell -NoProfile -Command "Get-DnsClientServerAddress | Format-Table -AutoSize"
+geri dns-choose
+calistir powershell -NoProfile -Command "Get-DnsClientServerAddress | Format-Table -AutoSize"
+durum repair-winget
+yap repair-winget
+calistir winget source list
+calistir winget pin list
+durum repair-update
+yap repair-update
+calistir powershell -NoProfile -Command "Get-Service bits,wuauserv,cryptsvc; Get-ChildItem C:\Windows -Filter SoftwareDistribution*; Get-ChildItem C:\Windows\System32 -Filter catroot2*"
+yap repair-update
+calistir powershell -NoProfile -Command "Get-ChildItem C:\Windows -Filter SoftwareDistribution*; Get-ChildItem C:\Windows\System32 -Filter catroot2*"
+calistir powershell -NoProfile -Command "mkdir -Force $env:LOCALAPPDATA\npm-cache\_cacache\x,$env:LOCALAPPDATA\pip\cache\y | Out-Null; fsutil file createnew $env:LOCALAPPDATA\npm-cache\_cacache\x\a 3000000; fsutil file createnew $env:LOCALAPPDATA\pip\cache\y\a 3000000"
+yap dev-caches
+calistir powershell -NoProfile -Command "Get-ChildItem -Recurse $env:LOCALAPPDATA\npm-cache,$env:LOCALAPPDATA\pip | Select-Object -First 20"

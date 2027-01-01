@@ -1,0 +1,1 @@
+calistir uname -r; systemctl --failed --no-legend; zypper --no-refresh se -s 'nvidia*G0*' | cut -c1-120 | head -40

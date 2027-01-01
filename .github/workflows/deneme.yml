@@ -1,4 +1,4 @@
-# Geçici: 3. paketin komutlarını gerçek dağıtımlarda dener, PR'dan önce silinir.
+# Geçici: 3. paketin işlerini gerçek sistemlerde dener, PR'dan önce silinir.
 name: Deneme
 on:
   push:
@@ -6,12 +6,46 @@ on:
 permissions:
   contents: read
 jobs:
-  surucu:
-    runs-on: ubuntu-latest
+  derle:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test --locked --lib --no-run 2>&1 | tee /tmp/l
+          cp "$(grep -o 'target/debug/deps/[^)]*' /tmp/l | tail -1)" dene; strip dene
+      - uses: actions/upload-artifact@v7
+        with: { name: dene, path: dene }
+  vm:
+    needs: derle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        image: ["debian:13", "ubuntu:24.04", "fedora:latest", "archlinux/archlinux", "opensuse/tumbleweed", "opensuse/leap:16.0"]
+        include:
+          - { ad: debian, url: "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2" }
+          - { ad: ubuntu, url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
+          - { ad: fedora, url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/" }
+          - { ad: arch, url: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
+          - { ad: tumbleweed, url: "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2" }
+          - { ad: leap, url: "https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2" }
     steps:
       - uses: actions/checkout@v7
-      - run: docker run --rm -v "$PWD/tools/deneme:/d:ro" ${{ matrix.image }} bash /d/surucu.sh 2>&1
+      - uses: actions/download-artifact@v8
+        with: { name: dene }
+      - run: bash tools/deneme/vm.sh ${{ matrix.ad }} ${{ matrix.url }}
+  masa:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ os: macos-latest, f: mac }, { os: windows-latest, f: windows }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      MASAUSTU: 1
+      DENE: tools/deneme/${{ matrix.f }}.txt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked --lib -- --ignored --nocapture gercek_deneme

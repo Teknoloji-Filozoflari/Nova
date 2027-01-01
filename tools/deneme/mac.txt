@@ -1,0 +1,15 @@
+calistir brew install btop >/dev/null 2>&1; command -v btop
+sabitle btop
+calistir brew list --pinned
+birak btop
+calistir brew list --pinned; echo son
+durum check-encryption
+durum check-backup
+durum dns-choose
+yap dns-choose Cloudflare
+calistir scutil --dns | grep nameserver | sort -u
+geri dns-choose
+calistir scutil --dns | grep nameserver | sort -u
+calistir mkdir -p ~/.npm/_cacache/x ~/Library/Caches/pip/y; head -c 3000000 /dev/urandom > ~/.npm/_cacache/x/a; head -c 3000000 /dev/urandom > ~/Library/Caches/pip/y/a; ls ~/.cargo ~/.cargo/bin
+yap dev-caches
+calistir ls ~/.npm ~/.npm/_cacache ~/Library/Caches/pip ~/.cargo ~/.cargo/bin
