@@ -233,6 +233,31 @@ kopyala** içindedir.
 - Geri alma satırlarının koşulu (`when`) iş başlamadan önceki makineye bakar;
   işin kendi koyduğu dosyaya bağlanamaz.
 
+### Aileler ve makineye bağlı işler
+
+Her ailenin adımları ayrı tablodur (`apt`, `dnf`, `pacman`, `zypper`, `nix`,
+`windows`, `mac`, `termux`); ailenin kendi tablosu `each` tablosunun önüne geçer.
+openSUSE Tumbleweed `dup`, Leap `update` ile yenilenir.
+
+- Aynı ailede değişen tek adım `when = ["@bayrak"]` ile ayrılır. Bayraklar
+  (`plan::FLAGS`) görülen makineden gelir; `tool = "@bayrak"` işi uymadığı
+  makinede gizler.
+- **Takas dosyası** kendi klasöründedir ve bir systemd `.swap` birimiyle açılır;
+  `/etc/fstab` değişmez. btrfs'te ayrı alt birim açılır.
+- **DNS** systemd-resolved ya da NetworkManager'ın yanına konan tek dosyadır.
+  İkisi de yoksa iş görünmez.
+- **NVIDIA.** Kart `/sys/bus/pci/devices` altından bulunur. Dağıtımın sürücüsünün
+  desteklemediği eski kartta ve imzasız modülün açılmayacağı makinede (Secure
+  Boot) iş görünmez.
+- Video çözücülerin kurulu olup olmadığı arkadan gelen yavaş bakışta okunur.
+
+### Sabitlenen sürümler (`store::held`)
+
+Nova'nın ayrı bir listesi yoktur: sabit olanı paket yöneticisinin kendi kaydından
+okur (`apt-mark`, `dnf versionlock`, `IgnorePkg`, `zypper locks`, `brew pin`,
+`winget pin`) ve oraya yazar. Uygulama sayfası açılınca arkada okunur, açılışta
+okunmaz. npm, cargo, pipx ve Nix'te böyle bir kayıt olmadığı için satır çıkmaz.
+
 ### Güvenlik raporu (`app::report`)
 
 Güvenlik kontrolüne ilk girişte dışarıya açık kapılar, hesaplar ve yöneticiler

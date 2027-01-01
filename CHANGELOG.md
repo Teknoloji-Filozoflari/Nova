@@ -32,6 +32,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Güvenlik raporu.** *Güvenlik kontrolü* geçen seferden beri açılan kapıyı,
   eklenen kullanıcıyı ve yönetici olan hesabı söyler; sonucu dosyaya yazar.
   Dosyayı yalnızca sen okuyabilirsin.
+- **openSUSE.** Ayarlar, kurma ve temizlik Tumbleweed ve Leap’te de çalışır.
+- **Arch ve openSUSE’de yönetici.** *Yeni kullanıcı aç* ve *Yönetici yap* artık
+  bu iki ailede de vardır.
+- **Takas dosyası ekle.** Bellek bitince programların kapanmasını önler. Ayrı
+  bir dosyadır, geri alınca silinir.
+- **DNS seç.** Cloudflare, Quad9, AdGuard, Google ya da kendi adresin. Linux,
+  Windows ve macOS; geri alınca otomatiğe döner.
+- **Donanım yazılımı.** Anakart ve disk gibi parçaların güncellemesini `fwupd`
+  ile bulur ve kurar.
+- **Geliştirici önbellekleri.** cargo, npm ve pip’in indirdiklerini *Yer aç*
+  altından siler; projelerine dokunmaz.
+- **Sürümünü sabitle.** Kurulu bir uygulama güncellenmesin istersen sayfasından
+  sabitlersin; güncelleme onu atlar. apt, dnf, pacman, zypper, Homebrew ve winget.
+- **Yazıcı, video çözücüler ve NVIDIA sürücüsü.** Linux masaüstünde görünür,
+  sürücü yalnızca kartı olan bilgisayarda çıkar.
+- **Windows Update ve winget onarımı.** Takılan güncellemeyi ve bozulan winget
+  kaynağını düzeltir.
+- **Mac güvenlik kontrolü.** Disk şifresi, güvenlik duvarı ve Time Machine
+  yedeği de kontrol edilir.
 
 ## [0.11.0] — 2026-12-31
 
