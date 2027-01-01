@@ -73,10 +73,15 @@ impl Seen {
             Family::Apt if id == "debian" && is_plain_debian(eyes) => {
                 self.suite = os_field(&text, "VERSION_CODENAME").map(str::to_string);
                 let sources = debian_sources(eyes);
-                let has = |part: &str| sources.split_whitespace().any(|word| word == part);
-                self.nonfree = has("non-free") && has("contrib");
+                // İkisi ayrı depolardan geliyorsa Debian'ınkiler açık değildir.
+                self.nonfree = sources.lines().any(|line| {
+                    let has = |part: &str| line.split_whitespace().any(|word| word == part);
+                    has("non-free") && has("contrib")
+                });
                 // Aynı adres iki ayrı anahtarla yazılırsa apt hiç çalışmaz.
-                let clash = !self.nonfree && sources.contains(DEBIAN);
+                let mut words = sources.split_whitespace();
+                let same = words.any(|word| word.trim_end_matches('/') == DEBIAN);
+                let clash = !self.nonfree && same;
                 // Başka bölümden gelen yeni çekirdeğe modül hazırlanmaz. Çekirdeği
                 // bilinmeyen sürümde bu ayırt edilemez.
                 let own = match self.suite.as_deref() {
@@ -320,6 +325,12 @@ mod tests {
         assert_eq!(clash.nvidia, None);
         let closed = seen("deb http://deb.debian.org/debian trixie main\n # deb https://deb.debian.org/debian trixie contrib non-free\n");
         assert!(closed.nvidia.is_some() && !closed.nonfree);
+        let security = seen("deb http://deb.debian.org/debian trixie main\ndeb https://deb.debian.org/debian-security trixie-security main\n");
+        assert!(security.nvidia.is_some());
+        let slash = seen("deb https://deb.debian.org/debian/ trixie main\n");
+        assert_eq!(slash.nvidia, None);
+        let others = seen("deb http://deb.debian.org/debian trixie main\ndeb https://a.example/debian trixie contrib\ndeb https://b.example trixie main non-free\n");
+        assert!(others.nvidia.is_some() && !others.nonfree);
     }
 
     #[test]
