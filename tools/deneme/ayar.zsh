@@ -17,7 +17,7 @@ bindkey '^[OB' down-line-or-beginning-search
 __nova_pick() {
   local file picked
   file=$(mktemp) || return
-  command nova pick "$file" </dev/tty >/dev/tty && picked=$(<"$file")
+  command nova pick "$file" <&2 >&2 && picked=$(<"$file")
   command rm -f -- "$file"
   LBUFFER+=$picked
   zle reset-prompt

@@ -15,7 +15,7 @@ if [[ $- == *i* ]]; then
   __nova_pick() {
     local file picked
     file=$(mktemp) || return
-    command nova pick "$file" </dev/tty >/dev/tty && picked=$(<"$file")
+    command nova pick "$file" <&2 >&2 && picked=$(<"$file")
     command rm -f -- "$file"
     READLINE_LINE=${READLINE_LINE:0:READLINE_POINT}$picked${READLINE_LINE:READLINE_POINT}
     READLINE_POINT=$((READLINE_POINT + ${#picked}))

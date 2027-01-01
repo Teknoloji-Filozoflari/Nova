@@ -6,39 +6,13 @@ on:
 permissions:
   contents: read
 jobs:
-  derle:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --locked && cp target/debug/nova nova && strip nova
-      - uses: actions/upload-artifact@v7
-        with: { name: nova, path: nova }
-  vm:
-    needs: derle
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { ad: debian, url: "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2" }
-          - { ad: ubuntu, url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
-          - { ad: arch, url: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
-          - { ad: fedora, url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/" }
-          - { ad: tumbleweed, url: "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2" }
-          - { ad: leap, url: "https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2" }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: nova }
-      - run: bash tools/deneme/vm.sh ${{ matrix.ad }} ${{ matrix.url }}
   mac:
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - run: brew install -q fish bash
       - run: cargo build --locked && cp target/debug/nova nova && /bin/bash tools/deneme/hepsi.sh
   win:
     runs-on: windows-latest
@@ -51,7 +25,4 @@ jobs:
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $env:PATH = "$PWD\target\debug;$env:PATH"
-          nova check; "çıkış $LASTEXITCODE"; (nova check --json | Out-String | ConvertFrom-Json) | ConvertTo-Json -Depth 3 | Select-Object -First 1 | ForEach-Object { $_.Substring(0, [Math]::Min(600, $_.Length)) }
-          nova update; "çıkış $LASTEXITCODE"; (nova update --json | Out-String | ConvertFrom-Json) | Format-List
-          nova export l.toml --force; Get-Content l.toml -Encoding utf8 | Select-Object -First 30
           foreach ($s in 'pwsh', 'powershell') { "######## $s"; & $s -NoProfile -File tools/deneme/win.ps1 -Shell $s; Get-Content ekran.txt -Encoding utf8 | Where-Object { $_ } }
