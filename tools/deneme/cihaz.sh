@@ -31,7 +31,7 @@ kalan)
   command -v getenforce >/dev/null && { getenforce; getsebool httpd_can_network_connect; sudo ausearch -m avc -ts today 2>/dev/null | tail -5; }
   systemctl is-active caddy; systemctl is-enabled caddy; ip -br link ;;
 siteler)
-  for h in bir.internal iki.internal; do
+  for h in bir.localhost iki.localhost; do
     echo "  $h içeriden: $(curl -sk -m 5 -o /dev/null -w '%{http_code}' https://$h)"
     for k in 443:https 80:http; do
       echo "  $h dışarıdan ${k#*:}: $($ic curl -sk -m 5 -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$h:${k%:*}:10.200.0.1" "${k#*:}://$h")"

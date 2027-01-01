@@ -1,15 +1,15 @@
 durum site
-calistir echo '127.0.0.1 bir.internal iki.internal' | sudo tee -a /etc/hosts; mkdir -p www; echo merhaba > www/index.html; command -v python3 || for p in apt-get dnf zypper pacman; do command -v $p && case $p in pacman) sudo pacman -Sy --noconfirm python;; *) sudo $p -y install python3 || sudo $p --non-interactive install python3;; esac; done 2>&1 | tail -2
+calistir echo '127.0.0.1 bir.localhost iki.localhost' | sudo tee -a /etc/hosts; mkdir -p www; echo merhaba > www/index.html; command -v python3 || for p in apt-get dnf zypper pacman; do command -v $p && case $p in pacman) sudo pacman -Sy --noconfirm python;; *) sudo $p -y install python3 || sudo $p --non-interactive install python3;; esac; done 2>&1 | tail -2
 calistir setsid python3 -m http.server -d www -b 127.0.0.1 3000 >/dev/null 2>&1 & sleep 2; curl -s localhost:3000
-yap site bir.internal 3999
+yap site bir.localhost 3999
 yap site yok.ornek.invalid 3000
-yap site bir.internal 3000
+yap site bir.localhost 3000
 calistir bash tools/deneme/cihaz.sh siteler
-yap site iki.internal 3000
+yap site iki.localhost 3000
 calistir bash tools/deneme/cihaz.sh siteler
 calistir bash tools/deneme/cihaz.sh kalan; cat /etc/caddy/Caddyfile | tail -5
-geri site bir.internal 3000
+geri site bir.localhost 3000
 calistir bash tools/deneme/cihaz.sh siteler
-geri site iki.internal 3000
+geri site iki.localhost 3000
 calistir bash tools/deneme/cihaz.sh siteler
 calistir bash tools/deneme/cihaz.sh kalan; cat /etc/caddy/Caddyfile | tail -5

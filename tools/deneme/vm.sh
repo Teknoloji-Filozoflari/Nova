@@ -5,7 +5,7 @@ ad=$1; url=$2
 sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils >/dev/null 2>&1
 sudo chmod 666 /dev/kvm
 case "$url" in */) f=$(curl -fsSL "$url" | grep -o 'Fedora-Cloud-Base-Generic-[0-9.-]*x86_64.qcow2' | head -1); url=$url$f;; esac
-echo "$url"; curl -fsSL --retry 3 -o /tmp/d.qcow2 "$url"; qemu-img resize /tmp/d.qcow2 30G
+echo "$url"; curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o /tmp/d.qcow2 "$url"; qemu-img resize /tmp/d.qcow2 30G
 ssh-keygen -q -t ed25519 -N '' -f /tmp/k
 cat > /tmp/u <<U
 #cloud-config
@@ -24,6 +24,8 @@ S="ssh -i /tmp/k -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/
 bekle() { for i in $(seq 320); do $S true 2>/dev/null && return 0; sleep 2; done; tail -40 /tmp/serial; return 1; }
 bekle
 $S 'command -v cloud-init >/dev/null && sudo cloud-init status --wait >/dev/null 2>&1; cat /etc/os-release | head -3; uname -r; df -hT / | tail -1; id'
+if [ $ad = arch ]; then $S 'sudo pacman -Syu --noconfirm 2>&1 | tail -3'; $S sudo reboot || true; sleep 15; bekle; fi
+$S 'sudo sshd -T 2>&1 | grep -i "^port"; ssh -V'
 tar -C "$PWD" -cf - dene tools/deneme | $S 'tar xf - && chmod +x dene'
 bolum() { echo; echo "######## $1"; $S "export LC_ALL=C.UTF-8 AD=$ad; DENE=tools/deneme/$1.txt timeout 2400 ./dene --ignored --nocapture gercek_deneme 2>&1" || true; }
 bolum ag-1
