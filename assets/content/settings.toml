@@ -2303,6 +2303,8 @@ undo = [
 
 [tasks.zypper]
 run = [
+  # Leap'in sanal makine çekirdeğinde zram yoktur; paketi kurmadan öğrenilir.
+  { run = "sudo modprobe zram", fail = { tr = "Bu makinenin çekirdeğinde zram yok. Hiçbir şey değişmedi.", en = "This machine’s kernel doesn’t have zram. Nothing changed." } },
   "sudo zypper --non-interactive install zram-generator",
   { file = "/etc/systemd/zram-generator.conf.d/nova.conf", lines = ["# Nova", "[zram0]", "zram-size = min(ram / 2, 4096)", "compression-algorithm = zstd"] },
   "sudo systemctl daemon-reload",

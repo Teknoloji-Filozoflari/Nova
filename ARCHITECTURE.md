@@ -248,7 +248,10 @@ openSUSE Tumbleweed `dup`, Leap `update` ile yenilenir.
   İkisi de yoksa iş görünmez.
 - **NVIDIA.** Kart `/sys/bus/pci/devices` altından bulunur. Dağıtımın sürücüsünün
   desteklemediği eski kartta ve imzasız modülün açılmayacağı makinede (Secure
-  Boot) iş görünmez.
+  Boot) iş görünmez. Fedora'da modülü `akmods` yeni çekirdeğin ilk açılışında
+  derler; yarım yenilenen sistem açılmayabileceği için önce her şey güncellenir.
+- **Birimler** tek soruda okunur: `seen::UNITS` listesinde olmayan birim hep
+  kapalı görünür. Yeni birim sorulacaksa listeye de eklenir, testler bunu yakalar.
 - Video çözücülerin kurulu olup olmadığı arkadan gelen yavaş bakışta okunur.
 
 ### Sabitlenen sürümler (`store::held`)

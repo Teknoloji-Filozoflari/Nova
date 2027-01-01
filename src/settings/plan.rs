@@ -1210,6 +1210,9 @@ mod tests {
         for family in [Family::Dnf, Family::Pacman] {
             assert_eq!(run(&ground(&seen, family), "zram")[1], file);
         }
+        let suse = run(&ground(&seen, Family::Zypper), "zram");
+        assert_eq!(suse[0], "sudo modprobe zram", "önce çekirdeğe bakılır");
+        assert_eq!(suse[2], file);
     }
 
     /// Arch'ta listeyi yenileyip tek program kurmak öbürlerini bozar; liste

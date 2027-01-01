@@ -245,8 +245,8 @@ satırlarına dokunmaz, geri alınca yalnızca kendi bölümünü siler.
 güncellenmez, güvenlik düzeltmesi de gelmez; aynı satırdan serbest bırakırsın.
 
 **Takas dosyası** ve **DNS seç** geri alınabilir: biri dosyasını siler, öbürü
-otomatiğe döner. **NVIDIA sürücüsü** yalnızca kartın varsa görünür; openSUSE’de
-şimdilik yoktur.
+otomatiğe döner. **NVIDIA sürücüsü** yalnızca kartın varsa görünür. Fedora’da
+önce bütün sistemi günceller; openSUSE’de şimdilik yoktur.
 
 **Yeni sürüme geç** Debian 12’yi 13’e, Ubuntu’yu ve Fedora’yı bir sonraki sürüme
 taşır; sürümün artık güncelleme almıyorsa onu da söyler. Geri dönüşü yoktur,

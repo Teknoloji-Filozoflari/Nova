@@ -1,21 +1,9 @@
 calistir sudo zypper -n refresh >/dev/null 2>&1
-yap admin deneme
-calistir sudo ls -l /etc/sudoers.d; sudo visudo -c | tail -3
-yap auto-update
-geri auto-update
-durum ssh-password
-yap ssh-password
-calistir sudo sshd -T | grep -i passwordauth
-geri ssh-password
-yap check-ssh
-yap disk-reader
-geri disk-reader
-yap firewall
-geri firewall
-calistir uname -r; rpm -qa 'kernel*'; /sbin/modinfo zram | head -3; zypper --no-refresh se -s kernel-default | tail -4
 yap zram
-calistir systemctl status dev-zram0.device systemd-zram-setup@zram0.service --no-pager | head -30; sudo modprobe zram; ls /dev/zram0; sudo dmesg | tail -5
-geri zram
-calistir sudo zypper -n install opi >/dev/null 2>&1; sudo opi -n codecs 2>&1 | head -90
-calistir zypper --no-refresh se --provides --match-exact libavcodec-full; zypper --no-refresh pa -r packman | grep -iE 'ffmpeg|avcodec|vlc|gstreamer|x264|x265|fdk' | head -50; zypper --no-refresh se -s '/^(ffmpeg|libavcodec|vlc|gstreamer-plugins-.*codecs)/' | head -40
-calistir sudo zypper -n install --from packman ffmpeg 2>&1 | tail -30; rpm -qa | grep -i avcodec; ffmpeg -hide_banner -decoders 2>/dev/null | grep -cE ' (h264|hevc) '
+calistir sudo zypper -n install opi >/dev/null 2>&1; cat $(rpm -ql opi | grep -E 'packman.py$|__init__.py$' | head -3) | grep -n -iE 'codec|packman|def install_packages|allow|from_repo' | head -80
+calistir sudo opi -n codecs >/tmp/o 2>&1; echo cikis $?; grep -vE 'Preloading|Retrieving:|Installing:' /tmp/o | cut -c1-400 | head -150
+calistir sudo zypper -n install --allow-downgrade --allow-vendor-change --from packman ffmpeg libavcodec-full vlc-codecs gstreamer-plugins-bad-codecs gstreamer-plugins-ugly-codecs gstreamer-plugins-libav >/tmp/p 2>&1; echo cikis $?; grep -vE 'Preloading|Retrieving:|Installing:' /tmp/p | cut -c1-400 | head -90
+calistir rpm -q --whatprovides libavcodec-full; rpm -qa | grep -iE 'libav|gstreamer|vlc'; ffmpeg -hide_banner -decoders 2>/dev/null | grep -E ' (h264|hevc) '
+yap codecs
+geri codecs
+calistir sudo zypper -n install --force-resolution kernel-default 2>&1 | tail -15; rpm -qa 'kernel*'

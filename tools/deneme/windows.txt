@@ -1,11 +1,1 @@
-calistir winget list -s winget --disable-interactivity
-sabitle gh
-calistir winget pin list -s winget --disable-interactivity
-birak gh
-sabitle git
-calistir winget pin list -s winget --disable-interactivity
-birak git
-sabitle jq
-calistir winget pin list -s winget --disable-interactivity
-birak jq
-calistir winget pin list -s winget --disable-interactivity
+durum repair-winget
