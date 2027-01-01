@@ -209,7 +209,11 @@ fn public(url: &str) -> bool {
         return false;
     };
     let place = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let name = place.split_once(':').map_or(place, |(name, _)| name);
+    let (name, door) = place.split_once(':').unwrap_or((place, "443"));
+    // "ad:443@10.0.0.1" aslında 10.0.0.1'e gider; kapı yalnızca sayı olabilir.
+    if !door.chars().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
     let name = name.trim_end_matches('.').to_ascii_lowercase();
     let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
     let (_, last) = name.rsplit_once('.').unwrap_or_default();
@@ -448,6 +452,8 @@ mod tests {
             "https://nas.local/token",
             "https://db.localhost./token",
             "https://auth.docker.io@10.0.0.1/token",
+            "https://auth.docker.io:443@10.0.0.1/token",
+            "https://auth.docker.io:443\\@10.0.0.1/token",
         ] {
             assert!(!public(url), "{url}");
         }
