@@ -1,7 +1,0 @@
-durum site
-durum docker-updates
-calistir docker version
-calistir docker pull -q mcr.microsoft.com/windows/nanoserver:ltsc2022
-calistir docker create --name deneme mcr.microsoft.com/windows/nanoserver:ltsc2022 cmd
-calistir docker start deneme
-bak docker-updates

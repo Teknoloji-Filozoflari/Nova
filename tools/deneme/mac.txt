@@ -1,2 +1,0 @@
-durum site
-durum docker-updates
