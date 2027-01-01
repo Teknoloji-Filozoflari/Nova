@@ -29,13 +29,17 @@ pub fn secure_agent() -> ureq::Agent {
 
 /// Aynı kurallarla, tek isteği en çok `limit` kadar bekleyen ajan.
 pub fn agent_waiting(limit: Duration) -> ureq::Agent {
+    rules(limit).into()
+}
+
+/// Ajanların ortak kuralları.
+pub fn rules(limit: Duration) -> ureq::config::Config {
     ureq::Agent::config_builder()
         .timeout_global(Some(limit))
         .https_only(true)
         .max_redirects(MAX_REDIRECTS)
         .max_redirects_will_error(true)
         .build()
-        .into()
 }
 
 /// Adresin `https://` ile başladığını doğrular.
