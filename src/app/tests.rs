@@ -3,6 +3,7 @@
 use super::*;
 use crate::detection::InstalledStatus;
 
+mod deneme;
 mod modal_mouse;
 mod page_answer;
 mod page_apps;
