@@ -161,7 +161,12 @@ fn debian_sources(eyes: &dyn Eyes) -> String {
     let texts: Vec<String> = all.filter_map(|path| eyes.read(&path)).collect();
     let lines = texts.iter().flat_map(|text| text.lines());
     let open = lines.filter(|line| !line.trim_start().starts_with('#'));
-    open.collect::<Vec<_>>().join("\n")
+    open.fold(String::new(), |all, line| {
+        // Girintili satır, üstündeki alanın devamıdır.
+        let rest = line.trim_start();
+        let goes_on = rest.len() < line.len() && !rest.starts_with("deb");
+        all + if goes_on { " " } else { "\n" } + rest
+    })
 }
 
 #[cfg(test)]
@@ -331,6 +336,10 @@ mod tests {
         assert_eq!(slash.nvidia, None);
         let others = seen("deb http://deb.debian.org/debian trixie main\ndeb https://a.example/debian trixie contrib\ndeb https://b.example trixie main non-free\n");
         assert!(others.nvidia.is_some() && !others.nonfree);
+        let folded = seen("Types: deb\nURIs: https://deb.debian.org/debian\nSuites: trixie\nComponents: main contrib\n# kapalı\n non-free\n");
+        assert!(folded.nvidia.is_some() && folded.nonfree);
+        let indented = seen("deb http://deb.debian.org/debian trixie contrib\n deb https://b.example trixie non-free\n");
+        assert!(indented.nvidia.is_some() && !indented.nonfree);
     }
 
     #[test]
