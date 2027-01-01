@@ -236,8 +236,9 @@ fn host(text: &str) -> Option<String> {
     let bare = text
         .strip_prefix('[')
         .and_then(|rest| rest.strip_suffix(']'));
-    let address = bare.unwrap_or(text).parse::<std::net::IpAddr>().ok();
-    match address {
+    let address = bare.unwrap_or(text).parse::<std::net::IpAddr>();
+    // "::ffff:127.0.0.1" de bu makinedir.
+    match address.ok().map(|address| address.to_canonical()) {
         Some(address) if address.is_loopback() || address.is_unspecified() => None,
         Some(address) => Some(address.to_string()),
         None => domain_of(text),
@@ -638,6 +639,7 @@ mod tests {
                 "ev",
                 "127.0.0.1",
                 "0.0.0.0",
+                "::ffff:127.0.0.1",
                 "203.0.113",
                 "a b.com",
                 "1.2.3.4:5",

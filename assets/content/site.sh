@@ -83,24 +83,25 @@ complaint() {
     journalctl -u caddy --since -2min --no-pager -o cat | grep '"error"' | tail -n 3 >&2 || true
 }
 
+# `&&` içinde çağrılan işlevde `set -e` çalışmaz; her adım kendisi döner.
 open_doors() {
     if command -v ufw >/dev/null; then
         if ! grep -q '^### tuple ### allow tcp 80,443 0.0.0.0/0 any 0.0.0.0/0 in' /etc/ufw/user.rules 2>/dev/null; then
-            ufw allow 80,443/tcp comment 'Nova: HTTPS'
+            ufw allow 80,443/tcp comment 'Nova: HTTPS' || return 1
             note ufw
         fi
     fi
     if command -v firewall-cmd >/dev/null && firewall-cmd -q --state 2>/dev/null; then
         for service in http https; do
             firewall-cmd -q --permanent --query-service=$service && continue
-            firewall-cmd -q --permanent --add-service=$service
-            firewall-cmd -q --add-service=$service
             note "firewalld $service"
+            firewall-cmd -q --permanent --add-service=$service || return 1
+            firewall-cmd -q --add-service=$service || return 1
         done
     fi
     # SELinux web sunucusunu başka programlara bağlatmaz.
     if command -v getsebool >/dev/null && getsebool httpd_can_network_connect 2>/dev/null | grep -q 'off$'; then
-        setsebool -P httpd_can_network_connect 1
+        setsebool -P httpd_can_network_connect 1 || return 1
         note selinux
     fi
     # Fedora ve Tumbleweed'de Caddy kendi yönetim kapısını (2019) da açamaz.
@@ -144,8 +145,9 @@ $1 {
 }
 END
     if ! grep -qxF "$line" "$main"; then
-        note "main $(cksum <"$main")"
+        # Geri alınca dosya satır sonuyla biter; özeti de öyle alınır.
         [ -z "$(tail -c 1 "$main")" ] || echo >>"$main"
+        note "main $(cksum <"$main")"
         printf '# Nova\n%s\n' "$line" >>"$main"
     fi
     if works && open_doors && renew; then

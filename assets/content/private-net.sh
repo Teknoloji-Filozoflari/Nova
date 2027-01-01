@@ -33,10 +33,13 @@ zones() {
     } | sort -u
 }
 
-# Kural hem şimdi hem yeniden başlayınca geçerli olsun.
+# Kural hem şimdi hem yeniden başlayınca geçerli olsun. Biri olmasa da öbürü
+# denenir: geri alırken yarısı kalmasın.
 both() {
-    firewall-cmd -q --permanent "$@"
-    firewall-cmd -q "$@"
+    failed=
+    firewall-cmd -q --permanent "$@" || failed=yes
+    firewall-cmd -q "$@" || failed=yes
+    [ -z "$failed" ]
 }
 
 check() {
@@ -76,21 +79,22 @@ free_port() {
     return 1
 }
 
+# `||` içinde çağrılan işlevde `set -e` çalışmaz; her adım kendisi döner.
 open_doors() {
     port=$(cat "$net/port")
     if has_ufw; then
-        ufw allow "$port/udp" comment 'Nova: private network'
-        ufw allow in on nova comment 'Nova: private network'
         note ufw "$made"
+        ufw allow "$port/udp" comment 'Nova: private network' || return 1
+        ufw allow in on nova comment 'Nova: private network' || return 1
     fi
     if has_firewalld; then
-        both --zone=trusted --change-interface=nova
         note firewalld "$made"
+        both --zone=trusted --change-interface=nova || return 1
         for zone in $(zones); do
             [ "$zone" != trusted ] || continue
             ! firewall-cmd -q --permanent --zone="$zone" --query-port="$port/udp" || continue
-            both --zone="$zone" --add-port="$port/udp"
             note "port $zone" "$made"
+            both --zone="$zone" --add-port="$port/udp" || return 1
         done
     fi
 }

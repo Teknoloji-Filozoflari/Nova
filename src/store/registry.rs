@@ -156,7 +156,7 @@ fn compare(name: &str, digest: &str, fetch: &Fetch) -> Option<Fresh> {
     };
     let mut reply = fetch(&call)?;
     if reply.status == 401 {
-        call.token = Some(token(reply.asks.as_deref()?, fetch)?);
+        call.token = Some(token(reply.asks.as_deref()?, &host, fetch)?);
         reply = fetch(&call)?;
     }
     if reply.status != 200 {
@@ -176,15 +176,20 @@ fn compare(name: &str, digest: &str, fetch: &Fetch) -> Option<Fresh> {
 }
 
 /// Herkese verilen okuma izni: `Bearer realm="…",service="…",scope="…"`.
-fn token(asks: &str, fetch: &Fetch) -> Option<String> {
+fn token(asks: &str, host: &str, fetch: &Fetch) -> Option<String> {
     let asks = asks.strip_prefix("Bearer ")?;
     let value = |key: &str| {
         let (_, rest) = asks.split_once(&format!("{key}=\""))?;
         Some(rest.split_once('"')?.0.to_string())
     };
     let keys = ["service", "scope"];
+    let realm = value("realm")?;
+    let own = format!("https://{host}/");
+    if !realm.starts_with(&own) && !public(&realm) {
+        return None;
+    }
     let reply = fetch(&Call {
-        url: value("realm")?,
+        url: realm,
         query: keys
             .iter()
             .filter_map(|key| Some((*key, value(key)?)))
@@ -195,6 +200,26 @@ fn token(asks: &str, fetch: &Fetch) -> Option<String> {
     let body: serde_json::Value = serde_json::from_str(&reply.body).ok()?;
     let token = body.get("token").or_else(|| body.get("access_token"))?;
     token.as_str().map(str::to_string)
+}
+
+/// İzin yerini yayın yeri söyler; ev ağındaki bir cihaza ya da bu makineye
+/// göndermesine uyulmaz. Yayın yerinin kendisi bunun dışındadır.
+fn public(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let place = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let name = place.split_once(':').map_or(place, |(name, _)| name);
+    let name = name.trim_end_matches('.').to_ascii_lowercase();
+    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
+    let (_, last) = name.rsplit_once('.').unwrap_or_default();
+    // Son parçası harfle başlamayan ad, sayıyla yazılmış bir adrestir.
+    last.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name.chars().all(letters)
+        && !matches!(
+            last,
+            "localhost" | "local" | "internal" | "lan" | "home" | "arpa"
+        )
 }
 
 /// Yayınlanmış sürümlerin adları; okunabildiği kadarı.
@@ -401,6 +426,42 @@ mod tests {
             assert_eq!(Fresh::read(text).unwrap().written(), text);
         }
         assert_eq!(Fresh::read("nginx"), None);
+    }
+
+    #[test]
+    fn a_registry_cannot_send_the_question_into_the_home_network() {
+        for url in [
+            "https://auth.docker.io/token",
+            "https://ghcr.io/token",
+            "https://gitlab.example.com:5050/jwt/auth",
+        ] {
+            assert!(public(url), "{url}");
+        }
+        for url in [
+            "http://auth.docker.io/token",
+            "https://192.168.1.1/token",
+            "https://127.1/",
+            "https://0x7f.0x1/",
+            "https://[::1]/token",
+            "https://localhost/token",
+            "https://router/token",
+            "https://nas.local/token",
+            "https://db.localhost./token",
+            "https://auth.docker.io@10.0.0.1/token",
+        ] {
+            assert!(!public(url), "{url}");
+        }
+        let asked = Mutex::new(Vec::new());
+        let sends = |call: &Call| {
+            asked.lock().unwrap().push(call.url.clone());
+            Some(Reply {
+                status: 401,
+                asks: Some("Bearer realm=\"https://10.0.0.1/token\"".into()),
+                ..Reply::default()
+            })
+        };
+        assert_eq!(fresh("me/app:1.0", "sha256:old", &sends), Fresh::Unknown);
+        assert_eq!(asked.lock().unwrap().len(), 1);
     }
 
     #[test]
