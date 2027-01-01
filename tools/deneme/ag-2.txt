@@ -1,0 +1,18 @@
+durum private-net
+durum ssh-private
+durum ssh-private-keep
+calistir bash tools/deneme/cihaz.sh hazirla
+calistir bash tools/deneme/cihaz.sh bagla telefon
+calistir bash tools/deneme/cihaz.sh sina
+yap ssh-private
+calistir sudo systemctl start nova-ssh-back.service; sleep 1; systemctl status nova-ssh-back.service --no-pager | tail -5; ls /etc/systemd/system | grep nova
+calistir bash tools/deneme/cihaz.sh sina
+yap ssh-private
+yap ssh-private-keep
+calistir bash tools/deneme/cihaz.sh sina
+geri net-device telefon
+geri ssh-private
+calistir bash tools/deneme/cihaz.sh sina
+geri net-device telefon
+geri private-net
+calistir bash tools/deneme/cihaz.sh kalan

@@ -1,0 +1,51 @@
+# Geçici: 4. paketin işlerini gerçek sistemlerde dener, PR'dan önce silinir.
+name: Deneme
+on:
+  push:
+    branches: [claude/site-yayinla]
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: |
+          cargo test --locked --lib --no-run 2>&1 | tee /tmp/l
+          cp "$(grep -o 'target/debug/[^)]*' /tmp/l | tail -1)" dene; strip dene
+      - uses: actions/upload-artifact@v7
+        with: { name: dene, path: dene }
+  vm:
+    needs: derle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: debian, url: "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-amd64.qcow2" }
+          - { ad: ubuntu, url: "https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img" }
+          - { ad: arch, url: "https://geo.mirror.pkgbuild.com/images/latest/Arch-Linux-x86_64-cloudimg.qcow2" }
+          - { ad: fedora, url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images/" }
+          - { ad: tumbleweed, url: "https://download.opensuse.org/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.x86_64-Cloud.qcow2" }
+          - { ad: leap, url: "https://download.opensuse.org/distribution/leap/16.0/appliances/Leap-16.0-Minimal-VM.x86_64-Cloud.qcow2" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: dene }
+      - run: bash tools/deneme/vm.sh ${{ matrix.ad }} ${{ matrix.url }}
+  masa:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ os: windows-latest, f: windows }, { os: macos-latest, f: mac }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      MASAUSTU: 1
+      DENE: tools/deneme/${{ matrix.f }}.txt
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked --lib -- --ignored --nocapture gercek_deneme

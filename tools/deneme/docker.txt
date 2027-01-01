@@ -1,0 +1,8 @@
+durum docker-updates
+yap docker
+calistir sudo docker pull -q nginx:1.25.1; sudo docker pull -q alpine:latest; sudo docker pull -q busybox:1.35; sudo docker tag busybox:1.35 busybox:latest; sudo docker pull -q ghcr.io/linuxserver/baseimage-alpine:3.19; printf 'FROM alpine\nCMD sleep 999\n' | sudo docker build -q -t benim:1 -
+calistir sudo docker run -d --name web nginx:1.25.1; sudo docker run -d --name ayni alpine:latest sleep 9999; sudo docker run -d --name eski busybox:latest sleep 9999; sudo docker run -d --name taban --entrypoint sleep ghcr.io/linuxserver/baseimage-alpine:3.19 9999; sudo docker run -d --name kendi benim:1; mkdir -p yigin; printf 'services:\n  onbellek:\n    image: redis:7.2.0\n' > yigin/compose.yaml; cd yigin; sudo docker compose up -d 2>&1 | tail -1
+bak docker-updates
+calistir sudo docker run -d --name kapi -p 80:80 nginx:1.25.1
+yap site bir.internal 3000
+calistir sudo docker rm -f kapi
