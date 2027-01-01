@@ -73,9 +73,10 @@ gösterir. **Uygula** deyince komutlar gözünün önünde sırayla çalışır,
 ayarın **Geri al** satırı vardır.
 
 Seni dışarıda bırakabilecek işlerde (parolayla girişi kapatmak, güvenlik
-duvarını açmak, SSH’ye ikinci adım) ikinci bir pencereden girmeni ister.
-Giremediysen **Giremedim, geri al** eski hâline döndürür. SSH’ye ikinci adım,
-girebildiğini söylemezsen on dakika sonra kendiliğinden kapanır.
+duvarını açmak, SSH’ye ikinci adım, SSH’yi internete kapatmak) ikinci bir
+pencereden girmeni ister. Giremediysen **Giremedim, geri al** eski hâline
+döndürür. Son ikisi, girebildiğini söylemezsen on dakika sonra kendiliğinden
+geri alınır.
 
 Kurulum bitince **Güvenlik kontrolü yap** on yere bakar: hesaplar,
 güncellemeler, SSH, portlar, yönetici yetkileri, Docker, sertifika, DNS, yedek,
@@ -103,6 +104,25 @@ yarayanı görünür; hepsi geri alınır.
 Rocky, Alma ve RHEL’de yedekler ve SSH’nin ikinci adımı için EPEL deposu
 gerekir; yoksa Nova hiçbir şeyi değiştirmeden durur ve bunu söyler.
 
+### Siteni yayınla
+
+Linux sunucuda çalışır, hepsi geri alınır.
+
+- **Alan adı ve HTTPS:** sunucunda çalışan programı kendi alan adından açar.
+  Sertifikayı [Caddy](https://caddyserver.com) alır ve kendisi yeniler. Alan
+  adını önce sunucunun adresine yönlendirirsin. Nova başlamadan bakar: 80 ve
+  443 boş mu, program çalışıyor mu, ad bir adrese gidiyor mu? Caddy’de kendi
+  yazdığın siteler yerinde kalır.
+- **Özel ağdan bağlan:** telefonun ve bilgisayarın sunucuya WireGuard ile,
+  yalnızca senin cihazlarına açık bir ağdan bağlanır. Telefon QR koduyla girer.
+  Cihazın internetteki başka işleri bu ağdan geçmez.
+- **SSH’yi internete kapat:** sunucunun girişini yalnızca özel ağa bırakır.
+  Nova önce bir cihazının gerçekten bağlandığına bakar. Girebildiğini
+  söylemezsen on dakika sonra, sunucu yeniden başlasa da, girişi geri açar.
+
+Rocky, Alma ve RHEL’de Caddy, WireGuard ve QR kodu için EPEL deposu gerekir.
+Sunucuyu kiraladığın yerin ayrı güvenlik duvarı varsa kapıları orada sen açarsın.
+
 ### Bir şey bozuldu
 
 <p align="center">
@@ -123,6 +143,10 @@ komutları sırayla çalıştırır ve çıkan yazının ne dediğini açıklar.
 - **Disk sağlam mı?** Diskin kendi ölçümlerini okur. **Ayar değiştir → Disk ve
   yedek** altındadır. Linux’ta `smartmontools` ister, yoksa kurmayı önerir.
   Sanal sunucuda diske sağlayıcın bakar.
+
+**Kap güncellemeleri** de sonucu kendisi söyler: Docker’daki uygulamalarından
+hangisinin yenisi çıkmış, nasıl alınır? **Ayar değiştir → Güncelleme**
+altındadır. Yalnızca sen açınca sorar, hiçbir kabı kendisi yenilemez.
 
 ### Uygulamalarımı aç
 
@@ -208,14 +232,14 @@ Makinenin terminalden değişen ayarları başlık başlık durur; her birinin y
 
 | Başlık | İçindekiler |
 | --- | --- |
-| **Güncelleme** | sistemi güncelleme, otomatik güncelleme, donanım yazılımı, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
+| **Güncelleme** | sistemi güncelleme, otomatik güncelleme, donanım yazılımı, Docker kaplarının yenisi, Debian, Ubuntu ve Fedora’da yeni sürüme geçme |
 | **Yer aç** | paket önbelleği, kullanılmayan paketler, eski günlükler, geliştirici önbellekleri, çöp kutusu, Docker |
 | **Açılışta başlayanlar** | bilgisayarla birlikte başlayan programlar ve servisler |
 | **Kullanıcılar ve SSH** | yeni kullanıcı, yönetici yapma, parola, SSH anahtarı, parolayla girişi kapatma, SSH’ye ikinci adım |
-| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, DNS seçme, Docker kapılarını kapatma, açık portlar, adresin |
+| **Ağ ve güvenlik duvarı** | güvenlik duvarı, port açma, DNS seçme, Docker kapılarını kapatma, özel ağ, SSH’yi internete kapatma, açık portlar, adresin |
 | **Servisler ve günlükler** | hata verenler, yeniden başlatma, açılışta başlatma, canlı günlük, telefona haber |
 | **Disk ve yedek** | doluluk, disk sağlığı, büyük dosyalar, takas dosyası, yedek alma, her gece ve başka yere yedek |
-| **Sunucunda uygulamalar** | Docker, Dilhane, İzlek ve Sahife sunucuları |
+| **Sunucunda uygulamalar** | alan adı ve HTTPS, Docker, Dilhane, İzlek ve Sahife sunucuları |
 | **Saat, ad ve sistem** | saat dilimi, makine adı, belleği sıkıştırma (zram), yazıcı, video çözücüler, NVIDIA sürücüsü, yeniden başlatma |
 | **Terminal** | uzun geçmiş ve kısayollar; Windows’ta WSL ve uzun dosya yolları |
 | **Görünüm ve dosyalar** | dosya uzantıları, gizli dosyalar, koyu görünüm, animasyonlar, Başlat’ta web araması (Windows, macOS) |
