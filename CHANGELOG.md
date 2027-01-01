@@ -73,6 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   değiştirmez.
 
 ### Düzeltildi
+- Windows’ta aramaya yazılan ilk harf saniyelerce bekletebiliyordu; artık hemen
+  cevap verir.
 - SSH’nin ayarlarını gösteren iş, yeni OpenSSH’de (10.4 ve sonrası) boş
   kalıyordu; ayar adlarının büyük harfle başladığı çıktıyı da okur.
 
