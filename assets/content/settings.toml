@@ -2496,7 +2496,7 @@ none = { tr = "Kurulu değil", en = "Not set up" }
 [tasks.each]
 run = [
   { file = "/etc/nova/private-net", script = "private-net" },
-  { run = "sudo sh /etc/nova/private-net check", fail = { tr = "Özel ağ burada kurulamıyor: çekirdek WireGuard’ı desteklemiyor ya da bu adla başka bir ağ var. Hiçbir ayar değişmedi.", en = "The private network can’t be set up here: the kernel lacks WireGuard, or another network has this name. No setting was changed." } },
+  { run = "sudo sh /etc/nova/private-net check", fail = { tr = "Çekirdek WireGuard’ı açamadı ya da aynı adda başka bir ağ var. Sistemi yeni güncellediysen yeniden başlatıp dene. Hiçbir ayar değişmedi.", en = "The kernel couldn’t turn on WireGuard, or another network has this name. If you just updated, restart and try again. No setting was changed." } },
   { run = "sudo apt install -y wireguard-tools qrencode", when = ["@apt"] },
   { run = "sudo dnf install -y wireguard-tools qrencode", when = ["@dnf"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo zypper --non-interactive install wireguard-tools qrencode", when = ["@zypper"] },
@@ -2549,7 +2549,7 @@ off = { tr = "İnternete açık", en = "Open to the internet" }
 [tasks.each]
 tool = "@private-net"
 run = [
-  { run = "sudo sh /etc/nova/private-net ready", fail = { tr = "Son üç dakikada özel ağa bağlanan cihaz yok. Önce bir cihazdan bağlan, sonra yeniden dene. Hiçbir şey değişmedi.", en = "No device has joined the private network in the last three minutes. Connect from one, then try again. Nothing was changed." } },
+  { run = "sudo sh /etc/nova/private-net ready", fail = { tr = "Son üç dakikada özel ağa bağlanan cihaz yok ya da güvenlik duvarı kapalı. Bir cihazdan bağlan, yeniden dene. Hiçbir şey değişmedi.", en = "No device has joined the private network in the last three minutes, or the firewall is off. Connect from one, then try again. Nothing was changed." } },
   { file = "/etc/systemd/system/nova-ssh-back.service", lines = [
     "[Unit]",
     "Description=Nova: open SSH to the internet again",

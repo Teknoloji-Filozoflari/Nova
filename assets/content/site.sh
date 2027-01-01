@@ -28,9 +28,10 @@ published() {
 doors() {
     others=$(ss -Hltnp '( sport = :80 or sport = :443 )' | grep -v '"caddy"' || true)
     if command -v docker >/dev/null; then
-        others=$others$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep -E ':(80|443)->' || true)
+        others="$others
+$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | grep -E ':(80|443)->' || true)"
     fi
-    if [ -n "$others" ]; then
+    if [ "${others#?}" ]; then
         echo "$others" >&2
         exit 3
     fi

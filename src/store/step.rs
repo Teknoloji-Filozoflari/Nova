@@ -293,7 +293,12 @@ pub fn run(
                     return on_line(line);
                 }
                 let line = line.trim_start();
-                if order.keep.iter().any(|start| line.starts_with(start)) {
+                // Yeni OpenSSH aynı adları büyük harfle başlatarak yazar.
+                let named = |start: &String| {
+                    line.get(..start.len())
+                        .is_some_and(|head| head.eq_ignore_ascii_case(start))
+                };
+                if order.keep.iter().any(named) {
                     on_line(line);
                 }
             };
@@ -588,7 +593,12 @@ mod tests {
         let mut look = order(&["printf", "port 22\nx11 yes\nusedns no\n"]);
         assert_eq!(output(&Step::Order(look.clone())).1.len(), 3);
         look.keep = vec!["port ".into(), "usedns ".into()];
-        assert_eq!(output(&Step::Order(look)).1, ["port 22", "usedns no"]);
+        assert_eq!(
+            output(&Step::Order(look.clone())).1,
+            ["port 22", "usedns no"]
+        );
+        look.argv = vec!["echo".into(), "Port 22".into()];
+        assert_eq!(output(&Step::Order(look)).1, ["Port 22"]);
         // macOS'ta `ifconfig` adres satırlarını sekmeyle başlatır.
         let mut look = order(&["printf", "en0: flags\n\tinet 192.168.1.5\n"]);
         look.keep = vec!["inet ".into()];

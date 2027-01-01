@@ -189,9 +189,22 @@ remove() {
     rm -f "$net/devices.new"
 }
 
+# Yeni OpenSSH ayar adlarını büyük harfle başlatarak yazar.
 ssh_ports() {
     [ -d /run/sshd ] || install -d -m 755 /run/sshd
-    sshd -T | awk '$1 == "port" { print $2 }'
+    sshd -T | awk 'tolower($1) == "port" { print $2 }'
+}
+
+# Dünyanın iki yarısı: ufw, sahibinin koyduğu `allow 22/tcp` dururken aynı
+# kapıya `deny 22/tcp` eklemez, başka adresli kuralı ekler. IPv6 ufw'de kapalıysa
+# o yoldan zaten kimse giremez.
+everyone() {
+    echo 0.0.0.0/1
+    echo 128.0.0.0/1
+    if [ -e /proc/net/if_inet6 ] && grep -qix 'IPV6=.\?yes.\?' /etc/default/ufw; then
+        echo ::/1
+        echo 8000::/1
+    fi
 }
 
 # Kapatmadan önce: bir cihaz az önce bu ağdan bağlanmış olmalı.
@@ -222,10 +235,13 @@ shut() {
                 done
             done
         else
-            note "ufw $port/tcp" "$closed"
+            for from in $(everyone); do
+                note "ufw $port $from" "$closed"
+                ufw prepend deny from "$from" to any port "$port" proto tcp \
+                    comment 'Nova: SSH only from the private network'
+            done
             # Ağın izni, yasağın üstünde durmalı.
             ufw delete allow in on nova
-            ufw prepend deny "$port/tcp" comment 'Nova: SSH only from the private network'
             ufw prepend allow in on nova comment 'Nova: private network'
         fi
     done
@@ -235,7 +251,7 @@ open() {
     [ -f "$closed" ] || return 0
     while read -r where what; do
         if [ "$where" = ufw ]; then
-            ufw delete deny "$what" </dev/null || true
+            ufw delete deny from "${what#* }" to any port "${what%% *}" proto tcp </dev/null || true
         else
             both --zone="$where" --remove-rich-rule="$what" </dev/null || true
         fi

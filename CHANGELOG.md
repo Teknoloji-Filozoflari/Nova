@@ -60,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Kap güncellemeleri.** Docker’daki hangi uygulamanın yenisi çıkmış, nasıl
   alınır? Yalnızca sorunca bakar, hiçbir şeyi kendisi yenilemez.
 
+### Düzeltildi
+- SSH’nin ayarlarını gösteren iş, yeni OpenSSH’de (10.4 ve sonrası) boş
+  kalıyordu; ayar adlarının büyük harfle başladığı çıktıyı da okur.
+
 ## [0.11.0] — 2026-12-31
 
 Nova artık paketi olmayan uygulamaları da AppImage’ından kuruyor. Teknoloji
