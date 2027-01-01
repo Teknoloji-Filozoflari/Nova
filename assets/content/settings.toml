@@ -59,7 +59,7 @@ id = "updates"
 title = { tr = "Güncelleme", en = "Updates" }
 note = { tr = "Sistemin ve uygulamaların güncel kalsın.", en = "Keep your system and apps up to date." }
 tasks = [
-  "update", "nix-config", "auto-update", "release", "homebrew", "apps-update",
+  "update", "nix-config", "auto-update", "release", "homebrew", "apps-update", "docker-updates",
   "system-updates", "firmware",
 ]
 now = [{ task = "update" }, { task = "apps-update" }]
@@ -97,7 +97,8 @@ id = "network"
 title = { tr = "Ağ ve güvenlik duvarı", en = "Network and firewall" }
 note = { tr = "Hangi kapılar açık, adresin ne?", en = "Which ports are open, what’s your address?" }
 tasks = [
-  "firewall", "system-firewall", "open-port", "docker-wall", "ports", "address",
+  "firewall", "system-firewall", "open-port", "docker-wall", "private-net",
+  "net-device", "ssh-private", "ssh-private-keep", "ports", "address",
   "dns-choose", "fail2ban", "kernel",
 ]
 
@@ -136,8 +137,8 @@ now = [{ task = "disk" }]
 [[folders]]
 id = "hosting"
 title = { tr = "Sunucunda uygulamalar", en = "Apps on your server" }
-note = { tr = "Dilhane, İzlek ve Sahife kendi sunucunda.", en = "Run Dilhane, İzlek and Sahife yourself." }
-tasks = ["docker", "server-dilhane", "server-izlek", "server-sahife"]
+note = { tr = "Kendi uygulamaların, kendi alan adında.", en = "Your own apps, on your own domain." }
+tasks = ["site", "docker", "server-dilhane", "server-izlek", "server-sahife"]
 
 [[folders]]
 id = "machine"
@@ -256,6 +257,21 @@ care = { tr = "Konunun adını bilen herkes bildirimlerini okuyabilir. Kolay tah
 title = { tr = "Hangi DNS kullanılsın?", en = "Which DNS should be used?" }
 text = { tr = "Listeden seç ya da kendi sunucunun adresini yaz. Örnek: 192.168.1.5", en = "Pick one from the list, or type your own server’s address. Example: 192.168.1.5" }
 wrong = { tr = "Listedeki bir adı ya da bir IP adresi yaz. Birden çoksa arasına boşluk koy.", en = "Type a name from the list or an IP address. Put a space between several." }
+
+[questions.site]
+title = { tr = "Hangi alan adı, hangi program?", en = "Which domain, and which program?" }
+text = { tr = "Alan adını, sonra programının bu makinede beklediği kapıyı yaz. Örnek: ornek.com 3000", en = "Type the domain, then the port your program uses on this machine. Example: example.com 3000" }
+wrong = { tr = "Alan adını ve programın kapısını yaz: ornek.com 3000. Türkçe harf kullanma.", en = "Type the domain and the program’s port: example.com 3000. Use only the letters a to z." }
+
+[questions.host]
+title = { tr = "Cihazların sunucuya nereden ulaşsın?", en = "Where will devices find the server?" }
+text = { tr = "Sunucunun internetteki adresini ya da alan adını yaz. Örnek: 203.0.113.7", en = "Type the server’s address on the internet, or its domain. Example: 203.0.113.7" }
+wrong = { tr = "Bir IP adresi ya da alan adı yaz. Kapı numarası yazma.", en = "Type an IP address or a domain, without a port number." }
+
+[questions.device]
+title = { tr = "Hangi cihaz?", en = "Which device?" }
+text = { tr = "Cihaza kısa bir ad ver. Çıkarmak istediğin varsa listeden seç. Örnek: tablet", en = "Give the device a short name, or pick one from the list to remove it. Example: tablet" }
+wrong = { tr = "Bu ad olmaz: a-z harfiyle başlasın, boşluk içermesin.", en = "That name won’t work: start it with a letter a-z and use no spaces." }
 
 # Herkese açık DNS sunucuları, sayfadaki sırasıyla.
 [[resolvers]]
@@ -475,10 +491,15 @@ dns_servers = { tr = "1.1.1.1", en = "1.1.1.1" }
 dns_comma = { tr = "1.1.1.1,1.0.0.1", en = "1.1.1.1,1.0.0.1" }
 dns_space = { tr = "1.1.1.1 1.0.0.1", en = "1.1.1.1 1.0.0.1" }
 network = { tr = "Wi-Fi", en = "Wi-Fi" }
+site_host = { tr = "ornek.com", en = "example.com" }
+site_port = { tr = "3000", en = "3000" }
+host = { tr = "sunucu-adresi", en = "server-address" }
+device = { tr = "tablet", en = "tablet" }
 
 # Nova'nın yazdığı dosyaların içindeki sözler.
 [says]
 failed = { tr = "hata verdi", en = "failed" }
+first_device = { tr = "telefon", en = "phone" }
 
 # ---------- kurulum adımları ----------
 
@@ -2007,6 +2028,42 @@ undo = [
 ]
 
 [[tasks]]
+id = "site"
+title = { tr = "Alan adı ve HTTPS", en = "Domain and HTTPS" }
+why = { tr = "Programın alan adından, kilitli bağlantıyla açılır. Sertifikayı Caddy alır ve süresi dolmadan kendisi yeniler.", en = "Your program opens from your domain over a secure connection. Caddy gets the certificate and renews it by itself." }
+words = "alan adı, site yayınla, https, sertifika, ssl, caddy, ters vekil, domain, publish a site, certificate, reverse proxy, lets encrypt"
+minutes = 5
+risk = "medium"
+guard = { tr = "Önce alan adını aldığın yerde adını bu sunucunun adresine yönlendir. Program bu adresten herkese açılır.", en = "First point the domain at this server’s address, where you bought it. The program then opens to everyone at that address." }
+undo_text = { tr = "Site kapanır. Caddy kurulu kalır, Nova açtıysa son siteyle birlikte durur.", en = "The site closes. Caddy stays installed; if Nova started it, it stops with the last site." }
+word = "port"
+fix = ["address", "ports"]
+again = { tr = "Bir alan adı daha yayınla", en = "Publish another domain" }
+ask = "site"
+
+[tasks.states]
+good = { tr = "Yayında: {names}", en = "Published: {names}" }
+none = { tr = "Yayınlanan alan adı yok", en = "No domain published" }
+
+[tasks.each]
+run = [
+  { file = "/etc/nova/site", script = "site" },
+  { run = "sudo sh /etc/nova/site doors", fail = { tr = "80 ya da 443 numaralı kapıyı başka bir program kullanıyor. Hiçbir şey değişmedi.", en = "Another program is using port 80 or 443. Nothing was changed." } },
+  { run = "sudo sh /etc/nova/site program {site_port}", fail = { tr = "Bu kapıda bekleyen bir program yok. Önce programını başlat, sonra yeniden dene.", en = "No program is waiting on that port. Start your program first, then try again." } },
+  { run = "sudo sh /etc/nova/site name {site_host}", fail = { tr = "Bu alan adı daha bir adrese gitmiyor. Adı sunucunun adresine yönlendirdikten sonra yayılması biraz sürebilir.", en = "This domain doesn’t lead to an address yet. After you point it at the server, it can take a while to spread." } },
+  { run = "sudo apt install -y caddy", when = ["@apt"], unless = ["caddy"] },
+  { run = "sudo dnf install -y caddy", when = ["@dnf"], unless = ["caddy"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo zypper --non-interactive install caddy", when = ["@zypper"], unless = ["caddy"] },
+  { run = "sudo pacman -S --needed --noconfirm caddy", when = ["@pacman"], unless = ["caddy"] },
+  # SELinux izinlerini değiştiren `semanage` küçük kurulumlarda yoktur.
+  { run = "sudo dnf install -y policycoreutils-python-utils", when = ["@dnf", "getenforce"], unless = ["semanage"] },
+  { run = "sudo zypper --non-interactive install policycoreutils-python-utils", when = ["@zypper", "getenforce"], unless = ["semanage"] },
+  { run = "sudo sh /etc/nova/site on {site_host} {site_port}", fail = { tr = "Caddy bu ayarı kabul etmedi. Her şey eski hâline döndü.", en = "Caddy didn’t accept this setting. Everything was put back." } },
+  { run = "sudo sh /etc/nova/site wait {site_host}", fail = { tr = "Site açıldı ama sertifika gelmedi. Alan adı bu sunucuya gitmeli, 80 ve 443 dışarıdan açık olmalı. Caddy denemeyi sürdürür.", en = "The site is on, but no certificate yet. The domain must lead here, with 80 and 443 open from outside. Caddy keeps trying." } },
+]
+undo = ["sudo sh /etc/nova/site off {site_host}"]
+
+[[tasks]]
 id = "docker"
 title = { tr = "Docker’ı kur", en = "Install Docker" }
 why = { tr = "Sunucu uygulamaları bununla kendi kaplarında çalışır, sistemine dağılmaz.", en = "Server apps run in containers of their own and don’t spread across your system." }
@@ -2418,6 +2475,137 @@ undo = [
   "sudo systemctl disable --now nova-docker-wall.service",
   "sudo rm -f /etc/systemd/system/nova-docker-wall.service /etc/systemd/system/nova-docker-wall-watch.service",
   "sudo rm -f /etc/systemd/system/nova-docker-wall-watch.path /etc/nova/docker-wall",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
+id = "private-net"
+title = { tr = "Özel ağdan bağlan", en = "Connect over a private network" }
+why = { tr = "Telefonun ve bilgisayarın sunucuna yalnızca size açık, şifreli bir ağdan bağlanır. İlk cihaz QR koduyla girer.", en = "Your phone and computer reach the server over an encrypted network that only you can use. The first device joins with a QR code." }
+words = "özel ağ, vpn, wireguard kur, kare kod, set up wireguard, private network, qr code, secure access"
+minutes = 4
+risk = "medium"
+guard = { tr = "Telefonuna önce WireGuard uygulamasını kur. Sunucuyu kiraladığın yerin de güvenlik duvarı varsa 51820/udp kapısını orada sen açarsın.", en = "Install the WireGuard app on your phone first. If your provider has a firewall of its own, you open port 51820/udp there." }
+undo_text = { tr = "Cihazlardaki kayıtlar işe yaramaz olur. Bu ağdan bağlıysan oturumun kapanır.", en = "The entries on your devices stop working. If you’re connected over this network, your session closes." }
+fix = ["net-device", "ssh-private"]
+again = { tr = "Yeni cihazların adresini değiştir", en = "Change the address for new devices" }
+ask = "host"
+
+[tasks.states]
+good = { tr = "Açık, cihaz sayısı: {n}", en = "On, devices: {n}" }
+broken = { tr = "Kurulu ama çalışmıyor", en = "Set up, but not running" }
+none = { tr = "Kurulu değil", en = "Not set up" }
+
+[tasks.each]
+run = [
+  { file = "/etc/nova/private-net", script = "private-net" },
+  { run = "sudo sh /etc/nova/private-net check", fail = { tr = "Çekirdek WireGuard’ı açamadı ya da aynı adda başka bir ağ var. Sistemi yeni güncellediysen yeniden başlatıp dene. Hiçbir ayar değişmedi.", en = "The kernel couldn’t turn on WireGuard, or another network has this name. If you just updated, restart and try again. No setting was changed." } },
+  { run = "sudo apt install -y wireguard-tools qrencode", when = ["@apt"] },
+  { run = "sudo dnf install -y wireguard-tools qrencode", when = ["@dnf"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
+  { run = "sudo zypper --non-interactive install wireguard-tools qrencode", when = ["@zypper"] },
+  { run = "sudo pacman -S --needed --noconfirm wireguard-tools qrencode", when = ["@pacman"] },
+  { run = "sudo sh /etc/nova/private-net on {host}", fail = { tr = "Ağ açılamadı, yapılanlar geri alındı.", en = "The network couldn’t be started, and the changes were undone." } },
+  { run = "sudo sh /etc/nova/private-net first {first_device}", view = "read" },
+]
+undo = ["sudo sh /etc/nova/private-net off"]
+
+[[tasks]]
+id = "net-device"
+title = { tr = "Özel ağa cihaz ekle", en = "Add a device to the network" }
+why = { tr = "Her cihazın kendi anahtarı olur. Birini kaybedersen yalnızca onu çıkarırsın.", en = "Each device gets a key of its own. If you lose one, you remove only that one." }
+words = "cihaz ekle, cihaz çıkar, özel ağ cihazı, wireguard cihazı, add a device, remove a device"
+minutes = 1
+risk = "low"
+guard = { tr = "Ekranda çıkan kod bir kez görünür. Onu gören herkes bu ağa girebilir.", en = "The code on the screen is shown once. Anyone who sees it can join this network." }
+again = { tr = "Cihaz ekle ya da çıkar", en = "Add or remove a device" }
+ask = "device"
+
+[tasks.states]
+good = { tr = "Cihazlar: {names}", en = "Devices: {names}" }
+none = { tr = "Cihaz yok", en = "No devices" }
+
+[tasks.each]
+tool = "@private-net"
+run = [{ run = "sudo sh /etc/nova/private-net add {device}", view = "read" }]
+undo = [{ run = "sudo sh /etc/nova/private-net remove {device}", fail = { tr = "SSH yalnızca özel ağdan açıkken son cihaz çıkarılmaz. Önce SSH’yi internete aç.", en = "The last device can’t be removed while SSH is open only to this network. Open SSH to the internet first." } }]
+
+[[tasks]]
+id = "ssh-private"
+title = { tr = "SSH’yi internete kapat", en = "Close SSH to the internet" }
+why = { tr = "Sunucunun girişi yalnızca özel ağındaki cihazlara açık kalır. Parola deneyenler kapıyı bile göremez.", en = "The way in stays open only to devices on your private network. People guessing passwords can’t even see the door." }
+words = "ssh kapat, yalnızca özel ağ, ssh gizle, vpn ssh, close ssh, hide ssh, vpn only ssh"
+minutes = 3
+risk = "medium"
+guard = { tr = "Önce telefonundan ya da bilgisayarından özel ağa bağlan. Onaylamazsan 10 dakikada kendiliğinden geri açılır. Yedek olsun diye ikinci bir cihaz da ekle.", en = "First connect to the private network from a device. Unless you confirm, SSH opens again in 10 minutes. Add a second device as a spare." }
+need = ["firewall"]
+need_why = { tr = "girişi kapatan güvenlik duvarıdır", en = "the firewall is what closes the way in" }
+word = "ssh"
+lock = true
+confirm = "ssh-private-keep"
+fix = ["ssh-private-keep", "net-device"]
+
+[tasks.states]
+good = { tr = "Yalnızca özel ağdan giriliyor", en = "Open only to the private network" }
+trying = { tr = "Kapalı ama daha onaylamadın", en = "Closed, but not confirmed yet" }
+off = { tr = "İnternete açık", en = "Open to the internet" }
+
+[tasks.each]
+tool = "@private-net"
+run = [
+  { run = "sudo sh /etc/nova/private-net ready", fail = { tr = "Son üç dakikada özel ağa bağlanan cihaz yok ya da güvenlik duvarı kapalı. Bir cihazdan bağlan, yeniden dene. Hiçbir şey değişmedi.", en = "No device has joined the private network in the last three minutes, or the firewall is off. Connect from one, then try again. Nothing was changed." } },
+  { file = "/etc/systemd/system/nova-ssh-back.service", lines = [
+    "[Unit]",
+    "Description=Nova: open SSH to the internet again",
+    "",
+    "[Service]",
+    "Type=oneshot",
+    "ExecStart=/bin/sh /etc/nova/private-net open",
+    "ExecStart=systemctl disable nova-ssh-back.timer",
+    "ExecStart=rm -f /etc/systemd/system/nova-ssh-back.timer",
+    "ExecStart=systemctl --no-block stop nova-ssh-back.timer",
+  ] },
+  { file = "/etc/systemd/system/nova-ssh-back.timer", lines = [
+    "[Unit]",
+    "Description=Nova: open SSH to the internet again in ten minutes",
+    "",
+    "[Timer]",
+    "OnActiveSec=10min",
+    "AccuracySec=1s",
+    "",
+    "[Install]",
+    "WantedBy=timers.target",
+  ] },
+  "sudo systemctl daemon-reload",
+  "sudo systemctl enable --now nova-ssh-back.timer",
+  "sudo sh /etc/nova/private-net close",
+]
+undo = [
+  "sudo sh /etc/nova/private-net open",
+  "sudo systemctl stop 'nova-ssh-back.*'",
+  "sudo rm -f /etc/systemd/system/timers.target.wants/nova-ssh-back.timer /etc/systemd/system/nova-ssh-back.timer /etc/systemd/system/nova-ssh-back.service",
+  "sudo systemctl daemon-reload",
+]
+
+[[tasks]]
+id = "ssh-private-keep"
+title = { tr = "Özel ağdan girebildim", en = "I can get in over the network" }
+why = { tr = "Özel ağdaki adresle yeni bir pencereden girebildiysen onayla. Yoksa SSH birazdan internete yeniden açılır.", en = "If you got in from a new window with the private address, confirm it. Otherwise SSH opens to the internet again soon." }
+words = "özel ağı onayla, özel ağdan girebildim, confirm private ssh"
+minutes = 1
+risk = "low"
+rare = true
+guard = { tr = "Önce yeni bir pencereden özel ağdaki adresle girmeyi dene. Bu pencereyi kapatma.", en = "First try to log in from a new window with the private address. Keep this window open." }
+undo_text = { tr = "SSH’yi kendi sayfasından internete yeniden açarsın.", en = "You can open SSH to the internet again on its own page." }
+
+[tasks.states]
+good = { tr = "Onayladın", en = "Confirmed" }
+trying = { tr = "Onayını bekliyor", en = "Waiting for you to confirm" }
+
+[tasks.each]
+tool = "@private-trying"
+run = [
+  "sudo systemctl disable --now nova-ssh-back.timer",
+  "sudo rm -f /etc/systemd/system/nova-ssh-back.timer /etc/systemd/system/nova-ssh-back.service",
   "sudo systemctl daemon-reload",
 ]
 
@@ -3652,6 +3840,38 @@ undo = [
 guard = { tr = "Olmazsa Sistem Ayarları’nda, Gizlilik ve Güvenlik altında terminaline Tam Disk Erişimi ver.", en = "If it doesn’t work, give your terminal Full Disk Access under Privacy & Security in System Settings." }
 run = ["sudo systemsetup -f -setremotelogin on"]
 undo = ["sudo systemsetup -f -setremotelogin off"]
+
+[[tasks]]
+id = "docker-updates"
+title = { tr = "Docker güncellemeleri", en = "Docker updates" }
+why = { tr = "Çalışan uygulamaların hangisinin yenisi çıkmış, yayınlandığı yere sorar. Bir şey indirmez, kurmaz.", en = "Asks the registries which running apps have a newer image. It downloads and installs nothing." }
+words = "kap güncellemeleri, docker güncelle, docker güncellemesi, imaj güncelle, yeni imaj, update containers, image updates, docker compose pull"
+read = { tr = "up to date güncel, newer ile başlayan yenisi çıkmış, could not check bakılamamış demektir.", en = "An image that says could not check needs a sign-in, or its registry isn’t answering." }
+fix = ["check-docker", "docker-unused"]
+explain = "images"
+
+[tasks.any]
+tool = "docker"
+run = [
+  { run = "sudo docker ps --format '{{.Names}}|{{.Image}}|{{.Label \"com.docker.compose.project.working_dir\"}}'", empty = { tr = "Çalışan kap yok.", en = "No containers are running." } },
+  { run = "sudo docker image ls --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}'", registry = true },
+]
+
+[tasks.windows]
+tool = "docker"
+run = [
+  { run = "docker ps --format '{{.Names}}|{{.Image}}|{{.Label \"com.docker.compose.project.working_dir\"}}'", empty = { tr = "Çalışan kap yok.", en = "No containers are running." } },
+  { run = "docker image ls --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}'", registry = true },
+]
+read = { tr = "up to date güncel, newer ile başlayan yenisi çıkmış, could not check bakılamamış demektir.", en = "An image that says could not check needs a sign-in, or its registry isn’t answering." }
+
+[tasks.mac]
+tool = "docker"
+run = [
+  { run = "docker ps --format '{{.Names}}|{{.Image}}|{{.Label \"com.docker.compose.project.working_dir\"}}'", empty = { tr = "Çalışan kap yok.", en = "No containers are running." } },
+  { run = "docker image ls --digests --format '{{.Repository}}:{{.Tag}} {{.Digest}}'", registry = true },
+]
+read = { tr = "up to date güncel, newer ile başlayan yenisi çıkmış, could not check bakılamamış demektir.", en = "An image that says could not check needs a sign-in, or its registry isn’t answering." }
 
 [[tasks]]
 id = "system-updates"

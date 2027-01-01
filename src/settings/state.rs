@@ -174,6 +174,35 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
         }
         "backup-nightly" => nightly(seen, seen.nightly?, "nova-backup", now),
         "backup-away" => nightly(seen, seen.away?, "nova-backup-away", now),
+        // Servisler sorulamadıysa siteye ve ağa hiç bakılmamıştır.
+        "site" | "private-net" if !seen.systemd => return None,
+        "site" if seen.sites.is_empty() => open("none"),
+        "site" => {
+            let names: Vec<&str> = seen.sites.iter().map(|site| site.host.as_str()).collect();
+            good("good").with("names", names.join(", "))
+        }
+        "private-net" => match &seen.net {
+            None => open("none"),
+            Some(net) if !net.running => urgent("broken"),
+            Some(net) => good("good").with("n", net.devices.len()),
+        },
+        "net-device" => match &seen.net.as_ref()?.devices[..] {
+            [] => open("none"),
+            devices => {
+                let names: Vec<&str> = devices.iter().map(|(name, _)| name.as_str()).collect();
+                good("good").with("names", names.join(", "))
+            }
+        },
+        "ssh-private" => match seen.net.as_ref()?.ssh {
+            Second::On => good("good"),
+            Second::Trying => good("trying"),
+            Second::Off => open("off"),
+        },
+        "ssh-private-keep" => match seen.net.as_ref()?.ssh {
+            Second::On => good("good"),
+            Second::Trying => urgent("trying"),
+            Second::Off => return None,
+        },
         "ssh-second" => match seen.second? {
             Second::On => good("good"),
             // Yapılacak olan onaylamaktır, bir daha kurmak değil.
@@ -460,7 +489,7 @@ mod tests {
     use super::super::seen::Shell;
     use std::collections::BTreeSet;
 
-    use super::super::seen::{Disks, Next, Release, Ssh};
+    use super::super::seen::{Disks, Net, Next, Release, Site, Ssh};
     use super::*;
     use crate::content::settings;
 
@@ -826,6 +855,33 @@ mod tests {
                 }),
                 None,
             ),
+            (
+                change(&|seen| seen.net = Some(net(Second::On, &["telefon"]))),
+                None,
+            ),
+            (
+                change(&|seen| seen.net = Some(net(Second::Trying, &["telefon"]))),
+                None,
+            ),
+            (
+                change(&|seen| {
+                    let host = "ornek.com".into();
+                    let port = "3000".into();
+                    seen.sites = vec![Site { host, port }];
+                    seen.net = Some(net(Second::Off, &[]));
+                }),
+                None,
+            ),
+            (
+                change(&|seen| {
+                    let broken = Net {
+                        running: false,
+                        ..net(Second::Off, &[])
+                    };
+                    seen.net = Some(broken);
+                }),
+                None,
+            ),
             (another(true), None),
             (another(false), None),
             (change(&|seen| guard(seen, Second::On, 0)), None),
@@ -847,6 +903,16 @@ mod tests {
                 None,
             ),
         ]
+    }
+
+    fn net(ssh: Second, devices: &[&str]) -> Net {
+        let device = |name: &&str| (name.to_string(), "10.86.77.2".to_string());
+        Net {
+            host: "203.0.113.7".into(),
+            devices: devices.iter().map(device).collect(),
+            running: true,
+            ssh,
+        }
     }
 
     /// Koruyucuların hepsi kurulu, son gece yedeği `days` gün önce.

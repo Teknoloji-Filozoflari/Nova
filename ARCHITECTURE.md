@@ -62,6 +62,7 @@ Katalog modeli UI'dan bağımsızdır: `catalog` ve `catalog::loader` modülleri
 | `store::install` | SHA-256, zip-slip korumalı çıkarma, PM / arşiv kurulum | `sha2`, `flate2`, `tar` |
 | `store::extras` | Arşivdeki man sayfaları ve kabuk tamamlamalarını bulup `$XDG_DATA_HOME` altına kopyalama / silme | `config` (ev dizini) |
 | `store::http` / `store::net` | HTTPS indirme (boyut/zaman sınırı) | `ureq` |
+| `store::registry` | Docker imajlarının yenisi var mı: kayıt yerlerine yalnızca özet ve etiket sorar, imaj indirmez | `ureq`, `serde_json` |
 | `store::manifest` / `store::github` | Canlı sürüm takibi + Releases API | `update::Version`, `serde_json` |
 | `search` | Arama metnini sadeleştirme (Türkçe `İ`/`ı`), alaka düzeyi (`Relevance`) ve sıralama | — |
 | `search::words` | Sayfa görünümünün ortak araması: sözcük dizini, eş anlamlılar, tek harflik yazım hatası | — |
@@ -195,8 +196,8 @@ Bir işin sorusu (`ask`) kendi sayfasında sorulur, yazılan metin
 
 ### Yazılanı okumak (`diagnosis`, `app::pages::explain`)
 
-Yalnızca bakan üç iş çıkan yazıyı yorumlar: `settings.toml` içinde
-`explain = "stops" | "doors" | "disks"` yazar. `diagnosis` komutların yazdığını
+Yalnızca bakan dört iş çıkan yazıyı yorumlar: `settings.toml` içinde
+`explain = "stops" | "doors" | "disks" | "images"` yazar. `diagnosis` komutların yazdığını
 alıp sonuca çevirir; komut çalıştırmaz, saf işlevlerden oluşur. İş bitince
 `find_out` bir kez çağrılır, sonucu `Work.found` içinde kalır; sayfa her
 çizilişte yeniden okumaz. Sonuç üstte, komutların kendi yazısı altta durur.
@@ -232,6 +233,28 @@ kopyala** içindedir.
   kendiliğinden geri alınır. Açık oturumlar kesilmez.
 - Geri alma satırlarının koşulu (`when`) iş başlamadan önceki makineye bakar;
   işin kendi koyduğu dosyaya bağlanamaz.
+
+### Site, özel ağ ve kap güncellemeleri
+
+- **Site** (`assets/content/site.sh`). Her alan adı `/etc/caddy/nova` altında tek
+  dosyadır; `Caddyfile`'a yalnızca bir `import` satırı eklenir. Ayarı önce
+  Caddy'nin kendi hesabı sınar, kabul etmezse eski dosya geri konur. Nova'nın
+  açtığı kapı, SELinux izni ve servis `/etc/nova/site-made` içine yazılır, son
+  site kalkınca yalnızca onlar geri alınır.
+- **Özel ağ** (`assets/content/private-net.sh`). Ayar `/etc/wireguard/nova.conf`
+  içindedir. `/etc/nova/net` altında gizli olmayan kayıtlar durur: adres,
+  cihazların adı, açılan kapılar. Nova durumu buradan `sudo` istemeden okur.
+  Cihazın gizli anahtarı bir kez ekrana yazılır, sunucuda saklanmaz.
+- **SSH'yi kapatmak** SSH'nin ayarına dokunmaz, güvenlik duvarına (`ufw` ya da
+  firewalld) kural koyar. Sıra değişmez: önce son üç dakikada bağlanan cihaz
+  aranır, sonra on dakikalık geri dönüş zamanlayıcısı açılır, en son kural konur.
+  Zamanlayıcı onaya kadar açılışta da başlar. Giriş kapalıyken son cihaz
+  çıkarılamaz.
+- **Kap güncellemeleri.** `docker` çıktısındaki imaj adları `Order.registry` ile
+  `store::registry`'ye gider; altı iş parçacığı kayıt yerlerine anonim sorar,
+  bekleme on saniyeyle sınırlıdır. Sabit sürüm etiketinde aynı biçimdeki daha
+  yeni etiket aranır. Yanıt gelmeyen imaj için "güncel" denmez. Hesap isteyen
+  kayıt yeri ve Docker'ın sakladığı parolalar kullanılmaz.
 
 ### Aileler ve makineye bağlı işler
 

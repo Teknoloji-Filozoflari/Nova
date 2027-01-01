@@ -323,6 +323,9 @@ fn around_the_machine(language: &str, mut look: impl FnMut(&App, &str)) {
                         Ask::Place => "/mnt/yedek",
                         Ask::Away => "yedek@203.0.113.7:2222",
                         Ask::Dns => "Quad9",
+                        Ask::Site => "ornek.com 3000",
+                        Ask::Host => "203.0.113.7",
+                        Ask::Device => "tablet",
                         Ask::Phone => "nova-0123456789abcdef",
                         Ask::Key => "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGFh ev",
                     };

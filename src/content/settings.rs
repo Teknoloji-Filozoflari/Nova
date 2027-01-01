@@ -12,10 +12,17 @@ use super::Text;
 use crate::machine::Family;
 
 /// Bir satıra sığmayan işi yapan betikler.
-const SCRIPTS: [(&str, &str); 1] = [(
-    "docker-wall",
-    include_str!("../../assets/content/docker-wall.sh"),
-)];
+const SCRIPTS: [(&str, &str); 3] = [
+    (
+        "docker-wall",
+        include_str!("../../assets/content/docker-wall.sh"),
+    ),
+    ("site", include_str!("../../assets/content/site.sh")),
+    (
+        "private-net",
+        include_str!("../../assets/content/private-net.sh"),
+    ),
+];
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -122,6 +129,12 @@ pub enum Ask {
     Phone,
     /// Adları çözecek sunucu: bilinen birinin adı ya da adresler.
     Dns,
+    /// Yayınlanacak alan adı ve programın kapısı: `ornek.com 3000`.
+    Site,
+    /// Sunucuya dışarıdan ulaşılan adres ya da ad.
+    Host,
+    /// Özel ağa girecek cihazın adı.
+    Device,
 }
 
 impl Ask {
@@ -138,13 +151,16 @@ impl Ask {
             Self::Away => "away",
             Self::Phone => "phone",
             Self::Dns => "dns",
+            Self::Site => "site",
+            Self::Host => "host",
+            Self::Device => "device",
         }
     }
 
     /// Geri almak için yanıt gerekmez: iş kendi dosyalarını siler. Nova
     /// yeniden açılınca yanıt unutulmuştur, geri alma unutulmaz.
     pub fn undone_alone(self) -> bool {
-        matches!(self, Self::Away | Self::Phone | Self::Dns)
+        matches!(self, Self::Away | Self::Phone | Self::Dns | Self::Host)
     }
 }
 
@@ -176,6 +192,8 @@ pub enum Explain {
     Doors,
     /// Diskler sağlam mı?
     Disks,
+    /// Hangi Docker uygulamasının yenisi çıktı?
+    Images,
 }
 
 /// Bir ayar, onarım ya da kontrol.
@@ -302,6 +320,9 @@ pub struct Line {
     pub fine: Vec<i32>,
     /// Çıktının yalnızca bunlarla başlayan satırları gösterilir.
     pub keep: Vec<String>,
+    /// Çıktıdaki Docker imajları yayın yerlerine sorulur; komutun yazdığı
+    /// yerine sonuç gösterilir.
+    pub registry: bool,
     /// Komut olmadıysa bunun anlamı.
     pub fail: Option<Text>,
     /// Komut bir şey yazmadıysa bunun anlamı.
@@ -536,6 +557,11 @@ mod tests {
         "dns_comma",
         "dns_space",
         "network",
+        "site_host",
+        "site_port",
+        "host",
+        "device",
+        "first_device",
     ];
 
     fn all_lines(task: &Task) -> Vec<&Line> {
@@ -816,9 +842,10 @@ mod tests {
                     let word = word.strip_prefix("--chdir=").unwrap_or(word);
                     word.starts_with("/opt/") && task.id.starts_with("server-")
                 };
-                // Ya da işin az önce kendi koyduğu, içeriği görünen betik.
+                // Ya da Nova'nın koyduğu, içeriği görünen betik.
                 let placed = |word: &String| {
-                    let mut files = task.each.iter().flat_map(|way| &way.run);
+                    let ways = settings().tasks().iter().flat_map(|task| &task.each);
+                    let mut files = ways.flat_map(|way| &way.run);
                     files.any(|line| line.file.as_ref() == Some(word) && line.script.is_some())
                 };
                 let ours = ["sh", "env"].contains(&program)
@@ -983,7 +1010,10 @@ mod tests {
             .filter(|task| task.lock)
             .map(|task| task.id.as_str())
             .collect();
-        assert_eq!(locks, ["ssh-password", "ssh-second", "firewall"]);
+        assert_eq!(
+            locks,
+            ["ssh-password", "ssh-second", "firewall", "ssh-private"]
+        );
         for id in locks {
             let task = settings().task(id).unwrap();
             assert!(task.guard.is_some(), "{id}");

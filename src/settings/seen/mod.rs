@@ -91,6 +91,10 @@ pub struct Seen {
     pub away: Option<Nightly>,
     /// SSH girişinde anahtardan sonra kod soruluyor mu?
     pub second: Option<Second>,
+    /// Nova'nın yayınladığı siteler.
+    pub sites: Vec<Site>,
+    /// Nova'nın kurduğu özel ağ.
+    pub net: Option<Net>,
     /// Hata veren servisler.
     pub failed: Option<Vec<String>>,
     /// Kök diskin doluluğu, yüzde.
@@ -144,6 +148,25 @@ pub struct Seen {
     pub no_scripts: bool,
     /// Linux dışında yenisi çıkmış uygulama sayısı.
     pub apps: Option<usize>,
+}
+
+/// Alan adı ve arkasındaki programın kapısı.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Site {
+    pub host: String,
+    pub port: String,
+}
+
+/// Sunucu ile kişinin cihazları arasındaki özel ağ.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Net {
+    /// Cihazların sunucuya ulaştığı adres.
+    pub host: String,
+    /// Adları ve ağdaki adresleri.
+    pub devices: Vec<(String, String)>,
+    pub running: bool,
+    /// SSH yalnızca bu ağdan mı açık?
+    pub ssh: Second,
 }
 
 /// Time Machine yedek alıyor mu?
@@ -285,12 +308,16 @@ pub enum Trim {
     Unneeded,
 }
 
+/// Nova'nın yayınladığı sitelerin ayarları.
+const SITES: &str = "/etc/caddy/nova";
+
 /// Durumu tek seferde sorulan birimler.
 const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service \
     firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
     systemd-resolved.service NetworkManager.service firewall.service nova-backup.timer \
-    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer cups.socket \
+    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer nova-ssh-back.timer \
+    wg-quick@nova.service cups.socket \
     cups.service os-update.timer";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
@@ -487,6 +514,27 @@ impl Seen {
             false => Second::Off,
             true if units.is_active("nova-way-back.timer") => Second::Trying,
             true => Second::On,
+        });
+        self.sites = sites(eyes);
+        self.net = eyes.read("/etc/nova/net/devices").map(|list| Net {
+            host: eyes
+                .read("/etc/nova/net/host")
+                .unwrap_or_default()
+                .trim()
+                .into(),
+            devices: list
+                .lines()
+                .filter_map(|line| {
+                    let mut words = line.split(' ').map(str::to_string);
+                    Some((words.next()?, words.next()?))
+                })
+                .collect(),
+            running: units.is_active("wg-quick@nova.service"),
+            ssh: match eyes.changed("/etc/nova/net/closed") {
+                None => Second::Off,
+                Some(_) if units.is_active("nova-ssh-back.timer") => Second::Trying,
+                Some(_) => Second::On,
+            },
         });
         let tells = eyes.changed("/etc/systemd/system/nova-tell@.service");
         self.switch("tell-phone", Some(tells.is_some()));
@@ -949,7 +997,7 @@ fn asks_for_a_code(line: &str) -> bool {
 }
 
 /// Sıfırla biten komutun yazdıkları.
-trait Text {
+pub(super) trait Text {
     fn text(&self, argv: &[&str]) -> Option<String>;
 }
 
@@ -1477,6 +1525,23 @@ fn room_for_swap(eyes: &dyn Eyes, root: RootDisk) -> Option<u64> {
     (size > 0 && SWAPS_ON.contains(&root.kind)).then_some(size * 1024)
 }
 
+/// Her sitenin kendi dosyası vardır: `ornek.com {`, altında programı.
+fn sites(eyes: &dyn Eyes) -> Vec<Site> {
+    let mut names = eyes.names(SITES);
+    names.sort();
+    let hosts = names.iter().filter_map(|name| name.strip_suffix(".caddy"));
+    let sites = hosts.filter_map(|host| {
+        let text = eyes.read(&format!("{SITES}/{host}.caddy"))?;
+        let (_, rest) = text.split_once("reverse_proxy localhost:")?;
+        let port = rest.split_whitespace().next()?;
+        Some(Site {
+            host: host.into(),
+            port: port.into(),
+        })
+    });
+    sites.collect()
+}
+
 /// Makineye dışarıdan bağlanılan adres.
 fn address(eyes: &dyn Eyes) -> Option<String> {
     if let Some(connection) = connection(eyes) {
@@ -1485,7 +1550,9 @@ fn address(eyes: &dyn Eyes) -> Option<String> {
         return (!hidden).then(|| connection.server.to_string());
     }
     let text = eyes.text(&["ip", "-br", "address"])?;
-    let virtual_cards = ["lo", "docker", "br-", "veth", "virbr", "podman", "cni"];
+    let virtual_cards = [
+        "lo", "docker", "br-", "veth", "virbr", "podman", "cni", "nova",
+    ];
     let cards = text.lines().filter_map(|line| {
         let mut words = line.split_whitespace();
         let name = words.next()?;
@@ -1507,7 +1574,7 @@ fn address(eyes: &dyn Eyes) -> Option<String> {
 }
 
 /// Yalnızca o ağın içinde geçerli adres.
-fn is_private(address: &IpAddr) -> bool {
+pub fn is_private(address: &IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => v4.is_private() || v4.is_loopback() || v4.is_link_local(),
         IpAddr::V6(v6) => v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local(),
@@ -1642,6 +1709,64 @@ mod tests {
             seen(written, Some((DNS_MANAGER, own))),
             (manager, list(&["9.9.9.9", "1.1.1.1"]))
         );
+    }
+
+    #[test]
+    fn what_nova_opened_to_the_world_is_read() {
+        let bare = look(&ubuntu(), Family::Apt);
+        assert_eq!((bare.sites, bare.net), (vec![], None));
+
+        let mut eyes = ubuntu();
+        let names: &[&str] = &["ornek.com.caddy", "blog.ornek.com.caddy", "notlar.txt"];
+        eyes.folders.push((SITES, names));
+        for (path, text) in [
+            (
+                "/etc/caddy/nova/ornek.com.caddy",
+                "ornek.com {\n\treverse_proxy localhost:3000\n}\n",
+            ),
+            (
+                "/etc/caddy/nova/blog.ornek.com.caddy",
+                "blog.ornek.com {\n\treverse_proxy localhost:8080\n}\n",
+            ),
+            ("/etc/nova/net/host", "203.0.113.7\n"),
+            (
+                "/etc/nova/net/devices",
+                "telefon 10.86.77.2 abc=\ntablet 10.86.77.3 def=\n",
+            ),
+        ] {
+            eyes.files.push((path, text));
+        }
+        let site = |host: &str, port: &str| Site {
+            host: host.into(),
+            port: port.into(),
+        };
+        let seen = look(&eyes, Family::Apt);
+        let sites = [site("blog.ornek.com", "8080"), site("ornek.com", "3000")];
+        assert_eq!(seen.sites, sites);
+        let device = |name: &str, address: &str| (name.to_string(), address.to_string());
+        let net = Net {
+            host: "203.0.113.7".into(),
+            devices: vec![
+                device("telefon", "10.86.77.2"),
+                device("tablet", "10.86.77.3"),
+            ],
+            running: false,
+            ssh: Second::Off,
+        };
+        assert_eq!(seen.net, Some(net));
+
+        eyes.changed.push(("/etc/nova/net/closed", NOW));
+        let on = "Id=wg-quick@nova.service\nActiveState=active\nUnitFileState=enabled\n";
+        let back = "Id=nova-ssh-back.timer\nActiveState=active\nUnitFileState=enabled\n";
+        let units = eyes.answers[0].2;
+        for (more, ssh) in [
+            (on.into(), Second::On),
+            (format!("{on}\n{back}"), Second::Trying),
+        ] {
+            eyes.answers[0].2 = Box::leak(format!("{units}\n{more}").into_boxed_str());
+            let net = look(&eyes, Family::Apt).net.unwrap();
+            assert_eq!((net.running, net.ssh), (true, ssh));
+        }
     }
 
     #[test]

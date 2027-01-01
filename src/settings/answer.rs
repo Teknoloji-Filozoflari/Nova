@@ -56,6 +56,9 @@ pub fn checked(ask: Ask, text: &str) -> Result<String, Wrong> {
         Ask::Away => away(text),
         Ask::Phone => phone(text),
         Ask::Dns => super::dns::chosen(text),
+        Ask::Site => site(text),
+        Ask::Host => host(text),
+        Ask::Device => user(text),
     };
     answer.ok_or(Wrong::No)
 }
@@ -190,6 +193,56 @@ pub fn away_parts(answer: &str) -> Option<(&str, &str, &str)> {
     }
     let (server, port) = server.split_once(':').unwrap_or((server, "22"));
     Some((user, server, port))
+}
+
+/// Yayınlanacak alan adı ve programın kapısı: "ornek.com 3000". Tarayıcıdan
+/// kopyalanan adres de olur.
+fn site(text: &str) -> Option<String> {
+    let text = text.split_once("://").map_or(text, |(_, rest)| rest);
+    let (domain, port) = text.split_once([' ', ':'])?;
+    let domain = domain_of(domain)?;
+    let port = port.trim().trim_end_matches('/');
+    let digits = port.chars().all(|c| c.is_ascii_digit());
+    let port: u16 = port.parse().ok().filter(|port| digits && *port > 0)?;
+    Some(format!("{domain} {port}"))
+}
+
+/// Kapısı daha yazılmamış alan adı.
+pub fn domain_of(text: &str) -> Option<String> {
+    let text = text.trim();
+    let text = text.split_once("://").map_or(text, |(_, rest)| rest);
+    let text = text.trim_end_matches('/').trim_end_matches('.');
+    // "örnek.com" ile "ornek.com" ayrı adlardır; harfler sadeleştirilmez.
+    let name = text.to_ascii_lowercase();
+    let whole = |part: &str| {
+        let letters = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+        (1..=63).contains(&part.len())
+            && part.chars().all(letters)
+            && !part.starts_with('-')
+            && !part.ends_with('-')
+    };
+    let (_, last) = name.rsplit_once('.')?;
+    let number = last.chars().all(|c| c.is_ascii_digit());
+    (name.len() <= 253 && !number && name.split('.').all(whole)).then_some(name)
+}
+
+/// Yayınlanan alan adı ve kapısı.
+pub fn site_parts(answer: &str) -> Option<(&str, &str)> {
+    answer.split_once(' ')
+}
+
+/// Sunucunun dışarıdan görünen adresi ya da adı.
+fn host(text: &str) -> Option<String> {
+    let bare = text
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'));
+    let address = bare.unwrap_or(text).parse::<std::net::IpAddr>();
+    // "::ffff:127.0.0.1" de bu makinedir.
+    match address.ok().map(|address| address.to_canonical()) {
+        Some(address) if address.is_loopback() || address.is_unspecified() => None,
+        Some(address) => Some(address.to_string()),
+        None => domain_of(text),
+    }
 }
 
 /// ntfy'de seçilen konu ya da kişinin kendi ntfy sunucusundaki adresi.
@@ -534,6 +587,68 @@ mod tests {
                 ".service",
                 "ş",
             ],
+        );
+    }
+
+    #[test]
+    fn a_site_is_a_domain_and_a_port() {
+        rules(
+            Ask::Site,
+            &[
+                ("ornek.com 3000", "ornek.com 3000"),
+                ("ornek.com:3000", "ornek.com 3000"),
+                ("  Blog.Ornek.com   8080 ", "blog.ornek.com 8080"),
+                ("https://ornek.com:3000/", "ornek.com 3000"),
+                ("https://ornek.com/ 3000", "ornek.com 3000"),
+                ("xn--rnek-5qa.com 80", "xn--rnek-5qa.com 80"),
+            ],
+            &[
+                "",
+                "ornek.com",
+                "ornek 3000",
+                "https://ornek.com",
+                "ornek.com 0",
+                "ornek.com 70000",
+                "ornek.com +80",
+                "ornek.com 80 443",
+                "-a.com 80",
+                "örnek.com 80",
+                "1.2.3.4 80",
+                "a..com 80",
+                "ornek.com/yol 80",
+                "ornek.com{ 80",
+                "3000",
+            ],
+        );
+        assert_eq!(site_parts("ornek.com 3000"), Some(("ornek.com", "3000")));
+        assert_eq!(domain_of("https://ornek.com").as_deref(), Some("ornek.com"));
+    }
+
+    #[test]
+    fn a_server_is_reached_by_its_address_or_its_name() {
+        rules(
+            Ask::Host,
+            &[
+                ("203.0.113.7", "203.0.113.7"),
+                ("2001:DB8::1", "2001:db8::1"),
+                ("[2001:db8::1]", "2001:db8::1"),
+                ("Ev.Ornek.com", "ev.ornek.com"),
+            ],
+            &[
+                "",
+                "ev",
+                "127.0.0.1",
+                "0.0.0.0",
+                "::ffff:127.0.0.1",
+                "203.0.113",
+                "a b.com",
+                "1.2.3.4:5",
+            ],
+        );
+        rules(
+            Ask::Device,
+            &[("Telefon", "telefon")],
+            &["", "iki telefon", "a.b"],
         );
     }
 

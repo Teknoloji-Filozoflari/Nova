@@ -51,6 +51,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   kaynağını düzeltir.
 - **Mac güvenlik kontrolü.** Disk şifresi, güvenlik duvarı ve Time Machine
   yedeği de kontrol edilir.
+- **Alan adı ve HTTPS.** Linux sunucundaki programı kendi alan adından açar;
+  sertifikayı Caddy alır ve yeniler. Geri alınca yalnızca o site kapanır.
+- **Özel ağdan bağlan.** Telefonun ve bilgisayarın sunucuya WireGuard ile
+  bağlanır. Telefon QR koduyla girer, kaybolan cihazı tek başına çıkarırsın.
+- **SSH’yi internete kapat.** Giriş yalnızca özel ağa açık kalır. Girebildiğini
+  söylemezsen on dakika sonra kendiliğinden geri açılır.
+- **Kap güncellemeleri.** Docker’daki hangi uygulamanın yenisi çıkmış, nasıl
+  alınır? Yalnızca sorunca bakar, hiçbir şeyi kendisi yenilemez.
+
+### Düzeltildi
+- SSH’nin ayarlarını gösteren iş, yeni OpenSSH’de (10.4 ve sonrası) boş
+  kalıyordu; ayar adlarının büyük harfle başladığı çıktıyı da okur.
 
 ## [0.11.0] — 2026-12-31
 

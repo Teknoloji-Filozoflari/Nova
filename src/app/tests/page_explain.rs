@@ -352,3 +352,53 @@ fn other_systems_are_read_too() {
     );
     assert_eq!(fact(&page, "kapatan"), None, "macOS bunu yazmaz");
 }
+
+const CONTAINERS: &str = "web|nginx|\n\
+     db|postgres:16.3|/srv/app\n\
+     api|ghcr.io/a/api:latest|/srv/app";
+
+/// Hangi uygulamanın yenisi var, nasıl yenilenir?
+#[test]
+fn newer_images_come_with_how_to_get_them() {
+    let mut seen = fresh();
+    seen.present.insert("docker".into());
+    let (_, page) = looked(
+        seen.clone(),
+        "docker-updates",
+        &[
+            ("docker ps", CONTAINERS, 0),
+            (
+                "image ls",
+                "nginx:latest  up to date\n\
+                 postgres:16.3  newer version available: 16.9\n\
+                 ghcr.io/a/api:latest  newer image available",
+                0,
+            ),
+        ],
+    );
+    assert_eq!(
+        result(&page),
+        Some(("Yenisi çıkan uygulama: 2".into(), false))
+    );
+    assert_eq!(fact(&page, "web").unwrap(), "güncel");
+    assert_eq!(fact(&page, "db").unwrap(), "16.9 çıktı, sende 16.3");
+    assert_eq!(fact(&page, "api").unwrap(), "yenisi çıktı");
+    assert!(says(&page, "Yenilemek için /srv/app klasöründe çalıştır:"));
+    let pull = Block::Command("docker compose pull".into());
+    assert_eq!(page.text.iter().filter(|block| **block == pull).count(), 1);
+    result_is_first(&page);
+
+    const UNKNOWN: &str = "nginx:latest  could not check";
+    let (_, page) = looked(
+        seen.clone(),
+        "docker-updates",
+        &[("docker ps", "web|nginx|", 0), ("image ls", UNKNOWN, 0)],
+    );
+    let text = "Yayın yerlerine bakılamadı. İnternetine bak";
+    assert_eq!(result(&page), Some((text.into(), false)));
+
+    let (_, page) = looked(seen, "docker-updates", &[]);
+    assert!(
+        result(&page).is_none_or(|(text, _)| text != "Çalışan Docker uygulamalarının hepsi güncel")
+    );
+}

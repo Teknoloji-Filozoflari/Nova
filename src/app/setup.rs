@@ -401,6 +401,15 @@ impl App {
                 let now = seen.dns_set.as_deref();
                 now.is_some_and(|now| settings::dns::is(text, now))
             }
+            Ask::Site => {
+                let mut sites = seen.sites.iter();
+                sites.any(|site| text == format!("{} {}", site.host, site.port))
+            }
+            Ask::Host => seen.net.as_ref().is_some_and(|net| net.host == text),
+            Ask::Device => {
+                let net = seen.net.as_ref();
+                net.is_some_and(|net| net.devices.iter().any(|(name, _)| name == text))
+            }
             Ask::Port | Ask::Service | Ask::Place | Ask::Key | Ask::Away | Ask::Phone => false,
         }
     }
@@ -614,9 +623,12 @@ impl App {
         // Sorulan ayarda istenenin kendisi olmuş mu? Başkasının yönetici olması
         // yetmez; seçilen saat dilimi de UTC olabilir.
         let as_wanted = |state: &settings::State| match about.answer() {
-            Some(answer @ (Ask::Person | Ask::Zone | Ask::Name | Ask::Dns, _)) => {
-                self.is_already(answer)
-            }
+            Some(
+                answer @ (
+                    Ask::Person | Ask::Zone | Ask::Name | Ask::Dns | Ask::Site | Ask::Device,
+                    _,
+                ),
+            ) => self.is_already(answer),
             _ => state.is_good(),
         };
         match (work.goal, state) {
