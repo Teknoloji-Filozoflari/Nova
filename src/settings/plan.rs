@@ -66,6 +66,15 @@ const FLAGS: &[&str] = &[
     "@dnf",
     "@pacman",
     "@zypper",
+    // RPM Fusion'ın desteklediği Fedora; Red Hat ailesinin öbürleri değil.
+    "@fedora",
+    // Sürücüsü buradan kurulabilen NVIDIA kartı var.
+    "@nvidia",
+    "@ubuntu",
+    // Debian'ın özgür olmayan paketleri zaten kaynaklarda.
+    "@nonfree",
+    // Arch'ın uzun destekli çekirdeği.
+    "@lts",
 ];
 
 /// Başka bir sisteme bakarken orada olduğu varsayılan programlar.
@@ -265,6 +274,8 @@ impl Ground<'_> {
             }
             "temp" | "local" => self.seen.and_then(|seen| seen.places.get(name).cloned()),
             "address" => self.seen.and_then(|seen| seen.address.clone()),
+            "fedora" => self.seen?.fedora.clone(),
+            "suite" => self.seen?.suite.clone(),
             "swap_mb" => self.seen?.swap_mb.map(|mb| mb.to_string()),
             "swap_size" => {
                 let gigabytes = self.seen?.swap_mb? / 1024;
@@ -469,6 +480,7 @@ impl Ground<'_> {
             "@dnf" => return self.family == Family::Dnf,
             "@pacman" => return self.family == Family::Pacman,
             "@zypper" => return self.family == Family::Zypper,
+            "@ubuntu" => return self.ubuntu,
             _ => {}
         }
         let Some(seen) = self.seen else {
@@ -478,9 +490,9 @@ impl Ground<'_> {
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
-                | "@second-trying" | "@rolling" | "@btrfs" => false,
-                "@real" | "@can-swap" | "@can-dns" | "@dns-resolved" | "@release"
-                | "@to-fedora" | "@shell" => true,
+                | "@second-trying" | "@rolling" | "@btrfs" | "@nonfree" | "@lts" => false,
+                "@fedora" | "@nvidia" | "@real" | "@can-swap" | "@can-dns" | "@dns-resolved"
+                | "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -516,6 +528,10 @@ impl Ground<'_> {
             }
             "@btrfs" => seen.btrfs,
             "@real" => seen.real,
+            "@fedora" => seen.fedora.is_some(),
+            "@nvidia" => seen.nvidia.is_some(),
+            "@nonfree" => seen.nonfree,
+            "@lts" => seen.lts,
             "@release" => seen.release.is_some(),
             "@to-debian" => seen.is_behind() && !self.ubuntu,
             "@to-ubuntu" => seen.is_behind() && self.ubuntu,
@@ -584,7 +600,7 @@ fn repeated(
 
 #[cfg(test)]
 mod tests {
-    use super::super::seen::{Person, Release, Shell, Ssh, Wrote};
+    use super::super::seen::{Nvidia, Person, Release, Shell, Ssh, Wrote};
     use super::*;
     use crate::command_line::join;
 
@@ -1045,6 +1061,81 @@ mod tests {
         );
         seen.present.insert("fwupdmgr".into());
         assert_eq!(steps(&seen, Family::Pacman).len(), 2);
+    }
+
+    /// Her dağıtım sürücüyü başka yerden alır.
+    #[test]
+    fn the_graphics_driver_comes_the_way_each_system_has_it() {
+        let seen = |change: &dyn Fn(&mut Seen)| {
+            let mut seen = Seen {
+                nvidia: Some(Nvidia::Missing),
+                fedora: Some("45".into()),
+                suite: Some("trixie".into()),
+                ..server()
+            };
+            change(&mut seen);
+            seen
+        };
+        assert!(!ground(&server(), Family::Apt).has_the_tool(task("nvidia")));
+        let plain = seen(&|_| ());
+        let debian = ground(&plain, Family::Apt);
+        assert!(debian.has_the_tool(task("nvidia")));
+        assert_eq!(
+            run(&debian, "nvidia"),
+            [
+                "+ /etc/apt/sources.list.d/nova-nonfree.sources: # Nova / Types: deb / URIs: https://deb.debian.org/debian / Suites: trixie / Components: contrib non-free non-free-firmware / Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg",
+                "sudo apt update",
+                "sudo apt install -y linux-headers-amd64 nvidia-driver firmware-misc-nonfree",
+            ]
+        );
+        let full = seen(&|seen| seen.nonfree = true);
+        assert_eq!(run(&ground(&full, Family::Apt), "nvidia").len(), 2);
+        let ubuntu = Ground {
+            ubuntu: true,
+            ..debian
+        };
+        assert_eq!(
+            run(&ubuntu, "nvidia"),
+            [
+                "sudo apt install -y ubuntu-drivers-common",
+                "sudo ubuntu-drivers install",
+            ]
+        );
+        assert_eq!(undo(&ubuntu, "nvidia").len(), 1);
+        assert_eq!(undo(&debian, "nvidia").len(), 2);
+
+        let fedora = run(&ground(&plain, Family::Dnf), "nvidia");
+        assert_eq!(fedora.len(), 4);
+        assert!(fedora[1].ends_with("/rpmfusion-nonfree-release-45.noarch.rpm"));
+        assert_eq!(
+            run(&ground(&plain, Family::Pacman), "nvidia"),
+            ["sudo pacman -Syu --needed --noconfirm nvidia-open"]
+        );
+        let lts = seen(&|seen| seen.lts = true);
+        let lts = ground(&lts, Family::Pacman);
+        assert_eq!(
+            run(&lts, "nvidia"),
+            ["sudo pacman -Syu --needed --noconfirm nvidia-open-lts"]
+        );
+        assert_eq!(
+            undo(&lts, "nvidia"),
+            ["sudo pacman -Rns --noconfirm nvidia-open-lts"]
+        );
+    }
+
+    /// RPM Fusion, Red Hat ailesinde yalnızca Fedora için kurulur.
+    #[test]
+    fn codecs_come_from_rpm_fusion_only_on_fedora() {
+        let mut seen = server();
+        assert!(!ground(&seen, Family::Dnf).has_the_tool(task("codecs")));
+        assert!(ground(&seen, Family::Apt).has_the_tool(task("codecs")));
+        seen.fedora = Some("45".into());
+        assert!(ground(&seen, Family::Dnf).has_the_tool(task("codecs")));
+        let steps = run(&ground(&seen, Family::Dnf), "codecs");
+        assert!(steps[0].contains("rpmfusion-free-release-45."));
+        seen.present
+            .insert("/etc/yum.repos.d/rpmfusion-free.repo".into());
+        assert_eq!(run(&ground(&seen, Family::Dnf), "codecs"), steps[1..]);
     }
 
     /// btrfs'te dosya kendi bölümünde durur; geri alınca yer de boşalır.

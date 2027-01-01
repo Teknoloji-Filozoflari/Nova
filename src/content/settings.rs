@@ -516,6 +516,8 @@ mod tests {
         "now",
         "next",
         "release",
+        "fedora",
+        "suite",
         "sources",
         "codename",
         "next_codename",

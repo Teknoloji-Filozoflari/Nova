@@ -10,6 +10,7 @@ use std::net::IpAddr;
 use super::Eyes;
 use crate::machine::Family;
 
+mod desktop;
 mod mac;
 mod release;
 mod shell;
@@ -17,6 +18,7 @@ mod space;
 mod termux;
 mod windows;
 
+pub use desktop::Nvidia;
 pub use release::{Next, Release};
 pub use shell::{Shell, Wrote};
 
@@ -105,6 +107,18 @@ pub struct Seen {
     pub disks: Option<Disks>,
     pub monitor: Option<&'static str>,
     pub flathub: bool,
+    /// Yazdırma servisi; sorulamıyorsa yoktur.
+    pub printing: Option<Daemon>,
+    /// Sürücüsü buradan kurulabilen NVIDIA kartı varsa.
+    pub nvidia: Option<Nvidia>,
+    /// RPM Fusion'ın paketlerinin uyduğu Fedora sürümü: "45".
+    pub fedora: Option<String>,
+    /// NVIDIA kartı olan Debian'ın adı: "trixie".
+    pub suite: Option<String>,
+    /// Debian'ın özgür olmayan paketleri zaten kaynaklarda.
+    pub nonfree: bool,
+    /// Arch'ın uzun destekli çekirdeği çalışıyor.
+    pub lts: bool,
     pub docker: bool,
     pub web: Vec<&'static str>,
     pub dns: Option<Vec<String>>,
@@ -276,7 +290,8 @@ const UNITS: &str = "ssh.service ssh.socket sshd.service sshd.socket ufw.service
     firewalld.service nftables.service netfilter-persistent.service fail2ban.service \
     fstrim.timer dnf5-automatic.timer dnf-automatic.timer dnf-automatic-install.timer \
     systemd-resolved.service NetworkManager.service firewall.service nova-backup.timer \
-    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer";
+    nova-backup-away.timer nova-docker-wall.service nova-way-back.timer cups.socket \
+    cups.service";
 const UNIT_FACTS: &str = "--property=Id,ActiveState,UnitFileState,Listen";
 
 /// SSH sunucusuna hangi girişleri kabul ettiğini soran komut. Hiçbir yolu
@@ -439,6 +454,7 @@ impl Seen {
         seen.flathub = eyes
             .read("/var/lib/flatpak/repo/config")
             .is_some_and(|text| text.contains("[remote \"flathub\"]"));
+        seen.see_desktop(eyes, &units, family, boxed);
         seen.docker = eyes.has("docker");
         seen.web = [
             ("nginx", "nginx"),
@@ -541,6 +557,7 @@ impl Seen {
             self.whole = true;
             return;
         }
+        self.see_codecs(eyes, family);
         if self.ssh.active && eyes.has("ssh") {
             self.ask_ssh(eyes);
         }
@@ -564,7 +581,9 @@ impl Seen {
         if self.networks.is_empty() {
             self.networks = old.networks;
         }
-        self.switches.extend(old.switches.get_key_value(ENCRYPTED));
+        for late in [ENCRYPTED, desktop::CODECS] {
+            self.switches.extend(old.switches.get_key_value(late));
+        }
         self.ssh.password = old.ssh.password;
         self.whole = old.whole;
         for (task, size) in old.sizes {

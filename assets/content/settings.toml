@@ -143,7 +143,10 @@ tasks = ["docker", "server-dilhane", "server-izlek", "server-sahife"]
 id = "machine"
 title = { tr = "Saat, ad ve sistem", en = "Clock, name and system" }
 note = { tr = "Saat dilimi, makinenin adı, bellek.", en = "Time zone, machine name, memory." }
-tasks = ["zone", "name", "wrong-time", "flathub", "zram", "reboot"]
+tasks = [
+  "zone", "name", "wrong-time", "flathub", "printer", "codecs", "nvidia", "zram",
+  "reboot",
+]
 
 [[folders]]
 id = "terminal"
@@ -448,6 +451,8 @@ place = { tr = "/mnt/yedek", en = "/mnt/backup" }
 port = { tr = "80/tcp", en = "80/tcp" }
 unused = { tr = "python-foo", en = "python-foo" }
 release = { tr = "45", en = "45" }
+fedora = { tr = "45", en = "45" }
+suite = { tr = "trixie", en = "trixie" }
 sources = { tr = "/etc/apt/sources.list", en = "/etc/apt/sources.list" }
 codename = { tr = "bookworm", en = "bookworm" }
 next_codename = { tr = "trixie", en = "trixie" }
@@ -1831,6 +1836,163 @@ run = [
   "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo",
 ]
 undo = ["sudo flatpak remote-delete flathub"]
+
+[[tasks]]
+id = "printer"
+title = { tr = "Yazdırmayı aç", en = "Turn printing on" }
+why = { tr = "Yazdırma servisini ve yazıcı ekleme penceresini kurar. USB’den ya da aynı ağdan bağlanan yeni yazıcıların çoğu ayrıca sürücü istemez.", en = "Installs the print service and a window for adding printers. Most newer USB and network printers need no driver of their own." }
+words = "yazıcı, yazıcı ekle, yazıcı görünmüyor, yazdırma, printer, add printer, print, cups, airprint"
+minutes = 3
+risk = "low"
+desktop = true
+fine = { tr = "Yazdırma açık. Yazıcını bağla, sonra “Yazıcı Ayarları” uygulamasını açıp ekle.", en = "Printing is on. Connect your printer, then open the “Print Settings” app and add it." }
+
+[tasks.states]
+good = { tr = "Açık", en = "On" }
+stopped = { tr = "Kurulu ama kapalı", en = "Installed but off" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+tool = "systemctl"
+run = [
+  "sudo apt install -y cups system-config-printer ipp-usb",
+  "sudo systemctl enable --now cups.socket cups.path cups.service",
+]
+undo = [
+  # Ağdaki yazıcıları izleyen parça durmazsa yazdırma servisini de açar.
+  { run = "sudo systemctl disable --now cups-browsed.service", fine = [1, 5] },
+  "sudo systemctl disable --now cups.socket cups.path cups.service",
+]
+
+[tasks.dnf]
+tool = "systemctl"
+run = [
+  "sudo dnf install -y cups system-config-printer ipp-usb",
+  "sudo systemctl enable --now cups.socket cups.path cups.service",
+]
+undo = ["sudo systemctl disable --now cups.socket cups.path cups.service"]
+
+[tasks.zypper]
+tool = "systemctl"
+run = [
+  "sudo zypper --non-interactive install cups system-config-printer ipp-usb avahi",
+  "sudo systemctl enable --now avahi-daemon.service cups.socket cups.path cups.service",
+]
+undo = ["sudo systemctl disable --now cups.socket cups.path cups.service"]
+
+# Arch hiçbir servisi kendiliğinden açmaz; ağdaki yazıcının adı da ancak bu
+# satırla bulunur.
+[tasks.pacman]
+tool = "systemctl"
+run = [
+  "sudo pacman -S --needed --noconfirm cups system-config-printer ipp-usb avahi nss-mdns",
+  "sudo sed -i '/mdns/!s/^hosts:/hosts: mdns_minimal [NOTFOUND=return]/' /etc/nsswitch.conf",
+  "sudo systemctl enable --now avahi-daemon.service cups.socket cups.path cups.service",
+]
+undo = [
+  "sudo systemctl disable --now cups.socket cups.path cups.service",
+  "sudo sed -i 's/ mdns_minimal \\[NOTFOUND=return\\]//' /etc/nsswitch.conf",
+]
+
+[[tasks]]
+id = "codecs"
+title = { tr = "Videolar her yerde oynasın", en = "Play every common video" }
+why = { tr = "H.264 ve H.265 gibi yaygın türlerin çözücülerini kurar. İndirdiğin videolar ve tarayıcıda açılmayanlar oynar.", en = "Installs decoders for common formats such as H.264 and H.265, so downloaded videos and ones your browser refuses will play." }
+words = "video oynamıyor, video açılmıyor, codec, kodek, video çözücü, mp4, h264, hevc, ffmpeg, video won’t play"
+minutes = 4
+risk = "low"
+desktop = true
+fine = { tr = "Kuruldu. Açık olan tarayıcıyı ve video oynatıcıyı kapatıp yeniden aç.", en = "Installed. Close your browser and video player, then open them again." }
+
+[tasks.states]
+good = { tr = "Kurulu", en = "Installed" }
+off = { tr = "Kurulu değil", en = "Not installed" }
+
+[tasks.apt]
+run = ["sudo apt install -y libavcodec-extra gstreamer1.0-libav gstreamer1.0-plugins-ugly gstreamer1.0-plugins-bad"]
+undo = ["sudo apt remove -y gstreamer1.0-libav gstreamer1.0-plugins-ugly"]
+
+[tasks.dnf]
+tool = "@fedora"
+guard = { tr = "Bunlar Fedora’nın kendi deposunda yoktur. Gönüllülerin RPM Fusion deposu sisteme eklenir ve geri alınca da kalır.", en = "Fedora’s own store doesn’t have these. The volunteers’ RPM Fusion store is added to your system and stays if you undo this." }
+run = [
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },
+  "sudo dnf install -y --allowerasing ffmpeg",
+  "sudo dnf install -y gstreamer1-plugin-libav gstreamer1-plugins-ugly gstreamer1-plugins-bad-freeworld",
+]
+undo = [
+  "sudo dnf remove -y gstreamer1-plugins-bad-freeworld",
+  "sudo dnf swap -y --allowerasing ffmpeg ffmpeg-free",
+]
+
+[tasks.zypper]
+guard = { tr = "Bunlar openSUSE’nin kendi deposunda yoktur. Gönüllülerin Packman deposu sisteme eklenir; video paketleri artık oradan gelir.", en = "openSUSE’s own store doesn’t have these. The volunteers’ Packman store is added to your system, and video packages come from there." }
+run = [
+  "sudo zypper --non-interactive install opi",
+  "sudo opi -n codecs",
+]
+undo = [
+  "sudo zypper --non-interactive removerepo packman",
+  "sudo zypper --non-interactive dist-upgrade --allow-vendor-change",
+]
+
+[tasks.pacman]
+run = ["sudo pacman -S --needed --noconfirm ffmpeg gst-libav gst-plugins-ugly gst-plugins-bad"]
+undo = ["sudo pacman -R --noconfirm gst-libav gst-plugins-ugly"]
+
+[[tasks]]
+id = "nvidia"
+title = { tr = "NVIDIA sürücüsünü kur", en = "Install the NVIDIA driver" }
+why = { tr = "Oyunlar, video düzenleme ve yapay zekâ ekran kartını tam gücüyle ancak NVIDIA’nın kendi sürücüsüyle kullanır.", en = "Games, video editing and AI can only use your graphics card at full power with NVIDIA’s own driver." }
+words = "nvidia, ekran kartı, ekran kartı sürücüsü, sürücü, driver, graphics card, gpu, cuda, geforce, rtx"
+minutes = 10
+risk = "medium"
+desktop = true
+guard = { tr = "Yeniden başlatınca devreye girer. Ekran gelmezse Ctrl+Alt+F3’e bas, girişini yap, nova yazıp buradan geri al.", en = "It starts working after a restart. If the screen stays dark, press Ctrl+Alt+F3, sign in, type nova and undo it here." }
+fine = { tr = "Sürücü kuruldu. Çalışması için bilgisayarı yeniden başlat.", en = "The driver is installed. Restart the computer to start using it." }
+
+[tasks.states]
+good = { tr = "Çalışıyor", en = "Working" }
+late = { tr = "Kurulu, yeniden başlatmayı bekliyor", en = "Installed, waiting for a restart" }
+none = { tr = "Kurulu değil", en = "Not installed" }
+
+# Ubuntu’nun kendi aracı karta uyanı seçer ve imzalı modülüyle kurar. Debian’da
+# sürücü, özgür olmayan paketlerin bölümündedir.
+[tasks.apt]
+tool = "@nvidia"
+run = [
+  { run = "sudo apt install -y ubuntu-drivers-common", when = ["@ubuntu"], unless = ["ubuntu-drivers"] },
+  { run = "sudo ubuntu-drivers install", when = ["@ubuntu"] },
+  { file = "/etc/apt/sources.list.d/nova-nonfree.sources", lines = ["# Nova", "Types: deb", "URIs: https://deb.debian.org/debian", "Suites: {suite}", "Components: contrib non-free non-free-firmware", "Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg"], unless = ["@ubuntu", "@nonfree"] },
+  { run = "sudo apt update", unless = ["@ubuntu"] },
+  { run = "sudo apt install -y linux-headers-amd64 nvidia-driver firmware-misc-nonfree", unless = ["@ubuntu"] },
+]
+undo = [
+  "sudo apt purge -y '^nvidia-.*' '^libnvidia-.*' '^linux-modules-nvidia-.*'",
+  { run = "sudo rm -f /etc/apt/sources.list.d/nova-nonfree.sources", unless = ["@ubuntu"] },
+]
+
+[tasks.dnf]
+tool = "@nvidia"
+run = [
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-free.repo"] },
+  { run = "sudo dnf install -y https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{fedora}.noarch.rpm", unless = ["/etc/yum.repos.d/rpmfusion-nonfree.repo"] },
+  "sudo dnf install -y akmod-nvidia",
+  "sudo akmods --force",
+]
+undo = ["sudo dnf remove -y 'akmod-nvidia*' 'kmod-nvidia*' 'xorg-x11-drv-nvidia*'"]
+
+# Modül, çekirdeğin tam sürümüne göre hazırlanır; ikisi birlikte yenilenir.
+[tasks.pacman]
+tool = "@nvidia"
+run = [
+  { run = "sudo pacman -Syu --needed --noconfirm nvidia-open", unless = ["@lts"] },
+  { run = "sudo pacman -Syu --needed --noconfirm nvidia-open-lts", when = ["@lts"] },
+]
+undo = [
+  { run = "sudo pacman -Rns --noconfirm nvidia-open", unless = ["@lts"] },
+  { run = "sudo pacman -Rns --noconfirm nvidia-open-lts", when = ["@lts"] },
+]
 
 [[tasks]]
 id = "docker"

@@ -5,8 +5,8 @@
 
 use super::fill::fill;
 use super::seen::{
-    Clock, Daemon, Hardened, Nightly, Person, Second, Seen, Swap, TimeMachine, Trim, Updates, Wall,
-    Wrote, Zram, DAY,
+    Clock, Daemon, Hardened, Nightly, Nvidia, Person, Second, Seen, Swap, TimeMachine, Trim,
+    Updates, Wall, Wrote, Zram, DAY,
 };
 use crate::config::state::Backup;
 use crate::content::settings::Task;
@@ -228,6 +228,16 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             Trim::Unneeded => good("not-needed"),
         },
         "flathub" => either(seen.flathub, "off"),
+        "printer" => match seen.printing? {
+            Daemon::Running => good("good"),
+            Daemon::Stopped => open("stopped"),
+            Daemon::Missing => open("none"),
+        },
+        "nvidia" => match seen.nvidia? {
+            Nvidia::Working => good("good"),
+            Nvidia::Waiting => urgent("late"),
+            Nvidia::Missing => open("none"),
+        },
         "reboot" => either(!seen.reboot, "needed"),
         "disk" => {
             let full = seen.disk?;
@@ -500,6 +510,8 @@ mod tests {
             trim: Some(Trim::On),
             monitor: Some("btop"),
             flathub: true,
+            printing: Some(Daemon::Running),
+            nvidia: Some(Nvidia::Working),
             dns: Some(vec!["1.1.1.1".into()]),
             dns_set: Some(vec!["1.1.1.1".into()]),
             ..Seen::default()
@@ -541,6 +553,8 @@ mod tests {
             trim: Some(Trim::Off),
             monitor: None,
             flathub: false,
+            printing: Some(Daemon::Missing),
+            nvidia: Some(Nvidia::Missing),
             docker: true,
             web: vec!["nginx", "Caddy"],
             dns: Some(vec![]),
@@ -609,6 +623,7 @@ mod tests {
     /// Linux olmayan bir sistem: bütün ayarları yapılmış ya da yapılmamış.
     fn another(done: bool) -> Seen {
         let ids = [
+            "codecs",
             "system-firewall",
             "file-extensions",
             "hidden-files",
@@ -752,6 +767,8 @@ mod tests {
             ),
             (change(&|seen| seen.guarded = Some(vec![(80, 80)])), None),
             (change(&|seen| seen.swap = Some(Swap::Idle)), None),
+            (change(&|seen| seen.printing = Some(Daemon::Stopped)), None),
+            (change(&|seen| seen.nvidia = Some(Nvidia::Waiting)), None),
             (
                 change(&|seen| {
                     seen.time_machine = Some(TimeMachine::On);
