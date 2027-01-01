@@ -6,6 +6,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::eyes::Eyes;
+use super::seen::Text as _;
 use crate::content::settings;
 use crate::content::settings::Ask;
 use crate::search::words::fold;
@@ -19,6 +20,15 @@ pub struct Choices {
     pub mounts: Vec<Mount>,
     /// Bildirimler için kimsenin tahmin edemeyeceği bir konu adı.
     pub topic: Option<String>,
+    /// Bu makinede bağlantı bekleyen programların kapıları.
+    pub programs: Vec<Program>,
+}
+
+/// Kapısında bekleyen program. Başkasınınkinin adı görünmez.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Program {
+    pub port: u16,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,7 +86,16 @@ impl Choices {
             Ask::Service => choices.services = services(eyes),
             Ask::Place => choices.mounts = mounts(eyes),
             Ask::Phone => choices.topic = topic(eyes),
-            Ask::User | Ask::Person | Ask::Name | Ask::Port | Ask::Key | Ask::Away | Ask::Dns => {}
+            Ask::Site => choices.programs = programs(eyes),
+            Ask::User
+            | Ask::Person
+            | Ask::Name
+            | Ask::Port
+            | Ask::Key
+            | Ask::Away
+            | Ask::Dns
+            | Ask::Host
+            | Ask::Device => {}
         }
         choices
     }
@@ -131,7 +150,10 @@ impl Choices {
             | Ask::Key
             | Ask::Away
             | Ask::Phone
-            | Ask::Dns => {}
+            | Ask::Dns
+            | Ask::Site
+            | Ask::Host
+            | Ask::Device => {}
         }
         known
     }
@@ -159,6 +181,31 @@ fn topic(eyes: &dyn Eyes) -> Option<String> {
     let text = eyes.read("/proc/sys/kernel/random/uuid")?;
     let letters: String = text.chars().filter(char::is_ascii_hexdigit).collect();
     letters.get(..16).map(|start| format!("nova-{start}"))
+}
+
+/// Yalnızca bu makineden ulaşılanlar da içinde: önüne site konacak program
+/// çoğu zaman dışarıya kapalıdır.
+fn programs(eyes: &dyn Eyes) -> Vec<Program> {
+    let text = eyes.text(&["ss", "-Hltnp"]).unwrap_or_default();
+    let mut found = BTreeMap::new();
+    for line in text.lines() {
+        let mut words = line.split_whitespace().skip(3);
+        let port = words
+            .next()
+            .and_then(|at| at.rsplit_once(':')?.1.parse().ok());
+        // users:(("node",pid=812,fd=18))
+        let name = line.split('"').nth(1).unwrap_or_default();
+        if let Some(port) = port {
+            let known: &mut String = found.entry(port).or_default();
+            if known.is_empty() {
+                *known = name.into();
+            }
+        }
+    }
+    found
+        .into_iter()
+        .map(|(port, name)| Program { port, name })
+        .collect()
 }
 
 /// "America/New_York" → "New_York".
@@ -705,9 +752,36 @@ mod tests {
         }
     }
 
+    /// Adı görünmeyen program da sunulur; iki adreste bekleyen bir kez.
+    #[test]
+    fn programs_waiting_for_a_site_are_found() {
+        let text = "LISTEN 0 511 127.0.0.1:3000 0.0.0.0:* users:((\"node\",pid=812,fd=18))\n\
+                    LISTEN 0 511 [::1]:3000 [::]:*\n\
+                    LISTEN 0 128 *:22 *:*\n";
+        let eyes = Fake {
+            answers: vec![("ss -Hltnp", 0, text)],
+            ..Fake::default()
+        };
+        let program = |port, name: &str| Program {
+            port,
+            name: name.into(),
+        };
+        assert_eq!(
+            Choices::find(&eyes, Ask::Site).programs,
+            [program(22, ""), program(3000, "node")]
+        );
+    }
+
     #[test]
     fn nothing_is_read_for_the_other_questions() {
-        for ask in [Ask::User, Ask::Person, Ask::Name, Ask::Port, Ask::Key] {
+        for ask in [
+            Ask::User,
+            Ask::Person,
+            Ask::Name,
+            Ask::Port,
+            Ask::Key,
+            Ask::Host,
+        ] {
             assert_eq!(Choices::find(&server(), ask), Choices::default(), "{ask:?}");
         }
     }

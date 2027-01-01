@@ -47,6 +47,7 @@ pub mod native_cli;
 pub mod net;
 pub mod path;
 pub mod platform;
+pub mod registry;
 pub mod remote;
 pub mod repo_sync;
 pub mod signature;

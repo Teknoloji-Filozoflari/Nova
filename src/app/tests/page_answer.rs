@@ -12,8 +12,8 @@ use crate::content;
 use crate::content::settings::Ask;
 use crate::i18n::Msg;
 use crate::machine::System;
-use crate::settings::choices::{Choices, Known, Mount, Service, ServiceState};
-use crate::settings::seen::{Door, Wall};
+use crate::settings::choices::{Choices, Known, Mount, Program, Service, ServiceState};
+use crate::settings::seen::{Door, Net, Second, Site, Wall};
 use crate::settings::Seen;
 use crossterm::event::KeyCode;
 
@@ -1205,7 +1205,7 @@ fn every_question_has_a_whole_page() {
         let asking: Vec<(&str, Ask)> = tasks
             .filter_map(|task| Some((task.id.as_str(), task.ask?)))
             .collect();
-        assert_eq!(asking.len(), 13);
+        assert_eq!(asking.len(), 16);
         for (id, asks) in asking {
             let page = ask(&mut app, id);
             assert_eq!(app.nav.current(), &question(id));
@@ -1213,7 +1213,14 @@ fn every_question_has_a_whole_page() {
             assert!(page.rows().iter().all(|row| !row.title.is_empty()), "{id}");
             let typed = matches!(
                 asks,
-                Ask::User | Ask::Name | Ask::Key | Ask::Away | Ask::Phone
+                Ask::User
+                    | Ask::Name
+                    | Ask::Key
+                    | Ask::Away
+                    | Ask::Phone
+                    | Ask::Site
+                    | Ask::Host
+                    | Ask::Device
             );
             assert_eq!(page.rows().is_empty(), typed, "{id}: {:?}", titles(&page));
         }
@@ -1243,4 +1250,158 @@ fn another_server_fills_the_backup_commands() {
         assert!(text.contains(line), "{line}: {text}");
     }
     assert!(!text.contains("{away"), "{text}");
+}
+
+// ------------------------------------------------- Site ve özel ağ
+
+fn listening(app: &mut App) {
+    let program = |port, name: &str| Program {
+        port,
+        name: name.into(),
+    };
+    app.setup.choices.programs = vec![
+        program(22, "sshd"),
+        program(443, "caddy"),
+        program(3000, "node"),
+        program(8080, ""),
+    ];
+}
+
+/// Alan adı yazılınca önüne konabilecek programlar sunulur; kapısını da yazan
+/// yalnızca onu görür.
+#[test]
+fn a_domain_is_offered_the_programs_of_the_machine() {
+    let (mut app, _) = server_app(fresh());
+    ask(&mut app, "site");
+    listening(&mut app);
+    assert_eq!(values(&app), Vec::<String>::new());
+    type_text(&mut app, "ornek.com");
+    let row = |port: &str, note: &str| {
+        let value = format!("ornek.com {port}");
+        (value.clone(), note.to_string(), value)
+    };
+    let heard = "şu anda dinleniyor";
+    assert_eq!(choices(&app), [row("3000", "node"), row("8080", heard)]);
+    app.nav.search(String::new());
+    type_text(&mut app, "https://ornek.com:3000");
+    assert_eq!(choices(&app), [row("3000", "node")]);
+
+    let page = answer(&mut app, "site", "ornek.com 3000");
+    assert_eq!(page.rows()[0].action, start(Goal::Apply, "site"));
+    let commands = commands(&page);
+    for command in [
+        "sudo sh /etc/nova/site name ornek.com",
+        "sudo sh /etc/nova/site on ornek.com 3000",
+        "sudo sh /etc/nova/site wait ornek.com",
+    ] {
+        assert!(commands.contains(&command.to_string()), "{commands:?}");
+    }
+}
+
+#[test]
+fn a_published_site_is_ticked_and_can_be_taken_down() {
+    let mut seen = fresh();
+    let host = "ornek.com".into();
+    let port = "3000".into();
+    seen.sites = vec![Site { host, port }];
+    let (mut app, _) = server_app(seen);
+    let page = ask(&mut app, "site");
+    let published = row(&page, "ornek.com 3000");
+    assert_eq!(published.mark, Some(Mark::Done));
+    let page = answer(&mut app, "site", "ornek.com 3000");
+    assert!(
+        titles(&page).contains(&"Geri al".into()),
+        "{:?}",
+        titles(&page)
+    );
+    let page = answer(&mut app, "site", "ornek.com 8080");
+    assert_ne!(page.rows()[0].title, "Geri al");
+}
+
+fn netted(ssh: Second) -> Seen {
+    let mut seen = walled();
+    let device = |name: &str, at: &str| (name.to_string(), at.to_string());
+    seen.net = Some(Net {
+        host: "203.0.113.7".into(),
+        devices: vec![
+            device("telefon", "10.86.77.2"),
+            device("tablet", "10.86.77.3"),
+        ],
+        running: true,
+        ssh,
+    });
+    seen
+}
+
+/// Evdeki sunucunun adresi internetten ulaşılmaz; o adresin yanında yazar.
+#[test]
+fn the_servers_own_address_is_offered() {
+    let mut seen = fresh();
+    seen.address = Some("192.168.1.20".into());
+    let (mut app, _) = server_app(seen);
+    ask(&mut app, "private-net");
+    let inside = "yalnızca bu ağın içinden".to_string();
+    let own = "192.168.1.20".to_string();
+    assert_eq!(choices(&app), [(own.clone(), inside, own)]);
+    type_text(&mut app, "ev.ornek.com");
+    assert_eq!(values(&app), ["ev.ornek.com"]);
+}
+
+#[test]
+fn devices_come_and_go_by_their_names() {
+    let (mut app, _) = server_app(netted(Second::Off));
+    ask(&mut app, "net-device");
+    let known = |name: &str, at: &str| (name.to_string(), at.to_string(), name.to_string());
+    let both = [
+        known("telefon", "10.86.77.2"),
+        known("tablet", "10.86.77.3"),
+    ];
+    assert_eq!(choices(&app), both);
+    type_text(&mut app, "Laptop");
+    assert_eq!(values(&app), ["laptop"]);
+    app.nav.search(String::new());
+    type_text(&mut app, "tablet");
+    assert_eq!(values(&app), ["tablet"], "aynı ad iki kez yazmaz");
+
+    let page = answer(&mut app, "net-device", "laptop");
+    assert_eq!(
+        commands(&page),
+        ["sudo sh /etc/nova/private-net add laptop"]
+    );
+    let page = answer(&mut app, "net-device", "tablet");
+    assert!(titles(&page).contains(&"Geri al".into()));
+}
+
+/// Ağ kurulmadan SSH'yi ağa kapatmak ve cihaz eklemek gösterilmez; onay
+/// yalnızca beklerken sorulur.
+#[test]
+fn closing_ssh_waits_for_the_network() {
+    let shown = |seen: Seen| {
+        let (mut app, _) = server_app(seen);
+        app.run_action(Action::Open(PageId::SettingKind("network".into())));
+        let found = titles(&app.page());
+        let title = |id: &&&str| {
+            let task = content::settings().task(id).unwrap();
+            found.contains(&task.title.pick("tr").to_string())
+        };
+        let all = ["net-device", "ssh-private", "ssh-private-keep"];
+        all.iter().filter(title).copied().collect::<Vec<_>>()
+    };
+    assert_eq!(shown(fresh()), Vec::<&str>::new());
+    assert_eq!(shown(netted(Second::Off)), ["net-device", "ssh-private"]);
+    assert_eq!(
+        shown(netted(Second::Trying)),
+        ["net-device", "ssh-private", "ssh-private-keep"]
+    );
+
+    let (mut app, _) = server_app(netted(Second::Off));
+    let page = open(&mut app, "ssh-private");
+    let steps = commands(&page);
+    let at = |wanted: &str| steps.iter().position(|step| step.contains(wanted)).unwrap();
+    assert!(at("ready") < at("nova-ssh-back.service"));
+    assert!(
+        at("enable --now nova-ssh-back.timer") < at("close"),
+        "önce geri dönüş kurulur"
+    );
+    assert_eq!(at("close"), steps.len() - 1);
 }

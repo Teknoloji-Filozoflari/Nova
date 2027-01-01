@@ -4,7 +4,7 @@
 //! sözcüklerine ayrılır, yerler sonra dolar: yanıtın içindeki boşluk ya da
 //! `;` komutu bölemez.
 
-use super::answer::away_parts;
+use super::answer::{away_parts, site_parts};
 use super::choices::Known;
 use super::dns;
 use super::fill::{fill, places};
@@ -53,6 +53,10 @@ const FLAGS: &[&str] = &[
     "@docker-ufw",
     // SSH'nin ikinci adımı açık ama daha onaylanmadı.
     "@second-trying",
+    // Nova'nın kurduğu özel ağ var.
+    "@private-net",
+    // SSH internete kapandı ama daha onaylanmadı.
+    "@private-trying",
     // openSUSE'nin sürümü olmayan, sürekli yenilenen türü: Tumbleweed.
     "@rolling",
     // Kök diskte takas dosyası açılabilir ya da zaten bir takas alanı var.
@@ -252,6 +256,14 @@ impl Ground<'_> {
                     _ => Some(servers.join(" ")),
                 }
             }
+            "site" => answered(&[Ask::Site]),
+            "site_host" | "site_port" => {
+                let answer = answered(&[Ask::Site])?;
+                let (host, port) = site_parts(&answer)?;
+                Some(if name == "site_host" { host } else { port }.to_string())
+            }
+            "host" => answered(&[Ask::Host]),
+            "device" => answered(&[Ask::Device]),
             "network" => return Some(self.seen?.networks.clone()),
             "machine" => {
                 let name = self.seen?.name.as_deref()?;
@@ -459,6 +471,7 @@ impl Ground<'_> {
             argv,
             fine: line.fine.clone(),
             keep: line.keep.clone(),
+            registry: line.registry,
             view: line.view,
             cut: own && task.looks_only(),
             root,
@@ -490,9 +503,10 @@ impl Ground<'_> {
                 "@ufw" => matches!(self.family, Family::Apt | Family::Pacman),
                 "@firewalld" => matches!(self.family, Family::Dnf | Family::Zypper),
                 "@no-ntp" | "@resolved" | "@once" | "@sshd" | "@no-scripts" | "@docker-ufw"
-                | "@second-trying" | "@rolling" | "@btrfs" | "@nonfree" | "@lts" => false,
+                | "@second-trying" | "@private-trying" | "@rolling" | "@btrfs" | "@nonfree"
+                | "@lts" => false,
                 "@fedora" | "@nvidia" | "@real" | "@can-swap" | "@can-dns" | "@dns-resolved"
-                | "@release" | "@to-fedora" | "@shell" => true,
+                | "@private-net" | "@release" | "@to-fedora" | "@shell" => true,
                 "@to-debian" => !self.ubuntu,
                 "@to-ubuntu" => self.ubuntu,
                 name => task.looks_only() || EXPECTED.contains(&name),
@@ -539,6 +553,11 @@ impl Ground<'_> {
             "@shell" => !seen.shells.is_empty(),
             "@no-scripts" => seen.no_scripts,
             "@second-trying" => seen.second == Some(Second::Trying),
+            "@private-net" => seen.net.is_some(),
+            "@private-trying" => {
+                let ssh = seen.net.as_ref().map(|net| net.ssh);
+                ssh == Some(Second::Trying)
+            }
             "@docker-ufw" => seen.switches.contains_key("docker-wall"),
             name => seen.has(name),
         }

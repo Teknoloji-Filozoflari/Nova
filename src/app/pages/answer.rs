@@ -8,8 +8,9 @@ use crate::content::settings::{Ask, Question, Task};
 use crate::i18n::Msg;
 use crate::machine::Family;
 use crate::search::words::fold;
-use crate::settings::answer::{checked, Wrong};
-use crate::settings::choices::{city_of, Service, ServiceState};
+use crate::settings::answer::{checked, domain_of, site_parts, Wrong};
+use crate::settings::choices::{city_of, Program, Service, ServiceState};
+use crate::settings::seen::is_private;
 use crate::settings::state::{in_words, size};
 use crate::settings::Seen;
 
@@ -17,6 +18,8 @@ use crate::settings::Seen;
 const SHOWN: usize = 40;
 /// Bir web sitesinin kapıları.
 const WEBSITE: &str = "80/tcp, 443/tcp";
+/// Sitelerin önündeki sunucunun kapıları; sonuncusu Caddy'nin yönetimidir.
+const WEB_DOORS: [u16; 4] = [53, 80, 443, 2019];
 /// Dışarıya açılmayan kapılar: saat eşitleme ve yerel ad arama.
 const INSIDE: [u16; 3] = [123, 323, 5355];
 
@@ -119,6 +122,9 @@ impl App {
             },
             Ask::Phone => self.own_topics(task, typed),
             Ask::Dns => self.resolvers(task, typed),
+            Ask::Site => self.sites(task, typed),
+            Ask::Host => self.own_address(task, typed),
+            Ask::Device => self.devices(task, typed),
         };
         // Yolun ilk işareti daha yanlış değildir.
         let begun = typed.is_empty() || (ask == Ask::Place && typed == "/");
@@ -200,6 +206,94 @@ impl App {
         };
         Options {
             rows: row.into_iter().collect(),
+            ..Options::default()
+        }
+    }
+
+    /// Yayındaki siteler; alan adı yazılınca önüne konabilecek programlar.
+    fn sites(&self, task: &Task, typed: &str) -> Options {
+        let row = |host: &str, port: &str, note: &str| {
+            let value = format!("{host} {port}");
+            self.choice(task, value.clone(), value).note(note)
+        };
+        let programs = &self.setup.choices.programs;
+        let ssh = self.seen_here().map_or(&[][..], |seen| &seen.ssh.ports);
+        let note = |program: &Program| match program.name.as_str() {
+            "" => self.say(Msg::AnswerListening).to_string(),
+            name => name.to_string(),
+        };
+        let mut rows: Vec<Row> = Vec::new();
+        if let Ok(value) = checked(Ask::Site, typed) {
+            let (host, port) = site_parts(&value).unwrap_or_default();
+            let mut programs = programs.iter();
+            let heard = programs.find(|program| program.port.to_string() == port);
+            rows.push(row(host, port, &heard.map(note).unwrap_or_default()));
+        } else if let Some(host) = domain_of(typed) {
+            let other = |program: &&Program| {
+                !INSIDE.contains(&program.port)
+                    && !WEB_DOORS.contains(&program.port)
+                    && !ssh.contains(&program.port)
+            };
+            let programs = programs.iter().filter(other).take(SHOWN);
+            rows.extend(programs.map(|p| row(&host, &p.port.to_string(), &note(p))));
+        }
+        let start = typed.trim().to_ascii_lowercase();
+        let sites = self.seen_here().map_or(&[][..], |seen| &seen.sites);
+        for site in sites.iter().filter(|site| site.host.starts_with(&start)) {
+            let note = self.say(Msg::AnswerPublished);
+            rows.push(row(&site.host, &site.port, note).mark(Some(Mark::Done)));
+        }
+        Options {
+            rows,
+            ..Options::default()
+        }
+    }
+
+    /// Yazılan adres; daha yazılmadıysa sunucunun bilinen adresi.
+    fn own_address(&self, task: &Task, typed: &str) -> Options {
+        let seen = self.seen_here();
+        let net = seen.and_then(|seen| seen.net.as_ref());
+        let now = net.map(|net| net.host.as_str());
+        let known = now.or_else(|| seen?.address.as_deref());
+        let typed = if typed.is_empty() {
+            known.unwrap_or_default()
+        } else {
+            typed
+        };
+        let row = self.typed_choice(task, Ask::Host, typed).map(|row| {
+            let inside = row.title.parse().is_ok_and(|address| is_private(&address));
+            let note = if inside {
+                self.say(Msg::AnswerInside)
+            } else {
+                ""
+            };
+            let same = now == Some(row.title.as_str());
+            row.note(note).mark(same.then_some(Mark::Done))
+        });
+        Options {
+            rows: row.into_iter().collect(),
+            ..Options::default()
+        }
+    }
+
+    /// Ağdaki cihazlar; yeni ad yazılırsa o.
+    fn devices(&self, task: &Task, typed: &str) -> Options {
+        let net = self.seen_here().and_then(|seen| seen.net.as_ref());
+        let devices = net.map_or(&[][..], |net| &net.devices);
+        let start = fold(typed);
+        let mut rows: Vec<Row> = devices
+            .iter()
+            .filter(|(name, _)| name.starts_with(&start))
+            .map(|(name, address)| {
+                let row = self.choice(task, name.clone(), name.clone());
+                row.note(address.clone()).mark(Some(Mark::Done))
+            })
+            .collect();
+        let new = self.typed_choice(task, Ask::Device, typed);
+        let new = new.filter(|row| devices.iter().all(|(name, _)| *name != row.title));
+        rows.splice(0..0, new);
+        Options {
+            rows,
             ..Options::default()
         }
     }

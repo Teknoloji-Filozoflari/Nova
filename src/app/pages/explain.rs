@@ -6,9 +6,11 @@ use crate::app::work::{Goal, State, WorkItem};
 use crate::content::settings::Explain;
 use crate::diagnosis::disks::{self, Disk, Health};
 use crate::diagnosis::doors::{self, Door, Owner};
+use crate::diagnosis::images::{self, Container, News};
 use crate::diagnosis::stops::{self, How, Stop, Who};
 use crate::i18n::Msg;
 use crate::machine::Family;
+use crate::store::registry::Fresh;
 use crate::store::step::Step;
 
 /// Komutların yazdıklarından çıkan sonuç.
@@ -17,6 +19,7 @@ pub enum Found {
     Stop(Stop),
     Doors(Vec<Door>),
     Disks(Vec<Disk>),
+    Images(Vec<Container>),
 }
 
 impl App {
@@ -63,6 +66,11 @@ impl App {
             };
             return Some(Found::Stop(stop));
         }
+        if explain == Explain::Images {
+            let (containers, images) = (next()?, next()?);
+            let found = images::read(&containers, &images);
+            return (!found.is_empty()).then_some(Found::Images(found));
+        }
         let doors = match family {
             Family::Windows => doors::from_windows(&next()?),
             Family::Mac => doors::from_lsof(&next()?),
@@ -82,6 +90,7 @@ impl App {
             Found::Stop(stop) => self.stop_text(stop),
             Found::Doors(doors) => self.doors_text(doors),
             Found::Disks(disks) => self.disks_text(disks),
+            Found::Images(images) => self.images_text(images),
         });
         text
     }
@@ -235,6 +244,82 @@ impl App {
             label: disk.name.clone(),
             mark,
             value: parts.join(", "),
+            tone,
+        }
+    }
+
+    // ---------------------------------------------------- Yenisi çıktı mı?
+
+    fn images_text(&self, found: &[Container]) -> Vec<Block> {
+        let renewed =
+            |one: &&Container| matches!(one.news, News::Asked(Fresh::Newer) | News::Waiting);
+        let raised = |one: &Container| matches!(one.news, News::Asked(Fresh::Version(_)));
+        let unknown = |one: &Container| one.news == News::Asked(Fresh::Unknown);
+        let news = found
+            .iter()
+            .filter(|one| renewed(one) || raised(one))
+            .count();
+        let (result, good) = match news {
+            0 if found.iter().all(unknown) => (self.say(Msg::ImagesUnknown).into(), false),
+            0 if found.iter().any(unknown) => (self.say(Msg::ImagesSomeUnknown).into(), true),
+            0 => (self.say(Msg::ImagesGood).into(), true),
+            n => (
+                self.say_with(Msg::ImagesNew, &[("n", &n.to_string())]),
+                false,
+            ),
+        };
+        let mut text = vec![Block::Outcome(result, good), Block::Gap];
+        text.extend(found.iter().map(|one| self.image_fact(one)));
+        // Aynı klasördeki uygulamalar birlikte yenilenir.
+        let mut folders: Vec<&str> = found
+            .iter()
+            .filter(renewed)
+            .filter_map(|one| one.folder.as_deref())
+            .collect();
+        folders.sort_unstable();
+        folders.dedup();
+        for folder in folders {
+            text.push(Block::Gap);
+            let how = self.say_with(Msg::ImagesHow, &[("name", folder)]);
+            text.push(Block::Para(how, Tone::Text));
+            for command in ["docker compose pull", "docker compose up -d"] {
+                text.push(Block::Command(command.into()));
+            }
+        }
+        for (any, how) in [
+            (found.iter().any(raised), Msg::ImagesVersionHow),
+            (
+                found.iter().filter(renewed).any(|one| one.folder.is_none()),
+                Msg::ImagesAloneHow,
+            ),
+        ] {
+            if any {
+                text.push(Block::Gap);
+                text.push(Block::Para(self.say(how).into(), Tone::Text));
+            }
+        }
+        text
+    }
+
+    fn image_fact(&self, one: &Container) -> Block {
+        let (value, mark, tone) = match &one.news {
+            News::Asked(Fresh::Same) => (Msg::ImageSame, Some(Mark::Done), Tone::Good),
+            News::Asked(Fresh::Newer) => (Msg::ImageNewer, Some(Mark::Warn), Tone::Warn),
+            News::Asked(Fresh::Version(_)) => (Msg::ImageVersion, Some(Mark::Warn), Tone::Warn),
+            News::Waiting => (Msg::ImageWaiting, Some(Mark::Warn), Tone::Warn),
+            News::Asked(Fresh::Unknown) => (Msg::ImageUnknown, None, Tone::Dim),
+            News::Asked(Fresh::Local) => (Msg::ImageLocal, None, Tone::Dim),
+            News::Fixed => (Msg::ImageFixed, None, Tone::Dim),
+        };
+        let (_, old) = one.image.rsplit_once(':').unwrap_or_default();
+        let new = match &one.news {
+            News::Asked(Fresh::Version(tag)) => tag.as_str(),
+            _ => "",
+        };
+        Block::Fact {
+            label: one.name.clone(),
+            mark,
+            value: self.say_with(value, &[("old", old), ("new", new)]),
             tone,
         }
     }

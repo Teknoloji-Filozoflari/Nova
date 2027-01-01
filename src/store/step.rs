@@ -68,6 +68,8 @@ pub struct Order {
     pub fine: Vec<i32>,
     /// Çıktının yalnızca bunlarla başlayan satırları alınır; boşsa hepsi.
     pub keep: Vec<String>,
+    /// Yazdığı imajlar yayın yerlerine sorulur, sonucu gösterilir.
+    pub registry: bool,
     /// Terminalde mi çalışır?
     pub view: Option<View>,
     /// Yarıda kesilebilir.
@@ -282,7 +284,11 @@ pub fn run(
         Step::Discard(entry) => own(install::uninstall_archive_app(entry)),
         Step::Check(entry) => check(entry).map(|()| None),
         Step::Order(order) => {
-            let mut on_line = |line: &str| {
+            let mut images = Vec::new();
+            let mut show = |line: &str| {
+                if order.registry {
+                    return images.push(line.to_string());
+                }
                 if order.keep.is_empty() {
                     return on_line(line);
                 }
@@ -294,10 +300,16 @@ pub fn run(
             let envs = environment(InstallMethod::Manual);
             let never = AtomicBool::new(false);
             let stop = if order.cut { stop } else { &never };
-            match run_argv(&order.argv, &envs, &mut on_line, stop) {
-                Err(Problem::Exit(code)) if step.ended_well(code) => Ok(None),
-                ended => ended.map(|()| None),
+            match run_argv(&order.argv, &envs, &mut show, stop) {
+                Err(Problem::Exit(code)) if step.ended_well(code) => {}
+                // Komut olmadıysa yazdığı imaj değil, nedenidir.
+                Err(problem) => {
+                    images.iter().for_each(|line| on_line(line));
+                    return Err(problem);
+                }
+                Ok(()) => super::registry::ask(&images, on_line, stop),
             }
+            Ok(None)
         }
         Step::Place(file) => {
             if let Some(ready) = prepare(file)? {
