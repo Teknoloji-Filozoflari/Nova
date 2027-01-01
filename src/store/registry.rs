@@ -4,11 +4,13 @@
 //! Hiçbir şey indirilmez ve hesap kullanılmaz; yalnızca imajın özeti ve
 //! sürümlerinin adları okunur. İzin isteyen yerler "bilinmiyor" kalır.
 
+use std::collections::hash_map::{Entry, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use super::net::{agent_waiting, require_https, MAX_TEXT_BYTES};
+use super::guard::{self, public_name};
+use super::net::{require_https, rules, MAX_TEXT_BYTES};
 
 /// Tek yanıtın beklendiği süre.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -60,6 +62,8 @@ impl Fresh {
 /// Bir istek; `token` verilmişse izinle sorulur.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Call {
+    /// İmajın yayın yeri; nerelere gidilebileceğini o belirler.
+    host: String,
     url: String,
     query: Vec<(&'static str, String)>,
     token: Option<String>,
@@ -84,8 +88,22 @@ type Fetch<'a> = dyn Fn(&Call) -> Option<Reply> + Sync + 'a;
 /// `docker image ls --digests` satırları ("nginx:latest sha256:…") için yayın
 /// yerlerine sorar, her imajın sonucunu bir satırda verir.
 pub fn ask(images: &[String], on_line: &mut dyn FnMut(&str), stop: &AtomicBool) {
-    let agent = agent_waiting(PATIENCE);
-    ask_with(images, &|call| fetch(&agent, call), on_line, stop);
+    let mut agents = HashMap::new();
+    for line in images {
+        let Some((host, ..)) = line
+            .trim()
+            .split_once(' ')
+            .and_then(|(name, _)| parts(name))
+        else {
+            continue;
+        };
+        if let Entry::Vacant(free) = agents.entry(host) {
+            let agent = guard::agent(rules(PATIENCE), free.key());
+            free.insert(agent);
+        }
+    }
+    let fetch = |call: &Call| fetch(agents.get(&call.host)?.as_ref()?, call);
+    ask_with(images, &fetch, on_line, stop);
 }
 
 fn ask_with(images: &[String], fetch: &Fetch, on_line: &mut dyn FnMut(&str), stop: &AtomicBool) {
@@ -149,6 +167,7 @@ fn fresh(name: &str, digest: &str, fetch: &Fetch) -> Fresh {
 fn compare(name: &str, digest: &str, fetch: &Fetch) -> Option<Fresh> {
     let (host, repo, tag) = parts(name)?;
     let mut call = Call {
+        host: host.clone(),
         url: format!("https://{host}/v2/{repo}/manifests/{tag}"),
         query: Vec::new(),
         token: None,
@@ -189,6 +208,7 @@ fn token(asks: &str, host: &str, fetch: &Fetch) -> Option<String> {
         return None;
     }
     let reply = fetch(&Call {
+        host: host.into(),
         url: realm,
         query: keys
             .iter()
@@ -214,21 +234,13 @@ fn public(url: &str) -> bool {
     if !door.chars().all(|c| c.is_ascii_digit()) {
         return false;
     }
-    let name = name.trim_end_matches('.').to_ascii_lowercase();
-    let letters = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '.');
-    let (_, last) = name.rsplit_once('.').unwrap_or_default();
-    // Son parçası harfle başlamayan ad, sayıyla yazılmış bir adrestir.
-    last.starts_with(|c: char| c.is_ascii_alphabetic())
-        && name.chars().all(letters)
-        && !matches!(
-            last,
-            "localhost" | "local" | "internal" | "lan" | "home" | "arpa"
-        )
+    public_name(name)
 }
 
 /// Yayınlanmış sürümlerin adları; okunabildiği kadarı.
 fn tags(host: &str, repo: &str, token: Option<String>, fetch: &Fetch) -> Vec<String> {
     let mut call = Call {
+        host: host.into(),
         url: format!("https://{host}/v2/{repo}/tags/list"),
         query: vec![("n", "1000".into())],
         token,
@@ -521,11 +533,13 @@ mod tests {
         ask_with(&images, &|_| None, &mut on_line, &AtomicBool::new(false));
         assert_eq!(lines, ["nginx:latest  could not check"]);
         let call = Call {
+            host: "example.org".into(),
             url: "http://example.org/v2/".into(),
             query: Vec::new(),
             token: None,
             head: true,
         };
-        assert_eq!(fetch(&agent_waiting(PATIENCE), &call), None);
+        let agent = guard::agent(rules(PATIENCE), "example.org").unwrap();
+        assert_eq!(fetch(&agent, &call), None);
     }
 }
