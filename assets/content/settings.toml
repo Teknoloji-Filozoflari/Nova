@@ -2055,6 +2055,9 @@ run = [
   { run = "sudo dnf install -y caddy", when = ["@dnf"], unless = ["caddy"], fail = { tr = "Paket bulunamadı. Rocky, Alma ve RHEL’de önce EPEL deposu gerekir.", en = "The package wasn’t found. Rocky, Alma and RHEL need the EPEL repository first." } },
   { run = "sudo zypper --non-interactive install caddy", when = ["@zypper"], unless = ["caddy"] },
   { run = "sudo pacman -S --needed --noconfirm caddy", when = ["@pacman"], unless = ["caddy"] },
+  # SELinux izinlerini değiştiren `semanage` küçük kurulumlarda yoktur.
+  { run = "sudo dnf install -y policycoreutils-python-utils", when = ["@dnf", "getenforce"], unless = ["semanage"] },
+  { run = "sudo zypper --non-interactive install policycoreutils-python-utils", when = ["@zypper", "getenforce"], unless = ["semanage"] },
   { run = "sudo sh /etc/nova/site on {site_host} {site_port}", fail = { tr = "Caddy bu ayarı kabul etmedi. Her şey eski hâline döndü.", en = "Caddy didn’t accept this setting. Everything was put back." } },
   { run = "sudo sh /etc/nova/site wait {site_host}", fail = { tr = "Site açıldı ama sertifika gelmedi. Alan adı bu sunucuya gitmeli, 80 ve 443 dışarıdan açık olmalı. Caddy denemeyi sürdürür.", en = "The site is on, but no certificate yet. The domain must lead here, with 80 and 443 open from outside. Caddy keeps trying." } },
 ]

@@ -74,8 +74,13 @@ renew() {
     if systemctl -q is-active caddy; then
         systemctl reload caddy
     else
-        systemctl enable --now caddy
+        # `enable --now` açılamayan servis için de 0 dönebiliyor.
+        systemctl enable caddy && systemctl start caddy
     fi
+}
+
+complaint() {
+    journalctl -u caddy --since -2min --no-pager -o cat | grep '"error"' | tail -n 3 >&2 || true
 }
 
 open_doors() {
@@ -98,6 +103,15 @@ open_doors() {
         setsebool -P httpd_can_network_connect 1
         note selinux
     fi
+    # Fedora ve Tumbleweed'de Caddy kendi yönetim kapısını (2019) da açamaz.
+    if command -v semanage >/dev/null && semanage port -l >/dev/null 2>&1; then
+        for door in 'tcp 2019' 'udp 443'; do
+            number=${door#* }
+            ! semanage port -l | grep "^http_port_t *${door% *} " | grep -qw "$number" || continue
+            semanage port -a -t http_port_t -p "${door% *}" "$number" || continue
+            note "door $door"
+        done
+    fi
 }
 
 close_doors() {
@@ -112,6 +126,10 @@ close_doors() {
     if noted selinux; then
         setsebool -P httpd_can_network_connect 0 || true
     fi
+    for door in 'tcp 2019' 'udp 443'; do
+        noted "door $door" || continue
+        semanage port -d -t http_port_t -p "${door% *}" "${door#* }" || true
+    done
 }
 
 on() {
@@ -134,6 +152,7 @@ END
         rm -f "$main.nova-before"
         return
     fi
+    complaint
     # Caddy'nin açık siteleri eskisi gibi kalsın.
     cat "$main.nova-before" >"$main"
     rm -f "$main.nova-before"
@@ -158,7 +177,7 @@ wait_for() {
         fi
         sleep 1
     done
-    journalctl -u caddy --since -2min --no-pager -o cat | grep '"error"' | tail -n 3 >&2 || true
+    complaint
     exit 7
 }
 
@@ -189,7 +208,7 @@ last() {
 off() {
     rm -f "$sites/$1.caddy"
     last
-    if [ -d "$sites" ]; then
+    if [ -d "$sites" ] && systemctl -q is-active caddy; then
         systemctl reload caddy
     fi
 }
