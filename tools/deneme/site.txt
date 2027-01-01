@@ -1,3 +1,5 @@
+yap firewall
+calistir bash tools/deneme/cihaz.sh hazirla
 durum site
 calistir echo '127.0.0.1 bir.localhost iki.localhost' | sudo tee -a /etc/hosts; mkdir -p www; echo merhaba > www/index.html; command -v python3 || for p in apt-get dnf zypper pacman; do command -v $p && case $p in pacman) sudo pacman -Sy --noconfirm python;; *) sudo $p -y install python3 || sudo $p --non-interactive install python3;; esac; done 2>&1 | tail -2
 calistir setsid python3 -m http.server -d www -b 127.0.0.1 3000 >/dev/null 2>&1 & sleep 2; curl -s localhost:3000

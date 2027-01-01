@@ -28,7 +28,7 @@ kalan)
   ls /etc/systemd/system | grep nova; sudo cat /etc/nova/site-made /etc/nova/net/made /etc/nova/net/closed 2>/dev/null
   command -v ufw >/dev/null && sudo ufw status
   command -v firewall-cmd >/dev/null && { sudo firewall-cmd --list-all; sudo firewall-cmd --permanent --list-all; sudo firewall-cmd --zone=trusted --list-all; }
-  command -v getenforce >/dev/null && { getenforce; getsebool httpd_can_network_connect; sudo ausearch -m avc -ts today 2>/dev/null | tail -5; }
+  command -v getenforce >/dev/null && { getenforce; getsebool httpd_can_network_connect; sudo ausearch -m avc -ts today 2>/dev/null | tail -5; sudo semanage port -l | grep ^http_port_t; systemctl status caddy --no-pager | head -4; }
   systemctl is-active caddy; systemctl is-enabled caddy; ip -br link ;;
 siteler)
   for h in bir.localhost iki.localhost; do

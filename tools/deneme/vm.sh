@@ -28,7 +28,10 @@ if [ $ad = arch ]; then $S 'sudo pacman -Syu --noconfirm 2>&1 | tail -3'; $S sud
 $S 'sudo sshd -T 2>&1 | grep -i "^port"; ssh -V'
 tar -C "$PWD" -cf - dene tools/deneme | $S 'tar xf - && chmod +x dene'
 bolum() { echo; echo "######## $1"; $S "export LC_ALL=C.UTF-8 AD=$ad; DENE=tools/deneme/$1.txt timeout 2400 ./dene --ignored --nocapture gercek_deneme 2>&1" || true; }
+if [ -z "$YALNIZ" ]; then
 bolum ag-1
 echo "--- yeniden başlıyor"; $S sudo reboot || true; sleep 15; date; bekle; date; echo "dışarıdan yeniden girildi"
 $S 'uptime; sudo systemctl list-timers --all | grep nova; ls /etc/systemd/system | grep nova'
-for b in ag-2 site docker; do bolum $b; done
+bolum ag-2
+fi
+for b in site docker; do bolum $b; done

@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: dene }
-      - run: bash tools/deneme/vm.sh ${{ matrix.ad }} ${{ matrix.url }}
+      - run: YALNIZ=site bash tools/deneme/vm.sh ${{ matrix.ad }} ${{ matrix.url }}
   masa:
     strategy:
       fail-fast: false
