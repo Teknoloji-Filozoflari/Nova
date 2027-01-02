@@ -194,6 +194,8 @@ pub fn state(id: &str, seen: &Seen, backup: Option<&Backup>, now: u64) -> Option
             }
         },
         "ssh-private" => match seen.net.as_ref()?.ssh {
+            // Girişi kapatan kurallar duvarla birlikte durur.
+            Second::On if seen.wall == Some(Wall::Off) => urgent("unguarded"),
             Second::On => good("good"),
             Second::Trying => good("trying"),
             Second::Off => open("off"),
@@ -865,6 +867,13 @@ mod tests {
             ),
             (
                 change(&|seen| {
+                    seen.net = Some(net(Second::On, &["telefon"]));
+                    seen.wall = Some(Wall::Off);
+                }),
+                None,
+            ),
+            (
+                change(&|seen| {
                     let host = "ornek.com".into();
                     let port = "3000".into();
                     seen.sites = vec![Site { host, port }];
@@ -1043,6 +1052,18 @@ mod tests {
         let (text, verdict) = said("user", &seen, None).unwrap();
         assert_eq!(text, "ayse yönetici değil");
         assert_eq!(verdict, Verdict::Open);
+    }
+
+    #[test]
+    fn a_closed_ssh_is_open_again_without_the_firewall() {
+        let mut seen = cared_for();
+        seen.net = Some(net(Second::On, &["telefon"]));
+        let verdict = |seen: &Seen| said("ssh-private", seen, None).unwrap().1;
+        assert_eq!(verdict(&seen), Verdict::Good);
+        seen.wall = Some(Wall::Off);
+        assert_eq!(verdict(&seen), Verdict::Urgent);
+        seen.wall = None;
+        assert_eq!(verdict(&seen), Verdict::Good, "duvara bakılamadı");
     }
 
     #[test]
