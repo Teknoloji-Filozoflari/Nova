@@ -2601,6 +2601,7 @@ fix = ["ssh-private-keep", "net-device"]
 [tasks.states]
 good = { tr = "Yalnızca özel ağdan giriliyor", en = "Open only to the private network" }
 trying = { tr = "Kapalı ama daha onaylamadın", en = "Closed, but not confirmed yet" }
+unguarded = { tr = "Duvar kapalı, internete açık", en = "Firewall is off, open to all" }
 off = { tr = "İnternete açık", en = "Open to the internet" }
 
 [tasks.each]
