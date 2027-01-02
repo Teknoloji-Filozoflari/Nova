@@ -942,6 +942,27 @@ fn export_writes_the_installed_apps_and_import_makes_them_wait() {
     assert_eq!(state.waiting_apps, ["bat", "desktop:vlc"]);
     assert_eq!(state.waiting_holds, ["bat"]);
 
+    // Uygulamalar zaten bekliyorsa bile yeni sabitleme kaydedilir.
+    let only_apps = StateFile {
+        waiting_apps: state.waiting_apps,
+        ..Default::default()
+    };
+    crate::config::state::save_state(&dir.join("state.toml"), &only_apps).unwrap();
+    let mut sys = Fake::default();
+    let import = CliCommand::Transfer(TransferCommand::Import {
+        input: file.clone(),
+        dry_run: false,
+    });
+    assert_eq!(execute(import, &ctx(&dir), &mut sys), 0, "{}", sys.err);
+    assert!(
+        sys.out.contains("+ 1 sürümü sabitlenecek uygulama"),
+        "{}",
+        sys.out
+    );
+    assert!(sys.out.contains("Uygulama listeni taşı"), "{}", sys.out);
+    let (state, _) = transfer::read_state(&dir.join("state.toml")).unwrap();
+    assert_eq!(state.waiting_holds, ["bat"]);
+
     // Uygulamalara bakılamasa da ayarların yedeği yazılır.
     std::fs::remove_file(&file).unwrap();
     let mut sys = Fake::default();

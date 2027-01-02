@@ -144,6 +144,10 @@ fn the_practice_container_goes_when_the_page_closes() {
     open(&mut app, PageId::Drill("service-start".into()));
     app.run_action(Action::Drill(Deed::Shell));
     assert_eq!(app.drill_to_clean(), Some(Field::Docker));
+    // Eskisi silinirken yeni görevin sonucu yazılacak yerini kaybetmez.
+    app.leave_drill();
+    app.back_from_drill("service-start", Some(vec![true]));
+    assert_eq!(app.state.file.drills, ["service-start"]);
 }
 
 #[test]

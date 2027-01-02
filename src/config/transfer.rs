@@ -107,8 +107,9 @@ impl NovaExport {
     }
 }
 
-/// Listeyi bekleyenlere ekler; kaç yeni uygulama geldiğini döndürür.
-pub fn wait_for(state: &mut StateFile, list: AppList) -> usize {
+/// Listeyi bekleyenlere ekler; kaç yeni uygulama ve kaç yeni sabitleme
+/// geldiğini döndürür.
+pub fn wait_for(state: &mut StateFile, list: AppList) -> (usize, usize) {
     let add = |known: &mut Vec<String>, new: Vec<String>| {
         let before = known.len();
         for id in new {
@@ -118,8 +119,8 @@ pub fn wait_for(state: &mut StateFile, list: AppList) -> usize {
         }
         known.len() - before
     };
-    add(&mut state.waiting_holds, list.held);
-    add(&mut state.waiting_apps, list.apps)
+    let apps = add(&mut state.waiting_apps, list.apps);
+    (apps, add(&mut state.waiting_holds, list.held))
 }
 
 /// Favori araçlar ve banka komutları.
@@ -258,6 +259,8 @@ pub fn parse_export(text: &str) -> Result<NovaExport, String> {
 pub struct ImportReport {
     /// Kurulmayı bekleyenlere eklenen uygulama sayısı.
     pub apps: usize,
+    /// Kurulunca sürümü sabitlenecek yeni uygulama sayısı.
+    pub holds: usize,
     /// Yeni eklenen favori araç sayısı.
     pub favorite_tools: usize,
     /// Yeni eklenen favori komut sayısı.
@@ -282,6 +285,7 @@ impl ImportReport {
     /// Hiçbir şey değişmedi mi?
     pub fn is_empty(&self) -> bool {
         self.apps == 0
+            && self.holds == 0
             && self.favorite_tools == 0
             && self.favorite_commands == 0
             && self.cheat_sheet == 0
@@ -301,6 +305,7 @@ impl ImportReport {
             }
         };
         count(self.apps, "uygulama listeye alındı", &mut lines);
+        count(self.holds, "sürümü sabitlenecek uygulama", &mut lines);
         count(self.favorite_tools, "favori araç", &mut lines);
         count(self.favorite_commands, "favori komut", &mut lines);
         count(self.cheat_sheet, "kopya kâğıdı komutu", &mut lines);
@@ -353,8 +358,10 @@ pub fn apply_import(
     mut export: NovaExport,
     home: Option<&Path>,
 ) -> ImportReport {
+    let (apps, holds) = wait_for(state, export.app_list());
     let mut report = ImportReport {
-        apps: wait_for(state, export.app_list()),
+        apps,
+        holds,
         ..Default::default()
     };
 
@@ -711,6 +718,10 @@ pub fn run_command(
                 if outcome.report.apps > 0 {
                     out.push_str(
                         "Uygulamaları kurmak için: nova → Uygulamalarım → Uygulama listeni taşı\n",
+                    );
+                } else if outcome.report.holds > 0 {
+                    out.push_str(
+                        "Sürümleri sabitlemek için: nova → Uygulamalarım → Uygulama listeni taşı\n",
                     );
                 }
             }

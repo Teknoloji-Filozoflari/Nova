@@ -457,14 +457,19 @@ impl App {
         Ok(Tried::Checked(all.then_some(results)))
     }
 
+    /// Kurulu görev bırakıldı. Bu arada açılan ve daha kurulmamış görev kalır.
+    pub(in crate::app) fn leave_drill(&mut self) {
+        self.drill_left = None;
+        self.drill = self.drill.take().filter(|open| !open.ready);
+    }
+
     /// Alıştırmadan kalanları siler. Parola gerekirse ekranı bırakır.
     pub(in crate::app) fn clean_drill(
         &mut self,
         field: Field,
         terminal: &mut Terminal<CrosstermBackend<Stdout>>,
     ) -> Result<(), NovaError> {
-        self.drill_left = None;
-        self.drill = None;
+        self.leave_drill();
         let shelf = content::drills().shelf(field);
         let script = shelf.cleaning();
         let clean = if (self.world.reach)(field) == Reach::AsRoot {

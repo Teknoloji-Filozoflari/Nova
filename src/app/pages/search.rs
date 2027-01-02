@@ -21,7 +21,8 @@ const SHOWN: usize = 3;
 /// sonuç sayılır.
 const WORTH: f32 = 0.45;
 /// Bulunulan bölümün sonuçları, en iyisi bütün sonuçların en iyisinin en az
-/// bu kadarı puan aldıysa başa gelir.
+/// bu kadarı puan aldıysa başa gelir. Satıra komut seçilirken puana bakılmaz:
+/// aranan zaten komuttur.
 const OWN_SECTION: f32 = 0.3;
 
 /// Satırları aranan sayfalar. Aynı işi yapan satır birkaç sayfada varsa ilki
