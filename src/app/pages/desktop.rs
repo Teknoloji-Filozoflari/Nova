@@ -59,7 +59,7 @@ impl App {
 
     /// Uygulamanın bu bilgisayardaki kurulu hâlleri; aynı uygulama hem paket
     /// hem Flatpak olarak kurulmuş olabilir.
-    fn copies<'a>(&'a self, app: &'a DesktopApp) -> impl Iterator<Item = &'a Program> {
+    pub(super) fn copies<'a>(&'a self, app: &'a DesktopApp) -> impl Iterator<Item = &'a Program> {
         let programs = self.own_programs().iter();
         programs.filter(|program| program.app.as_deref() == Some(app.id.as_str()))
     }

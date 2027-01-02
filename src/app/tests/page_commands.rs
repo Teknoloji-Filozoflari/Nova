@@ -101,7 +101,7 @@ pub(super) fn text_of(blocks: &[Block]) -> String {
     lines.collect::<Vec<_>>().join("\n")
 }
 
-fn screen(app: &App, width: u16, height: u16) -> String {
+pub(super) fn screen(app: &App, width: u16, height: u16) -> String {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal.draw(|f| crate::ui::draw(f, app)).unwrap();
     let buffer = terminal.backend().buffer();
@@ -530,7 +530,8 @@ fn nine_lessons_are_read_in_order() {
     assert_eq!(page.path, "komut/ders");
     assert!(page.numbered);
     let rows = page.rows();
-    assert_eq!(rows.len(), 9);
+    // Sonraki ikisi denetimli alıştırmalar.
+    assert_eq!(rows.len(), 9 + 2);
     assert_eq!(rows[0].mark, Some(Mark::Number(1)));
     assert_eq!(rows[0].title, "Terminal temelleri");
     assert_eq!(rows[0].note, "Komut nedir, nasıl yazılır?");
@@ -1013,4 +1014,42 @@ fn a_system_without_topics_has_no_empty_row() {
     open(&mut app, PageId::Commands);
     assert_eq!(names(&app)[0], "Derslere baştan başla");
     assert!(!rows(&app).iter().any(|row| row.note.starts_with("0 ")));
+}
+
+/// `nova pick`: kopyalanacak komut kabuğun satırı için alınır, çalışmaz.
+#[test]
+fn a_command_is_picked_for_the_shell() {
+    let mut app = page_app();
+    app.copier = |_| panic!("panoya yazılmaz");
+    app.pick_a_command();
+    assert_eq!(app.nav.current(), &PageId::Commands);
+    for letter in "tar".chars() {
+        press(&mut app, KeyCode::Char(letter));
+    }
+    // Uygulamalar değil, komutlar başta.
+    let first = app.page().rows()[0].action.clone();
+    assert_eq!(first, Action::Open(PageId::Command("tar".into())));
+    press(&mut app, KeyCode::Enter);
+    let page = app.page();
+    let rows = page.rows();
+    let Action::Copy(lines) = &rows[0].action else {
+        panic!("{:?}", rows[0].action);
+    };
+    assert_eq!(app.verb_of(rows[0]), app.say(Msg::PageKeyPut));
+    let wanted = lines.join("\n");
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.picked, Some(Some(wanted)));
+    assert!(!app.running);
+}
+
+#[test]
+fn leaving_without_picking_gives_nothing() {
+    let mut app = page_app();
+    app.pick_a_command();
+    press(&mut app, KeyCode::Char('t'));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.running);
+    press(&mut app, KeyCode::Esc);
+    assert!(!app.running);
+    assert_eq!(app.picked, Some(None));
 }

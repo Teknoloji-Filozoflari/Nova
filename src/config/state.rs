@@ -75,6 +75,9 @@ pub struct StateFile {
     /// Kopya kâğıdına eklenen banka komutları (eklenme sırasıyla).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cheat_sheet: Vec<String>,
+    /// Yapılan denetimli alıştırmalar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drills: Vec<String>,
     /// Sunucu güvenlik kontrolü adım durumları.
     ///
     /// Anahtar: `server-security-check::<target_id>::<step_id>` (hedefler
@@ -122,6 +125,12 @@ pub struct StateFile {
     /// Güvenlik kontrolünde en son bilinen kapılar ve hesaplar.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub known: Option<Known>,
+    /// Başka bir makineden taşınıp burada daha kurulmamış uygulamalar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_apps: Vec<String>,
+    /// İçlerinden, eski makinede sürümü sabit olanlar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_holds: Vec<String>,
     /// Nova'nın bu makinede değiştirdikleri, **en yeni önce**.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub changes: Vec<Change>,

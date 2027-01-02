@@ -13,6 +13,7 @@ use crate::machine::{Role, System};
 use crate::search::words::{Found, Index, Texts};
 use crate::store::StoreEntry;
 use std::cell::RefCell;
+use std::collections::HashMap;
 
 /// Her türden başta gösterilen sonuç sayısı.
 const SHOWN: usize = 3;
@@ -20,7 +21,8 @@ const SHOWN: usize = 3;
 /// sonuç sayılır.
 const WORTH: f32 = 0.45;
 /// Bulunulan bölümün sonuçları, en iyisi bütün sonuçların en iyisinin en az
-/// bu kadarı puan aldıysa başa gelir.
+/// bu kadarı puan aldıysa başa gelir. Satıra komut seçilirken puana bakılmaz:
+/// aranan zaten komuttur.
 const OWN_SECTION: f32 = 0.3;
 
 /// Satırları aranan sayfalar. Aynı işi yapan satır birkaç sayfada varsa ilki
@@ -46,7 +48,11 @@ const PAGES: [PageId; 16] = [
 
 /// Aranabilen her şey ve son aramanın sonuçları.
 #[derive(Default)]
-pub struct Finder(RefCell<Known>);
+pub struct Finder {
+    known: RefCell<Known>,
+    /// Arama sürerken bakılan programlar: bu makinede var mı?
+    programs: RefCell<HashMap<String, bool>>,
+}
 
 /// Neye göre hazırlandı: dil, sistem, makinenin işi, kurulu uygulama ve
 /// yapılabilen ayar sayısı, masaüstü listesinin kaçıncı hâli olduğu.
@@ -139,6 +145,30 @@ impl App {
         page
     }
 
+    /// Program bu makinede var mı?
+    ///
+    /// Arama sonuçları her çizimde yeniden kurulur ve onlarca programı sorar;
+    /// her birini diskte aramak Windows'ta saniyeler sürer. Arama bitene kadar
+    /// ilk cevap geçerlidir, başka her sayfa yeniden bakar.
+    pub(super) fn has_program(&self, name: &str) -> bool {
+        let look = || (self.world.find)(name).is_some();
+        if !self.nav.searching() {
+            return look();
+        }
+        if let Some(known) = self.finder.programs.borrow().get(name) {
+            return *known;
+        }
+        let found = look();
+        let mut programs = self.finder.programs.borrow_mut();
+        programs.insert(name.into(), found);
+        found
+    }
+
+    /// Bir sonraki arama programlara yeniden bakar.
+    pub(super) fn forget_programs(&self) {
+        self.finder.programs.borrow_mut().clear();
+    }
+
     /// Yenilenen listeler yeniden taranır.
     pub(crate) fn forget_found(&mut self) {
         self.finder = Finder::default();
@@ -170,12 +200,12 @@ impl App {
             tasks.len(),
             self.programs_version(),
         );
-        if self.finder.0.borrow().state != Some(state) {
-            let mut fresh = self.searchable(mine, &tasks);
+        if self.finder.known.borrow().state != Some(state) {
+            let mut fresh = crate::detection::many(|| self.searchable(mine, &tasks));
             fresh.state = Some(state);
-            self.finder.0.replace(fresh);
+            self.finder.known.replace(fresh);
         }
-        let mut known = self.finder.0.borrow_mut();
+        let mut known = self.finder.known.borrow_mut();
         let query = self.nav.query.trim();
         if known.query != query {
             known.groups = known.look_for(query);
@@ -184,7 +214,10 @@ impl App {
         let mut groups = known.groups.clone();
         let best = groups.first().map_or(0.0, |group| group.best);
         let section = self.nav.current().section();
-        let own = |group: &Group| Some(group.kind) == section && group.best >= best * OWN_SECTION;
+        let own = |group: &Group| {
+            let close = self.picked.is_some() || group.best >= best * OWN_SECTION;
+            Some(group.kind) == section && close
+        };
         if let Some(at) = groups.iter().position(own) {
             groups[..=at].rotate_right(1);
         }
@@ -442,6 +475,7 @@ impl App {
             Action::Open(PageId::NovaTerminal) => Msg::FindTerminal,
             Action::Open(PageId::NovaFolder) => Msg::FindFolder,
             Action::Open(PageId::AddTool) => Msg::FindAdd,
+            Action::Open(PageId::MoveApps) => Msg::FindMove,
             Action::Open(PageId::NovaUpdate) => Msg::FindNova,
             Action::Open(PageId::System) => Msg::FindSystem,
             Action::Open(PageId::Help) => Msg::FindHelp,
@@ -460,6 +494,10 @@ impl App {
                 };
                 let tags = topic.tags.iter().map(String::as_str);
                 return tags.chain(both(&topic.title)).collect();
+            }
+            Action::Open(PageId::Drills(field)) => {
+                let words = &content::drills().shelf(*field).words;
+                return words.split(", ").collect();
             }
             _ => return Vec::new(),
         };
@@ -531,7 +569,7 @@ fn row_bias(action: &Action) -> f32 {
 /// uygulama ve komut satırları ile geçici satırların türü yoktur.
 fn kind_of(action: &Action) -> Option<Kind> {
     match action {
-        Action::Open(PageId::AddTool) => Some(Kind::App),
+        Action::Open(PageId::AddTool | PageId::MoveApps) => Some(Kind::App),
         Action::Open(page) if page.is_about_one() => None,
         Action::Open(page) => match page.section()? {
             Kind::Command => Some(Kind::Topic),

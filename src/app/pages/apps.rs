@@ -131,6 +131,7 @@ impl App {
         if !apps.is_empty() {
             page.heading(self.say(Msg::AppsCare));
             page.row(self.updates_row());
+            page.row(self.move_apps_row());
         }
         let count = self.store.entries().len().to_string();
         page.row(
@@ -138,6 +139,9 @@ impl App {
                 .note(self.say_with(Msg::AppsCount, &[("n", &count)]))
                 .detail(self.say(Msg::HomeStoreDetail)),
         );
+        if apps.is_empty() {
+            page.row(self.move_apps_row());
+        }
         page.items.extend(self.programs_row().map(Item::from));
         page.row(
             Row::new(self.say(Msg::AppsAddOwn), Action::Open(PageId::AddTool))

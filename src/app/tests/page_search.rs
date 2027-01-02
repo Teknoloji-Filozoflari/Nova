@@ -476,3 +476,36 @@ fn a_search_takes_no_time() {
         assert!(best < Duration::from_millis(50), "{query}: {best:?}");
     }
 }
+
+/// Bir programı diskte aramak ucuz değildir (Windows'ta her klasöre on iki
+/// uzantıyla bakılır): arama açılırken bunu her komut ve iş için yapmaz,
+/// her çizimde de yinelemez.
+#[test]
+fn the_first_search_hardly_looks_at_the_disk() {
+    use std::cell::Cell;
+    thread_local!(static LOOKS: Cell<usize> = const { Cell::new(0) });
+    let mut app = page_app();
+    app.world.find = |_| {
+        LOOKS.set(LOOKS.get() + 1);
+        None
+    };
+    assert!(!search(&mut app, "disk").is_empty());
+    let commands = app.commands_bank.commands.len();
+    let looks = LOOKS.get();
+    assert!(looks < commands, "{commands} komut için {looks} bakış");
+    search(&mut app, "disk dolu");
+    search(&mut app, "ayarlar");
+    let more = LOOKS.get();
+    app.page();
+    assert_eq!(LOOKS.get(), more, "aynı arama yeniden baktı");
+
+    // Arama kapanınca unutulur: bu arada program kurulmuş olabilir.
+    app.nav.search(String::new());
+    app.page();
+    app.world.find = |_| {
+        LOOKS.set(0);
+        Some("/usr/bin/x".into())
+    };
+    search(&mut app, "disk");
+    assert_eq!(LOOKS.get(), 0, "yeni arama yeniden bakmadı");
+}

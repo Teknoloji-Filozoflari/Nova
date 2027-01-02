@@ -46,6 +46,9 @@ struct Fake {
     questions: Vec<String>,
     installs: Vec<String>,
     install_fails: bool,
+    check: Option<CheckReport>,
+    updates: Option<UpdateReport>,
+    apps: Option<AppList>,
 }
 
 impl CliSystem for Fake {
@@ -88,6 +91,15 @@ impl CliSystem for Fake {
             install_dir: PathBuf::from("/sahte"),
             summary: format!("'{}' kuruldu", entry.name),
         })
+    }
+    fn check(&mut self) -> Result<CheckReport, String> {
+        self.check.clone().ok_or_else(|| "kontrol yok".into())
+    }
+    fn updates(&mut self) -> Result<UpdateReport, String> {
+        self.updates.clone().ok_or_else(|| "bakılamadı".into())
+    }
+    fn apps(&mut self) -> Result<AppList, String> {
+        self.apps.clone().ok_or_else(|| "bakılamadı".into())
     }
 }
 
@@ -650,6 +662,7 @@ fn usage_spec_reads_the_usage_text() {
         spec.commands,
         set(&[
             "--version",
+            "check",
             "completions",
             "export",
             "help",
@@ -658,11 +671,16 @@ fn usage_spec_reads_the_usage_text() {
             "launch",
             "list",
             "man",
+            "pick",
             "store",
+            "update",
         ])
     );
     assert_eq!(spec.subcommands, set(&["search"]));
-    assert_eq!(spec.flags, set(&["--all", "--dry-run", "--force", "--yes"]));
+    assert_eq!(
+        spec.flags,
+        set(&["--all", "--dry-run", "--force", "--json", "--yes"])
+    );
     assert_eq!(spec.shells, set(&["bash", "fish", "zsh"]));
     let names: BTreeSet<String> = Shell::ALL.iter().map(|s| s.name().to_string()).collect();
     assert_eq!(
@@ -757,4 +775,202 @@ fn completions_offer_no_command_missing_from_usage() {
         })
         .collect();
     assert_eq!(man, spec.commands, "man ÖZET");
+}
+
+// ------------------------------------------------------- check, update
+
+fn machine() -> script::Machine {
+    script::Machine {
+        id: "debian".into(),
+        name: "Debian 13".into(),
+    }
+}
+
+fn a_check(ok: bool) -> CheckReport {
+    CheckReport {
+        format: script::FORMAT,
+        nova: "1.0.0",
+        system: machine(),
+        ok,
+        urgent: usize::from(!ok),
+        unknown: 0,
+        checks: vec![script::Check {
+            id: "check-firewall".into(),
+            title: "Güvenlik\tduvarı".into(),
+            status: if ok {
+                script::Status::Good
+            } else {
+                script::Status::Urgent
+            },
+            text: Some("Kapalı".into()),
+            fix: None,
+        }],
+        new: Some(script::New {
+            since: 1,
+            doors: vec!["8080".into()],
+            accounts: Vec::new(),
+            admins: Vec::new(),
+        }),
+    }
+}
+
+#[test]
+fn check_says_it_in_lines_and_in_json() {
+    assert_eq!(parsed(&["check"]), CliCommand::Check { json: false });
+    assert_eq!(
+        parsed(&["check", "--json"]),
+        CliCommand::Check { json: true }
+    );
+    assert!(parse_error(&["check", "x"]).contains("Bilinmeyen argüman: x"));
+    let ctx = ctx(&temp_dir("rapor"));
+    let mut sys = Fake {
+        check: Some(a_check(false)),
+        ..Fake::default()
+    };
+    let code = execute(CliCommand::Check { json: false }, &ctx, &mut sys);
+    assert_eq!(code, EXIT_FAILURE);
+    assert_eq!(
+        sys.out,
+        "urgent\tcheck-firewall\tGüvenlik duvarı\tKapalı\nnew\tdoor\t8080\n"
+    );
+    sys.out.clear();
+    sys.check = Some(a_check(true));
+    let code = execute(CliCommand::Check { json: true }, &ctx, &mut sys);
+    assert_eq!(code, EXIT_OK);
+    let json: serde_json::Value = serde_json::from_str(&sys.out).unwrap();
+    assert_eq!(json["format"], 1);
+    assert_eq!(json["ok"], true);
+    assert_eq!(json["checks"][0]["status"], "good");
+    assert_eq!(json["checks"][0]["fix"], serde_json::Value::Null);
+    assert_eq!(json["new"]["doors"][0], "8080");
+    // Hiç bakılamaması, kötü bir sonuçtan ayrılır.
+    sys.check = None;
+    let code = execute(CliCommand::Check { json: true }, &ctx, &mut sys);
+    assert_eq!(
+        (code, sys.err.as_str()),
+        (EXIT_USAGE, "nova: kontrol yok\n")
+    );
+}
+
+#[test]
+fn update_lists_and_says_that_it_does_not_install() {
+    assert_eq!(
+        parsed(&["update", "--json"]),
+        CliCommand::Update { json: true }
+    );
+    assert!(parse_error(&["update", "--yes"]).contains("yalnızca listeler"));
+    let ctx = ctx(&temp_dir("rapor"));
+    let app = |id: &str, known| script::PendingApp {
+        id: id.into(),
+        name: id.to_uppercase(),
+        note: "1 → 2".into(),
+        command: None,
+        known,
+    };
+    let mut sys = Fake {
+        updates: Some(UpdateReport {
+            format: script::FORMAT,
+            nova: "1.0.0",
+            system: machine(),
+            packages: Some(script::Packages {
+                waiting: 14,
+                security: 13,
+                old_list: false,
+            }),
+            reboot: true,
+            apps: vec![app("bat", true), app("jq", false)],
+        }),
+        ..Fake::default()
+    };
+    let code = execute(CliCommand::Update { json: false }, &ctx, &mut sys);
+    assert_eq!(code, EXIT_OK);
+    assert_eq!(
+        sys.out,
+        "packages\t14\t13\nreboot\napp\tbat\tBAT\t1 → 2\t\nmaybe\tjq\tJQ\t1 → 2\t\n"
+    );
+    sys.out.clear();
+    execute(CliCommand::Update { json: true }, &ctx, &mut sys);
+    let json: serde_json::Value = serde_json::from_str(&sys.out).unwrap();
+    assert_eq!(json["packages"]["security"], 13);
+    assert_eq!(json["apps"][1]["known"], false);
+    sys.updates = None;
+    let code = execute(CliCommand::Update { json: true }, &ctx, &mut sys);
+    assert_eq!(code, EXIT_FAILURE);
+}
+
+#[test]
+fn export_writes_the_installed_apps_and_import_makes_them_wait() {
+    let dir = temp_dir("liste");
+    let file = dir.join("nova.toml");
+    let export = CliCommand::Transfer(TransferCommand::Export {
+        output: Some(file.clone()),
+        force: false,
+    });
+    let mut sys = Fake {
+        apps: Some(AppList {
+            apps: vec!["bat".into(), "desktop:vlc".into()],
+            held: vec!["bat".into()],
+        }),
+        ..Fake::default()
+    };
+    assert_eq!(
+        execute(export.clone(), &ctx(&dir), &mut sys),
+        0,
+        "{}",
+        sys.err
+    );
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains("desktop:vlc") && text.contains("held_apps"),
+        "{text}"
+    );
+
+    let mut sys = Fake::default();
+    let import = CliCommand::Transfer(TransferCommand::Import {
+        input: file.clone(),
+        dry_run: false,
+    });
+    assert_eq!(execute(import, &ctx(&dir), &mut sys), 0, "{}", sys.err);
+    assert!(
+        sys.out.contains("+ 2 uygulama listeye alındı"),
+        "{}",
+        sys.out
+    );
+    assert!(sys.out.contains("Uygulama listeni taşı"), "{}", sys.out);
+    assert!(sys.installs.is_empty(), "içe aktarma kurmaz");
+    let (state, _) = transfer::read_state(&dir.join("state.toml")).unwrap();
+    assert_eq!(state.waiting_apps, ["bat", "desktop:vlc"]);
+    assert_eq!(state.waiting_holds, ["bat"]);
+
+    // Uygulamalar zaten bekliyorsa bile yeni sabitleme kaydedilir.
+    let only_apps = StateFile {
+        waiting_apps: state.waiting_apps,
+        ..Default::default()
+    };
+    crate::config::state::save_state(&dir.join("state.toml"), &only_apps).unwrap();
+    let mut sys = Fake::default();
+    let import = CliCommand::Transfer(TransferCommand::Import {
+        input: file.clone(),
+        dry_run: false,
+    });
+    assert_eq!(execute(import, &ctx(&dir), &mut sys), 0, "{}", sys.err);
+    assert!(
+        sys.out.contains("+ 1 sürümü sabitlenecek uygulama"),
+        "{}",
+        sys.out
+    );
+    assert!(sys.out.contains("Uygulama listeni taşı"), "{}", sys.out);
+    let (state, _) = transfer::read_state(&dir.join("state.toml")).unwrap();
+    assert_eq!(state.waiting_holds, ["bat"]);
+
+    // Uygulamalara bakılamasa da ayarların yedeği yazılır.
+    std::fs::remove_file(&file).unwrap();
+    let mut sys = Fake::default();
+    assert_eq!(execute(export, &ctx(&dir), &mut sys), 0);
+    assert!(
+        sys.err.contains("uygulama listesi yazılamadı"),
+        "{}",
+        sys.err
+    );
+    assert!(!std::fs::read_to_string(&file).unwrap().contains("desktop:"));
 }

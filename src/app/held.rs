@@ -74,6 +74,13 @@ impl App {
         }
     }
 
+    /// Daha sorulmadıysa bütün paketler için sorar.
+    pub(super) fn look_at_held_once(&mut self) {
+        if self.held.found.is_none() && self.held.looking.is_none() {
+            self.ask_held();
+        }
+    }
+
     fn ask_held(&mut self) {
         let find = Arc::clone(&self.world.held);
         let tools = self.install_host.tools;
@@ -105,7 +112,6 @@ impl App {
         self.change_rows(|app| app.held.found = Some(found));
     }
 
-    #[cfg(test)]
     pub(super) fn looks_at_held(&self) -> bool {
         self.held.looking.is_some()
     }

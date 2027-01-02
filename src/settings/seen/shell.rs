@@ -45,6 +45,10 @@ impl Seen {
                 let folder = set("ZDOTDIR").unwrap_or(home);
                 ("zsh", format!("{folder}/.zshrc"))
             }
+            Some("fish") => {
+                let folder = set("XDG_CONFIG_HOME").unwrap_or(format!("{home}/.config"));
+                ("fish", format!("{folder}/fish/config.fish"))
+            }
             _ => return,
         };
         self.shells = vec![shell_at(eyes, id, file)];
@@ -131,8 +135,13 @@ mod tests {
         );
         let termux = "/data/data/com.termux/files/usr/bin/bash";
         assert_eq!(files(&unix(termux), Family::Termux), ["/home/ayse/.bashrc"]);
-        // fish bunları kendisi yapar; bilinmeyen kabuğa bir şey yazılmaz.
-        for other in ["/usr/bin/fish", "/bin/sh", ""] {
+        let mut fish = unix("/usr/bin/fish");
+        let file = "/home/ayse/.config/fish/config.fish";
+        assert_eq!(files(&fish, Family::Apt), [file]);
+        fish.env.push(("XDG_CONFIG_HOME", "/ayar"));
+        assert_eq!(files(&fish, Family::Apt), ["/ayar/fish/config.fish"]);
+        // Bilinmeyen kabuğa bir şey yazılmaz.
+        for other in ["/bin/sh", "/usr/bin/nu", ""] {
             assert_eq!(files(&unix(other), Family::Apt), [""; 0], "{other}");
         }
         assert_eq!(files(&Fake::default(), Family::Apt), [""; 0]);

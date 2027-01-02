@@ -59,8 +59,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   söylemezsen on dakika sonra kendiliğinden geri açılır.
 - **Kap güncellemeleri.** Docker’daki hangi uygulamanın yenisi çıkmış, nasıl
   alınır? Yalnızca sorunca bakar, hiçbir şeyi kendisi yenilemez.
+- **Uygulama listeni taşı.** `nova export` kurulu uygulamalarını da yazar. Yeni
+  bilgisayarda `nova import` sonrası hepsi *Uygulamalarım* altında bekler, bir
+  onayla kurulur. Bütün sistemler.
+- **Komutu satıra getir.** Terminalde Ctrl+G Nova’da aradığın komutu satıra
+  yazar, çalıştırmaz. *Terminali rahatlat* ayarıyla gelir: bash, zsh, fish ve
+  PowerShell.
+- **Denetimli alıştırmalar.** *Dersler* altında beş servis, altı Docker işi. Nova
+  deneme servisini kurar, işi sen yaparsın, gerçekten olup olmadığına bakar ve
+  çıkınca siler. Linux.
+- **Betikten kullan.** `nova check` güvenlik kontrolünün, `nova update` bekleyen
+  güncellemelerin sonucunu yazar; `--json` ile betik okur. İkisi de hiçbir şeyi
+  değiştirmez.
 
 ### Düzeltildi
+- Windows’ta aramaya yazılan ilk harf saniyelerce bekletebiliyordu; artık hemen
+  cevap verir.
 - SSH’nin ayarlarını gösteren iş, yeni OpenSSH’de (10.4 ve sonrası) boş
   kalıyordu; ayar adlarının büyük harfle başladığı çıktıyı da okur.
 

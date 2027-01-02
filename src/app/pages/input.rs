@@ -252,6 +252,8 @@ impl App {
             self.nav.show_group(None);
         } else if !self.nav.query.is_empty() && !self.nav.current().asks() {
             self.nav.search(String::new());
+        } else if self.picked.is_some() && self.nav.current() == &PageId::Commands {
+            self.quit_pages();
         } else if self.nav.back() {
         } else if self.is_foreign() {
             self.nav.viewing = None;
@@ -288,9 +290,11 @@ impl App {
             Action::AsRoot => self.open_as_root(),
             Action::Practice(id) => self.start_exercise(&id),
             Action::Exercise(deed) => self.do_exercise(deed),
+            Action::Drill(deed) => self.do_drill(deed),
             Action::ToggleSheet(id) => self.toggle_sheet_row(&id),
             Action::SaveSheet { pdf } => self.save_sheet(pdf),
             Action::SaveReport => self.save_report(),
+            Action::AppList(deed) => self.do_with_list(deed),
             Action::KnowNews => self.know_news(),
             Action::Set(setting) => self.apply_setting(setting),
             Action::View(system) => self.view_system(system),
@@ -318,6 +322,9 @@ impl App {
         if page == PageId::Updates && self.updates.is_none() {
             self.look_for_updates();
         }
+        if page == PageId::MoveApps {
+            self.look_for_lists();
+        }
         if page == PageId::NovaUpdate && self.fetch.nova.is_none() {
             self.look_for_nova();
         }
@@ -327,6 +334,7 @@ impl App {
             self.folders = Folders::default();
         }
         match &page {
+            PageId::Drill(id) => self.open_drill(id),
             PageId::Setting(id) => self.forget_answer(id),
             PageId::Answer(id) => self.read_choices(id),
             _ => {}
@@ -357,10 +365,36 @@ impl App {
         }
     }
 
+    /// Komutlar'da açılır; kopyalanacak olan, Nova'yı açan kabuğun satırına
+    /// yazılmak üzere alınır.
+    pub fn pick_a_command(&mut self) {
+        self.picked = Some(None);
+        self.nav.open(PageId::Commands);
+    }
+
+    /// Satırda Enter'ın ne yaptığı.
+    pub(crate) fn verb_of(&self, row: &Row) -> &'static str {
+        self.copied_or_put(row.verb)
+    }
+
+    /// "Kopyalar" diyen yazı; kabuktan açıldıysa "satıra yazar" olanı.
+    pub(super) fn copied_or_put(&self, words: Msg) -> &'static str {
+        self.say(match words {
+            Msg::PageKeyCopy if self.picked.is_some() => Msg::PageKeyPut,
+            Msg::CmdExamples if self.picked.is_some() => Msg::CmdExamplesPut,
+            Msg::CmdJobCommands if self.picked.is_some() => Msg::CmdJobCommandsPut,
+            words => words,
+        })
+    }
+
     fn copy_lines(&mut self, lines: &[String]) {
         let Some((first, more)) = lines.split_first() else {
             return;
         };
+        if self.picked.is_some() {
+            self.picked = Some(Some(lines.join("\n")));
+            return self.quit_pages();
+        }
         let key = match (self.copier)(&lines.join("\n")) {
             Copied::Sent => Msg::PageCopySent,
             Copied::Sure if more.is_empty() => Msg::PageCopied,
@@ -435,6 +469,7 @@ impl Action {
             | Self::UpdateNova
             | Self::OldView
             | Self::Exercise(Deed::Shell)
+            | Self::Drill(Deed::Shell | Deed::Reset)
             | Self::Own(Own::Add)
             | Self::Answer { .. }
             | Self::MakeFolder { .. }
@@ -450,6 +485,7 @@ impl Action {
             | Self::Practice(_)
             | Self::ToggleSheet(_)
             | Self::SaveSheet { .. }
+            | Self::AppList(_)
             | Self::SaveReport
             | Self::KnowNews
             | Self::Set(_)
@@ -457,6 +493,7 @@ impl Action {
             | Self::RenewLists
             | Self::LookForNova
             | Self::Exercise(_)
+            | Self::Drill(_)
             | Self::Own(_)
             | Self::Type(_)
             | Self::ShowGroup(_) => false,

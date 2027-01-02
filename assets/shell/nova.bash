@@ -16,7 +16,7 @@ _nova() {
         cword=$COMP_CWORD
     fi
 
-    local commands="list launch store install export import completions man help --version --help"
+    local commands="list launch store install check update pick export import completions man help --version --help"
 
     if ((cword == 1)); then
         COMPREPLY=($(compgen -W "$commands" -- "$cur"))
@@ -44,6 +44,13 @@ _nova() {
             ;;
         install)
             [[ $cur == -* ]] && COMPREPLY=($(compgen -W "--yes" -- "$cur"))
+            ;;
+        check | update | updates)
+            COMPREPLY=($(compgen -W "--json" -- "$cur"))
+            ;;
+        pick)
+            compopt -o default 2>/dev/null
+            COMPREPLY=()
             ;;
         export)
             if [[ $cur == -* ]]; then

@@ -401,7 +401,10 @@ servers = ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844"]
 # ---------- kabukların ayarları ----------
 
 # Uzun geçmiş, yukarı tuşuyla arama ve dört kısayol. Fikirler mybash ve
-# powershell-profile incelenerek seçildi (Chris Titus Tech, MIT).
+# powershell-profile incelenerek seçildi (Chris Titus Tech, MIT). Ctrl+G
+# Nova'nın aramasını açar; seçilen komutu `nova pick` verilen dosyaya yazar,
+# kabuk da satıra koyar. Uçbirim 2 numaradan verilir: macOS'ta /dev/tty'den
+# tuş beklenemiyor. Tuşu başka bir program kullanıyorsa ona dokunulmaz.
 [shells]
 bash = [
   "HISTSIZE=50000",
@@ -418,6 +421,17 @@ bash = [
   "  bind '\"\\eOA\": history-search-backward'",
   "  bind '\"\\e[B\": history-search-forward'",
   "  bind '\"\\eOB\": history-search-forward'",
+  "  __nova_pick() {",
+  "    local file picked",
+  "    file=$(mktemp) || return",
+  '    command nova pick "$file" <&2 >&2 && picked=$(<"$file")',
+  '    command rm -f -- "$file"',
+  '    READLINE_LINE=${READLINE_LINE:0:READLINE_POINT}$picked${READLINE_LINE:READLINE_POINT}',
+  "    READLINE_POINT=$((READLINE_POINT + ${#picked}))",
+  "  }",
+  "  if ((BASH_VERSINFO[0] >= 4)) && [[ $(bind -X) != *'\"\\C-g\"'* ]]; then",
+  "    bind -x '\"\\C-g\": __nova_pick'",
+  "  fi",
   "fi",
 ]
 zsh = [
@@ -437,6 +451,36 @@ zsh = [
   "bindkey '^[OA' up-line-or-beginning-search",
   "bindkey '^[[B' down-line-or-beginning-search",
   "bindkey '^[OB' down-line-or-beginning-search",
+  "__nova_pick() {",
+  "  local file picked",
+  "  file=$(mktemp) || return",
+  '  command nova pick "$file" <&2 >&2 && picked=$(<"$file")',
+  '  command rm -f -- "$file"',
+  "  LBUFFER+=$picked",
+  "  zle reset-prompt",
+  "}",
+  "zle -N __nova_pick",
+  "if [[ $(bindkey '^G') == *(send-break|undefined-key) ]]; then",
+  "  bindkey '^G' __nova_pick",
+  "  bindkey -M isearch '^G' send-break",
+  "fi",
+]
+# Geçmiş araması ve kısayollar fish'te zaten var.
+fish = [
+  "if status is-interactive",
+  "  function __nova_pick",
+  "    set -l file (mktemp); or return",
+  "    set -l picked",
+  "    command nova pick $file <&2 >&2; and set picked (cat $file)",
+  "    command rm -f $file",
+  '    commandline -i -- (string join \n -- $picked)',
+  "    commandline -f repaint",
+  "  end",
+  "  if not bind --user \\cg >/dev/null 2>&1",
+  "    bind \\cg __nova_pick",
+  "    bind -M insert \\cg __nova_pick",
+  "  end",
+  "end",
 ]
 powershell = [
   "if (Get-Module PSReadLine) {",
@@ -444,6 +488,16 @@ powershell = [
   "  Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward",
   "  Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward",
   "  Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete",
+  "  if (-not (Get-PSReadLineKeyHandler -Bound | Where-Object { $_.Key -eq 'Ctrl+g' -and $_.Function -ne 'Abort' })) {",
+  "    Set-PSReadLineKeyHandler -Key Ctrl+g -ScriptBlock {",
+  "      $file = [IO.Path]::GetTempFileName()",
+  "      Start-Process nova -ArgumentList 'pick', ('\"' + $file + '\"') -NoNewWindow -Wait",
+  "      $picked = [IO.File]::ReadAllText($file)",
+  "      Remove-Item -LiteralPath $file",
+  "      [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt()",
+  "      if ($picked) { [Microsoft.PowerShell.PSConsoleReadLine]::Insert($picked) }",
+  "    }",
+  "  }",
   "}",
   "function .. { Set-Location .. }",
   "function ... { Set-Location ../.. }",
@@ -3741,8 +3795,8 @@ run = [{ run = "sudo wsl --install", view = "ask" }]
 [[tasks]]
 id = "shell"
 title = { tr = "Terminali rahatlat", en = "Make the terminal comfortable" }
-why = { tr = "Son 50.000 komutunu hatırlar. Birkaç harf yazıp yukarı tuşuna basınca öyle başlayanlar gelir. .. üst klasöre çıkar, ll ayrıntılı listeler.", en = "Remembers your last 50,000 commands. Type a few letters and press up to see the ones that start that way. .. goes up a folder, ll lists in detail." }
-words = "bashrc, zshrc, powershell profile, komut geçmişi, geçmiş, kısayol, takma ad, terminal ayarı, history, alias, aliases, shell config, mkcd"
+why = { tr = "Son 50.000 komutunu hatırlar; birkaç harf yazıp yukarı basınca öyle başlayanlar gelir. .. üst klasöre çıkar. Ctrl+G Nova’da aradığın komutu satıra yazar.", en = "Remembers your last 50,000 commands; type a few letters and press up to find one. .. goes up a folder. Ctrl+G puts a command you find in Nova on your line." }
+words = "bashrc, zshrc, powershell profile, komut geçmişi, geçmiş, kısayol, takma ad, terminal ayarı, history, alias, aliases, shell config, mkcd, fish, ctrl+g, komutu satıra getir, tuş ata, keybinding, widget"
 minutes = 1
 risk = "low"
 guard = { tr = "Yeni açtığın terminallerde geçerli olur. Dosyandaki satırlara dokunulmaz; geri alınca yalnızca Nova’nın bölümü silinir.", en = "Works in terminals you open from now on. Your own lines are left alone; undoing removes only the part Nova added." }

@@ -855,7 +855,10 @@ impl App {
         fixes.map(|fix| self.fix_row(task, fix)).collect()
     }
 
-    pub(super) fn fixes(&self, task: &'static Task) -> impl Iterator<Item = &'static Task> + '_ {
+    pub(in crate::app) fn fixes(
+        &self,
+        task: &'static Task,
+    ) -> impl Iterator<Item = &'static Task> + '_ {
         self.tasks_here(&task.fix).filter(|fix| !self.is_done(fix))
     }
 

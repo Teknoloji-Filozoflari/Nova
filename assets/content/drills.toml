@@ -1,0 +1,200 @@
+# Denetimli alıştırmalar: Nova hazırlar, kullanıcı gerçek komutlarla yapar,
+# Nova yapılanı makineye bakarak denetler.
+#
+# `prepare`, `check`, `clean` ve `probe` sh satırlarıdır. Kullanıcının kendi
+# servisine ve konteynerine dokunulmaz: her şeyin adı nova-alistirma'dır.
+# `check` yalnızca iş yapıldıysa 0 ile biter; komut çalışamadığında da
+# "yapıldı" dememelidir.
+
+[service]
+title = { tr = "Servislerle alıştırma", en = "Practice with services" }
+text = { tr = "Nova küçük bir deneme servisi kurar. Servis yalnızca senindir: komutlara `--user` eklersin, parola gerekmez. Makinenin kendi servislerinde `--user` yerine başa `sudo` gelir.", en = "Nova sets up a small practice service. It is yours alone: you add `--user` to commands and need no password. For the machine’s own services you put `sudo` in front instead of `--user`." }
+words = "servis, systemd, systemctl, service, daemon, alıştırma, practice, exercise"
+setup = '''
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+unit="$dir/nova-alistirma.service"
+state() { systemctl --user show -p "$1" --value nova-alistirma.service; }
+write() {
+  mkdir -p "$dir" && printf '%s\n' '[Unit]' 'Description=Nova alistirma' '' \
+    '[Service]' "ExecStart=/bin/sh -c \"$1\"" '' \
+    '[Install]' 'WantedBy=default.target' > "$unit" && systemctl --user daemon-reload
+}
+'''
+probe = "state LoadState >/dev/null"
+clean = '''
+systemctl --user disable --now nova-alistirma.service >/dev/null 2>&1
+rm -f "$unit" "$unit.d/override.conf"
+rmdir "$unit.d" 2>/dev/null
+systemctl --user daemon-reload
+systemctl --user reset-failed nova-alistirma.service 2>/dev/null
+[ ! -e "$unit" ] && [ "$(state ActiveState)" = inactive ]
+'''
+by_hand = "systemctl --user disable --now nova-alistirma"
+
+[[service.drills]]
+id = "service-start"
+title = { tr = "Duran servisi başlat", en = "Start a stopped service" }
+task = { tr = "`nova-alistirma` adlı servis duruyor. Önce durumuna bak, sonra başlat.", en = "The service `nova-alistirma` is stopped. Look at its state first, then start it." }
+hint = { tr = "`systemctl --user status` durumu gösterir. Başlatmak için `status` yerine `start` yazılır.", en = "`systemctl --user status` shows the state. To start it, write `start` instead of `status`." }
+solution = ["systemctl --user status nova-alistirma", "systemctl --user start nova-alistirma"]
+prepare = "write 'exec sleep infinity'"
+checks = [
+  { run = '[ "$(state ActiveState)" = active ]', miss = { tr = "Servis hâlâ çalışmıyor.", en = "The service is still not running." } },
+]
+
+[[service.drills]]
+id = "service-enable"
+title = { tr = "Servis her açılışta başlasın", en = "Start a service at every boot" }
+task = { tr = "`nova-alistirma` şu an çalışıyor ama yeniden başlatınca gelmez. Kendiliğinden başlayacak hâle getir.", en = "`nova-alistirma` runs now but won’t come back after a restart. Make it start by itself." }
+hint = { tr = "`start` şimdi başlatır, `enable` her açılışta başlatır.", en = "`start` starts it now, `enable` starts it at every boot." }
+solution = ["systemctl --user enable nova-alistirma", "systemctl --user is-enabled nova-alistirma"]
+prepare = "write 'exec sleep infinity' && systemctl --user start nova-alistirma.service"
+checks = [
+  { run = '[ "$(state UnitFileState)" = enabled ]', miss = { tr = "Servis açılışta başlayacaklar arasında değil.", en = "The service isn’t among those that start at boot." } },
+  { run = '[ "$(state ActiveState)" = active ]', miss = { tr = "Servis durmuş. Çalışmaya devam etmeliydi.", en = "The service has stopped. It should have kept running." } },
+]
+
+[[service.drills]]
+id = "service-fix"
+title = { tr = "Çöken servisi düzelt", en = "Fix a service that fails" }
+task = { tr = "`nova-alistirma` başlar başlamaz kapanıyor. Nedenini bul, `~/.config/systemd/user/nova-alistirma.service` dosyasını düzelt ve servisi çalıştır.", en = "`nova-alistirma` stops as soon as it starts. Find out why, fix the file `~/.config/systemd/user/nova-alistirma.service` and get the service running." }
+hint = { tr = "`systemctl --user status nova-alistirma` hatayı gösterir: bir program adı yanlış yazılmış. Dosya değişince `daemon-reload`, sonra `restart` gerekir.", en = "`systemctl --user status nova-alistirma` shows the error: a program name is misspelled. After changing the file you need `daemon-reload`, then `restart`." }
+solution = [
+  "systemctl --user status nova-alistirma",
+  "sed -i 's/sleeep/sleep/' ~/.config/systemd/user/nova-alistirma.service",
+  "systemctl --user daemon-reload",
+  "systemctl --user restart nova-alistirma",
+]
+prepare = "write 'exec sleeep infinity' && { systemctl --user start nova-alistirma.service 2>/dev/null; true; }"
+checks = [
+  { run = "[ -e \"$unit\" ] && ! grep -q sleeep \"$unit\"", miss = { tr = "Dosyadaki yanlış yazım duruyor.", en = "The misspelling is still in the file." } },
+  # Hemen kapanan servis de bir an çalışıyor görünür.
+  { run = 'sleep 1; [ "$(state ActiveState)" = active ]', miss = { tr = "Servis çalışmıyor. Dosyayı değiştirdiysen daemon-reload ve restart gerekir.", en = "The service isn’t running. If you changed the file, it needs daemon-reload and restart." } },
+  { run = '[ "$(state NeedDaemonReload)" = no ]', miss = { tr = "systemd dosyanın yeni hâlini okumadı. Bunu daemon-reload yapar.", en = "systemd hasn’t read the new file. That is what daemon-reload does." } },
+]
+
+[[service.drills]]
+id = "service-write"
+title = { tr = "Kendi servisini yaz", en = "Write your own service" }
+task = { tr = "`sleep infinity` komutunu çalıştıran `nova-alistirma` adlı bir servis yaz ve başlat. Dosyası `~/.config/systemd/user/nova-alistirma.service` olsun.", en = "Write a service called `nova-alistirma` that runs `sleep infinity`, and start it. Its file is `~/.config/systemd/user/nova-alistirma.service`." }
+hint = { tr = "En kısa servis iki satırdır: `[Service]` ve altında `ExecStart=sleep infinity`. Dosyadan sonra `daemon-reload` ve `start` gerekir.", en = "The shortest service has two lines: `[Service]` and under it `ExecStart=sleep infinity`. After the file you need `daemon-reload` and `start`." }
+solution = [
+  "mkdir -p ~/.config/systemd/user",
+  "printf '[Service]\\nExecStart=sleep infinity\\n' > ~/.config/systemd/user/nova-alistirma.service",
+  "systemctl --user daemon-reload",
+  "systemctl --user start nova-alistirma",
+]
+prepare = 'mkdir -p "$dir"'
+checks = [
+  { run = '[ -s "$unit" ]', miss = { tr = "Servisin dosyası yok ya da boş.", en = "The service file is missing or empty." } },
+  { run = 'sleep 1; [ "$(state ActiveState)" = active ]', miss = { tr = "Servis çalışmıyor.", en = "The service isn’t running." } },
+]
+
+[[service.drills]]
+id = "service-off"
+title = { tr = "Servisi durdur ve kapat", en = "Stop a service and turn it off" }
+task = { tr = "`nova-alistirma` çalışıyor ve her açılışta başlıyor. Şimdi durdur, açılışta da başlamasın.", en = "`nova-alistirma` is running and starts at every boot. Stop it now, and keep it from starting at boot." }
+hint = { tr = "`stop` şimdi durdurur, `disable` açılışta başlamasını önler. `disable --now` ikisini birden yapar.", en = "`stop` stops it now, `disable` keeps it from starting at boot. `disable --now` does both." }
+solution = ["systemctl --user disable --now nova-alistirma"]
+prepare = "write 'exec sleep infinity' && systemctl --user enable --now nova-alistirma.service 2>/dev/null"
+checks = [
+  { run = '[ "$(state ActiveState)" = inactive ]', miss = { tr = "Servis hâlâ çalışıyor.", en = "The service is still running." } },
+  { run = 'now="$(state UnitFileState)" && [ "$now" != enabled ]', miss = { tr = "Servis her açılışta yine başlar.", en = "The service will still start at every boot." } },
+]
+
+[docker]
+title = { tr = "Docker ile alıştırma", en = "Practice with Docker" }
+text = { tr = "Nova küçük bir deneme konteyneri kurar ve sayfadan çıkınca siler. İlk alıştırmada 2 MB’lık `busybox` imajı iner, o sende kalır. Kendi konteynerlerine dokunulmaz.", en = "Nova sets up a small practice container and deletes it when you leave the page. The first exercise downloads the 2 MB image `busybox`, which stays. Your own containers aren’t touched." }
+words = "docker, konteyner, kap, container, alıştırma, practice, exercise"
+setup = '''
+about() { docker container inspect -f "$1" nova-alistirma; }
+image() { docker image inspect busybox >/dev/null 2>&1 || docker pull busybox; }
+'''
+probe = "docker ps >/dev/null"
+clean = '''
+docker rm -f -v nova-alistirma >/dev/null 2>&1
+docker volume rm nova-alistirma-veri >/dev/null 2>&1
+docker rmi nova-alistirma:deneme >/dev/null 2>&1
+left="$(docker ps -aq --filter 'name=^/?nova-alistirma$')" && [ -z "$left" ]
+'''
+by_hand = "docker rm -f nova-alistirma"
+
+[[docker.drills]]
+id = "docker-run"
+title = { tr = "Bir web sunucusu çalıştır", en = "Run a web server" }
+task = { tr = "`busybox` imajından `nova-alistirma` adlı bir konteyneri arkada çalıştır. Komutu `httpd -f` olsun. Makinenin 8088 kapısı konteynerin 80 kapısına gitsin, ama yalnızca bu makineden açılsın.", en = "Run a container called `nova-alistirma` from the image `busybox` in the background, with the command `httpd -f`. Port 8088 of the machine should lead to port 80 of the container, but only from this machine." }
+hint = { tr = "`-d` arkada çalıştırır, `--name` ad verir, `-p 127.0.0.1:8088:80` kapıyı yalnızca bu makineye açar. Adres yazılmazsa kapı dışarıya da açılır.", en = "`-d` runs it in the background, `--name` gives a name, `-p 127.0.0.1:8088:80` opens the port to this machine only. Without the address the port is open to the outside too." }
+solution = ["docker run -d --name nova-alistirma -p 127.0.0.1:8088:80 busybox httpd -f"]
+prepare = "image"
+checks = [
+  { run = '[ "$(about "{{.State.Running}}")" = true ]', miss = { tr = "nova-alistirma adlı çalışan bir konteyner yok.", en = "There is no running container called nova-alistirma." } },
+  { run = 'about "{{range .HostConfig.PortBindings}}{{range .}}{{.HostPort}} {{end}}{{end}}" | grep -qw 8088', miss = { tr = "Makinenin 8088 kapısı konteynere gitmiyor.", en = "Port 8088 of the machine doesn’t lead to the container." } },
+  { run = 'at="$(about "{{range .HostConfig.PortBindings}}{{range .}}{{.HostIp}} {{end}}{{end}}")" && [ "$at" = "127.0.0.1 " ]', miss = { tr = "Kapı yalnızca bu makineye açılmamış. Numaranın önüne 127.0.0.1: yazılır.", en = "The port isn’t open to this machine only. Put 127.0.0.1: in front of the number." } },
+]
+
+[[docker.drills]]
+id = "docker-start"
+title = { tr = "Duran konteyneri başlat", en = "Start a stopped container" }
+task = { tr = "`nova-alistirma` adlı konteyner kurulu ama duruyor. Duranları da gösteren listede bul ve başlat.", en = "The container `nova-alistirma` exists but is stopped. Find it in the list that shows stopped ones too, and start it." }
+hint = { tr = "`docker ps` yalnızca çalışanları, `docker ps -a` hepsini gösterir. `docker start` duranı başlatır.", en = "`docker ps` shows only running ones, `docker ps -a` shows all. `docker start` starts a stopped one." }
+solution = ["docker ps -a", "docker start nova-alistirma"]
+prepare = "image && docker create --name nova-alistirma busybox httpd -f >/dev/null"
+checks = [
+  { run = '[ "$(about "{{.State.Running}}")" = true ]', miss = { tr = "Konteyner hâlâ çalışmıyor.", en = "The container is still not running." } },
+]
+
+[[docker.drills]]
+id = "docker-logs"
+title = { tr = "Kapanan konteynerin nedenini bul", en = "Find out why a container stopped" }
+task = { tr = "`nova-alistirma` başlar başlamaz kapandı. Yazdıklarından nedenini bul, konteyneri sil ve `nova-alistirma:deneme` imajından eksiği tamamlayarak yeniden kur.", en = "`nova-alistirma` stopped as soon as it started. Find out why from what it wrote, delete the container and create it again from the image `nova-alistirma:deneme` with the missing part." }
+hint = { tr = "`docker logs nova-alistirma` bir değişkenin eksik olduğunu söyler. Değişken `docker run` ile `-e AD=değer` yazılarak verilir.", en = "`docker logs nova-alistirma` says that a variable is missing. You give it with `-e NAME=value` in `docker run`." }
+solution = [
+  "docker logs nova-alistirma",
+  "docker rm nova-alistirma",
+  "docker run -d --name nova-alistirma -e MESAJ=merhaba nova-alistirma:deneme",
+]
+prepare = '''
+image && docker create --name nova-alistirma busybox >/dev/null &&
+docker commit -c 'CMD ["sh", "-c", "[ -n \"$MESAJ\" ] || { echo MESAJ degiskeni bos; exit 1; }; exec httpd -f"]' nova-alistirma nova-alistirma:deneme >/dev/null &&
+docker rm nova-alistirma >/dev/null &&
+docker run -d --name nova-alistirma nova-alistirma:deneme >/dev/null
+'''
+checks = [
+  { run = 'about "{{range .Config.Env}}{{println .}}{{end}}" | grep -q "^MESAJ=."', miss = { tr = "Konteynere MESAJ değişkeni verilmemiş.", en = "The container wasn’t given the variable MESAJ." } },
+  { run = 'sleep 1; [ "$(about "{{.State.Running}}")" = true ]', miss = { tr = "Konteyner çalışmıyor.", en = "The container isn’t running." } },
+]
+
+[[docker.drills]]
+id = "docker-volume"
+title = { tr = "Veriler konteynerle silinmesin", en = "Keep data when a container goes" }
+task = { tr = "`busybox` imajından, `httpd -f` çalıştıran `nova-alistirma` adlı bir konteyner kur. `nova-alistirma-veri` adlı birim konteynerin `/veri` klasörü olsun.", en = "From the image `busybox`, create a container called `nova-alistirma` that runs `httpd -f`. The volume `nova-alistirma-veri` should be its folder `/veri`." }
+hint = { tr = "Birim `-v birim-adı:/klasör` ile bağlanır. Yoksa Docker onu kendisi oluşturur.", en = "A volume is attached with `-v volume-name:/folder`. Docker creates it if it doesn’t exist." }
+solution = ["docker run -d --name nova-alistirma -v nova-alistirma-veri:/veri busybox httpd -f"]
+prepare = "image"
+checks = [
+  { run = '[ "$(about "{{.State.Running}}")" = true ]', miss = { tr = "nova-alistirma adlı çalışan bir konteyner yok.", en = "There is no running container called nova-alistirma." } },
+  { run = 'about "{{range .Mounts}}{{.Name}} {{.Destination}}{{println}}{{end}}" | grep -qx "nova-alistirma-veri /veri"', miss = { tr = "nova-alistirma-veri birimi /veri klasörüne bağlı değil.", en = "The volume nova-alistirma-veri isn’t attached to the folder /veri." } },
+]
+
+[[docker.drills]]
+id = "docker-restart"
+title = { tr = "Konteyner açılışta geri gelsin", en = "Bring a container back after a restart" }
+task = { tr = "`nova-alistirma` çalışıyor ama makine yeniden başlayınca geri gelmez. Konteyneri silmeden, kendiliğinden başlayacak hâle getir.", en = "`nova-alistirma` is running but won’t come back when the machine restarts. Without deleting it, make it start by itself." }
+hint = { tr = "`docker update --restart` çalışan konteynerin kuralını değiştirir. `unless-stopped`, sen durdurmadıkça geri getirir.", en = "`docker update --restart` changes the rule of a running container. `unless-stopped` brings it back unless you stopped it." }
+solution = ["docker update --restart unless-stopped nova-alistirma"]
+prepare = "image && docker run -d --name nova-alistirma busybox httpd -f >/dev/null"
+checks = [
+  { run = 'about "{{.HostConfig.RestartPolicy.Name}}" | grep -qxE "always|unless-stopped"', miss = { tr = "Konteyner makineyle birlikte başlamaz.", en = "The container won’t start with the machine." } },
+  { run = '[ "$(about "{{.State.Running}}")" = true ]', miss = { tr = "Konteyner durmuş. Çalışmaya devam etmeliydi.", en = "The container has stopped. It should have kept running." } },
+]
+
+[[docker.drills]]
+id = "docker-remove"
+title = { tr = "Konteyneri sil", en = "Delete a container" }
+task = { tr = "`nova-alistirma` çalışıyor ve artık gerekmiyor. Durdur ve sil.", en = "`nova-alistirma` is running and no longer needed. Stop it and delete it." }
+hint = { tr = "`docker stop` durdurur, `docker rm` siler. Çalışan konteyner yalnızca `rm -f` ile silinir.", en = "`docker stop` stops it, `docker rm` deletes it. A running container is only deleted with `rm -f`." }
+solution = ["docker stop nova-alistirma", "docker rm nova-alistirma"]
+prepare = "image && docker run -d --name nova-alistirma busybox httpd -f >/dev/null"
+checks = [
+  { run = 'left="$(docker ps -aq --filter "name=^/?nova-alistirma$")" && [ -z "$left" ]', miss = { tr = "Konteyner hâlâ duruyor. Durmuş olanı docker ps -a gösterir.", en = "The container is still there. docker ps -a shows stopped ones." } },
+]

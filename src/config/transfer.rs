@@ -5,7 +5,8 @@
 //! olmayan içerik. Ev dizini altındaki yollar `~/…` olarak yazılır ve içe
 //! aktarırken yeni makinenin ev dizinine açılır.
 //!
-//! **Taşınanlar:** favori araçlar ve banka komutları, kopya kâğıdı, gizlenen
+//! **Taşınanlar:** kurulu uygulamaların kimlikleri ve sürümü sabit olanlar,
+//! favori araçlar ve banka komutları, kopya kâğıdı, gizlenen
 //! araçlar, proje dizinleri, Nova içinde eklenen özel araçlar ve tercihler
 //! (terminal, çalışma dizini, tema, dil, varsayılan uygulamalar, geçmiş
 //! sınırı, taslak gizleme, Komut Rehberi seviyesi).
@@ -19,6 +20,10 @@
 //! eklenir, hiçbiri silinmez. Aynı kimlikli özel araç ve dosyada bulunan
 //! tercihler dosyadakiyle değişir; dosyada olmayan tercihe dokunulmaz.
 //! Yazmadan önce mevcut `state.toml` yanına yedeklenir.
+//!
+//! İçe aktarma uygulama **kurmaz**: eksikler bekleyenler listesine eklenir,
+//! kullanıcı onları Uygulamalarım'daki "Uygulama listeni taşı" sayfasından
+//! komutları görerek kurar.
 
 use super::state::{save_state, StateFile};
 use super::ToolEntry;
@@ -33,7 +38,8 @@ pub const EXPORT_FORMAT: u32 = 1;
 /// Dosyanın başına yazılan açıklama.
 const HEADER: &str = "# Nova yedeği. Başka bir makinede `nova import <dosya>` ile geri yükle.\n\
 # Ev dizini altındaki yollar ~/ ile yazılır; içe aktarırken o makinenin ev\n\
-# dizinine açılır. Başlatma geçmişi ve checklist ilerlemesi bu dosyada yok.\n\n";
+# dizinine açılır. Başlatma geçmişi ve checklist ilerlemesi bu dosyada yok.\n\
+# Uygulamalar: Nova'yı aç, Uygulamalarım → Uygulama listeni taşı.\n\n";
 
 /// Dışa aktarılan dosyanın kök yapısı.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -52,6 +58,12 @@ pub struct NovaExport {
     /// Favori proje dizinleri (`~/…` biçiminde taşınabilir).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub project_dirs: Vec<String>,
+    /// Kurulu uygulamalar: Mağaza kimliği ya da `desktop:<kimlik>`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub apps: Vec<String>,
+    /// Sürümü sabitlenmiş uygulamalar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub held_apps: Vec<String>,
     /// Favoriler.
     #[serde(default)]
     pub favorites: ExportFavorites,
@@ -61,6 +73,54 @@ pub struct NovaExport {
     /// Nova içinde eklenen özel araçlar.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_tools: Vec<ToolEntry>,
+}
+
+/// Bir makinede kurulu olan uygulamalar.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AppList {
+    pub apps: Vec<String>,
+    /// İçlerinden sürümü sabit olanlar.
+    pub held: Vec<String>,
+}
+
+impl AppList {
+    /// Liste elle düzenlenmiş ya da internetten inmiş olabilir: kimliğe
+    /// benzemeyen ve tekrarlanan satırlar atılır.
+    fn clean(ids: Vec<String>) -> Vec<String> {
+        let mut seen = BTreeSet::new();
+        let fits = |id: &String| {
+            let plain = |c: char| c.is_ascii_alphanumeric() || "-_.:+".contains(c);
+            (1..=100).contains(&id.len()) && id.chars().all(plain)
+        };
+        let ids = ids.into_iter().filter(fits);
+        ids.filter(|id| seen.insert(id.clone())).collect()
+    }
+}
+
+impl NovaExport {
+    /// Dosyadaki uygulama listesi.
+    pub fn app_list(&mut self) -> AppList {
+        AppList {
+            apps: AppList::clean(std::mem::take(&mut self.apps)),
+            held: AppList::clean(std::mem::take(&mut self.held_apps)),
+        }
+    }
+}
+
+/// Listeyi bekleyenlere ekler; kaç yeni uygulama ve kaç yeni sabitleme
+/// geldiğini döndürür.
+pub fn wait_for(state: &mut StateFile, list: AppList) -> (usize, usize) {
+    let add = |known: &mut Vec<String>, new: Vec<String>| {
+        let before = known.len();
+        for id in new {
+            if !known.contains(&id) {
+                known.push(id);
+            }
+        }
+        known.len() - before
+    };
+    let apps = add(&mut state.waiting_apps, list.apps);
+    (apps, add(&mut state.waiting_holds, list.held))
 }
 
 /// Favori araçlar ve banka komutları.
@@ -133,7 +193,7 @@ fn local_path(path: &str, home: Option<&Path>) -> Option<PathBuf> {
 }
 
 /// Durumdan dışa aktarılacak içeriği çıkarır.
-pub fn export_from_state(state: &StateFile, home: Option<&Path>) -> NovaExport {
+pub fn export_from_state(state: &StateFile, list: AppList, home: Option<&Path>) -> NovaExport {
     let prefs = &state.prefs;
     NovaExport {
         format: EXPORT_FORMAT,
@@ -145,6 +205,8 @@ pub fn export_from_state(state: &StateFile, home: Option<&Path>) -> NovaExport {
             .iter()
             .map(|p| portable_path(p, home))
             .collect(),
+        apps: list.apps,
+        held_apps: list.held,
         favorites: ExportFavorites {
             tools: state.favorites.clone(),
             commands: state.command_favorites.clone(),
@@ -195,6 +257,10 @@ pub fn parse_export(text: &str) -> Result<NovaExport, String> {
 /// İçe aktarmanın sonucu: ne eklendi, ne değişti, ne atlandı.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ImportReport {
+    /// Kurulmayı bekleyenlere eklenen uygulama sayısı.
+    pub apps: usize,
+    /// Kurulunca sürümü sabitlenecek yeni uygulama sayısı.
+    pub holds: usize,
     /// Yeni eklenen favori araç sayısı.
     pub favorite_tools: usize,
     /// Yeni eklenen favori komut sayısı.
@@ -218,7 +284,9 @@ pub struct ImportReport {
 impl ImportReport {
     /// Hiçbir şey değişmedi mi?
     pub fn is_empty(&self) -> bool {
-        self.favorite_tools == 0
+        self.apps == 0
+            && self.holds == 0
+            && self.favorite_tools == 0
             && self.favorite_commands == 0
             && self.cheat_sheet == 0
             && self.hidden_tools == 0
@@ -236,6 +304,8 @@ impl ImportReport {
                 lines.push(format!("+ {n} {what}"));
             }
         };
+        count(self.apps, "uygulama listeye alındı", &mut lines);
+        count(self.holds, "sürümü sabitlenecek uygulama", &mut lines);
         count(self.favorite_tools, "favori araç", &mut lines);
         count(self.favorite_commands, "favori komut", &mut lines);
         count(self.cheat_sheet, "kopya kâğıdı komutu", &mut lines);
@@ -285,10 +355,15 @@ fn tool_command(tool: &ToolEntry) -> String {
 /// Yedeği duruma birleştirir; neyin değiştiğini döndürür.
 pub fn apply_import(
     state: &mut StateFile,
-    export: NovaExport,
+    mut export: NovaExport,
     home: Option<&Path>,
 ) -> ImportReport {
-    let mut report = ImportReport::default();
+    let (apps, holds) = wait_for(state, export.app_list());
+    let mut report = ImportReport {
+        apps,
+        holds,
+        ..Default::default()
+    };
 
     for id in export.favorites.tools {
         if state.favorites.insert(id) {
@@ -438,24 +513,26 @@ pub fn read_state(path: &Path) -> Result<(StateFile, bool), String> {
 }
 
 /// `nova export`: durumu okur, yedeği `output`a (yoksa standart çıktıya)
-/// yazar. Var olan dosyanın üzerine yalnızca `force` ile yazılır.
+/// yazar. Var olan dosyanın üzerine yalnızca `force` ile yazılır. `list`,
+/// kurulu uygulamalara bakar; yalnızca yedek gerçekten yazılacaksa çağrılır.
 pub fn run_export(
     state_path: &Path,
     output: Option<&Path>,
     force: bool,
     home: Option<&Path>,
+    list: &mut dyn FnMut() -> AppList,
 ) -> Result<Option<String>, String> {
     let (state, _) = read_state(state_path)?;
-    let text = export_to_toml(&export_from_state(&state, home))?;
-    let Some(output) = output else {
-        return Ok(Some(text));
-    };
-    if output.exists() && !force {
+    if let Some(output) = output.filter(|output| output.exists() && !force) {
         return Err(format!(
             "'{}' zaten var; üzerine yazmak için --force ekle.",
             output.display()
         ));
     }
+    let text = export_to_toml(&export_from_state(&state, list(), home))?;
+    let Some(output) = output else {
+        return Ok(Some(text));
+    };
     if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent)
             .map_err(|e| format!("'{}' dizini oluşturulamadı: {e}", parent.display()))?;
@@ -523,10 +600,12 @@ pub fn run_import(
 
 /// `nova export` / `nova import` kullanımı.
 pub const USAGE: &str = "Kullanım:
-  nova export [--force] [DOSYA]   Favorileri, özel araçları ve tercihleri DOSYA'ya yazar
-                                  (DOSYA yoksa ya da '-' ise standart çıktıya).
+  nova export [--force] [DOSYA]   Uygulama listesini, favorileri, özel araçları ve
+                                  tercihleri DOSYA'ya yazar (DOSYA yoksa ya da '-'
+                                  ise standart çıktıya).
   nova import [--dry-run] DOSYA   DOSYA'daki yedeği birleştirir; --dry-run yalnızca
-                                  neyin değişeceğini gösterir.";
+                                  neyin değişeceğini gösterir. Uygulama kurmaz:
+                                  onları Nova'da, Uygulamalarım sayfasından kurarsın.";
 
 /// Komut satırından okunan yedekleme komutu.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -599,6 +678,7 @@ pub fn run_command(
     command: TransferCommand,
     state_path: Option<&Path>,
     home: Option<&Path>,
+    list: &mut dyn FnMut() -> AppList,
 ) -> Result<String, String> {
     let need_state = || {
         state_path
@@ -607,7 +687,7 @@ pub fn run_command(
     match command {
         TransferCommand::Help => Ok(format!("{USAGE}\n")),
         TransferCommand::Export { output, force } => {
-            match run_export(need_state()?, output.as_deref(), force, home)? {
+            match run_export(need_state()?, output.as_deref(), force, home, list)? {
                 Some(text) => Ok(text),
                 None => Ok(format!(
                     "Yedek yazıldı: {}\n",
@@ -635,6 +715,15 @@ pub fn run_command(
                     "Durum güncellendi. Nova açıksa kapatıp yeniden aç; açık oturum kapanırken \
                      kendi durumunu yazar.\n",
                 );
+                if outcome.report.apps > 0 {
+                    out.push_str(
+                        "Uygulamaları kurmak için: nova → Uygulamalarım → Uygulama listeni taşı\n",
+                    );
+                } else if outcome.report.holds > 0 {
+                    out.push_str(
+                        "Sürümleri sabitlemek için: nova → Uygulamalarım → Uygulama listeni taşı\n",
+                    );
+                }
             }
             Ok(out)
         }
@@ -702,7 +791,12 @@ mod tests {
     #[test]
     fn export_carries_preferences_but_not_machine_history() {
         let home = Path::new("/home/eski");
-        let text = export_to_toml(&export_from_state(&full_state(home), Some(home))).unwrap();
+        let text = export_to_toml(&export_from_state(
+            &full_state(home),
+            AppList::default(),
+            Some(home),
+        ))
+        .unwrap();
         assert!(text.starts_with("# Nova yedeği"), "{text}");
         assert!(text.contains("format = 1"), "{text}");
         assert!(text.contains("lazygit"));
@@ -716,7 +810,7 @@ mod tests {
     #[test]
     fn export_writes_home_paths_portably() {
         let home = Path::new("/home/eski");
-        let export = export_from_state(&full_state(home), Some(home));
+        let export = export_from_state(&full_state(home), AppList::default(), Some(home));
         assert_eq!(export.project_dirs, vec!["~/kod/nova", "/srv/ortak"]);
         assert_eq!(
             export.settings.default_working_dir.as_deref(),
@@ -726,7 +820,12 @@ mod tests {
 
     #[test]
     fn export_of_empty_state_is_small_and_parses_back() {
-        let text = export_to_toml(&export_from_state(&StateFile::default(), None)).unwrap();
+        let text = export_to_toml(&export_from_state(
+            &StateFile::default(),
+            AppList::default(),
+            None,
+        ))
+        .unwrap();
         let parsed = parse_export(&text).unwrap();
         assert_eq!(parsed.format, EXPORT_FORMAT);
         assert!(parsed.custom_tools.is_empty());
@@ -739,8 +838,12 @@ mod tests {
         let old_home = Path::new("/home/eski");
         let new_home = temp_dir("yeni-ev");
         fs::create_dir_all(new_home.join("kod/nova")).unwrap();
-        let text =
-            export_to_toml(&export_from_state(&full_state(old_home), Some(old_home))).unwrap();
+        let text = export_to_toml(&export_from_state(
+            &full_state(old_home),
+            AppList::default(),
+            Some(old_home),
+        ))
+        .unwrap();
 
         let mut fresh = StateFile::default();
         let report = apply_import(&mut fresh, parse_export(&text).unwrap(), Some(&new_home));
@@ -880,21 +983,34 @@ mod tests {
         save_state(&state, &full_state(&dir)).unwrap();
         let out = dir.join("yedek/nova.toml");
 
-        assert_eq!(run_export(&state, Some(&out), false, Some(&dir)), Ok(None));
+        assert_eq!(
+            run_export(&state, Some(&out), false, Some(&dir), &mut AppList::default),
+            Ok(None)
+        );
         let first = fs::read_to_string(&out).unwrap();
         assert!(first.contains("lazygit"));
-        let err = run_export(&state, Some(&out), false, Some(&dir)).unwrap_err();
+        let err =
+            run_export(&state, Some(&out), false, Some(&dir), &mut AppList::default).unwrap_err();
         assert!(err.contains("--force"), "{err}");
-        assert_eq!(run_export(&state, Some(&out), true, Some(&dir)), Ok(None));
+        assert_eq!(
+            run_export(&state, Some(&out), true, Some(&dir), &mut AppList::default),
+            Ok(None)
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn run_export_without_output_returns_text() {
         let dir = temp_dir("stdout");
-        let text = run_export(&dir.join("yok.toml"), None, false, None)
-            .unwrap()
-            .unwrap();
+        let text = run_export(
+            &dir.join("yok.toml"),
+            None,
+            false,
+            None,
+            &mut AppList::default,
+        )
+        .unwrap()
+        .unwrap();
         assert!(text.contains("format = 1"));
         let _ = fs::remove_dir_all(&dir);
     }

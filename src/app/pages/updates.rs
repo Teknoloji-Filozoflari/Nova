@@ -5,6 +5,7 @@
 //! söylemez; onlar güncellenirken anlaşılır.
 
 use super::{Action, App, Block, Page, PageId, Row, Tone};
+use crate::app::script::PendingApp;
 use crate::app::work::{Goal, Step};
 use crate::i18n::Msg;
 use crate::store::host::OutdatedPackages;
@@ -24,6 +25,19 @@ pub struct AppUpdate {
     command: Option<String>,
     /// Yenisi kesin var mı?
     known: bool,
+}
+
+impl AppUpdate {
+    /// Betiğe verilecek hâli.
+    pub(in crate::app) fn for_script(&self) -> PendingApp {
+        PendingApp {
+            id: self.id.clone(),
+            name: self.name.clone(),
+            note: self.note.clone(),
+            command: self.command.clone(),
+            known: self.known,
+        }
+    }
 }
 
 impl App {
@@ -103,7 +117,7 @@ impl App {
     }
 
     /// Yenisi çıkanları arka planda arar.
-    pub(super) fn look_for_updates(&mut self) {
+    pub(in crate::app) fn look_for_updates(&mut self) {
         if !self.update_check_running() {
             self.check_store_updates();
             // Eski ekranın ayrıntılı iletisi yerine sayfa durumu yazar.

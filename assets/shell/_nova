@@ -25,7 +25,10 @@ _nova() {
     'launch:Aracı bu terminalde çalıştırır'
     "store:Mağaza'da arar"
     "install:Mağaza'dan kurar"
-    'export:Favorileri ve ayarları yedekler'
+    'check:Güvenlik kontrolünün sonucunu yazar'
+    'update:Bekleyen güncellemeleri listeler'
+    'pick:Seçtiğin komutu boş dosyaya yazar'
+    'export:Uygulama listesini ve ayarları yedekler'
     'import:Yedeği birleştirir'
     'completions:Kabuk tamamlama betiğini yazar'
     'man:Man sayfasını yazar'
@@ -62,6 +65,12 @@ _nova() {
           ;;
         install)
           _arguments '(-y --yes)'{-y,--yes}'[onay sormadan kurar]' '1:mağaza kimliği: '
+          ;;
+        check|update|updates)
+          _arguments '--json[JSON yazar]'
+          ;;
+        pick)
+          _arguments '1:dosya:_files'
           ;;
         export)
           _arguments '--force[var olan dosyanın üzerine yazar]' '1:dosya:_files'

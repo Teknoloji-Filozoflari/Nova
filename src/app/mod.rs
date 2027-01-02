@@ -64,6 +64,7 @@ pub(crate) mod open_here;
 pub mod pages;
 pub mod palette;
 mod report;
+pub mod script;
 mod settings_tab;
 pub(crate) mod setup;
 mod startup;
@@ -278,6 +279,9 @@ pub struct App {
     desktop: desktop::Programs,
     startup: startup::Found,
     held: held::Look,
+    moving: pages::Moving,
+    /// `nova pick` ile açıldıysa `Some`; içinde seçilen komut.
+    pub picked: Option<Option<String>>,
     /// Kaldırma sorusunda: birlikte gidecek paketler.
     also_removed: Vec<String>,
     /// Güncellenebilecek uygulamalar; hiç bakılmadıysa `None`.
@@ -450,6 +454,12 @@ pub struct App {
     pub pending_practice_shell: Option<modal::PracticeSession>,
     /// Sayfa görünümünde açık alıştırma.
     pub practice: Option<pages::Exercise>,
+    /// Açık denetimli alıştırma.
+    pub drill: Option<pages::OpenDrill>,
+    /// Komut satırı açılacak denetimli alıştırma.
+    pub pending_drill: Option<String>,
+    /// Makinede bir alıştırmadan kalan var.
+    drill_left: Option<crate::content::drills::Field>,
     /// Listeye eklenmekte olan araç.
     pub draft: Option<pages::Draft>,
     /// Klasör seçerken son bakılan klasörün içindekiler.
@@ -599,6 +609,8 @@ impl App {
             desktop: desktop::Programs::default(),
             startup: startup::Found::default(),
             held: held::Look::default(),
+            moving: pages::Moving::default(),
+            picked: None,
             also_removed: Vec::new(),
             updates: None,
             world: work::World::real(),
@@ -680,6 +692,9 @@ impl App {
             pending_tty_pm: None,
             pending_practice_shell: None,
             practice: None,
+            drill: None,
+            pending_drill: None,
+            drill_left: None,
             draft: None,
             folders: pages::Folders::default(),
             programs: std::cell::OnceCell::new(),
@@ -747,10 +762,14 @@ impl App {
             self.run_pending_tty_pm(terminal)?;
             // Pratik modu: deneme klasöründe kabuk.
             self.run_pending_practice_shell(terminal)?;
+            self.run_pending_drill(terminal)?;
             self.run_pending_here(terminal)?;
         }
 
-        // Alıştırma yarımken çıkılırsa deneme klasörü kalmasın.
+        // Alıştırma yarımken çıkılırsa ondan kalan bir şey olmasın.
+        if let Some(field) = self.drill_left {
+            self.clean_drill(field, terminal)?;
+        }
         self.practice = None;
         if let modal::Modal::Practice(session) = &self.modal {
             crate::commands::practice::remove_sandbox(&session.sandbox);

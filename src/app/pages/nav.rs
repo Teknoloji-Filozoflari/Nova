@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use super::{Action, Kind, Row};
 use crate::app::work::Goal;
+use crate::content::drills::Field;
 use crate::machine::System;
 use crate::settings::answer::without_secret;
 
@@ -20,6 +21,8 @@ pub enum PageId {
     Apps,
     /// Yenisi çıkan uygulamalar.
     Updates,
+    /// Uygulama listesini taşı.
+    MoveApps,
     /// Tek uygulama: Mağaza kimliği, Mağazada yoksa araç kimliği.
     App(String),
     /// Süren ya da son biten iş.
@@ -78,6 +81,10 @@ pub enum PageId {
     Lessons,
     /// Tek ders: anlattığı konunun kimliği.
     Lesson(String),
+    /// Servis ya da Docker ile yapılan denetimli alıştırmalar.
+    Drills(Field),
+    /// Tek denetimli alıştırma.
+    Drill(String),
     /// Güvenli klasörde denenebilen komutlar.
     Practice,
     /// Bu komutun açık alıştırması.
@@ -137,6 +144,7 @@ impl PageId {
             Self::Home | Self::Help => None,
             Self::Apps
             | Self::Updates
+            | Self::MoveApps
             | Self::App(_)
             | Self::Work
             | Self::Confirm { .. }
@@ -173,6 +181,8 @@ impl PageId {
             | Self::CheatSheet => Some(Kind::Command),
             Self::Lessons
             | Self::Lesson(_)
+            | Self::Drills(_)
+            | Self::Drill(_)
             | Self::Topics
             | Self::Topic(_)
             | Self::TopicExamples(_) => Some(Kind::Topic),
@@ -213,6 +223,7 @@ impl PageId {
         matches!(
             self,
             Self::Apps
+                | Self::MoveApps
                 | Self::Store
                 | Self::Desktop
                 | Self::DesktopKind(_)

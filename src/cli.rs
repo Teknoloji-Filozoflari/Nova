@@ -8,6 +8,9 @@
 //!   onun çıkış kodunu döndürür,
 //! - `nova store search <sorgu>` Mağaza'da arar (ağ yok, imzalı yerel katalog),
 //! - `nova install <id> [--yes]` Mağaza'dan kurar; onay sorar,
+//! - `nova check [--json]` güvenlik kontrolünün sonucunu yazar,
+//! - `nova update [--json]` bekleyen güncellemeleri listeler; kurmaz,
+//! - `nova pick <dosya>` aramayı açar, seçilen komutu dosyaya yazar,
 //! - `nova export` / `nova import` ([`crate::config::transfer`]).
 //!
 //! Ayrıştırma ([`parse`]) ve yürütme ([`execute`]) yan etkisizdir: süreç
@@ -15,11 +18,14 @@
 //! testler sahte bir sistem verir, gerçek kurulum ya da ağ çağrısı olmaz.
 //!
 //! Çıkış kodları: `0` başarı, `1` işlem başarısız ya da sonuç yok, `2`
-//! kullanım hatası; `launch` aracın kendi kodunu döndürür.
+//! kullanım hatası; `launch` aracın kendi kodunu döndürür. `check`, acil bir
+//! şey varsa `1`, hiç bakamadıysa `2` döndürür.
 
+use crate::app::script::{self, CheckReport, UpdateReport};
+use crate::app::App;
 use crate::catalog::{Catalog, CatalogEntry, WorkingDirectory};
 use crate::config::state::{Change, Deed, StateFile};
-use crate::config::transfer::{self, TransferCommand};
+use crate::config::transfer::{self, AppList, TransferCommand};
 use crate::config::LaunchKind;
 use crate::store::install::InstallOutcome;
 use crate::store::{Store, StoreEntry};
@@ -40,7 +46,10 @@ pub const USAGE: &str = "Kullanım:
   nova launch <id> [-- argümanlar]  Aracı bu terminalde çalıştırır
   nova store search <sorgu>         Mağaza'da arar
   nova install <id> [--yes]         Mağaza'dan kurar (--yes: onay sormadan)
-  nova export [--force] [DOSYA]     Favorileri ve ayarları yedekler
+  nova check [--json]               Güvenlik kontrolünün sonucunu yazar
+  nova update [--json]              Bekleyen güncellemeleri listeler, kurmaz
+  nova pick <dosya>                 Seçtiğin komutu boş dosyaya yazar
+  nova export [--force] [DOSYA]     Uygulama listesini ve ayarları yedekler
   nova import [--dry-run] DOSYA     Yedeği birleştirir
   nova completions <bash|zsh|fish>  Kabuk tamamlama betiğini yazar
   nova man                          Man sayfasını yazar
@@ -48,7 +57,8 @@ pub const USAGE: &str = "Kullanım:
   nova help                         Bu metni yazar
 
 Çıkış kodları: 0 başarı, 1 başarısız ya da sonuç yok, 2 kullanım hatası.
-`launch` aracın kendi çıkış kodunu döndürür.";
+`launch` aracın kendi çıkış kodunu döndürür. `check` bakılması gereken
+acil bir şey varsa 1 döndürür.";
 
 /// Komut satırından okunan komut.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +91,12 @@ pub enum CliCommand {
         /// Onay sormadan kur.
         yes: bool,
     },
+    /// `nova check [--json]`.
+    Check { json: bool },
+    /// `nova update [--json]`.
+    Update { json: bool },
+    /// `nova pick <dosya>`: arayüzü açar, `main` yürütür.
+    Pick(PathBuf),
     /// `nova export` / `nova import`.
     Transfer(TransferCommand),
     /// `nova completions <kabuk>`.
@@ -249,6 +265,35 @@ fn parse_command(first: &OsString, rest: &[OsString]) -> Result<CliCommand, Stri
                 None => Err(usage_error("Kurulacak uygulamanın kimliğini ver.")),
             }
         }
+        command @ ("check" | "update" | "updates") => {
+            if wants_help(rest) {
+                return Ok(CliCommand::Help);
+            }
+            let mut json = false;
+            for arg in rest {
+                match utf8(arg)? {
+                    "--json" => json = true,
+                    other if command == "check" => {
+                        return Err(usage_error(&format!("Bilinmeyen argüman: {other}")))
+                    }
+                    other => {
+                        return Err(usage_error(&format!(
+                            "Bilinmeyen argüman: {other}. 'nova update' yalnızca listeler; \
+                             kurmak için Nova'yı aç."
+                        )))
+                    }
+                }
+            }
+            Ok(match command {
+                "check" => CliCommand::Check { json },
+                _ => CliCommand::Update { json },
+            })
+        }
+        "pick" => match rest {
+            _ if wants_help(rest) => Ok(CliCommand::Help),
+            [file] => Ok(CliCommand::Pick(file.into())),
+            _ => Err(usage_error("Komutun yazılacağı boş dosyayı ver.")),
+        },
         "completions" => match rest {
             [] => Err(usage_error(
                 "Kabuk adı ver: nova completions <bash|zsh|fish>",
@@ -296,6 +341,12 @@ pub trait CliSystem {
     fn confirm(&mut self, question: &str) -> Option<bool>;
     /// Mağaza kaydını kurar. Onay çağıran tarafta alınmıştır.
     fn install(&mut self, entry: &StoreEntry) -> Result<InstallOutcome, String>;
+    /// Güvenlik kontrolünü çalıştırır; makinede bir şey değiştirmez.
+    fn check(&mut self) -> Result<CheckReport, String>;
+    /// Bekleyen güncellemeleri arar; kurmaz.
+    fn updates(&mut self) -> Result<UpdateReport, String>;
+    /// Yedeğe yazılacak kurulu uygulamalar.
+    fn apps(&mut self) -> Result<AppList, String>;
 }
 
 /// Komutların okuduğu veriler.
@@ -344,6 +395,10 @@ pub fn execute(command: CliCommand, ctx: &CliContext, sys: &mut dyn CliSystem) -
         CliCommand::Launch { id, args } => launch(ctx, sys, &id, &args),
         CliCommand::StoreSearch { query } => store_search(ctx, sys, &query),
         CliCommand::Install { id, yes } => install(ctx, sys, &id, yes),
+        CliCommand::Check { json } => check(sys, json),
+        CliCommand::Update { json } => update(sys, json),
+        // Arayüz ister; `main` buraya göndermez.
+        CliCommand::Pick(_) => EXIT_USAGE,
         CliCommand::Completions(shell) => {
             sys.out(shell.completion_script());
             EXIT_OK
@@ -353,7 +408,21 @@ pub fn execute(command: CliCommand, ctx: &CliContext, sys: &mut dyn CliSystem) -
             EXIT_OK
         }
         CliCommand::Transfer(command) => {
-            match transfer::run_command(command, ctx.state_path.as_deref(), ctx.home.as_deref()) {
+            let (state, home) = (ctx.state_path.as_deref(), ctx.home.as_deref());
+            let mut trouble = None;
+            let mut list = || match sys.apps() {
+                Ok(list) => list,
+                // Uygulamalara bakılamaması ayarların yedeğini engellemez.
+                Err(error) => {
+                    trouble = Some(error);
+                    AppList::default()
+                }
+            };
+            let result = transfer::run_command(command, state, home, &mut list);
+            if let Some(error) = trouble {
+                sys.err(&format!("nova: uygulama listesi yazılamadı: {error}\n"));
+            }
+            match result {
                 Ok(text) => {
                     sys.out(&text);
                     EXIT_OK
@@ -365,6 +434,79 @@ pub fn execute(command: CliCommand, ctx: &CliContext, sys: &mut dyn CliSystem) -
             }
         }
     }
+}
+
+fn check(sys: &mut dyn CliSystem, json: bool) -> i32 {
+    let report = match sys.check() {
+        Ok(report) => report,
+        Err(message) => {
+            sys.err(&format!("nova: {message}\n"));
+            return EXIT_USAGE;
+        }
+    };
+    if json {
+        sys.out(&as_json(&report));
+    } else {
+        for check in &report.checks {
+            let text = cell(check.text.as_deref().unwrap_or_default());
+            let (status, title) = (check.status.name(), cell(&check.title));
+            sys.out(&format!("{status}\t{}\t{title}\t{text}\n", check.id));
+        }
+        if let Some(new) = &report.new {
+            for (kind, names) in [
+                ("door", &new.doors),
+                ("account", &new.accounts),
+                ("admin", &new.admins),
+            ] {
+                for name in names {
+                    sys.out(&format!("new\t{kind}\t{}\n", cell(name)));
+                }
+            }
+        }
+    }
+    if report.ok {
+        EXIT_OK
+    } else {
+        EXIT_FAILURE
+    }
+}
+
+fn update(sys: &mut dyn CliSystem, json: bool) -> i32 {
+    let report = match sys.updates() {
+        Ok(report) => report,
+        Err(message) => {
+            sys.err(&format!("nova: {message}\n"));
+            return EXIT_FAILURE;
+        }
+    };
+    if json {
+        sys.out(&as_json(&report));
+        return EXIT_OK;
+    }
+    if let Some(packages) = report.packages {
+        let (waiting, security) = (packages.waiting, packages.security);
+        sys.out(&format!("packages\t{waiting}\t{security}\n"));
+    }
+    if report.reboot {
+        sys.out("reboot\n");
+    }
+    for app in &report.apps {
+        let kind = if app.known { "app" } else { "maybe" };
+        let command = app.command.as_deref().unwrap_or_default();
+        sys.out(&format!(
+            "{kind}\t{}\t{}\t{}\t{}\n",
+            app.id,
+            cell(&app.name),
+            cell(&app.note),
+            cell(command)
+        ));
+    }
+    EXIT_OK
+}
+
+fn as_json(report: &impl serde::Serialize) -> String {
+    let text = serde_json::to_string_pretty(report).expect("rapor düz veridir");
+    format!("{text}\n")
 }
 
 /// Sekme ve satır sonu bir sütunu bölmesin.
@@ -742,6 +884,30 @@ impl CliSystem for RealSystem {
         self.err("İndiriliyor ve SHA-256 doğrulanıyor…\n");
         let downloader = crate::store::http::HttpDownloader::new();
         inst::install_app(entry, &dest, &downloader).map_err(|e| e.to_string())
+    }
+
+    fn check(&mut self) -> Result<CheckReport, String> {
+        let report = self.open()?.check_for_script();
+        report.ok_or_else(|| "bu sistem için güvenlik kontrolü yok.".into())
+    }
+
+    fn updates(&mut self) -> Result<UpdateReport, String> {
+        let report = self.open()?.updates_for_script();
+        report.ok_or_else(|| "güncellemelere bakılamadı.".into())
+    }
+
+    fn apps(&mut self) -> Result<AppList, String> {
+        Ok(script::open()?.0.apps_for_script())
+    }
+}
+
+impl RealSystem {
+    fn open(&mut self) -> Result<App, String> {
+        let (app, warning) = script::open()?;
+        if let Some(warning) = warning {
+            self.err(&format!("nova: uyarı: {warning}\n"));
+        }
+        Ok(app)
     }
 }
 

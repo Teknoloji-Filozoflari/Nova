@@ -85,6 +85,7 @@ pub(super) fn page_app() -> App {
         startup: Arc::new(|_, _| Default::default()),
         held: Arc::new(|_| Default::default()),
         unit: |_| None,
+        reach: |_| crate::app::pages::Reach::Ready,
         visit: |url| panic!("testte tarayıcı açılmaz: {url}"),
     };
     app.machine = Machine {
