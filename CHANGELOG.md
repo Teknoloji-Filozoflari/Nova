@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] — 2027-01-02
+
+Nova artık sunucunu her gece yedekleyebiliyor, programını kendi alan adından
+açıyor, uygulama listeni yeni bilgisayara taşıyor ve makinenin neden kapandığını
+söylüyor. Önceki sürümün ayarları olduğu gibi kullanılır.
+
 ### Eklendi
 - **Makine neden kapandı?** *Bir şey bozuldu* altında durur. Önceki kapanışın
   kaydını okur ve söyler: biri mi kapattı, bellek mi bitti, sistem mi çöktü,
@@ -591,6 +597,7 @@ istiyorsun?" Yeni kurulan bir Linux sunucusunu adım adım kurup korumayı da
   `SHA256SUMS.txt`.
 - TUI launcher, store, commands guide, settings, and self-update scaffolding.
 
+[0.12.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.12.0
 [0.11.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.11.0
 [0.10.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.10.0
 [0.9.0]: https://github.com/Teknoloji-Filozoflari/Nova/releases/tag/v0.9.0
